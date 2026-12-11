@@ -125,6 +125,8 @@ export const BODY_SIZE = 16;
 export const MIN_TEXT = 12;
 export const MIN_TOUCH = 44;
 export const MAX_DISPLAY = 40;
+/** Letterspacing for all-caps text, as a fraction of size (Butterick: 5–12%). */
+export const CAPS_TRACKING = 0.06;
 export const MAX_TITLE = 28;
 export const MAX_NUMBER = 48;
 
@@ -161,7 +163,7 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens): DesignS
       display: role(Math.min(step(4), MAX_DISPLAY)),
       title: role(Math.min(step(2), MAX_TITLE)),
       body: role(BODY_SIZE),
-      label: role(Math.max(MIN_TEXT, Math.round(step(-1))), 0.06 * Math.max(MIN_TEXT, step(-1))),
+      label: role(Math.max(MIN_TEXT, Math.round(step(-1))), CAPS_TRACKING * Math.max(MIN_TEXT, step(-1))),
       caption: role(Math.max(MIN_TEXT, Math.round(step(-1)))),
       number: role(Math.min(step(5), MAX_NUMBER)),
     },
@@ -214,7 +216,7 @@ export const RULES: readonly DesignRule[] = [
   },
   {
     id: 'touch-target',
-    title: 'Touch targets at least 44 pt (iOS) / 48 dp (Android)',
+    title: 'Touch targets at least 44 pt (iOS) / 48 dp (Android); WCAG 2.5.8 floor is 24 px',
     source: 'https://developer.apple.com/design/human-interface-guidelines/accessibility#Buttons-and-controls',
     check: (s) => (s.size.button >= MIN_TOUCH && s.size.touch >= MIN_TOUCH && s.size.input >= MIN_TOUCH ? null : `button ${s.size.button}, touch ${s.size.touch}`),
   },
@@ -248,8 +250,8 @@ export const RULES: readonly DesignRule[] = [
   },
   {
     id: 'nested-radius',
-    title: 'Outer radius ≥ inner radius (inner = outer − padding)',
-    source: 'https://m3.material.io/styles/shape/corner-radius-scale',
+    title: 'Nested corners: inner = max(0, outer − padding − border), so radii only shrink inward',
+    source: 'https://cloudfour.com/thinks/the-math-behind-nesting-rounded-corners/',
     check: (s) => (s.radius.sm <= s.radius.md && s.radius.md <= s.radius.lg && s.radius.lg <= s.radius.xl ? null : `radii ${JSON.stringify(s.radius)} are not ordered`),
   },
   {
@@ -307,6 +309,15 @@ export const RULES: readonly DesignRule[] = [
       const body = Math.abs(apcaContrast(s.colors.text, s.colors.surface));
       const muted = Math.abs(apcaContrast(s.colors.textMuted, s.colors.surface));
       return body >= 75 && muted >= 60 ? null : `text Lc ${body.toFixed(0)}, muted Lc ${muted.toFixed(0)}`;
+    },
+  },
+  {
+    id: 'caps-tracking',
+    title: 'All-caps labels are letterspaced 5–12% of their size',
+    source: 'https://practicaltypography.com/letterspacing.html',
+    check: (s) => {
+      const r = s.type.label.letterSpacing / s.type.label.size;
+      return r >= 0.05 && r <= 0.12 ? null : `label tracking is ${(r * 100).toFixed(1)}% of size`;
     },
   },
   {

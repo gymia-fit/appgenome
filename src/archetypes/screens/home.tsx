@@ -90,7 +90,7 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
           <Row gap={2}>
             {m.programs.slice(0, 2).map((p) => (
               <Card key={p.id} tone="alt" style={{ flex: 1 }} onPress={() => nav.go('train')}>
-                <Txt variant="title" numberOfLines={1}>{p.title}</Txt>
+                <Txt variant="title" numberOfLines={2}>{p.title}</Txt>
                 <Txt muted>{p.weeks} weeks</Txt>
               </Card>
             ))}

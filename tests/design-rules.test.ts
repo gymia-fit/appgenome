@@ -73,6 +73,7 @@ describe('each rule catches its own violation', () => {
   it('non-text-contrast', () => expect(fires({ ...good(), border: { ...good().border, strong: '#eeeeee' } }, 'non-text-contrast')).toBe(true));
   it('no-pure-black-white', () => expect(fires({ ...good(), colors: { ...good().colors, bg: '#000000' } }, 'no-pure-black-white', 'dark')).toBe(true));
   it('semantic-distinct', () => expect(fires({ ...good(), colors: { ...good().colors, danger: good().colors.accent } }, 'semantic-distinct')).toBe(true));
+  it('caps-tracking', () => expect(fires({ ...good(), type: { ...good().type, label: { ...good().type.label, letterSpacing: 0 } } }, 'caps-tracking')).toBe(true));
   it('motion-range', () => expect(fires({ ...good(), motion: { short: 50, medium: 80, long: 900 } }, 'motion-range')).toBe(true));
 });
 

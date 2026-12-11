@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Platform, type TextStyle } from 'react-native';
 import { ensureContrast, hexToOklch, shift, type ColorTokens } from '../engine/color';
-import { systemFor, type DesignSystem } from '../engine/design-rules';
+import { CAPS_TRACKING, systemFor, type DesignSystem } from '../engine/design-rules';
 import { findFont, type Catalog, type FontPairingDef } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
 
@@ -54,8 +54,10 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
   const transform: TextStyle['textTransform'] = font.display.uppercase ? 'uppercase' : 'none';
   const factor = SPACE[spec.tokens.density];
   const t = system.type;
-  // Uppercase display faces need positive tracking; the font's own value is added on top of the size-based one.
-  const displayTracking = (base: number) => (font.display.uppercase ? Math.abs(base) * 0.5 + 0.5 : base) + font.display.letterSpacing;
+  // All caps are always letterspaced, +5–12% of the size (practicaltypography.com/letterspacing.html);
+  // lowercase display text keeps the size-based tightening. The font's own value is added on top.
+  const displayTracking = (base: number, size: number) =>
+    (font.display.uppercase ? CAPS_TRACKING * size : base) + font.display.letterSpacing;
   // Chart series: same lightness and chroma as the accent, hue rotated, so no series dominates.
   const base = hexToOklch(colors.accent);
   return {
@@ -71,8 +73,8 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
       ensureContrast(shift(colors.accent, { h: base.h + rot, c: Math.max(base.c, 0.1) }), colors.surface, 3),
     ) as [string, string, string],
     type: {
-      display: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.display.size, lineHeight: t.display.lineHeight, letterSpacing: displayTracking(t.display.letterSpacing), textTransform: transform, color: colors.text },
-      title: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.title.size, lineHeight: t.title.lineHeight, letterSpacing: displayTracking(t.title.letterSpacing) * 0.6, textTransform: transform, color: colors.text },
+      display: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.display.size, lineHeight: t.display.lineHeight, letterSpacing: displayTracking(t.display.letterSpacing, t.display.size), textTransform: transform, color: colors.text },
+      title: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.title.size, lineHeight: t.title.lineHeight, letterSpacing: displayTracking(t.title.letterSpacing, t.title.size), textTransform: transform, color: colors.text },
       body: { fontFamily: body, fontSize: t.body.size, lineHeight: t.body.lineHeight, color: colors.text },
       label: { fontFamily: body, fontSize: t.label.size, lineHeight: t.label.lineHeight, fontWeight: '600', letterSpacing: t.label.letterSpacing, textTransform: 'uppercase', color: colors.textMuted },
       number: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.number.size, lineHeight: t.number.lineHeight, letterSpacing: t.number.letterSpacing, color: colors.text, fontVariant: ['tabular-nums'] },
