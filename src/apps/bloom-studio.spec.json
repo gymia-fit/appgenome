@@ -18,9 +18,11 @@
     },
     "seed": 785685625,
     "features": {
-      "community": true,
-      "shop": false
+      "classes": true,
+      "shop": false,
+      "community": true
     },
+    "profile": "yoga",
     "assets": {
       "logo": "examples/brands/bloom-studio/logo.png",
       "photo": "examples/brands/bloom-studio/photo.png"
@@ -51,9 +53,9 @@
     "archetype": "hub.home",
     "destinations": [
       "home",
-      "train",
-      "progress",
-      "community"
+      "classes",
+      "community",
+      "train"
     ],
     "primaryAction": null
   },
@@ -63,8 +65,8 @@
       "blocks": [
         "greeting-hero",
         "practice-card",
+        "classes-list",
         "intention",
-        "week-dots",
         "announcement"
       ]
     },
@@ -84,6 +86,10 @@
       "archetype": "profile.settings",
       "blocks": []
     },
+    "classes": {
+      "archetype": "classes.timetable",
+      "blocks": []
+    },
     "session": {
       "archetype": "session.flow",
       "blocks": []
@@ -97,5 +103,5 @@
     "tone": "calm"
   },
   "locks": [],
-  "fingerprint": "2274bb25"
+  "fingerprint": "902a1354"
 }

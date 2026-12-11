@@ -188,6 +188,30 @@ The research also added three home blocks:
 - gym news;
 - gym challenges.
 
+## Gym types
+
+The owner states one fact outright: what kind of gym it is. A catalog
+**profile** turns that into nudges on top of style matching, so two
+CrossFit boxes still look different. Each profile sets:
+
+- default features, which the gym's own settings override;
+- which places earn a tab;
+- which home screens and blocks it favours;
+- rules of its own.
+
+The fitness catalog has five, from the gym member app research:
+
+| Type | Leads with | Always a tab |
+|---|---|---|
+| Big gym | entry pass, programs | – |
+| Class studio | next class, timetable, packs | Classes |
+| CrossFit box | today's WOD, leaderboard, whiteboard | Classes, Community |
+| Personal training | coach note, plan, nutrition | Coach, Train |
+| Yoga / pilates | today's classes, passes | Classes |
+
+The owner can switch types in chat ("we're a crossfit box"). The old type's
+defaults are swapped for the new one's, and settings the owner changed are kept.
+
 ## Layout
 
 ```

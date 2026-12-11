@@ -30,7 +30,7 @@ export type PatternRule = Base &
     | { kind: 'apart'; screen?: string; blocks: readonly string[] }
     /** Screen: at most `max` of these blocks on one screen (e.g. one primary action). */
     | { kind: 'at-most'; screen?: string; blocks: readonly string[]; max: number }
-    /** Screen: if any of `blocks` is present, one of them is within the first `within` positions. */
+    /** Screen: if any of `blocks` is present, one is within the first `within` free positions (after the archetype's pinned opening). */
     | { kind: 'early'; screen?: string; blocks: readonly string[]; within: number }
     /** Screen: `block` only makes sense together with `needs` (one of). */
     | { kind: 'needs'; screen?: string; block: string; needs: readonly string[] }
@@ -78,17 +78,32 @@ export const arrangeBlocks = (
 
   // 2. Place, most-preferred first, respecting before/apart/early.
   const out = fixed.filter((id) => pool.includes(id));
+  const fixedCount = out.length;
   let rest = pool.filter((id) => !out.includes(id));
   const allowedAt = (id: string, position: number, placed: readonly string[], remaining: readonly string[]): boolean => {
     for (const r of mine) {
       if (r.kind === 'before' && id === r.then && remaining.includes(r.first)) return false;
-      if (r.kind === 'apart' && r.blocks.includes(id) && placed.length > 0 && r.blocks.includes(placed[placed.length - 1]!) ) return false;
-      if (r.kind === 'early') {
-        const has = [...placed, ...remaining, id].some((b) => r.blocks.includes(b));
-        const done = placed.some((b) => r.blocks.includes(b));
-        // The last slot inside the window must go to one of the early blocks.
-        if (has && !done && position === r.within - 1 && !r.blocks.includes(id)) return false;
+      if (r.kind === 'apart') {
+        const inGroup = r.blocks.includes(id);
+        if (inGroup && placed.length > 0 && r.blocks.includes(placed[placed.length - 1]!)) return false;
+        // Look ahead: group blocks still to place need enough others to sit between them.
+        const groupLeft = remaining.filter((b) => r.blocks.includes(b)).length;
+        const othersLeft = remaining.length - groupLeft;
+        if (groupLeft > othersLeft + (inGroup ? 0 : 1)) return false;
       }
+    }
+    // Several 'early' rules can compete for the same top slots: if the open
+    // rules due within w positions need all the slots left before w, this
+    // position must serve one of them.
+    const pending = mine.filter(
+      (r): r is Extract<PatternRule, { kind: 'early' }> =>
+        r.kind === 'early' &&
+        [...placed, ...remaining, id].some((b) => r.blocks.includes(b)) &&
+        !placed.some((b) => r.blocks.includes(b)),
+    );
+    for (const r of pending) {
+      const due = pending.filter((q) => q.within <= r.within);
+      if (due.length >= r.within - (position - fixedCount) && !due.some((q) => q.blocks.includes(id))) return false;
     }
     return true;
   };
@@ -111,6 +126,8 @@ export const arrangeBlocks = (
 export const checkPatterns = (
   spec: { navigation: { destinations: readonly string[] }; screens: Record<string, { blocks: readonly string[] }> },
   rules: readonly PatternRule[],
+  /** Blocks an archetype always opens with; 'early' windows start after them. */
+  pinnedFor: (screen: string) => readonly string[] = () => [],
 ): PatternViolation[] => {
   const out: PatternViolation[] = [];
   const flag = (r: PatternRule, path: string, message: string) =>
@@ -143,8 +160,11 @@ export const checkPatterns = (
         const n = blocks.filter((id) => r.blocks.includes(id)).length;
         if (n > r.max) flag(r, path, `${n} of ${r.blocks.join('/')}, max ${r.max}`);
       } else if (r.kind === 'early') {
+        const pinned = pinnedFor(screen);
+        let lead = 0;
+        while (lead < blocks.length && pinned.includes(blocks[lead]!)) lead += 1;
         const first = blocks.findIndex((id) => r.blocks.includes(id));
-        if (first >= r.within) flag(r, path, `"${blocks[first]}" is at position ${first + 1}, should be in the first ${r.within}`);
+        if (first >= lead + r.within) flag(r, path, `"${blocks[first]}" is at position ${first + 1}, should be in the first ${lead + r.within}`);
       } else if (r.kind === 'needs') {
         if (blocks.includes(r.block) && !r.needs.some((n) => blocks.includes(n))) flag(r, path, `"${r.block}" without ${r.needs.join(' or ')}`);
       }

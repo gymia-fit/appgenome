@@ -56,6 +56,15 @@ export const parseInstruction = (instruction: string, spec: AppSpec, catalog: Ca
     understood.push(`brand colour ${color}`);
   }
 
+  // "we're a crossfit box", "it's a yoga studio": the kind of business.
+  for (const profile of catalog.profiles ?? []) {
+    if (profile.id !== spec.brand.profile && (profile.aliases ?? []).some((a) => new RegExp(`\\b${a}\\b`).test(text))) {
+      ops.push({ op: 'setProfile', profile: profile.id });
+      understood.push(`business type: ${profile.label}`);
+      break;
+    }
+  }
+
   const design: { density?: 'compact' | 'regular' | 'airy'; shape?: 'sharp' | 'soft' | 'round'; elevation?: 'border' | 'tone' | 'shadow' } = {};
   if (/\b(round(er)?|rounded|pill|bubbly)\b.*\b(corners?|buttons?|cards?|shapes?)\b|\brounder\b/.test(text)) design.shape = 'round';
   else if (/\b(sharp(er)?|square|squared|boxy)\b/.test(text)) design.shape = 'sharp';

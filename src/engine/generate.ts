@@ -5,6 +5,8 @@ import {
   featureOn,
   findIntent,
   findNav,
+  findProfile,
+  patternsFor,
   screensFor,
   type BlockDef,
   type Catalog,
@@ -63,12 +65,17 @@ const diversityPenalty = (
 const chooseScheme = (vector: StyleVector): Scheme =>
   vector.energy + vector.premium - vector.calm - vector.warmth > 0 ? 'dark' : 'light';
 
-export const orderBlocks = (archetype: ScreenArchetypeDef, vector: StyleVector, features: Record<string, boolean>): string[] => {
+export const orderBlocks = (
+  archetype: ScreenArchetypeDef,
+  vector: StyleVector,
+  features: Record<string, boolean>,
+  bonus: Readonly<Record<string, number>> = {},
+): string[] => {
   const eligible = (archetype.blocks ?? []).filter((b) => featureOn(features, b.requiresFeature));
   const pinned = eligible.filter((b) => b.pinned);
   const rest = eligible
     .filter((b) => !b.pinned)
-    .map((b): Scored<BlockDef> => ({ item: b, score: affinity(vector, b.vector) }))
+    .map((b): Scored<BlockDef> => ({ item: b, score: affinity(vector, b.vector) + (bonus[b.id] ?? 0) }))
     .sort((a, b) => b.score - a.score)
     .map((s) => s.item);
   const minBlocks = archetype.minBlocks ?? 2;
@@ -97,7 +104,11 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
   const seed = input.seed ?? hashString(input.id);
   const random = seededRandom(seed);
   const v = input.vector;
-  const features = input.features;
+  const profile = findProfile(catalog, input.profile);
+  if (input.profile && !profile) throw new Error(`unknown profile "${input.profile}"`);
+  // The business's own feature settings win over the profile's defaults.
+  const features = { ...(profile?.features ?? {}), ...input.features };
+  const patterns = patternsFor(catalog, input.profile);
 
   const scheme: Scheme = isLocked('scheme') && previous ? previous.brand.scheme : input.scheme ?? chooseScheme(v);
   const derived = intentFrom(v);
@@ -111,7 +122,17 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
 
   // Navigation archetype.
   // A navigation model is only eligible if this app has enough destinations to fill it.
-  const destinationCount = eligibleIntents.filter((i) => i.kind === 'destination').length;
+  // Only destinations that need a slot count against a nav's capacity: core
+  // ones and the profile's tabs. Low-priority ones (a shop at a CrossFit box)
+  // can live under Profile, so they do not force a More sheet.
+  const NEEDS_SLOT = 5;
+  const destinationCount = eligibleIntents.filter(
+    (i) =>
+      i.kind === 'destination' &&
+      ((i.required === true && (i.reachableVia?.length ?? 0) === 0) ||
+        (profile?.tabs?.includes(i.id) ?? false) ||
+        (i.reachableVia?.length ?? 0) === 0 && i.priority + (profile?.intents?.[i.id] ?? 0) >= NEEDS_SLOT),
+  ).length;
   const fittingNavs = catalog.navs.filter((n) => n.minDestinations <= destinationCount);
   const nav =
     (isLocked('navigation') && previous ? findNav(catalog, previous.navigation.archetype) : undefined) ??
@@ -137,9 +158,9 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
       // Intents already reachable from another screen need a nav slot less.
       .map((i) => ({
         id: i.id,
-        score: i.priority + affinity(v, i.vector) * 4 - ((i.reachableVia?.length ?? 0) > 0 ? 2 : 0),
-        // A required intent with no other way in must hold a slot, whatever its score.
-        mustHave: i.required === true && (i.reachableVia?.length ?? 0) === 0,
+        score: i.priority + (profile?.intents?.[i.id] ?? 0) + affinity(v, i.vector) * 4 - ((i.reachableVia?.length ?? 0) > 0 ? 2 : 0),
+        // A required intent with no other way in must hold a slot, whatever its score; so must the profile's core tabs.
+        mustHave: (i.required === true && (i.reachableVia?.length ?? 0) === 0) || (profile?.tabs?.includes(i.id) ?? false),
       }))
       .sort((a, b) => b.score - a.score);
     const span = nav.maxDestinations - nav.minDestinations;
@@ -155,7 +176,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
     // Slots are filled by need, then ordered by score.
     destinations = arrangeDestinations(
       [catalog.homeIntent, ...candidates.filter((c) => chosen.has(c.id)).map((c) => c.id)],
-      catalog.patterns ?? [],
+      patterns,
     );
   }
 
@@ -174,7 +195,8 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
       pickBest(
         options,
         (s) =>
-          affinity(v, s.vector) -
+          affinity(v, s.vector) +
+          (profile?.screens?.[s.id] ?? 0) -
           diversityPenalty(v, others, (o) => o.screens[intent.id]?.archetype === s.id, weight),
         random,
       );
@@ -184,8 +206,8 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
         ? prevScreen.blocks
         : arrangeBlocks(
             intent.id,
-            orderBlocks(archetype, v, features),
-            catalog.patterns ?? [],
+            orderBlocks(archetype, v, features, profile?.blocks),
+            patterns,
             (archetype.blocks ?? []).filter((b) => b.pinned).map((b) => b.id),
           );
     screens[intent.id] = { archetype: archetype.id, blocks };
@@ -197,7 +219,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
 
   const withoutFingerprint: Omit<AppSpec, 'fingerprint'> = {
     specVersion: 1,
-    brand: { ...input, seed, scheme },
+    brand: { ...input, features, seed, scheme },
     tokens: { colors, font, ...intent },
     navigation: { archetype: nav.id, destinations, primaryAction },
     screens,

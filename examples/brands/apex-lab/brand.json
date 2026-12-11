@@ -9,7 +9,7 @@
     "nutrition": true,
     "body": true,
     "coach": true,
-    "wearables": true,
-    "checkin": true
-  }
+    "wearables": true
+  },
+  "profile": "pt"
 }

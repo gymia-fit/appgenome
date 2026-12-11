@@ -177,6 +177,116 @@ export const fitnessCatalog: Catalog = {
    * guidance. Evidence counts are in each title. 'error' rules come from
    * platform guidance; 'warn' rules are conventions an owner may override.
    */
+  /*
+   * Kinds of gym, from the gym member app research (21 apps, Dec 2026).
+   * Numbers are nudges: style still decides, so two CrossFit boxes differ.
+   */
+  profiles: [
+    {
+      id: 'bigbox',
+      label: 'Big gym',
+      description: 'Open floor, front desk, members train alone: entry pass and programs first (Planet Fitness, PureGym, Basic-Fit, Crunch).',
+      features: { checkin: true, classes: true },
+      intents: { train: 2, classes: 0, community: -1, shop: -3, coach: -4, nutrition: -2, body: -1 },
+      screens: { 'home.focus': 0.15, 'home.dashboard': 0.15 },
+      blocks: { 'checkin-pass': 0.8, 'programs-strip': 0.3, 'announcement': 0.2 },
+      patterns: [
+        {
+          id: 'bigbox-pass-first',
+          kind: 'early',
+          blocks: ['checkin-pass'],
+          within: 2,
+          title: 'Big gym: the entry pass sits right under the main action ("the home screen should just be my barcode")',
+          source: 'https://www.planetfitness.com/mobileapp',
+        },
+      ],
+      aliases: ['big gym', 'big box', 'bigbox', 'commercial gym', 'chain gym', 'open gym'],
+    },
+    {
+      id: 'boutique',
+      label: 'Class studio',
+      description: 'Booked classes are the product: next class, the timetable and class packs lead (Orangetheory, Barry\'s, SoulCycle, F45).',
+      features: { classes: true, checkin: true, shop: true },
+      intents: { classes: 4, shop: 3, progress: 1, train: -3, coach: -4, nutrition: -2, body: -2 },
+      tabs: ['classes'],
+      screens: { 'home.dashboard': 0.15 },
+      blocks: { 'next-class': 0.8, 'classes-list': 0.8, 'stats-row': 0.2, 'rank-card': 0.3, 'challenge-card': 0.3 },
+      patterns: [
+        {
+          id: 'boutique-class-first',
+          kind: 'early',
+          blocks: ['next-class', 'classes-list', 'today-timeline'],
+          within: 2,
+          title: 'Class studio: the next class leads the home (Equinox puts Book Class top right)',
+          source: 'https://equinox.com/faq',
+        },
+      ],
+      aliases: ['boutique', 'class studio', 'cycling studio', 'spin studio', 'hiit studio', 'barre'],
+    },
+    {
+      id: 'crossfit',
+      label: 'CrossFit box',
+      description: 'Today\'s WOD, the class leaderboard and the community whiteboard (PushPress, Wodify, SugarWOD).',
+      features: { classes: true, community: true, checkin: true },
+      intents: { community: 3, classes: 2, progress: 2, shop: -3, coach: -3, nutrition: -2, body: -1 },
+      tabs: ['classes', 'community'],
+      screens: { 'home.dashboard': 0.25 },
+      blocks: { 'rank-card': 0.6, 'top-post': 0.5, 'challenge-card': 0.5, 'next-class': 0.4, 'streak': 0.2 },
+      patterns: [
+        {
+          id: 'crossfit-board-early',
+          kind: 'early',
+          blocks: ['rank-card', 'top-post', 'challenge-card'],
+          within: 4,
+          title: 'CrossFit box: the whiteboard is close to the WOD (logging a score posts it to the board)',
+          source: 'https://www.wodify.com/products/performance-tracking',
+        },
+      ],
+      aliases: ['crossfit', 'cross fit', 'box', 'wod', 'functional fitness'],
+    },
+    {
+      id: 'pt',
+      label: 'Personal training',
+      description: 'A coach programs each member: coach, assigned plan, nutrition and body check-ins (Trainerize, Exercise.com).',
+      features: { coach: true, nutrition: true, body: true },
+      intents: { coach: 5, nutrition: 3, train: 2, body: 1, classes: -3, shop: -3, community: -2 },
+      tabs: ['coach', 'train'],
+      screens: { 'home.command': 0.25 },
+      blocks: { 'coach-note': 0.8, 'macro-rings': 0.4, 'stats-row': 0.2, 'today-timeline': 0.3 },
+      patterns: [
+        {
+          id: 'pt-coach-early',
+          kind: 'early',
+          blocks: ['coach-note'],
+          within: 3,
+          title: "Personal training: the coach's note is near the top, after the day's score",
+          source: 'https://www.trainerize.com/blog/trainerize-update-experience-a-simpler-more-streamlined-trainerize-app/',
+        },
+      ],
+      aliases: ['personal training', 'personal trainer', 'pt studio', 'coaching studio', 'online coaching'],
+    },
+    {
+      id: 'yoga',
+      label: 'Yoga / pilates',
+      description: 'Classes, workshops and passes; calm and unhurried (Mindbody studios, Oxygen Yoga).',
+      features: { classes: true, shop: true, community: true },
+      intents: { classes: 4, shop: 2, community: 1, train: -2, progress: -2, coach: -4, body: -3, nutrition: -3 },
+      tabs: ['classes'],
+      screens: { 'home.sanctuary': 0.3 },
+      blocks: { 'classes-list': 0.8, 'next-class': 0.5, 'announcement': 0.3, 'intention': 0.2 },
+      patterns: [
+        {
+          id: 'yoga-classes-early',
+          kind: 'early',
+          blocks: ['classes-list', 'next-class'],
+          within: 3,
+          title: "Yoga studio: today's classes right after the practice (62% of one chain's bookings came through its app)",
+          source: 'https://mindbodyonline.com/business/education/customer-story/how-mindbodys-branded-mobile-app-helps-oxygen-yoga-fitness',
+        },
+      ],
+      aliases: ['yoga', 'pilates', 'yoga studio', 'pilates studio', 'reformer'],
+    },
+  ],
   patterns: [
     {
       id: 'one-primary',

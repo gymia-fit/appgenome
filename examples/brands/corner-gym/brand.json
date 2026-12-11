@@ -3,6 +3,8 @@
   "name": "Corner Gym",
   "tagline": "Train. Go home. Repeat.",
   "features": {
-    "checkin": true
-  }
+    "checkin": true,
+    "classes": false
+  },
+  "profile": "bigbox"
 }

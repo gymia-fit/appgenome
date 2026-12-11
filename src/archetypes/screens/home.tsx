@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { Image, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { useCore, useHomeModel } from '../../domain/fitness/models';
 import { useApp, useBlocks } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { SharedHomeBlock } from './home-shared';
-import { Bars, Card, Page, Row, Txt, timeOf, weekdayLabels } from '../ui/primitives';
+import { Bars, Card, Page, Row, Txt, shortDate, timeOf, weekdayLabels } from '../ui/primitives';
 
 type HomeModel = Extract<ReturnType<typeof useHomeModel>, { ready: true }>;
 
@@ -173,15 +173,21 @@ const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
     case 'classes-list':
       return (
         <Section title="Upcoming classes">
-          {m.classes.map((c) => (
+          {/* A glance, not the timetable: the next few, then a way to the rest. */}
+          {m.classes.slice(0, 4).map((c) => (
             <Row key={c.id} style={{ justifyContent: 'space-between' }}>
               <View style={{ flex: 1 }}>
                 <Txt>{c.title}</Txt>
                 <Txt muted>{c.coach}</Txt>
               </View>
-              <Txt muted>{timeOf(c.startsAt)}</Txt>
+              <Txt muted>{shortDate(c.startsAt)} · {timeOf(c.startsAt)}</Txt>
             </Row>
           ))}
+          {m.classes.length > 4 && spec.screens.classes ? (
+            <Pressable onPress={() => nav.go('classes')} accessibilityRole="link" style={{ minHeight: theme.system.size.touch, justifyContent: 'center' }}>
+              <Txt color={theme.colors.accent}>All {m.classes.length} classes →</Txt>
+            </Pressable>
+          ) : null}
         </Section>
       );
     case 'intention':

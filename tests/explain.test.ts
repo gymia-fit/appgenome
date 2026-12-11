@@ -18,13 +18,13 @@ describe('explanations', () => {
   it('explains every committed app without unknown labels', () => {
     for (const id of ['corner-gym', 'bloom-studio', 'iron-forge', 'apex-lab']) {
       const choices = explainSpec(loadSpec(id), fitnessCatalog);
-      expect(choices.map((c) => c.label)).toEqual(['Navigation', 'Home screen', 'Typography', 'Voice', 'Colour', 'Features']);
+      expect(choices.map((c) => c.label)).toEqual(['Gym type', 'Navigation', 'Home screen', 'Typography', 'Voice', 'Colour', 'Features']);
       for (const c of choices) expect(c.why.length).toBeGreaterThan(10);
     }
   });
 
   it('says why the complex app needs the More menu', () => {
-    const nav = explainSpec(loadSpec('apex-lab'), fitnessCatalog)[0]!;
+    const nav = explainSpec(loadSpec('apex-lab'), fitnessCatalog).find((c) => c.label === 'Navigation')!;
     expect(nav.why).toContain('only this model holds that many');
   });
 });

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { derivePalette } from './color';
-import { findNav, findScreen, type Catalog } from './catalog';
+import { findNav, findProfile, findScreen, type Catalog } from './catalog';
 import { fingerprintOf, generateSpec, orderBlocks } from './generate';
 import { SchemeSchema, type AppSpec, type Lock } from './spec';
 import { hasErrors, validateSpec, type Issue } from './validate';
@@ -26,6 +26,7 @@ export const OpSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('addBlock'), intent: z.string(), block: z.string() }),
   z.object({ op: z.literal('removeBlock'), intent: z.string(), block: z.string() }),
   z.object({ op: z.literal('setFont'), font: z.string() }),
+  z.object({ op: z.literal('setProfile'), profile: z.string().nullable() }),
   z.object({
     op: z.literal('setDesign'),
     density: z.enum(['compact', 'regular', 'airy']).optional(),
@@ -78,6 +79,16 @@ export const applyOp = (spec: AppSpec, op: Op, catalog: Catalog): AppSpec => {
         : tokens.colors;
       return withLock({ ...spec, tokens: { ...tokens, colors } }, 'design');
     }
+    case 'setProfile': {
+      // A new kind of business: swap the old type's default features for the new one's,
+      // keep any the owner set differently, and re-match everything that is not locked.
+      const next = op.profile === null ? undefined : findProfile(catalog, op.profile);
+      if (op.profile !== null && !next) throw new Error(`unknown business type "${op.profile}"`);
+      const old = findProfile(catalog, spec.brand.profile)?.features ?? {};
+      const own = Object.fromEntries(Object.entries(spec.brand.features).filter(([k, v]) => old[k] !== v));
+      const features = { ...(next?.features ?? {}), ...own };
+      return generateSpec({ ...spec.brand, profile: op.profile, features }, catalog, { previous: spec });
+    }
     case 'nudgeStyle': {
       // Re-match everything that is not locked; edited parts stay put.
       const vector = nudge(spec.brand.vector, op.dim, op.delta);
@@ -95,7 +106,7 @@ export const applyOp = (spec: AppSpec, op: Op, catalog: Catalog): AppSpec => {
     case 'setScreenArchetype': {
       const archetype = findScreen(catalog, op.archetype);
       if (!archetype || archetype.intent !== op.intent) throw new Error(`"${op.archetype}" is not a ${op.intent} screen`);
-      const blocks = orderBlocks(archetype, spec.brand.vector, spec.brand.features);
+      const blocks = orderBlocks(archetype, spec.brand.vector, spec.brand.features, findProfile(catalog, spec.brand.profile)?.blocks);
       return withLock({ ...spec, screens: { ...spec.screens, [op.intent]: { archetype: archetype.id, blocks } } }, `screen:${op.intent}`);
     }
     case 'moveBlock': {

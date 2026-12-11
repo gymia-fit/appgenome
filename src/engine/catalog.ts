@@ -71,6 +71,33 @@ export type ToneDef = { id: string; label: string; vector: StyleVector };
 
 import type { PatternRule } from './patterns';
 
+/**
+ * A kind of business inside the domain (for fitness: big-box gym, class
+ * studio, CrossFit box...). The style vector says how an app should feel;
+ * the profile says what this business does, so it changes which features
+ * exist, which destinations earn a tab, which parts the home leads with,
+ * and adds rules of its own. All numbers are nudges on top of style
+ * matching, so two gyms of the same type still come out different.
+ */
+export type ProfileDef = {
+  id: string;
+  label: string;
+  description: string;
+  /** Default features; the business's own settings win. */
+  features?: Readonly<Record<string, boolean>>;
+  /** Added to an intent's nav priority (+ earns a tab, − pushes it under Profile/More). */
+  intents?: Readonly<Record<string, number>>;
+  /** Intents that must hold a navigation slot. */
+  tabs?: readonly string[];
+  /** Added to a screen archetype's affinity. */
+  screens?: Readonly<Record<string, number>>;
+  /** Added to a block's affinity, so it is more likely chosen and placed higher. */
+  blocks?: Readonly<Record<string, number>>;
+  /** Extra structural rules for this kind of business. */
+  patterns?: readonly PatternRule[];
+  aliases?: readonly string[];
+};
+
 export type Catalog = {
   homeIntent: string;
   /** Intent a "primary action" button (centre tab, floating pill) launches. */
@@ -82,6 +109,8 @@ export type Catalog = {
   tones: readonly ToneDef[];
   /** Structural conventions (order, adjacency, caps) applied on top of style matching. */
   patterns?: readonly PatternRule[];
+  /** Kinds of business this catalog knows (optional). */
+  profiles?: readonly ProfileDef[];
 };
 
 export const findIntent = (catalog: Catalog, id: string) => catalog.intents.find((i) => i.id === id);
@@ -93,3 +122,12 @@ export const screensFor = (catalog: Catalog, intent: string) =>
 
 export const featureOn = (features: Readonly<Record<string, boolean>>, feature: string | undefined): boolean =>
   feature === undefined || features[feature] === true;
+
+export const findProfile = (catalog: Catalog, id: string | null | undefined): ProfileDef | undefined =>
+  id ? catalog.profiles?.find((p) => p.id === id) : undefined;
+
+/** The catalog's rules plus the profile's own. */
+export const patternsFor = (catalog: Catalog, profileId: string | null | undefined): readonly PatternRule[] => [
+  ...(catalog.patterns ?? []),
+  ...(findProfile(catalog, profileId)?.patterns ?? []),
+];

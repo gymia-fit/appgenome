@@ -18,8 +18,10 @@
     },
     "seed": 869301890,
     "features": {
-      "checkin": true
+      "checkin": true,
+      "classes": false
     },
+    "profile": "bigbox",
     "assets": {
       "logo": "examples/brands/corner-gym/logo.png",
       "photo": "examples/brands/corner-gym/photo.png"
@@ -61,8 +63,8 @@
       "archetype": "home.focus",
       "blocks": [
         "big-start",
-        "streak-line",
-        "checkin-pass"
+        "checkin-pass",
+        "streak-line"
       ]
     },
     "train": {
@@ -90,5 +92,5 @@
     "tone": "calm"
   },
   "locks": [],
-  "fingerprint": "abc90bae"
+  "fingerprint": "183964a0"
 }

@@ -18,10 +18,12 @@
     },
     "seed": 1619308869,
     "features": {
+      "classes": true,
       "community": true,
-      "shop": true,
-      "checkin": true
+      "checkin": true,
+      "shop": true
     },
+    "profile": "crossfit",
     "assets": {
       "logo": "examples/brands/iron-forge/logo.png",
       "photo": "examples/brands/iron-forge/photo.png"
@@ -52,10 +54,10 @@
     "archetype": "tabs.bottom",
     "destinations": [
       "home",
-      "train",
+      "classes",
       "progress",
-      "community",
-      "shop"
+      "train",
+      "community"
     ],
     "primaryAction": "session"
   },
@@ -64,15 +66,15 @@
       "archetype": "home.dashboard",
       "blocks": [
         "start-cta",
-        "stats-row",
+        "top-post",
         "checkin-pass",
-        "week-bars",
-        "programs-strip",
+        "challenge-card",
         "next-class",
         "streak",
-        "announcement",
-        "top-post",
-        "challenge-card"
+        "stats-row",
+        "week-bars",
+        "programs-strip",
+        "announcement"
       ]
     },
     "train": {
@@ -95,6 +97,10 @@
       "archetype": "profile.settings",
       "blocks": []
     },
+    "classes": {
+      "archetype": "classes.timetable",
+      "blocks": []
+    },
     "session": {
       "archetype": "session.hud",
       "blocks": []
@@ -108,5 +114,5 @@
     "tone": "coach"
   },
   "locks": [],
-  "fingerprint": "c3596842"
+  "fingerprint": "888de9b6"
 }

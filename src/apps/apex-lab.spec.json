@@ -18,15 +18,15 @@
     },
     "seed": 2768987515,
     "features": {
+      "coach": true,
+      "nutrition": true,
+      "body": true,
       "community": true,
       "shop": true,
       "classes": true,
-      "nutrition": true,
-      "body": true,
-      "coach": true,
-      "wearables": true,
-      "checkin": true
+      "wearables": true
     },
+    "profile": "pt",
     "assets": {
       "logo": "examples/brands/apex-lab/logo.png",
       "photo": "examples/brands/apex-lab/photo.png"
@@ -58,12 +58,12 @@
     "destinations": [
       "home",
       "train",
-      "classes",
-      "progress",
-      "nutrition",
-      "community",
-      "body",
       "coach",
+      "nutrition",
+      "progress",
+      "body",
+      "classes",
+      "community",
       "shop",
       "profile"
     ],
@@ -74,14 +74,13 @@
       "archetype": "home.command",
       "blocks": [
         "readiness-gauge",
-        "week-load",
-        "checkin-pass",
-        "vitals-grid",
-        "today-timeline",
         "macro-rings",
+        "coach-note",
+        "today-timeline",
+        "week-load",
+        "vitals-grid",
         "announcement",
         "rank-card",
-        "coach-note",
         "challenge-card"
       ]
     },
@@ -134,5 +133,5 @@
     "tone": "hype"
   },
   "locks": [],
-  "fingerprint": "54432e33"
+  "fingerprint": "38da7886"
 }

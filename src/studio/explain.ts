@@ -1,4 +1,4 @@
-import { findFont, findIntent, findNav, findScreen, type Catalog } from '../engine/catalog';
+import { findFont, findIntent, findNav, findScreen, type Catalog, findProfile } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
 import { STYLE_DIMS, type StyleDim, type StyleVector } from '../engine/vector';
 
@@ -57,6 +57,16 @@ export const explainSpec = (spec: AppSpec, catalog: Catalog): Choice[] => {
   const offered = Object.entries(spec.brand.features).filter(([, on]) => on).length;
 
   const choices: Choice[] = [];
+  const profile = findProfile(catalog, spec.brand.profile);
+  if (profile) {
+    const tabs = (profile.tabs ?? []).filter((t) => spec.navigation.destinations.includes(t)).map((t) => findIntent(catalog, t)?.label ?? t);
+    const off = (profile.tabs ?? []).filter((t) => !spec.navigation.destinations.includes(t)).map((t) => findIntent(catalog, t)?.label ?? t);
+    choices.push({
+      label: 'Gym type',
+      value: profile.label,
+      why: `${profile.description}${tabs.length ? ` Gets a ${tabs.join(' and ')} tab.` : ''}${off.length ? ` No ${off.join(' or ')} tab: this gym turned it off.` : ''}`,
+    });
+  }
   if (nav) {
     const fit = describe(v, sharedTraits(v, nav.vector));
     choices.push({

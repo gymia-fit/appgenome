@@ -26,6 +26,8 @@ export const BrandInputSchema = z.object({
   vector: StyleVectorSchema,
   seed: z.number().int().nonnegative().optional(),
   features: z.record(z.boolean()).default({}),
+  /** Kind of business (catalog profile id); null = style only. */
+  profile: z.string().nullable().default(null),
   assets: z
     .object({ logo: z.string().nullable().default(null), photo: z.string().nullable().default(null) })
     .default({ logo: null, photo: null }),

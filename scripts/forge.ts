@@ -20,7 +20,7 @@ const ROOT = join(__dirname, '..');
 const BRANDS = join(ROOT, 'examples', 'brands');
 const APPS = join(ROOT, 'src', 'apps');
 
-type BrandFile = { id: string; name: string; tagline?: string; features?: Record<string, boolean>; scheme?: 'dark' | 'light' };
+type BrandFile = { id: string; name: string; tagline?: string; features?: Record<string, boolean>; scheme?: 'dark' | 'light'; profile?: string };
 
 const wanted = process.argv.slice(2);
 const ids = readdirSync(BRANDS, { withFileTypes: true })
@@ -45,6 +45,7 @@ for (const id of ids) {
       scheme: brand.scheme ?? null,
       vector: vec(dna.vector),
       features: brand.features ?? {},
+      profile: brand.profile ?? null,
       assets: { logo: `examples/brands/${id}/logo.png`, photo: `examples/brands/${id}/photo.png` },
     },
     fitnessCatalog,

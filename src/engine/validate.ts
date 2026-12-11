@@ -1,7 +1,7 @@
 import { CONTRAST_RULES, contrastRatio } from './color';
 import { checkPatterns } from './patterns';
 import { checkDesignRules, systemFor } from './design-rules';
-import { featureOn, findFont, findIntent, findNav, findScreen, type Catalog } from './catalog';
+import { featureOn, findFont, findIntent, findNav, findProfile, findScreen, patternsFor, type Catalog } from './catalog';
 import { AppSpecSchema, type AppSpec } from './spec';
 
 export type Issue = {
@@ -44,6 +44,9 @@ export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
   const spec = parsed.data;
   const issues: Issue[] = [];
   const features = spec.brand.features;
+  if (spec.brand.profile && !findProfile(catalog, spec.brand.profile)) {
+    issues.push(err('profile.unknown', 'brand.profile', `unknown business type "${spec.brand.profile}"`));
+  }
 
   const nav = findNav(catalog, spec.navigation.archetype);
   if (!nav) {
@@ -125,7 +128,10 @@ export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
     issues.push(v.level === 'warn' ? warn(`design.${v.rule}`, 'tokens', v.message) : err(`design.${v.rule}`, 'tokens', v.message));
   }
 
-  for (const v of checkPatterns(spec, catalog.patterns ?? [])) {
+  for (const v of checkPatterns(spec, patternsFor(catalog, spec.brand.profile), (screen) => {
+    const archetype = findScreen(catalog, spec.screens[screen]?.archetype ?? '');
+    return (archetype?.blocks ?? []).filter((b) => b.pinned).map((b) => b.id);
+  })) {
     issues.push(v.level === 'error' ? err(`pattern.${v.rule}`, v.path, v.message) : warn(`pattern.${v.rule}`, v.path, v.message));
   }
 

@@ -6,7 +6,6 @@ import { parseInstruction } from '../engine/chat';
 import { structuralDistance } from '../engine/generate';
 import { checkDesignRules, RULES, systemFor, type DesignSystem } from '../engine/design-rules';
 import { applyOps } from '../engine/ops';
-import { checkPatterns } from '../engine/patterns';
 import type { AppSpec } from '../engine/spec';
 import { validateSpec } from '../engine/validate';
 import { STYLE_DIMS } from '../engine/vector';
@@ -54,7 +53,7 @@ const ALL_FEATURES = [...new Set([
   ...fitnessCatalog.screens.map((x) => x.requiresFeature),
 ].filter((f): f is string => Boolean(f)))];
 
-const SUGGESTIONS = ['make it purple', 'rounder corners', 'no borders', 'more space', 'use a tab bar', 'move the streak to the top', 'add gym news', 'dark mode', 'use the serif font'];
+const SUGGESTIONS = ['make it purple', 'rounder corners', 'no borders', 'more space', 'use a tab bar', 'move the streak to the top', 'add gym news', "we're a crossfit box", 'dark mode', 'use the serif font'];
 
 const STEPS = [
   { n: '1', title: 'Read the brand', body: 'The owner uploads a logo and a photo of the gym. A small Rust program clusters their colours and measures brightness, warmth, contrast and detail.', code: 'logo.png + photo.png → palette + 8 numbers' },
@@ -481,7 +480,10 @@ export const Studio = () => {
               <Text style={[s.th, { flex: 2 }]}>Pattern</Text>
               {ORDERED_IDS.map((id) => <Text key={id} style={[s.th, { minWidth: 0, textAlign: 'center' }]} numberOfLines={1}>{specs[id]!.brand.name.split(' ')[0]}</Text>)}
             </View>
-            {(fitnessCatalog.patterns ?? []).map((rule) => (
+            {[
+              ...(fitnessCatalog.patterns ?? []).map((rule) => ({ rule, type: null as string | null })),
+              ...(fitnessCatalog.profiles ?? []).flatMap((p) => (p.patterns ?? []).map((rule) => ({ rule, type: p.id }))),
+            ].map(({ rule, type }) => (
               <View key={rule.id} style={s.tr}>
                 <View style={[s.td, { flex: 2, gap: 2 }]}>
                   <Text style={[s.caption, { color: C.text }]}>{rule.title}{rule.level === 'error' ? ' (hard)' : ''}</Text>
@@ -490,14 +492,15 @@ export const Studio = () => {
                   </Text>
                 </View>
                 {ORDERED_IDS.map((id) => {
-                  const broken = checkPatterns(specs[id]!, [rule]).length > 0;
+                  if (type && specs[id]!.brand.profile !== type) return <Text key={id} style={[s.td, { minWidth: 0, textAlign: 'center', color: C.muted }]}>–</Text>;
+                  const broken = validateSpec(specs[id]!, fitnessCatalog).some((x) => x.code === `pattern.${rule.id}`);
                   return <Text key={id} style={[s.td, { minWidth: 0, textAlign: 'center', color: broken ? C.danger : C.ok, fontWeight: '700' }]}>{broken ? '✕' : '✓'}</Text>;
                 })}
               </View>
             ))}
           </View>
           <Text style={s.caption}>
-            Added from the same research: an entry pass that works offline (11 of 21 gym apps have one), gym news on the home screen (members who read the gym feed churn far less in vendor data), and gym challenges. Hiding destinations behind a hub, a More sheet or a top rail now costs score: NN/g measured 57% use of hidden navigation against 86% for visible.
+            Rows for one gym type (big gym, class studio, CrossFit box, personal training, yoga) apply only to gyms of that type (– elsewhere). The type is the one thing an owner states outright; it sets default features, which places earn a tab, and what the home leads with, while the brand's style still shapes the rest. Say "we're a crossfit box" in the chat to switch. Added from the same research: an entry pass that works offline (11 of 21 gym apps have one), gym news on the home screen (members who read the gym feed churn far less in vendor data), and gym challenges. Hiding destinations behind a hub, a More sheet or a top rail now costs score: NN/g measured 57% use of hidden navigation against 86% for visible.
           </Text>
         </Section>
 
