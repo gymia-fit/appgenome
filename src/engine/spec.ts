@@ -1,0 +1,86 @@
+import { z } from 'zod';
+import { STYLE_DIMS, type StyleVector } from './vector';
+
+/**
+ * AppSpec: the complete, serialisable description of one generated app.
+ * It is plain JSON (no packed numbers) so it can be diffed, versioned,
+ * stored per tenant and edited by validated operations.
+ */
+
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'expected #rrggbb') as unknown as z.ZodType<`#${string}`>;
+const unit = z.number().min(0).max(1);
+
+export const StyleVectorSchema = z.object(
+  Object.fromEntries(STYLE_DIMS.map((dim) => [dim, unit])) as Record<(typeof STYLE_DIMS)[number], typeof unit>,
+) as unknown as z.ZodType<StyleVector>;
+
+export const SchemeSchema = z.enum(['dark', 'light']);
+
+export const BrandInputSchema = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+  name: z.string().min(1).max(30),
+  tagline: z.string().max(80).default(''),
+  primary: hex,
+  /** null = let the generator choose from the style vector. */
+  scheme: SchemeSchema.nullable().default(null),
+  vector: StyleVectorSchema,
+  seed: z.number().int().nonnegative().optional(),
+  features: z.record(z.boolean()).default({}),
+  assets: z
+    .object({ logo: z.string().nullable().default(null), photo: z.string().nullable().default(null) })
+    .default({ logo: null, photo: null }),
+});
+export type BrandInput = z.infer<typeof BrandInputSchema>;
+export type BrandInputDraft = z.input<typeof BrandInputSchema>;
+
+export const ColorTokensSchema = z.object({
+  bg: hex,
+  surface: hex,
+  surfaceAlt: hex,
+  border: hex,
+  text: hex,
+  textMuted: hex,
+  accent: hex,
+  onAccent: hex,
+  accentSoft: hex,
+  success: hex,
+  danger: hex,
+});
+
+export const LOCKS = ['colors', 'scheme', 'navigation', 'destinations', 'font', 'tone'] as const;
+/** `screen:<intent>` locks an archetype choice, `blocks:<intent>` its block order. */
+export const LockSchema = z.union([
+  z.enum(LOCKS),
+  z.string().regex(/^(screen|blocks):[a-z][a-z0-9-]*$/),
+]);
+
+export const ScreenSpecSchema = z.object({
+  archetype: z.string(),
+  blocks: z.array(z.string()),
+});
+
+export const AppSpecSchema = z.object({
+  specVersion: z.literal(1),
+  brand: BrandInputSchema.extend({ seed: z.number().int().nonnegative(), scheme: SchemeSchema }),
+  tokens: z.object({
+    colors: ColorTokensSchema,
+    font: z.string(),
+    radius: z.number().int().min(0).max(32),
+    borderWidth: z.number().int().min(0).max(3),
+    density: z.enum(['compact', 'regular', 'airy']),
+    motion: z.enum(['snappy', 'gentle', 'still']),
+  }),
+  navigation: z.object({
+    archetype: z.string(),
+    destinations: z.array(z.string()).min(1).max(7),
+    primaryAction: z.string().nullable(),
+  }),
+  screens: z.record(ScreenSpecSchema),
+  copy: z.object({ tone: z.string() }),
+  locks: z.array(LockSchema),
+  fingerprint: z.string(),
+});
+
+export type AppSpec = z.infer<typeof AppSpecSchema>;
+export type ScreenSpec = z.infer<typeof ScreenSpecSchema>;
+export type Lock = z.infer<typeof LockSchema>;

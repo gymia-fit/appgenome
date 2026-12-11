@@ -1,0 +1,171 @@
+/**
+ * Colour maths in OKLCH (perceptually uniform), with WCAG contrast clamping.
+ *
+ * Tokens are derived from one brand colour. Every text/background pair is
+ * pushed to its contrast target by moving lightness only, so the hue the gym
+ * chose survives while text stays readable.
+ */
+
+export type Hex = `#${string}`;
+export type Oklch = { l: number; c: number; h: number };
+type Rgb = { r: number; g: number; b: number };
+
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+
+export const isHex = (value: string): value is Hex => /^#[0-9a-fA-F]{6}$/.test(value);
+
+const hexToRgb = (hex: Hex): Rgb => {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return { r: ((n >> 16) & 255) / 255, g: ((n >> 8) & 255) / 255, b: (n & 255) / 255 };
+};
+
+const rgbToHex = ({ r, g, b }: Rgb): Hex => {
+  const to = (v: number) => Math.round(clamp(v, 0, 1) * 255).toString(16).padStart(2, '0');
+  return `#${to(r)}${to(g)}${to(b)}`;
+};
+
+const toLinear = (v: number): number => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const fromLinear = (v: number): number =>
+  v <= 0.0031308 ? 12.92 * v : 1.055 * Math.max(v, 0) ** (1 / 2.4) - 0.055;
+
+export const hexToOklch = (hex: Hex): Oklch => {
+  const { r, g, b } = hexToRgb(hex);
+  const lr = toLinear(r);
+  const lg = toLinear(g);
+  const lb = toLinear(b);
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  const h = (Math.atan2(B, A) * 180) / Math.PI;
+  return { l: L, c: Math.sqrt(A * A + B * B), h: h < 0 ? h + 360 : h };
+};
+
+const oklchToRgb = ({ l, c, h }: Oklch): Rgb => {
+  const hr = (h * Math.PI) / 180;
+  const A = c * Math.cos(hr);
+  const B = c * Math.sin(hr);
+  const l_ = (l + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+  const m_ = (l - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+  const s_ = (l - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  return {
+    r: fromLinear(4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_),
+    g: fromLinear(-1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_),
+    b: fromLinear(-0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_),
+  };
+};
+
+const inGamut = ({ r, g, b }: Rgb): boolean =>
+  [r, g, b].every((v) => v >= -0.0005 && v <= 1.0005);
+
+/** Converts to hex, reducing chroma until the colour fits in sRGB. */
+export const oklchToHex = (color: Oklch): Hex => {
+  let c = color.c;
+  let rgb = oklchToRgb({ ...color, c });
+  while (!inGamut(rgb) && c > 0) {
+    c = Math.max(0, c - 0.005);
+    rgb = oklchToRgb({ ...color, c });
+  }
+  return rgbToHex(rgb);
+};
+
+const relativeLuminance = (hex: Hex): number => {
+  const { r, g, b } = hexToRgb(hex);
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+};
+
+export const contrastRatio = (a: Hex, b: Hex): number => {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+};
+
+/**
+ * Moves `fg` lightness away from `bg` until the pair reaches `min` contrast.
+ * Hue and chroma intent are kept; only lightness changes.
+ */
+export const ensureContrast = (fg: Hex, bg: Hex, min: number): Hex => {
+  if (contrastRatio(fg, bg) >= min) return fg;
+  const base = hexToOklch(fg);
+  const bgIsDark = hexToOklch(bg).l < 0.6;
+  const step = bgIsDark ? 0.01 : -0.01;
+  let candidate = fg;
+  for (let l = base.l; l >= 0 && l <= 1; l += step) {
+    candidate = oklchToHex({ ...base, l });
+    if (contrastRatio(candidate, bg) >= min) return candidate;
+  }
+  return bgIsDark ? '#ffffff' : '#000000';
+};
+
+export const shift = (hex: Hex, change: Partial<Oklch>): Hex => {
+  const base = hexToOklch(hex);
+  return oklchToHex({
+    l: clamp(change.l ?? base.l, 0, 1),
+    c: clamp(change.c ?? base.c, 0, 0.37),
+    h: ((change.h ?? base.h) + 360) % 360,
+  });
+};
+
+export type Scheme = 'dark' | 'light';
+
+export type ColorTokens = {
+  bg: Hex;
+  surface: Hex;
+  surfaceAlt: Hex;
+  border: Hex;
+  text: Hex;
+  textMuted: Hex;
+  accent: Hex;
+  onAccent: Hex;
+  accentSoft: Hex;
+  success: Hex;
+  danger: Hex;
+};
+
+/** Contrast targets the validator enforces (WCAG AA). */
+export const CONTRAST_RULES: ReadonlyArray<{ fg: keyof ColorTokens; bg: keyof ColorTokens; min: number }> = [
+  { fg: 'text', bg: 'bg', min: 4.5 },
+  { fg: 'text', bg: 'surface', min: 4.5 },
+  { fg: 'textMuted', bg: 'bg', min: 4.5 },
+  { fg: 'textMuted', bg: 'surface', min: 4.5 },
+  { fg: 'onAccent', bg: 'accent', min: 4.5 },
+  { fg: 'accent', bg: 'bg', min: 3 },
+];
+
+/**
+ * Derives a full palette from one brand colour.
+ * `warmth` (0..1) tints the neutrals toward the brand hue; 0 = pure greys.
+ */
+export const derivePalette = (primary: Hex, scheme: Scheme, warmth = 0.3): ColorTokens => {
+  const brand = hexToOklch(primary);
+  const tint = 0.004 + warmth * 0.03;
+  const neutral = (l: number, c = tint) => oklchToHex({ l, c, h: brand.h });
+
+  const bg = scheme === 'dark' ? neutral(0.16) : neutral(0.975, tint * 0.6);
+  const surface = scheme === 'dark' ? neutral(0.215) : neutral(1, 0);
+  const surfaceAlt = scheme === 'dark' ? neutral(0.27) : neutral(0.94, tint * 0.8);
+  const border = scheme === 'dark' ? neutral(0.32) : neutral(0.88);
+
+  const accent = ensureContrast(primary, bg, 3);
+  const onAccentSeed: Hex = hexToOklch(accent).l > 0.62 ? neutral(0.18) : '#ffffff';
+
+  return {
+    bg,
+    surface,
+    surfaceAlt,
+    border,
+    text: ensureContrast(scheme === 'dark' ? neutral(0.96, tint * 0.4) : neutral(0.2), surface, 4.5),
+    textMuted: ensureContrast(
+      ensureContrast(scheme === 'dark' ? neutral(0.74) : neutral(0.48), bg, 4.5),
+      surface,
+      4.5,
+    ),
+    accent,
+    onAccent: ensureContrast(onAccentSeed, accent, 4.5),
+    accentSoft: shift(accent, { l: scheme === 'dark' ? 0.3 : 0.93, c: Math.min(brand.c, 0.08) }),
+    success: ensureContrast(oklchToHex({ l: 0.7, c: 0.16, h: 150 }), bg, 3),
+    danger: ensureContrast(oklchToHex({ l: 0.62, c: 0.2, h: 25 }), bg, 3),
+  };
+};

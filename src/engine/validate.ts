@@ -1,0 +1,125 @@
+import { CONTRAST_RULES, contrastRatio } from './color';
+import { featureOn, findFont, findIntent, findNav, findScreen, type Catalog } from './catalog';
+import { AppSpecSchema, type AppSpec } from './spec';
+
+export type Issue = {
+  level: 'error' | 'warning';
+  code: string;
+  message: string;
+  path: string;
+};
+
+const err = (code: string, path: string, message: string): Issue => ({ level: 'error', code, path, message });
+const warn = (code: string, path: string, message: string): Issue => ({ level: 'warning', code, path, message });
+
+/** Every intent a member can reach: nav destinations, then links from reachable screens. */
+export const reachableIntents = (spec: AppSpec, catalog: Catalog): Set<string> => {
+  const reached = new Set<string>(spec.navigation.destinations);
+  if (spec.navigation.primaryAction) reached.add(spec.navigation.primaryAction);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const intent of catalog.intents) {
+      if (reached.has(intent.id) || !spec.screens[intent.id]) continue;
+      if ((intent.reachableVia ?? []).some((via) => reached.has(via))) {
+        reached.add(intent.id);
+        grew = true;
+      }
+    }
+  }
+  return reached;
+};
+
+/**
+ * Publish gate. Errors block publishing; warnings are shown to the owner.
+ * The chatbot's operations are rejected when they would add an error.
+ */
+export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
+  const parsed = AppSpecSchema.safeParse(candidate);
+  if (!parsed.success) {
+    return parsed.error.issues.map((i) => err('schema', i.path.join('.'), i.message));
+  }
+  const spec = parsed.data;
+  const issues: Issue[] = [];
+  const features = spec.brand.features;
+
+  const nav = findNav(catalog, spec.navigation.archetype);
+  if (!nav) {
+    issues.push(err('nav.unknown', 'navigation.archetype', `unknown navigation "${spec.navigation.archetype}"`));
+  } else {
+    const count = spec.navigation.destinations.length;
+    if (count < nav.minDestinations || count > nav.maxDestinations) {
+      issues.push(
+        err('nav.count', 'navigation.destinations', `${nav.label} holds ${nav.minDestinations}-${nav.maxDestinations} destinations, got ${count}`),
+      );
+    }
+    if (spec.navigation.primaryAction && !nav.supportsPrimaryAction) {
+      issues.push(err('nav.primaryAction', 'navigation.primaryAction', `${nav.label} has no primary action slot`));
+    }
+  }
+
+  if (spec.navigation.destinations[0] !== catalog.homeIntent) {
+    issues.push(err('nav.home', 'navigation.destinations', `first destination must be "${catalog.homeIntent}"`));
+  }
+  const seen = new Set<string>();
+  spec.navigation.destinations.forEach((id, index) => {
+    const path = `navigation.destinations.${index}`;
+    if (seen.has(id)) issues.push(err('nav.duplicate', path, `"${id}" appears twice`));
+    seen.add(id);
+    const intent = findIntent(catalog, id);
+    if (!intent) issues.push(err('intent.unknown', path, `unknown intent "${id}"`));
+    else if (intent.kind !== 'destination') issues.push(err('nav.kind', path, `"${id}" is a ${intent.kind}, not a destination`));
+    else if (!featureOn(features, intent.requiresFeature)) issues.push(err('feature.off', path, `"${id}" needs feature "${intent.requiresFeature}"`));
+  });
+
+  for (const [intentId, screen] of Object.entries(spec.screens)) {
+    const path = `screens.${intentId}`;
+    const archetype = findScreen(catalog, screen.archetype);
+    if (!archetype) {
+      issues.push(err('screen.unknown', path, `unknown screen archetype "${screen.archetype}"`));
+      continue;
+    }
+    if (archetype.intent !== intentId) {
+      issues.push(err('screen.intent', path, `"${archetype.id}" renders "${archetype.intent}", not "${intentId}"`));
+    }
+    const allowed = new Map((archetype.blocks ?? []).map((b) => [b.id, b]));
+    const blockSeen = new Set<string>();
+    screen.blocks.forEach((blockId, index) => {
+      const block = allowed.get(blockId);
+      if (!block) issues.push(err('block.unknown', `${path}.blocks.${index}`, `"${archetype.label}" has no block "${blockId}"`));
+      else if (!featureOn(features, block.requiresFeature)) issues.push(err('feature.off', `${path}.blocks.${index}`, `block "${blockId}" needs feature "${block.requiresFeature}"`));
+      if (blockSeen.has(blockId)) issues.push(err('block.duplicate', `${path}.blocks.${index}`, `block "${blockId}" appears twice`));
+      blockSeen.add(blockId);
+    });
+    if ((archetype.blocks?.length ?? 0) > 0 && screen.blocks.length < (archetype.minBlocks ?? 1)) {
+      issues.push(err('block.min', `${path}.blocks`, `"${archetype.label}" needs at least ${archetype.minBlocks ?? 1} blocks`));
+    }
+  }
+
+  const reached = reachableIntents(spec, catalog);
+  for (const intent of catalog.intents) {
+    if (!featureOn(features, intent.requiresFeature)) continue;
+    if (!spec.screens[intent.id]) {
+      issues.push(err('screen.missing', `screens.${intent.id}`, `no screen for "${intent.id}"`));
+    } else if (intent.required && !reached.has(intent.id)) {
+      issues.push(err('intent.unreachable', `screens.${intent.id}`, `required screen "${intent.label}" cannot be reached`));
+    } else if (intent.kind === 'destination' && !reached.has(intent.id)) {
+      issues.push(warn('intent.hidden', `screens.${intent.id}`, `"${intent.label}" is built but not reachable`));
+    }
+  }
+
+  const colors = spec.tokens.colors;
+  for (const rule of CONTRAST_RULES) {
+    const ratio = contrastRatio(colors[rule.fg], colors[rule.bg]);
+    if (ratio < rule.min) {
+      issues.push(err('contrast', `tokens.colors.${rule.fg}`, `${rule.fg} on ${rule.bg} is ${ratio.toFixed(2)}:1, needs ${rule.min}:1`));
+    }
+  }
+
+  if (!findFont(catalog, spec.tokens.font)) issues.push(err('font.unknown', 'tokens.font', `unknown font pairing "${spec.tokens.font}"`));
+  if (!catalog.tones.some((t) => t.id === spec.copy.tone)) issues.push(err('tone.unknown', 'copy.tone', `unknown tone "${spec.copy.tone}"`));
+
+  return issues;
+};
+
+export const hasErrors = (issues: readonly Issue[]): boolean => issues.some((i) => i.level === 'error');

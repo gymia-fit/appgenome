@@ -1,0 +1,196 @@
+import { derivePalette, type Scheme } from './color';
+import {
+  featureOn,
+  findIntent,
+  findNav,
+  screensFor,
+  type BlockDef,
+  type Catalog,
+  type ScreenArchetypeDef,
+} from './catalog';
+import { AppSpecSchema, BrandInputSchema, type AppSpec, type BrandInputDraft, type Lock } from './spec';
+import { affinity, hashString, seededRandom, similarity, type StyleVector } from './vector';
+
+/**
+ * Brand -> AppSpec. Every choice is a nearest-neighbour match between the
+ * brand's style vector and the catalog, with two extra terms:
+ *  - diversity: a choice already used by apps with a similar brand costs more,
+ *    so two gyms that "feel" alike still get different structures;
+ *  - stability: anything the owner locked (by editing it) is kept as is.
+ */
+
+export type GenerateOptions = {
+  /** Apps already issued; similar brands push each other apart. */
+  others?: readonly AppSpec[];
+  /** Previous version; its locked parts are preserved. */
+  previous?: AppSpec;
+  diversityWeight?: number;
+};
+
+type Scored<T> = { item: T; score: number };
+
+const DEFAULT_DIVERSITY = 0.35;
+/** Small seeded jitter breaks ties between equally good archetypes. */
+const JITTER = 0.02;
+
+const pickBest = <T>(
+  items: readonly T[],
+  score: (item: T) => number,
+  random: () => number,
+): T | undefined => {
+  const scored: Scored<T>[] = items.map((item) => ({ item, score: score(item) + random() * JITTER }));
+  scored.sort((a, b) => b.score - a.score);
+  return scored[0]?.item;
+};
+
+const diversityPenalty = (
+  brand: StyleVector,
+  others: readonly AppSpec[],
+  usedBy: (other: AppSpec) => boolean,
+  weight: number,
+): number => {
+  if (others.length === 0) return 0;
+  const pressure = others
+    .filter(usedBy)
+    .reduce((sum, other) => sum + similarity(brand, other.brand.vector) ** 4, 0);
+  return (weight * pressure) / Math.max(1, others.length) ** 0.5;
+};
+
+const chooseScheme = (vector: StyleVector): Scheme =>
+  vector.energy + vector.premium - vector.calm - vector.warmth > 0 ? 'dark' : 'light';
+
+export const orderBlocks = (archetype: ScreenArchetypeDef, vector: StyleVector, features: Record<string, boolean>): string[] => {
+  const eligible = (archetype.blocks ?? []).filter((b) => featureOn(features, b.requiresFeature));
+  const pinned = eligible.filter((b) => b.pinned);
+  const rest = eligible
+    .filter((b) => !b.pinned)
+    .map((b): Scored<BlockDef> => ({ item: b, score: affinity(vector, b.vector) }))
+    .sort((a, b) => b.score - a.score)
+    .map((s) => s.item);
+  const minBlocks = archetype.minBlocks ?? 2;
+  // Pinned blocks are always shown; density decides how many others join them.
+  const restCount = Math.max(minBlocks - pinned.length, Math.round(rest.length * (0.45 + vector.density * 0.55)));
+  return [...pinned, ...rest.slice(0, restCount)].map((b) => b.id);
+};
+
+const tokensFrom = (vector: StyleVector) => ({
+  radius: Math.round(Math.min(32, Math.max(0, 6 + vector.playfulness * 18 + vector.warmth * 6 - vector.premium * 6 - vector.energy * 4))),
+  borderWidth: vector.minimalism > 0.65 ? 0 : vector.energy > 0.65 ? 2 : 1,
+  density: (vector.density > 0.62 ? 'compact' : vector.density < 0.38 ? 'airy' : 'regular') as AppSpec['tokens']['density'],
+  motion: (vector.energy > 0.62 ? 'snappy' : vector.calm > 0.55 ? 'gentle' : 'still') as AppSpec['tokens']['motion'],
+});
+
+export const fingerprintOf = (spec: Omit<AppSpec, 'fingerprint'>): string => {
+  const structure = JSON.stringify({
+    nav: spec.navigation,
+    screens: Object.entries(spec.screens).sort(([a], [b]) => a.localeCompare(b)),
+    font: spec.tokens.font,
+    colors: spec.tokens.colors,
+    tone: spec.copy.tone,
+  });
+  return hashString(structure).toString(16).padStart(8, '0');
+};
+
+export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: GenerateOptions = {}): AppSpec => {
+  const input = BrandInputSchema.parse(draft);
+  const { others = [], previous } = options;
+  const weight = options.diversityWeight ?? DEFAULT_DIVERSITY;
+  const locks = new Set<Lock>(previous?.locks ?? []);
+  const isLocked = (lock: Lock) => previous !== undefined && locks.has(lock);
+  const seed = input.seed ?? hashString(input.id);
+  const random = seededRandom(seed);
+  const v = input.vector;
+  const features = input.features;
+
+  const scheme: Scheme = isLocked('scheme') && previous ? previous.brand.scheme : input.scheme ?? chooseScheme(v);
+  const colors = isLocked('colors') && previous ? previous.tokens.colors : derivePalette(input.primary, scheme, v.warmth);
+
+  const eligibleIntents = catalog.intents.filter((i) => featureOn(features, i.requiresFeature));
+
+  // Navigation archetype.
+  const nav =
+    (isLocked('navigation') && previous ? findNav(catalog, previous.navigation.archetype) : undefined) ??
+    pickBest(
+      catalog.navs,
+      (n) => affinity(v, n.vector) - diversityPenalty(v, others, (o) => o.navigation.archetype === n.id, weight),
+      random,
+    );
+  if (!nav) throw new Error('catalog has no navigation archetypes');
+
+  // Destinations: home first, then the intents this brand cares most about.
+  let destinations: string[];
+  if (isLocked('destinations') && previous) {
+    destinations = previous.navigation.destinations;
+  } else {
+    const candidates = eligibleIntents
+      .filter((i) => i.kind === 'destination' && i.id !== catalog.homeIntent)
+      // Intents already reachable from another screen need a nav slot less.
+      .map((i) => ({ id: i.id, score: i.priority + affinity(v, i.vector) * 4 - ((i.reachableVia?.length ?? 0) > 0 ? 2 : 0) }))
+      .sort((a, b) => b.score - a.score);
+    const span = nav.maxDestinations - nav.minDestinations;
+    const wanted = Math.round(nav.minDestinations + span * (0.35 + v.density * 0.65));
+    const count = Math.min(Math.max(nav.minDestinations, wanted), candidates.length + 1);
+    destinations = [catalog.homeIntent, ...candidates.slice(0, count - 1).map((c) => c.id)];
+  }
+
+  const primaryAction =
+    nav.supportsPrimaryAction && catalog.primaryActionIntent && findIntent(catalog, catalog.primaryActionIntent)
+      ? catalog.primaryActionIntent
+      : null;
+
+  // One screen archetype per eligible intent.
+  const screens: AppSpec['screens'] = {};
+  for (const intent of eligibleIntents) {
+    const options = screensFor(catalog, intent.id);
+    const prevScreen = previous?.screens[intent.id];
+    const archetype =
+      (isLocked(`screen:${intent.id}`) && prevScreen ? options.find((s) => s.id === prevScreen.archetype) : undefined) ??
+      pickBest(
+        options,
+        (s) =>
+          affinity(v, s.vector) -
+          diversityPenalty(v, others, (o) => o.screens[intent.id]?.archetype === s.id, weight),
+        random,
+      );
+    if (!archetype) continue;
+    const blocks =
+      isLocked(`blocks:${intent.id}`) && prevScreen && prevScreen.archetype === archetype.id
+        ? prevScreen.blocks
+        : orderBlocks(archetype, v, features);
+    screens[intent.id] = { archetype: archetype.id, blocks };
+  }
+
+  const font = isLocked('font') && previous ? previous.tokens.font : pickBest(catalog.fonts, (f) => affinity(v, f.vector), random)?.id;
+  const tone = isLocked('tone') && previous ? previous.copy.tone : pickBest(catalog.tones, (t) => affinity(v, t.vector), random)?.id;
+  if (!font || !tone) throw new Error('catalog needs at least one font pairing and one tone');
+
+  const withoutFingerprint: Omit<AppSpec, 'fingerprint'> = {
+    specVersion: 1,
+    brand: { ...input, seed, scheme },
+    tokens: { colors, font, ...tokensFrom(v) },
+    navigation: { archetype: nav.id, destinations, primaryAction },
+    screens,
+    copy: { tone },
+    locks: [...locks],
+  };
+  return AppSpecSchema.parse({ ...withoutFingerprint, fingerprint: fingerprintOf(withoutFingerprint) });
+};
+
+/** How structurally different two apps are, 0 (same) .. 1 (nothing shared). */
+export const structuralDistance = (a: AppSpec, b: AppSpec): number => {
+  const intents = new Set([...Object.keys(a.screens), ...Object.keys(b.screens)]);
+  let differences = a.navigation.archetype === b.navigation.archetype ? 0 : 2;
+  let total = 2;
+  for (const intent of intents) {
+    total += 1;
+    if (a.screens[intent]?.archetype !== b.screens[intent]?.archetype) differences += 1;
+  }
+  const destA = new Set(a.navigation.destinations);
+  const shared = b.navigation.destinations.filter((d) => destA.has(d)).length;
+  const union = new Set([...a.navigation.destinations, ...b.navigation.destinations]).size;
+  total += 1;
+  differences += 1 - shared / union;
+  total += 1;
+  if (a.tokens.font !== b.tokens.font) differences += 1;
+  return differences / total;
+};
