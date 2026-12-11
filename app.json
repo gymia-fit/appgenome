@@ -6,7 +6,17 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "platforms": ["ios", "android", "web"],
-    "web": { "bundler": "metro", "output": "single" }
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "appgenome studio",
+      "description": "Generate structurally different apps from one business-logic core. Four gym apps from one runtime, editable by chat."
+    },
+    "description": "Generate structurally different apps from one business-logic core. Four gym apps from one runtime, editable by chat."
   }
 }

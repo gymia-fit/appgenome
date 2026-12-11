@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { APPS, APP_IDS } from '../apps';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { parseInstruction } from '../engine/chat';
@@ -8,6 +8,8 @@ import { applyOps } from '../engine/ops';
 import type { AppSpec } from '../engine/spec';
 import { validateSpec } from '../engine/validate';
 import { AppRuntime } from '../runtime/AppRuntime';
+
+const SOURCE_URL = 'https://github.com/gymia-fit/appgenome';
 
 /**
  * Owner studio: every generated app live in a phone frame, with the chat box
@@ -45,7 +47,14 @@ const AppColumn = ({ id, spec, onChange }: { id: string; spec: AppSpec; onChange
   return (
     <View style={styles.column}>
       <View style={styles.meta}>
-        <Text style={styles.title}>{spec.brand.name}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
+          <Text style={styles.title}>{spec.brand.name}</Text>
+          {Platform.OS === 'web' ? (
+            <Text accessibilityRole="link" style={styles.link} onPress={() => void Linking.openURL(`${window.location.pathname}?app=${id}`)}>
+              open full screen ↗
+            </Text>
+          ) : null}
+        </View>
         <Text style={styles.small}>
           {spec.navigation.archetype} · {spec.screens.home?.archetype} · {spec.tokens.font} · {spec.copy.tone} · #{spec.fingerprint}
         </Text>
@@ -87,13 +96,21 @@ const AppColumn = ({ id, spec, onChange }: { id: string; spec: AppSpec; onChange
 export const Studio = () => {
   const [specs, setSpecs] = useState<Record<string, AppSpec>>(() => Object.fromEntries(APP_IDS.map((id) => [id, APPS[id]!.spec])));
   const ids = APP_IDS;
-  const distance = ids.length >= 2 ? structuralDistance(specs[ids[0]!]!, specs[ids[1]!]!) : null;
+  const simple = specs['corner-gym'];
+  const complex = specs['apex-lab'];
+  const distance = simple && complex ? structuralDistance(simple, complex) : null;
   return (
     <ScrollView style={styles.page} contentContainerStyle={{ padding: 24, gap: 16 }}>
       <Text style={styles.h1}>appgenome studio</Text>
       <Text style={styles.small}>
-        Same business logic, same backend, one runtime. Each app was generated from a logo and a gym photo.
-        {distance !== null ? `  Structural distance: ${distance.toFixed(2)} (0 = same app, 1 = nothing shared).` : ''}
+        {ids.length} apps, one business-logic core, one runtime. Each was generated from a logo, a photo and the features its gym offers.
+        {distance !== null ? `  Simple ↔ complex structural distance: ${distance.toFixed(2)} (0 = same app, 1 = nothing shared).` : ''}
+      </Text>
+      <Text style={styles.small}>
+        Edit any app by chat, e.g. “make it purple and use a tab bar” or “move the streak to the top”. Everything runs in your browser.{'  '}
+        <Text accessibilityRole="link" style={styles.link} onPress={() => void Linking.openURL(SOURCE_URL)}>
+          Source on GitHub ↗
+        </Text>
       </Text>
       <View style={styles.columns}>
         {ids.map((id) => (
@@ -107,6 +124,7 @@ export const Studio = () => {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#0f1115' },
   h1: { color: '#f3f4f6', fontSize: 24, fontWeight: '800' },
+  link: { color: '#60a5fa', fontSize: 13, fontWeight: '600' },
   columns: { flexDirection: 'row', flexWrap: 'wrap', gap: 32 },
   column: { width: PHONE.width, gap: 10 },
   meta: { gap: 2 },

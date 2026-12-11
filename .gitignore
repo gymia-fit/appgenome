@@ -9,3 +9,4 @@ Thumbs.db
 .env.*
 !.env.example
 native/genome/target/
+.pages-preview/
