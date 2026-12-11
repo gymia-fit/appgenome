@@ -33,6 +33,8 @@ const DEFAULT_DIVERSITY = 0.35;
 /** Small seeded jitter breaks ties between equally good archetypes. */
 const JITTER = 0.02;
 
+const OVERFLOW_PENALTY = 0.15;
+
 const pickBest = <T>(
   items: readonly T[],
   score: (item: T) => number,
@@ -108,11 +110,18 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
   const eligibleIntents = catalog.intents.filter((i) => featureOn(features, i.requiresFeature));
 
   // Navigation archetype.
+  // A navigation model is only eligible if this app has enough destinations to fill it.
+  const destinationCount = eligibleIntents.filter((i) => i.kind === 'destination').length;
+  const fittingNavs = catalog.navs.filter((n) => n.minDestinations <= destinationCount);
   const nav =
     (isLocked('navigation') && previous ? findNav(catalog, previous.navigation.archetype) : undefined) ??
     pickBest(
-      catalog.navs,
-      (n) => affinity(v, n.vector) - diversityPenalty(v, others, (o) => o.navigation.archetype === n.id, weight),
+      fittingNavs,
+      (n) =>
+        affinity(v, n.vector) -
+        // Each destination a model cannot hold is a feature the member would never find.
+        Math.max(0, destinationCount - n.maxDestinations) * OVERFLOW_PENALTY -
+        diversityPenalty(v, others, (o) => o.navigation.archetype === n.id, weight),
       random,
     );
   if (!nav) throw new Error('catalog has no navigation archetypes');
@@ -125,12 +134,25 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
     const candidates = eligibleIntents
       .filter((i) => i.kind === 'destination' && i.id !== catalog.homeIntent)
       // Intents already reachable from another screen need a nav slot less.
-      .map((i) => ({ id: i.id, score: i.priority + affinity(v, i.vector) * 4 - ((i.reachableVia?.length ?? 0) > 0 ? 2 : 0) }))
+      .map((i) => ({
+        id: i.id,
+        score: i.priority + affinity(v, i.vector) * 4 - ((i.reachableVia?.length ?? 0) > 0 ? 2 : 0),
+        // A required intent with no other way in must hold a slot, whatever its score.
+        mustHave: i.required === true && (i.reachableVia?.length ?? 0) === 0,
+      }))
       .sort((a, b) => b.score - a.score);
     const span = nav.maxDestinations - nav.minDestinations;
     const wanted = Math.round(nav.minDestinations + span * (0.35 + v.density * 0.65));
-    const count = Math.min(Math.max(nav.minDestinations, wanted), candidates.length + 1);
-    destinations = [catalog.homeIntent, ...candidates.slice(0, count - 1).map((c) => c.id)];
+    const mustHave = candidates.filter((c) => c.mustHave).length;
+    const count = Math.min(Math.max(nav.minDestinations, wanted, mustHave + 1), candidates.length + 1);
+    const chosen = new Set(
+      [...candidates]
+        .sort((a, b) => Number(b.mustHave) - Number(a.mustHave) || b.score - a.score)
+        .slice(0, count - 1)
+        .map((c) => c.id),
+    );
+    // Slots are filled by need, then ordered by score.
+    destinations = [catalog.homeIntent, ...candidates.filter((c) => chosen.has(c.id)).map((c) => c.id)];
   }
 
   const primaryAction =
@@ -141,7 +163,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
   // One screen archetype per eligible intent.
   const screens: AppSpec['screens'] = {};
   for (const intent of eligibleIntents) {
-    const options = screensFor(catalog, intent.id);
+    const options = screensFor(catalog, intent.id).filter((s) => featureOn(features, s.requiresFeature));
     const prevScreen = previous?.screens[intent.id];
     const archetype =
       (isLocked(`screen:${intent.id}`) && prevScreen ? options.find((s) => s.id === prevScreen.archetype) : undefined) ??

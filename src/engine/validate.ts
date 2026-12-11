@@ -79,6 +79,9 @@ export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
       issues.push(err('screen.unknown', path, `unknown screen archetype "${screen.archetype}"`));
       continue;
     }
+    if (!featureOn(features, archetype.requiresFeature)) {
+      issues.push(err('feature.off', path, `"${archetype.label}" needs feature "${archetype.requiresFeature}"`));
+    }
     if (archetype.intent !== intentId) {
       issues.push(err('screen.intent', path, `"${archetype.id}" renders "${archetype.intent}", not "${intentId}"`));
     }

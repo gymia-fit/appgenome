@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { coffee } from '../examples/minimal/catalog';
 import { fitnessCatalog } from '../src/domain/fitness/catalog';
 import { parseInstruction } from '../src/engine/chat';
 import { CONTRAST_RULES, contrastRatio, derivePalette, ensureContrast } from '../src/engine/color';
@@ -88,6 +89,67 @@ describe('generation', () => {
   });
 });
 
+const SIMPLE: BrandInputDraft = {
+  id: 'simple',
+  name: 'Simple',
+  primary: '#2f6fdb',
+  vector: vec({ energy: 0.1, calm: 1, warmth: 0.1, minimalism: 0.95, density: 0.25 }),
+  features: {},
+};
+const COMPLEX: BrandInputDraft = {
+  id: 'complex',
+  name: 'Complex',
+  primary: '#22d2ed',
+  vector: vec({ energy: 0.75, calm: 0.3, density: 0.95, premium: 0.6, minimalism: 0.15 }),
+  features: { community: true, shop: true, classes: true, nutrition: true, body: true, coach: true, wearables: true },
+};
+
+describe('simple vs complex', () => {
+  it('a gym with no features gets the minimal home and few destinations', () => {
+    const spec = generateSpec(SIMPLE, fitnessCatalog);
+    expect(spec.screens.home?.archetype).toBe('home.focus');
+    expect(spec.navigation.destinations.length).toBeLessThanOrEqual(4);
+    expect(hasErrors(validateSpec(spec, fitnessCatalog))).toBe(false);
+  });
+
+  it('a feature-rich gym gets the More navigation and every feature screen', () => {
+    const spec = generateSpec(COMPLEX, fitnessCatalog);
+    expect(spec.navigation.archetype).toBe('tabs.more');
+    expect(spec.screens.home?.archetype).toBe('home.command');
+    for (const intent of ['classes', 'nutrition', 'body', 'coach']) expect(spec.navigation.destinations).toContain(intent);
+    expect(hasErrors(validateSpec(spec, fitnessCatalog))).toBe(false);
+  });
+
+  it('never offers a navigation model the app cannot fill', () => {
+    const spec = generateSpec({ ...SIMPLE, vector: COMPLEX.vector }, fitnessCatalog);
+    expect(spec.navigation.archetype).not.toBe('tabs.more');
+  });
+
+  it('a feature-gated screen archetype is a publish error without the feature', () => {
+    const spec = generateSpec(SIMPLE, fitnessCatalog);
+    const forced = { ...spec, screens: { ...spec.screens, home: { archetype: 'home.command', blocks: ['readiness-gauge', 'today-timeline', 'vitals-grid', 'week-load'] } } };
+    expect(validateSpec(forced, fitnessCatalog).some((i) => i.code === 'feature.off')).toBe(true);
+  });
+
+  it('the committed simple and complex apps are the furthest apart', () => {
+    const simple = loadSpec('corner-gym');
+    const complex = loadSpec('apex-lab');
+    expect(hasErrors(validateSpec(simple, fitnessCatalog))).toBe(false);
+    expect(hasErrors(validateSpec(complex, fitnessCatalog))).toBe(false);
+    expect(structuralDistance(simple, complex)).toBeGreaterThan(0.8);
+  });
+});
+
+describe('any domain', () => {
+  it('a required screen with no other way in always gets a nav slot', () => {
+    for (let i = 0; i < 50; i += 1) {
+      const spec = generateSpec({ id: `shop-${i}`, name: 'Shop', primary: '#5b4636', vector: vec({ calm: 0.95, minimalism: 0.9, density: (i % 10) / 10 }), features: {} }, coffee);
+      expect(spec.navigation.destinations).toContain('about');
+      expect(hasErrors(validateSpec(spec, coffee))).toBe(false);
+    }
+  });
+});
+
 describe('operations', () => {
   const base = () => generateSpec(IRON, fitnessCatalog);
 
@@ -144,6 +206,12 @@ describe('chat instructions', () => {
   ])('"%s" -> %s', (text, op) => {
     const parsed = parseInstruction(text, spec, fitnessCatalog);
     expect(parsed.ops.map((o) => o.op)).toContain(op);
+  });
+
+  it('understands plain scheme requests', () => {
+    const spec = generateSpec(IRON, fitnessCatalog);
+    expect(parseInstruction('make it light', spec, fitnessCatalog).ops).toContainEqual({ op: 'setScheme', scheme: 'light' });
+    expect(parseInstruction('dark background please', spec, fitnessCatalog).ops).toContainEqual({ op: 'setScheme', scheme: 'dark' });
   });
 
   it('says when it does not understand', () => {

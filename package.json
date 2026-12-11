@@ -15,7 +15,8 @@
     "native:build": "cargo build --release --manifest-path native/genome/Cargo.toml",
     "native:test": "cargo test --manifest-path native/genome/Cargo.toml",
     "samples": "npm run native:build && native/genome/target/release/genome samples examples/brands",
-    "fleet": "tsx scripts/fleet.ts"
+    "fleet": "tsx scripts/fleet.ts",
+    "example:minimal": "tsx examples/minimal/coffee.ts"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",
@@ -24,6 +25,7 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-native": "0.81.5",
+    "react-native-svg": "15.12.1",
     "react-native-web": "~0.21.2",
     "zod": "^3.23.8"
   },

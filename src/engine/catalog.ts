@@ -51,6 +51,8 @@ export type ScreenArchetypeDef = {
   vector: StyleVector;
   blocks?: readonly BlockDef[];
   minBlocks?: number;
+  /** Only offered when the tenant has this feature (e.g. data the layout depends on). */
+  requiresFeature?: string;
   aliases?: readonly string[];
 };
 

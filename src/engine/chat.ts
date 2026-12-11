@@ -56,10 +56,10 @@ export const parseInstruction = (instruction: string, spec: AppSpec, catalog: Ca
     understood.push(`brand colour ${color}`);
   }
 
-  if (/\b(dark mode|dark theme|go dark|darker)\b/.test(text)) {
+  if (/\b(dark mode|dark theme|dark background|go dark|make it dark|darker)\b/.test(text)) {
     ops.push({ op: 'setScheme', scheme: 'dark' });
     understood.push('dark scheme');
-  } else if (/\b(light mode|light theme|go light|lighter|brighter)\b/.test(text)) {
+  } else if (/\b(light mode|light theme|light background|go light|make it light|lighter|brighter)\b/.test(text)) {
     ops.push({ op: 'setScheme', scheme: 'light' });
     understood.push('light scheme');
   }

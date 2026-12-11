@@ -72,7 +72,7 @@ export const AppSpecSchema = z.object({
   }),
   navigation: z.object({
     archetype: z.string(),
-    destinations: z.array(z.string()).min(1).max(7),
+    destinations: z.array(z.string()).min(1).max(12),
     primaryAction: z.string().nullable(),
   }),
   screens: z.record(ScreenSpecSchema),
