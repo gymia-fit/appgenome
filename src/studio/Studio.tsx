@@ -4,6 +4,7 @@ import { APPS, APP_IDS } from '../apps';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { parseInstruction } from '../engine/chat';
 import { structuralDistance } from '../engine/generate';
+import { checkDesignRules, RULES, systemFor, type DesignSystem } from '../engine/design-rules';
 import { applyOps } from '../engine/ops';
 import type { AppSpec } from '../engine/spec';
 import { validateSpec } from '../engine/validate';
@@ -52,7 +53,7 @@ const ALL_FEATURES = [...new Set([
   ...fitnessCatalog.screens.map((x) => x.requiresFeature),
 ].filter((f): f is string => Boolean(f)))];
 
-const SUGGESTIONS = ['make it purple', 'use a tab bar', 'make it calmer', 'move the streak to the top', 'dark mode', 'use the serif font'];
+const SUGGESTIONS = ['make it purple', 'rounder corners', 'no borders', 'more space', 'use a tab bar', 'move the streak to the top', 'dark mode', 'use the serif font'];
 
 const STEPS = [
   { n: '1', title: 'Read the brand', body: 'The owner uploads a logo and a photo of the gym. A small Rust program clusters their colours and measures brightness, warmth, contrast and detail.', code: 'logo.png + photo.png → palette + 8 numbers' },
@@ -112,6 +113,59 @@ const DnaBar = ({ label, value }: { label: string; value: number }) => (
     <Text style={s.dnaValue}>{value.toFixed(2)}</Text>
   </View>
 );
+
+/* ---------------- derived design system ---------------- */
+
+const SystemCard = ({ system }: { system: DesignSystem }) => {
+  const t = system.type;
+  const i = system.intent;
+  return (
+    <View style={s.card}>
+      <Text style={s.cardTitle}>Design system, derived by rules</Text>
+      <Text style={s.caption}>
+        The engine stores only five intents ({i.density} spacing, {i.shape} shape, {i.elevation} elevation, type ratio {i.typeRatio}, {i.motion} motion). Every value below is computed from them by the design rules, and re-checked.
+      </Text>
+      <View style={{ gap: 4 }}>
+        {(['display', 'title', 'body', 'label'] as const).map((k) => (
+          <View key={k} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+            <Text style={[s.choiceLabel, { width: 64 }]}>{k}</Text>
+            <Text numberOfLines={1} style={{ color: C.text, fontSize: Math.min(t[k].size, 32), lineHeight: Math.min(t[k].lineHeight, 36), flex: 1 }}>
+              Aa {t[k].size}/{t[k].lineHeight}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <View style={[s.choice, { alignItems: 'flex-end' }]}>
+        <Text style={s.choiceLabel}>Spacing</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, flex: 1, flexWrap: 'wrap' }}>
+          {system.space.slice(1).map((v, k) => (
+            <View key={k} style={{ alignItems: 'center', gap: 2 }}>
+              <View style={{ width: v, height: v, backgroundColor: C.accent, opacity: 0.7 }} />
+              <Text style={s.dnaValue}>{v}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      <View style={[s.choice, { alignItems: 'flex-end' }]}>
+        <Text style={s.choiceLabel}>Radius</Text>
+        <View style={{ flexDirection: 'row', gap: 10, flex: 1 }}>
+          {(['sm', 'md', 'lg', 'xl'] as const).map((k) => (
+            <View key={k} style={{ alignItems: 'center', gap: 2 }}>
+              <View style={{ width: 40, height: 40, borderTopLeftRadius: system.radius[k], borderWidth: 2, borderColor: C.accent, borderRightWidth: 0, borderBottomWidth: 0 }} />
+              <Text style={s.dnaValue}>{system.radius[k]}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      <View style={s.choice}>
+        <Text style={s.choiceLabel}>Sizes</Text>
+        <Text style={[s.caption, { flex: 1 }]}>
+          button {system.size.button} · chip {system.size.chip} (touch {system.size.touch}) · row {system.size.row} · inset {system.inset} · border {system.border.width}px · motion {system.motion.short}/{system.motion.medium}/{system.motion.long} ms
+        </Text>
+      </View>
+    </View>
+  );
+};
 
 /* ---------------- one app, explained ---------------- */
 
@@ -183,6 +237,8 @@ const Showcase = ({ id, spec, onChange, wide, phoneWidth }: { id: string; spec: 
           <Text style={[s.caption, { marginTop: 4 }]}>Style vector (centre line = neutral 0.5)</Text>
           {STYLE_DIMS.map((d) => <DnaBar key={d} label={DIM_NAME[d]} value={spec.brand.vector[d]} />)}
         </View>
+
+        <SystemCard system={systemFor(spec.tokens)} />
 
         <View style={s.card}>
           <Text style={s.cardTitle}>What it chose, and why</Text>
@@ -384,6 +440,34 @@ export const Studio = () => {
             wide={wide}
             phoneWidth={phoneWidth}
           />
+        </Section>
+
+        <Section
+          eyebrow="Design rules"
+          title={`${RULES.length} published rules, applied and re-checked`}
+          intro="Spacing, type, shape, borders, touch targets, contrast and colour roles follow numbers from Material 3, Apple's HIG, WCAG 2.2 and APCA. The generator builds every app so they hold; the validator checks them again after every chat edit and refuses edits that break one."
+        >
+          <View style={[s.table, { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]}>
+            <View style={s.tr}>
+              <Text style={[s.th, { flex: 2 }]}>Rule</Text>
+              {ORDERED_IDS.map((id) => <Text key={id} style={[s.th, { minWidth: 0, textAlign: 'center' }]} numberOfLines={1}>{specs[id]!.brand.name.split(' ')[0]}</Text>)}
+            </View>
+            {RULES.map((rule) => (
+              <View key={rule.id} style={s.tr}>
+                <View style={[s.td, { flex: 2, gap: 2 }]}>
+                  <Text style={[s.caption, { color: C.text }]}>{rule.title}{rule.level === 'warn' ? ' (advisory)' : ''}</Text>
+                  <Text accessibilityRole="link" style={[s.caption, { color: C.accent, fontSize: 11 }]} numberOfLines={1} onPress={() => openUrl(rule.source)}>
+                    {rule.source.replace(/^https:\/\//, '').split('/').slice(0, 2).join('/')} ↗
+                  </Text>
+                </View>
+                {ORDERED_IDS.map((id) => {
+                  const spec = specs[id]!;
+                  const broken = checkDesignRules(systemFor(spec.tokens), spec.brand.scheme).some((v) => v.rule === rule.id);
+                  return <Text key={id} style={[s.td, { minWidth: 0, textAlign: 'center', color: broken ? C.danger : C.ok, fontWeight: '700' }]}>{broken ? '✕' : '✓'}</Text>;
+                })}
+              </View>
+            ))}
+          </View>
         </Section>
 
         <Section eyebrow="Side by side" title="Four specs, compared" intro="Every row is a decision the engine made. Edits you make above show up here.">

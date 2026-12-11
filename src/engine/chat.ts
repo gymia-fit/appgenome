@@ -56,6 +56,19 @@ export const parseInstruction = (instruction: string, spec: AppSpec, catalog: Ca
     understood.push(`brand colour ${color}`);
   }
 
+  const design: { density?: 'compact' | 'regular' | 'airy'; shape?: 'sharp' | 'soft' | 'round'; elevation?: 'border' | 'tone' | 'shadow' } = {};
+  if (/\b(round(er)?|rounded|pill|bubbly)\b.*\b(corners?|buttons?|cards?|shapes?)\b|\brounder\b/.test(text)) design.shape = 'round';
+  else if (/\b(sharp(er)?|square|squared|boxy)\b/.test(text)) design.shape = 'sharp';
+  if (/\b(no borders?|borderless|without borders?|remove (the )?borders?|flat)\b/.test(text)) design.elevation = 'tone';
+  else if (/\b(shadows?|raised|floating cards?)\b/.test(text)) design.elevation = 'shadow';
+  else if (/\b(borders?|outlines?|outlined)\b/.test(text)) design.elevation = 'border';
+  if (/\b(more (white ?)?space|spacious|airy|breathing room|less cramped)\b/.test(text)) design.density = 'airy';
+  else if (/\b(compact|tighter|denser|more on screen|less space)\b/.test(text)) design.density = 'compact';
+  if (Object.keys(design).length > 0) {
+    ops.push({ op: 'setDesign', ...design });
+    understood.push(Object.entries(design).map(([k, v]) => `${k}: ${v}`).join(', '));
+  }
+
   if (/\b(dark mode|dark theme|dark background|go dark|make it dark|darker)\b/.test(text)) {
     ops.push({ op: 'setScheme', scheme: 'dark' });
     understood.push('dark scheme');

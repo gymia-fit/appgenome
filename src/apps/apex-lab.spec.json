@@ -33,22 +33,23 @@
   },
   "tokens": {
     "colors": {
-      "bg": "#080f10",
-      "surface": "#131b1c",
-      "surfaceAlt": "#20282a",
-      "border": "#2c3436",
-      "text": "#eef3f3",
-      "textMuted": "#a3adaf",
-      "accent": "#22d2ed",
-      "onAccent": "#0c1314",
+      "bg": "#0a0e0f",
+      "surface": "#161a1b",
+      "surfaceAlt": "#222728",
+      "border": "#2d3436",
+      "text": "#e6e8e9",
+      "textMuted": "#afb5b6",
+      "accent": "#5ccee3",
+      "onAccent": "#0e1313",
       "accentSoft": "#03343c",
-      "success": "#43b966",
-      "danger": "#e64343"
+      "success": "#53be70",
+      "danger": "#fd7273"
     },
     "font": "forge",
-    "radius": 6,
-    "borderWidth": 2,
     "density": "compact",
+    "shape": "sharp",
+    "elevation": "border",
+    "typeRatio": 1.333,
     "motion": "snappy"
   },
   "navigation": {
@@ -129,5 +130,5 @@
     "tone": "hype"
   },
   "locks": [],
-  "fingerprint": "aeabce68"
+  "fingerprint": "b6360469"
 }

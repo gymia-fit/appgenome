@@ -135,37 +135,191 @@ export const CONTRAST_RULES: ReadonlyArray<{ fg: keyof ColorTokens; bg: keyof Co
 ];
 
 /**
- * Derives a full palette from one brand colour.
- * `warmth` (0..1) tints the neutrals toward the brand hue; 0 = pure greys.
+ * APCA lightness contrast (Lc), the method in the WCAG 3 draft (SAPC 0.0.98G
+ * constants). Positive = dark text on light, negative = light on dark.
+ * Black on white ≈ 106, white on black ≈ −108.
+ * https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell.html
  */
-export const derivePalette = (primary: Hex, scheme: Scheme, warmth = 0.3): ColorTokens => {
+export const apcaContrast = (text: Hex, background: Hex): number => {
+  const y = (hex: Hex) => {
+    const { r, g, b } = hexToRgb(hex);
+    const lum = 0.2126729 * r ** 2.4 + 0.7151522 * g ** 2.4 + 0.072175 * b ** 2.4;
+    return lum < 0.022 ? lum + (0.022 - lum) ** 1.414 : lum;
+  };
+  const yt = y(text);
+  const yb = y(background);
+  if (Math.abs(yb - yt) < 0.0005) return 0;
+  if (yb > yt) {
+    const sapc = (yb ** 0.56 - yt ** 0.57) * 1.14;
+    return sapc < 0.1 ? 0 : (sapc - 0.027) * 100;
+  }
+  const sapc = (yb ** 0.65 - yt ** 0.62) * 1.14;
+  return sapc > -0.1 ? 0 : (sapc + 0.027) * 100;
+};
+
+/** Moves `fg` lightness away from `bg` until |APCA Lc| reaches `minLc`. */
+export const ensureApca = (fg: Hex, bg: Hex, minLc: number): Hex => {
+  if (Math.abs(apcaContrast(fg, bg)) >= minLc) return fg;
+  const base = hexToOklch(fg);
+  const step = hexToOklch(bg).l < 0.6 ? 0.01 : -0.01;
+  for (let l = base.l; l >= 0 && l <= 1; l += step) {
+    const candidate = oklchToHex({ ...base, l });
+    if (Math.abs(apcaContrast(candidate, bg)) >= minLc) return candidate;
+  }
+  return step > 0 ? '#ffffff' : '#000000';
+};
+
+/** Euclidean distance in OKLab (≈0.02 is a just-noticeable difference). */
+export const oklabDistance = (a: Hex, b: Hex): number => {
+  const p = hexToOklch(a);
+  const q = hexToOklch(b);
+  const ax = p.c * Math.cos((p.h * Math.PI) / 180);
+  const ay = p.c * Math.sin((p.h * Math.PI) / 180);
+  const bx = q.c * Math.cos((q.h * Math.PI) / 180);
+  const by = q.c * Math.sin((q.h * Math.PI) / 180);
+  return Math.hypot(p.l - q.l, ax - bx, ay - by);
+};
+
+/**
+ * Error hue chosen from the brand hue, so a red or orange brand never
+ * swallows "danger". Breakpoints and hues from Material's 2025 dynamic
+ * scheme (HCT hue; applied here to OKLCH hue, which is close in the reds).
+ * https://github.com/material-foundation/material-color-utilities/blob/main/typescript/dynamiccolor/dynamic_scheme.ts
+ */
+const ERROR_BREAKS = [0, 3, 13, 23, 33, 43, 153, 273, 360];
+const ERROR_HUES = [12, 22, 32, 12, 22, 32, 22, 12];
+export const errorHueFor = (brandHue: number): number => {
+  const h = ((brandHue % 360) + 360) % 360;
+  for (let i = 0; i < ERROR_HUES.length; i += 1) if (h >= ERROR_BREAKS[i]! && h < ERROR_BREAKS[i + 1]!) return ERROR_HUES[i]!;
+  return 25;
+};
+
+/** A status colour must differ visibly from the accent, not just by a few degrees of hue. */
+export const MIN_STATUS_DISTANCE = 0.1;
+
+const hueDistance = (a: number, b: number): number => {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
+};
+
+/**
+ * Minimum hue separation between the brand accent and the success colour.
+ * Heuristic (no published number): wide enough that green never reads as
+ * the brand when the brand itself is green.
+ */
+export const STATUS_HUE_GAP = 30;
+
+/**
+ * Moves a status hue away from the accent until they are STATUS_HUE_GAP
+ * apart, staying on the side it already sits on, so "danger" stays red-ish
+ * and never reads as the brand (and vice versa).
+ */
+export const separateHue = (statusHue: number, accentHue: number, gap = STATUS_HUE_GAP): number => {
+  const d = hueDistance(statusHue, accentHue);
+  if (d >= gap) return statusHue;
+  const signed = ((statusHue - accentHue + 540) % 360) - 180;
+  const direction = signed >= 0 ? 1 : -1;
+  return (accentHue + direction * gap + 360) % 360;
+};
+
+/**
+ * Accent + the text drawn on it. Mid-lightness colours (e.g. saturated
+ * orange or green around L 0.6) can reach 4.5:1 with neither white nor
+ * black text, so the accent's lightness is nudged (darker on light themes,
+ * lighter on dark) until one of them does, keeping 3:1 against the page.
+ */
+const accentPair = (seed: Hex, bg: Hex, ink: Hex, scheme: Scheme): { accent: Hex; onAccent: Hex } => {
+  const base = hexToOklch(seed);
+  const step = scheme === 'light' ? -0.01 : 0.01;
+  for (let l = base.l; l >= 0.05 && l <= 0.98; l += step) {
+    const accent = l === base.l ? seed : oklchToHex({ ...base, l });
+    if (contrastRatio(accent, bg) < 3) continue;
+    const best = contrastRatio('#ffffff', accent) >= contrastRatio(ink, accent) ? '#ffffff' : ink;
+    if (contrastRatio(best, accent) >= 4.5) return { accent, onAccent: best };
+  }
+  const accent = ensureContrast(seed, bg, 3);
+  return { accent, onAccent: contrastRatio('#ffffff', accent) >= contrastRatio('#000000', accent) ? '#ffffff' : '#000000' };
+};
+
+/**
+ * If a status colour is still too close to the accent (e.g. orange brand vs
+ * red danger), separate them by lightness as well, toward more contrast with
+ * the page so it stays readable. Colour is never the only signal (WCAG 1.4.1);
+ * this only keeps the two from being mistaken for each other.
+ */
+const distinctFrom = (status: Hex, accent: Hex, bg: Hex, scheme: Scheme): Hex => {
+  const base = hexToOklch(status);
+  const step = scheme === 'light' ? -0.02 : 0.02;
+  let candidate = status;
+  for (let i = 0; i < 20 && oklabDistance(candidate, accent) < MIN_STATUS_DISTANCE; i += 1) {
+    candidate = oklchToHex({ ...base, l: Math.min(0.95, Math.max(0.05, base.l + step * (i + 1))) });
+  }
+  return contrastRatio(candidate, bg) >= 3 ? candidate : ensureContrast(candidate, bg, 3);
+};
+
+export type PaletteOptions = {
+  /** How surfaces separate from the background; 'border' keeps the classic gap. */
+  elevation?: 'border' | 'tone' | 'shadow';
+};
+
+/** Lightness gap a borderless surface needs to read as a separate layer. */
+export const TONE_STEP = 0.04;
+
+/**
+ * Derives a full palette from one brand colour.
+ * `warmth` (0..1) tints the neutrals toward the brand hue; 0 = near-greys.
+ *
+ * Rules applied (ids match design-rules.ts):
+ *  - neutral-tint:     neutrals carry the brand hue at low chroma
+ *  - border-or-tone:   without borders, surface and background differ by TONE_STEP
+ *  - dark-accent:      in dark themes the accent is lighter and less saturated
+ *  - no-pure-black-white
+ *  - semantic-distinct: status hues kept STATUS_HUE_GAP from the accent
+ *  - contrast:         text 4.5:1, accent and status 3:1, by lightness only
+ */
+export const derivePalette = (primary: Hex, scheme: Scheme, warmth = 0.3, options: PaletteOptions = {}): ColorTokens => {
   const brand = hexToOklch(primary);
-  const tint = 0.004 + warmth * 0.03;
+  // Neutrals take the brand hue at low chroma (M3 neutral ≈ HCT chroma 5–6, variant 8–8.5).
+  const tint = 0.004 + warmth * 0.014;
   const neutral = (l: number, c = tint) => oklchToHex({ l, c, h: brand.h });
+  const borderless = options.elevation === 'tone';
 
-  const bg = scheme === 'dark' ? neutral(0.16) : neutral(0.975, tint * 0.6);
-  const surface = scheme === 'dark' ? neutral(0.215) : neutral(1, 0);
+  // Light: off-white page, white cards. Dark: never pure black; surfaces get lighter as they rise.
+  const bgL = scheme === 'dark' ? 0.16 : borderless ? 1 - TONE_STEP - 0.005 : 0.975;
+  const bg = scheme === 'dark' ? neutral(bgL) : neutral(bgL, tint * 0.6);
+  const surface = scheme === 'dark' ? neutral(borderless ? bgL + TONE_STEP + 0.015 : 0.215) : neutral(1, 0);
   const surfaceAlt = scheme === 'dark' ? neutral(0.27) : neutral(0.94, tint * 0.8);
-  const border = scheme === 'dark' ? neutral(0.32) : neutral(0.88);
+  // Decorative border = M3 outlineVariant / Radix step 6, a touch more chroma than the neutrals.
+  const border = scheme === 'dark' ? neutral(0.32, tint * 1.4) : neutral(0.88, tint * 1.4);
 
-  const accent = ensureContrast(primary, bg, 3);
-  const onAccentSeed: Hex = hexToOklch(accent).l > 0.62 ? neutral(0.18) : '#ffffff';
+  // Dark themes: a saturated mid-tone accent vibrates on near-black, so lift it and cap chroma.
+  // (M3: primary tone 40 → 80 in dark, chroma 32 → 26 on phones, i.e. about −20%.)
+  const accentSeed = scheme === 'dark' ? oklchToHex({ l: Math.max(brand.l, 0.72), c: brand.c * 0.8, h: brand.h }) : primary;
+  const { accent, onAccent } = accentPair(ensureContrast(accentSeed, bg, 3), bg, neutral(0.18), scheme);
+  const accentHue = hexToOklch(accent).h;
+  const statusL = scheme === 'dark' ? 0.72 : 0.6;
 
   return {
     bg,
     surface,
     surfaceAlt,
     border,
-    text: ensureContrast(scheme === 'dark' ? neutral(0.96, tint * 0.4) : neutral(0.2), surface, 4.5),
-    textMuted: ensureContrast(
-      ensureContrast(scheme === 'dark' ? neutral(0.74) : neutral(0.48), bg, 4.5),
-      surface,
-      4.5,
+    // Dark text is not pure white (M3 onSurface tone 90).
+    // Body text: WCAG 4.5:1 and APCA Lc 75; secondary: 4.5:1 and Lc 60 (on both page and card).
+    text: ensureApca(ensureContrast(scheme === 'dark' ? neutral(0.93, tint * 0.4) : neutral(0.2), surface, 4.5), surface, 75),
+    textMuted: ensureApca(
+      ensureApca(
+        ensureContrast(ensureContrast(scheme === 'dark' ? neutral(0.74) : neutral(0.48), bg, 4.5), surface, 4.5),
+        surface,
+        60,
+      ),
+      bg,
+      60,
     ),
     accent,
-    onAccent: ensureContrast(onAccentSeed, accent, 4.5),
+    onAccent,
     accentSoft: shift(accent, { l: scheme === 'dark' ? 0.3 : 0.93, c: Math.min(brand.c, 0.08) }),
-    success: ensureContrast(oklchToHex({ l: 0.7, c: 0.16, h: 150 }), bg, 3),
-    danger: ensureContrast(oklchToHex({ l: 0.62, c: 0.2, h: 25 }), bg, 3),
+    success: distinctFrom(ensureContrast(oklchToHex({ l: statusL, c: 0.15, h: separateHue(150, accentHue) }), bg, 3), accent, bg, scheme),
+    danger: distinctFrom(ensureContrast(oklchToHex({ l: statusL, c: 0.19, h: errorHueFor(accentHue) }), bg, 3), accent, bg, scheme),
   };
 };

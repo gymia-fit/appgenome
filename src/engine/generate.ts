@@ -1,3 +1,4 @@
+import { intentFrom } from './design-rules';
 import { derivePalette, type Scheme } from './color';
 import {
   featureOn,
@@ -75,13 +76,6 @@ export const orderBlocks = (archetype: ScreenArchetypeDef, vector: StyleVector, 
   return [...pinned, ...rest.slice(0, restCount)].map((b) => b.id);
 };
 
-const tokensFrom = (vector: StyleVector) => ({
-  radius: Math.round(Math.min(32, Math.max(0, 6 + vector.playfulness * 18 + vector.warmth * 6 - vector.premium * 6 - vector.energy * 4))),
-  borderWidth: vector.minimalism > 0.65 ? 0 : vector.energy > 0.65 ? 2 : 1,
-  density: (vector.density > 0.62 ? 'compact' : vector.density < 0.38 ? 'airy' : 'regular') as AppSpec['tokens']['density'],
-  motion: (vector.energy > 0.62 ? 'snappy' : vector.calm > 0.55 ? 'gentle' : 'still') as AppSpec['tokens']['motion'],
-});
-
 export const fingerprintOf = (spec: Omit<AppSpec, 'fingerprint'>): string => {
   const structure = JSON.stringify({
     nav: spec.navigation,
@@ -105,7 +99,12 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
   const features = input.features;
 
   const scheme: Scheme = isLocked('scheme') && previous ? previous.brand.scheme : input.scheme ?? chooseScheme(v);
-  const colors = isLocked('colors') && previous ? previous.tokens.colors : derivePalette(input.primary, scheme, v.warmth);
+  const derived = intentFrom(v);
+  const prev = previous?.tokens;
+  const intent = isLocked('design') && prev
+    ? { density: prev.density, shape: prev.shape, elevation: prev.elevation, typeRatio: prev.typeRatio, motion: prev.motion }
+    : derived;
+  const colors = isLocked('colors') && previous ? previous.tokens.colors : derivePalette(input.primary, scheme, v.warmth, { elevation: intent.elevation });
 
   const eligibleIntents = catalog.intents.filter((i) => featureOn(features, i.requiresFeature));
 
@@ -189,7 +188,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
   const withoutFingerprint: Omit<AppSpec, 'fingerprint'> = {
     specVersion: 1,
     brand: { ...input, seed, scheme },
-    tokens: { colors, font, ...tokensFrom(v) },
+    tokens: { colors, font, ...intent },
     navigation: { archetype: nav.id, destinations, primaryAction },
     screens,
     copy: { tone },

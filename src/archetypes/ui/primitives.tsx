@@ -73,13 +73,19 @@ export const Card = ({
     accent: theme.colors.accent,
     soft: theme.colors.accentSoft,
   }[tone];
+  const sys = theme.system;
+  const raised = tone === 'surface' && sys.intent.elevation === 'shadow';
   const base: ViewStyle = {
     backgroundColor: bg,
-    borderRadius: theme.radius,
-    borderWidth: tone === 'surface' ? theme.borderWidth : 0,
-    borderColor: theme.colors.border,
-    padding: theme.gap(4),
-    gap: theme.gap(2),
+    borderRadius: sys.radius.lg,
+    borderWidth: tone === 'surface' ? sys.border.width : 0,
+    borderColor: sys.border.subtle,
+    padding: sys.inset,
+    gap: sys.space[2],
+    // Shadow elevation: soft and low (level 1); never combined with a border.
+    ...(raised
+      ? { shadowColor: '#000', shadowOpacity: theme.scheme === 'dark' ? 0.4 : 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 }
+      : null),
   };
   if (!onPress) return <View style={[base, style]}>{children}</View>;
   return (
@@ -119,13 +125,14 @@ export const Button = ({
       style={({ pressed }) => [
         {
           backgroundColor: bg,
-          borderRadius: Math.max(theme.radius, 6),
-          paddingVertical: theme.gap(3.5),
-          paddingHorizontal: theme.gap(5),
+          // Radius from the shape scale, capped at a pill (half the height).
+          borderRadius: Math.min(theme.system.radius.md, theme.system.size.button / 2),
+          paddingHorizontal: theme.system.space[5],
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
-          minHeight: 48,
+          // Disabled content at 38% (M3 state rule); pressed dims slightly.
+          opacity: disabled ? 0.38 : pressed ? 0.88 : 1,
+          minHeight: theme.system.size.button,
         },
         style,
       ]}
@@ -142,12 +149,13 @@ export const Chip = ({ label, active, onPress }: { label: string; active?: boole
       accessibilityRole="button"
       accessibilityState={{ selected: !!active }}
       onPress={onPress}
+      // A 32 px chip still gets a 48 px touch area.
+      hitSlop={(theme.system.size.touch - theme.system.size.chip) / 2}
       style={{
-        paddingVertical: theme.gap(2),
-        paddingHorizontal: theme.gap(3.5),
-        borderRadius: 999,
+        paddingHorizontal: theme.system.space[3],
+        borderRadius: theme.system.intent.shape === 'sharp' ? theme.system.radius.sm : theme.system.size.chip / 2,
         backgroundColor: active ? theme.colors.accent : theme.colors.surfaceAlt,
-        minHeight: 36,
+        minHeight: theme.system.size.chip,
         justifyContent: 'center',
       }}
     >
@@ -175,7 +183,7 @@ export const Bars = ({ values, height = 72, labels }: { values: number[]; height
               flex: 1,
               height: Math.max(4, (v / max) * height),
               backgroundColor: v > 0 ? theme.colors.accent : theme.colors.surfaceAlt,
-              borderRadius: Math.min(theme.radius, 6),
+              borderRadius: Math.min(theme.system.radius.sm, 4),
             }}
           />
         ))}
@@ -183,7 +191,7 @@ export const Bars = ({ values, height = 72, labels }: { values: number[]; height
       {labels ? (
         <View style={{ flexDirection: 'row', gap: theme.gap(1.5) }}>
           {labels.map((l, i) => (
-            <Text key={i} style={[theme.type.label, { flex: 1, textAlign: 'center', fontSize: 10 }]}>
+            <Text key={i} numberOfLines={1} style={[theme.type.label, { flex: 1, textAlign: 'center', letterSpacing: 0 }]}>
               {l}
             </Text>
           ))}

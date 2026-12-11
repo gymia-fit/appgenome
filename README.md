@@ -142,6 +142,30 @@ for `Op[]` JSON (see `ChatAdapter` in `src/engine/chat.ts`); the same validation
 - `genome fleet brands.json --k 8`: multithreaded nearest-brand search for the diversity term.
 - `genome samples dir`: renders the example logos and photos procedurally.
 
+## Design rules
+
+The style vector never sets pixels directly. It picks five design intents:
+spacing density, corner shape, elevation (border, tone or shadow), type-scale
+ratio and motion. `src/engine/design-rules.ts` derives every size from them:
+
+- spacing on a 4 pt grid, with the space inside a group smaller than the space between groups;
+- a modular type scale from a 16 px body, with line height shrinking as size grows;
+- nested radii (inner = outer − padding) and a cap on pill shapes;
+- touch targets of at least 44/48, and no text under 12 px.
+
+`derivePalette` applies the colour rules before contrast clamping:
+
+- neutrals tinted with the brand hue;
+- tonal elevation when there are no borders;
+- a lighter, less saturated accent in dark mode, and no pure black or white;
+- danger chosen from Material's 2025 error-hue table, so a red brand keeps a distinct error colour;
+- text that meets both WCAG 2.2 (4.5:1) and APCA (Lc 75 body, Lc 60 secondary).
+
+Each rule has an id, a source link (Material 3, Apple HIG, WCAG, APCA, NN/g) and
+a check. The generator builds apps so every rule holds; the validator re-runs
+them after each chat edit and rejects edits that would break one. The tests
+generate 600 random brands and check all of them.
+
 ## Layout
 
 ```

@@ -47,7 +47,7 @@ export const ColorTokensSchema = z.object({
   danger: hex,
 });
 
-export const LOCKS = ['colors', 'scheme', 'navigation', 'destinations', 'font', 'tone'] as const;
+export const LOCKS = ['colors', 'scheme', 'navigation', 'destinations', 'font', 'tone', 'design'] as const;
 /** `screen:<intent>` locks an archetype choice, `blocks:<intent>` its block order. */
 export const LockSchema = z.union([
   z.enum(LOCKS),
@@ -65,9 +65,11 @@ export const AppSpecSchema = z.object({
   tokens: z.object({
     colors: ColorTokensSchema,
     font: z.string(),
-    radius: z.number().int().min(0).max(32),
-    borderWidth: z.number().int().min(0).max(3),
+    // Design intents; every concrete size is derived by design-rules.ts.
     density: z.enum(['compact', 'regular', 'airy']),
+    shape: z.enum(['sharp', 'soft', 'round']),
+    elevation: z.enum(['border', 'tone', 'shadow']),
+    typeRatio: z.union([z.literal(1.125), z.literal(1.2), z.literal(1.25), z.literal(1.333)]),
     motion: z.enum(['snappy', 'gentle', 'still']),
   }),
   navigation: z.object({

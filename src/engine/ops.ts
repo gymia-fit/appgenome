@@ -26,6 +26,12 @@ export const OpSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('addBlock'), intent: z.string(), block: z.string() }),
   z.object({ op: z.literal('removeBlock'), intent: z.string(), block: z.string() }),
   z.object({ op: z.literal('setFont'), font: z.string() }),
+  z.object({
+    op: z.literal('setDesign'),
+    density: z.enum(['compact', 'regular', 'airy']).optional(),
+    shape: z.enum(['sharp', 'soft', 'round']).optional(),
+    elevation: z.enum(['border', 'tone', 'shadow']).optional(),
+  }),
   z.object({ op: z.literal('setTone'), tone: z.string() }),
   z.object({ op: z.literal('rename'), name: z.string().min(1).max(30), tagline: z.string().max(80).optional() }),
 ]);
@@ -56,12 +62,21 @@ export const applyOp = (spec: AppSpec, op: Op, catalog: Catalog): AppSpec => {
   switch (op.op) {
     case 'setPrimaryColor': {
       const brand = { ...spec.brand, primary: op.color };
-      const colors = derivePalette(op.color, spec.brand.scheme, spec.brand.vector.warmth);
+      const colors = derivePalette(op.color, spec.brand.scheme, spec.brand.vector.warmth, { elevation: spec.tokens.elevation });
       return withLock({ ...spec, brand, tokens: { ...spec.tokens, colors } }, 'colors');
     }
     case 'setScheme': {
-      const colors = derivePalette(spec.brand.primary, op.scheme, spec.brand.vector.warmth);
+      const colors = derivePalette(spec.brand.primary, op.scheme, spec.brand.vector.warmth, { elevation: spec.tokens.elevation });
       return withLock({ ...spec, brand: { ...spec.brand, scheme: op.scheme }, tokens: { ...spec.tokens, colors } }, 'scheme', 'colors');
+    }
+    case 'setDesign': {
+      // Owner picks a design intent; every size is re-derived by the design rules.
+      const { op: _op, ...change } = op;
+      const tokens = { ...spec.tokens, ...change };
+      const colors = change.elevation && change.elevation !== spec.tokens.elevation && !spec.locks.includes('colors')
+        ? derivePalette(spec.brand.primary, spec.brand.scheme, spec.brand.vector.warmth, { elevation: change.elevation })
+        : tokens.colors;
+      return withLock({ ...spec, tokens: { ...tokens, colors } }, 'design');
     }
     case 'nudgeStyle': {
       // Re-match everything that is not locked; edited parts stay put.

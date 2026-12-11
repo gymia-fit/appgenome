@@ -1,4 +1,5 @@
 import { CONTRAST_RULES, contrastRatio } from './color';
+import { checkDesignRules, systemFor } from './design-rules';
 import { featureOn, findFont, findIntent, findNav, findScreen, type Catalog } from './catalog';
 import { AppSpecSchema, type AppSpec } from './spec';
 
@@ -117,6 +118,10 @@ export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
     if (ratio < rule.min) {
       issues.push(err('contrast', `tokens.colors.${rule.fg}`, `${rule.fg} on ${rule.bg} is ${ratio.toFixed(2)}:1, needs ${rule.min}:1`));
     }
+  }
+
+  for (const v of checkDesignRules(systemFor(spec.tokens), spec.brand.scheme)) {
+    issues.push(v.level === 'warn' ? warn(`design.${v.rule}`, 'tokens', v.message) : err(`design.${v.rule}`, 'tokens', v.message));
   }
 
   if (!findFont(catalog, spec.tokens.font)) issues.push(err('font.unknown', 'tokens.font', `unknown font pairing "${spec.tokens.font}"`));

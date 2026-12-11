@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Platform, type TextStyle } from 'react-native';
 import { ensureContrast, hexToOklch, shift, type ColorTokens } from '../engine/color';
+import { systemFor, type DesignSystem } from '../engine/design-rules';
 import { findFont, type Catalog, type FontPairingDef } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
 
@@ -23,6 +24,8 @@ export type Theme = {
   borderWidth: number;
   gap: (n: number) => number;
   motion: AppSpec['tokens']['motion'];
+  /** Every derived size and colour, rules applied (see engine/design-rules.ts). */
+  system: DesignSystem;
   /** Three chart colours: the accent plus two hue rotations, contrast-checked on surface. */
   series: [string, string, string];
   type: {
@@ -43,29 +46,36 @@ const FALLBACK_FONT: FontPairingDef = {
 };
 
 export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
-  const colors = spec.tokens.colors;
+  const system = systemFor(spec.tokens);
+  const colors = system.colors;
   const font = findFont(catalog, spec.tokens.font) ?? FALLBACK_FONT;
   const display = FAMILIES[font.display.family];
   const body = FAMILIES[font.body.family];
   const transform: TextStyle['textTransform'] = font.display.uppercase ? 'uppercase' : 'none';
   const factor = SPACE[spec.tokens.density];
+  const t = system.type;
+  // Uppercase display faces need positive tracking; the font's own value is added on top of the size-based one.
+  const displayTracking = (base: number) => (font.display.uppercase ? Math.abs(base) * 0.5 + 0.5 : base) + font.display.letterSpacing;
+  // Chart series: same lightness and chroma as the accent, hue rotated, so no series dominates.
+  const base = hexToOklch(colors.accent);
   return {
     scheme: spec.brand.scheme,
     colors,
-    radius: spec.tokens.radius,
-    borderWidth: spec.tokens.borderWidth,
-    gap: (n) => Math.round(4 * n * factor),
+    radius: system.radius.lg,
+    borderWidth: system.border.width,
+    // Spacing stays on the 4 pt grid: any step rounds to a multiple of 4.
+    gap: (n) => (n <= 0 ? 0 : n < 1 ? 2 : Math.max(4, Math.round((4 * n * factor) / 4) * 4)),
     motion: spec.tokens.motion,
-    series: [0, 120, 240].map((rot) => {
-      const base = hexToOklch(colors.accent);
-      return ensureContrast(shift(colors.accent, { h: base.h + rot, c: Math.max(base.c, 0.1) }), colors.surface, 3);
-    }) as [string, string, string],
+    system,
+    series: [0, 120, 240].map((rot) =>
+      ensureContrast(shift(colors.accent, { h: base.h + rot, c: Math.max(base.c, 0.1) }), colors.surface, 3),
+    ) as [string, string, string],
     type: {
-      display: { fontFamily: display, fontWeight: font.display.weight, fontSize: 34, lineHeight: 40, letterSpacing: font.display.letterSpacing, textTransform: transform, color: colors.text },
-      title: { fontFamily: display, fontWeight: font.display.weight, fontSize: 20, lineHeight: 26, letterSpacing: font.display.letterSpacing * 0.6, textTransform: transform, color: colors.text },
-      body: { fontFamily: body, fontSize: 15, lineHeight: 22, color: colors.text },
-      label: { fontFamily: body, fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.6, textTransform: 'uppercase', color: colors.textMuted },
-      number: { fontFamily: display, fontWeight: font.display.weight, fontSize: 44, lineHeight: 50, color: colors.text, fontVariant: ['tabular-nums'] },
+      display: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.display.size, lineHeight: t.display.lineHeight, letterSpacing: displayTracking(t.display.letterSpacing), textTransform: transform, color: colors.text },
+      title: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.title.size, lineHeight: t.title.lineHeight, letterSpacing: displayTracking(t.title.letterSpacing) * 0.6, textTransform: transform, color: colors.text },
+      body: { fontFamily: body, fontSize: t.body.size, lineHeight: t.body.lineHeight, color: colors.text },
+      label: { fontFamily: body, fontSize: t.label.size, lineHeight: t.label.lineHeight, fontWeight: '600', letterSpacing: t.label.letterSpacing, textTransform: 'uppercase', color: colors.textMuted },
+      number: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.number.size, lineHeight: t.number.lineHeight, letterSpacing: t.number.letterSpacing, color: colors.text, fontVariant: ['tabular-nums'] },
     },
   };
 };
