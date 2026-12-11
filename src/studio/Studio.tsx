@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { APPS, APP_IDS } from '../apps';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { parseInstruction } from '../engine/chat';
@@ -7,137 +7,468 @@ import { structuralDistance } from '../engine/generate';
 import { applyOps } from '../engine/ops';
 import type { AppSpec } from '../engine/spec';
 import { validateSpec } from '../engine/validate';
+import { STYLE_DIMS } from '../engine/vector';
 import { AppRuntime } from '../runtime/AppRuntime';
+import { Skeleton } from '../skeleton/Skeleton';
+import { DIM_NAME, explainSpec } from './explain';
+
+/**
+ * Public studio page: explains the idea, then shows one generated app at a
+ * time next to what the engine read from the brand, what it chose and why,
+ * and a chat box that edits the app through validated operations.
+ */
 
 const SOURCE_URL = 'https://github.com/gymia-fit/appgenome';
 
-/**
- * Owner studio: every generated app live in a phone frame, with the chat box
- * that edits it through validated operations. This is the loop a gym owner
- * would use; the instruction parser can be swapped for an LLM adapter.
- */
+const C = {
+  bg: '#0b0d12',
+  surface: '#131720',
+  surfaceAlt: '#1a1f2a',
+  border: '#252b38',
+  text: '#eef1f6',
+  muted: '#9aa3b2',
+  faint: '#6b7383',
+  accent: '#6aa6ff',
+  ok: '#4cc38a',
+  warn: '#f5a524',
+  danger: '#ff6b6b',
+};
+
+/** Hand-written one-liners for the bundled demo gyms; generated apps fall back to their tagline. */
+const STORY: Record<string, { kicker: string; line: string }> = {
+  'corner-gym': { kicker: 'Simplest', line: 'A neighbourhood gym with nothing extra to sell. Calm, minimal brand, no features turned on, so the app is one big button.' },
+  'bloom-studio': { kicker: 'Calm', line: 'A yoga and mobility studio. Soft, warm photo and a sage logo, so there is no tab bar: a quiet hub, a guided flow and a journal.' },
+  'iron-forge': { kicker: 'Intense', line: 'A strength gym with a shop and a leaderboard. Hot orange, dark, dense photo, so bottom tabs, a numbers dashboard and a lifting HUD.' },
+  'apex-lab': { kicker: 'Most complex', line: 'A performance lab with classes, nutrition, wearables and coaching. Ten sections, so a More menu and a command-centre home full of charts.' },
+};
+
+/** Simplest first, so the picker reads as a scale. */
+const ORDER = ['corner-gym', 'bloom-studio', 'iron-forge', 'apex-lab'];
+const ORDERED_IDS = [...APP_IDS].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
+
+/** Every feature the fitness catalog knows, so missing ones can be shown as off. */
+const ALL_FEATURES = [...new Set([
+  ...fitnessCatalog.intents.map((i) => i.requiresFeature),
+  ...fitnessCatalog.screens.map((x) => x.requiresFeature),
+].filter((f): f is string => Boolean(f)))];
+
+const SUGGESTIONS = ['make it purple', 'use a tab bar', 'make it calmer', 'move the streak to the top', 'dark mode', 'use the serif font'];
+
+const STEPS = [
+  { n: '1', title: 'Read the brand', body: 'The owner uploads a logo and a photo of the gym. A small Rust program clusters their colours and measures brightness, warmth, contrast and detail.', code: 'logo.png + photo.png → palette + 8 numbers' },
+  { n: '2', title: 'Turn it into numbers', body: 'The brand becomes a style vector: energy, calm, warmth, minimalism, density, community, premium, playfulness, each from 0 to 1. Every layout option carries the same eight numbers.', code: 'energy .73 · density .97 · calm .32 …' },
+  { n: '3', title: 'Match, don’t template', body: 'For each decision (navigation, every screen, block order, type, voice) the engine picks the option whose numbers fit the brand best, and avoids copying gyms with near-identical brands.', code: 'AppSpec.json  (no code generated)' },
+  { n: '4', title: 'Edit by talking', body: 'The owner types what they want. Requests become typed operations; anything that would break contrast, hide a required screen or overflow the navigation is refused. Edited parts stay locked.', code: '"make it purple" → setPrimaryColor' },
+];
+
+const SKELETON_PARTS = [
+  { name: 'types.ts', what: 'Workouts, sessions, classes, meals, body entries, posts, products: plain data.' },
+  { name: 'FitnessBackend', what: 'One interface to the server. The demo uses an in-memory version; a real gym plugs in its API.' },
+  { name: 'sessionReducer', what: 'The workout engine: sets, rest timers, skipping, finishing. Pure function, unit tested.' },
+  { name: 'insights.ts', what: 'Streaks, weekly volume, personal records, macro totals, readiness band. Pure functions.' },
+  { name: 'core.ts', what: 'The store and every action: book or waitlist, log meal, checkout, send to coach, delete account.' },
+  { name: 'use…Model()', what: 'One hook per screen intent. Generated screens only render what these return.' },
+];
 
 type Log = { text: string; kind: 'you' | 'ok' | 'no' | 'info' };
 
-const PHONE = { width: 390, height: 780 };
+/* ---------------- small building blocks ---------------- */
 
-const AppColumn = ({ id, spec, onChange }: { id: string; spec: AppSpec; onChange: (s: AppSpec) => void }) => {
+const openUrl = (url: string) => void Linking.openURL(url);
+
+const Section = ({ eyebrow, title, intro, children, onLayout }: { eyebrow: string; title: string; intro?: string; children: ReactNode; onLayout?: (y: number) => void }) => (
+  <View style={s.section} onLayout={(e) => onLayout?.(e.nativeEvent.layout.y)}>
+    <Text style={s.eyebrow}>{eyebrow}</Text>
+    <Text style={s.h2}>{title}</Text>
+    {intro ? <Text style={s.lede}>{intro}</Text> : null}
+    {children}
+  </View>
+);
+
+const Chip = ({ label, active, onPress, hint }: { label: string; active?: boolean; onPress: () => void; hint?: string }) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityState={{ selected: active }}
+    onPress={onPress}
+    style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
+      s.chip,
+      active && s.chipActive,
+      hovered && !active && { borderColor: C.faint },
+      pressed && { transform: [{ scale: 0.97 }] },
+    ]}
+  >
+    <Text style={[s.chipText, active && { color: C.bg }]}>{label}</Text>
+    {hint ? <Text style={[s.chipHint, active && { color: C.bg }]}>{hint}</Text> : null}
+  </Pressable>
+);
+
+const DnaBar = ({ label, value }: { label: string; value: number }) => (
+  <View style={s.dnaRow}>
+    <Text style={s.dnaLabel}>{label}</Text>
+    <View style={s.dnaTrack}>
+      <View style={s.dnaMid} />
+      <View style={[s.dnaFill, { width: `${Math.round(value * 100)}%`, opacity: 0.35 + Math.abs(value - 0.5) * 1.3 }]} />
+    </View>
+    <Text style={s.dnaValue}>{value.toFixed(2)}</Text>
+  </View>
+);
+
+/* ---------------- one app, explained ---------------- */
+
+const Showcase = ({ id, spec, onChange, wide, phoneWidth }: { id: string; spec: AppSpec; onChange: (next: AppSpec) => void; wide: boolean; phoneWidth: number }) => {
   const entry = APPS[id]!;
   const [text, setText] = useState('');
   const [log, setLog] = useState<Log[]>([]);
-  const issues = validateSpec(spec, fitnessCatalog);
+  const errors = validateSpec(spec, fitnessCatalog).filter((i) => i.level === 'error');
+  const choices = explainSpec(spec, fitnessCatalog);
+  const story = STORY[id];
+  const features = ALL_FEATURES.map((f) => [f, entry.spec.brand.features[f] === true] as const);
+  const edited = spec !== entry.spec;
 
-  const send = () => {
-    const instruction = text.trim();
-    if (!instruction) return;
-    const parsed = parseInstruction(instruction, spec, fitnessCatalog);
-    const next: Log[] = [{ text: instruction, kind: 'you' }];
+  const send = (instruction: string) => {
+    const said = instruction.trim();
+    if (!said) return;
+    const parsed = parseInstruction(said, spec, fitnessCatalog);
+    const next: Log[] = [{ text: said, kind: 'you' }];
     if (parsed.unknown) {
-      next.push({ text: 'I did not understand that. Try "make it calmer", "use a tab bar", "blue accent", "move streak to the top", "journal progress".', kind: 'info' });
+      next.push({ text: 'Not understood. This demo uses a small offline parser; tap a suggestion to see what it knows. In production an LLM produces the same operations.', kind: 'info' });
     } else {
       const result = applyOps(spec, parsed.ops, fitnessCatalog);
-      if (result.applied.length > 0) next.push({ text: `Done: ${parsed.understood.join(', ')}`, kind: 'ok' });
-      for (const r of result.rejected) next.push({ text: `Refused: ${r.reason}`, kind: 'no' });
+      if (result.applied.length > 0) next.push({ text: `Applied: ${parsed.understood.join(', ')}. Locked so a later restyle keeps it.`, kind: 'ok' });
+      for (const r of result.rejected) next.push({ text: `Refused to protect the app: ${r.reason}`, kind: 'no' });
       onChange(result.spec);
     }
-    setLog((l) => [...next.reverse(), ...l].slice(0, 12));
+    setLog((l) => [...next.reverse(), ...l].slice(0, 8));
     setText('');
   };
 
+  const phoneHeight = Math.round(phoneWidth * 2);
+
   return (
-    <View style={styles.column}>
-      <View style={styles.meta}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
-          <Text style={styles.title}>{spec.brand.name}</Text>
-          {Platform.OS === 'web' ? (
-            <Text accessibilityRole="link" style={styles.link} onPress={() => void Linking.openURL(`${window.location.pathname}?app=${id}`)}>
-              open full screen ↗
-            </Text>
-          ) : null}
+    <View style={[s.showcase, wide && { flexDirection: 'row', alignItems: 'flex-start' }]}>
+      <View style={{ alignItems: 'center', gap: 10 }}>
+        <View style={[s.phone, { width: phoneWidth, height: phoneHeight }]}>
+          <AppRuntime key={`${id}:${spec.navigation.archetype}:${spec.navigation.destinations.join(',')}`} spec={spec} logo={entry.logo} photo={entry.photo} />
         </View>
-        <Text style={styles.small}>
-          {spec.navigation.archetype} · {spec.screens.home?.archetype} · {spec.tokens.font} · {spec.copy.tone} · #{spec.fingerprint}
-        </Text>
-      </View>
-      <View style={styles.phone}>
-        <AppRuntime key={`${spec.navigation.archetype}:${spec.navigation.destinations.join(',')}`} spec={spec} logo={entry.logo} photo={entry.photo} />
-      </View>
-      <View style={styles.chat}>
-        <View style={styles.row}>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            onSubmitEditing={send}
-            placeholder={`Tell ${spec.brand.name} what to change…`}
-            placeholderTextColor="#8a8f98"
-            accessibilityLabel={`Instruction for ${spec.brand.name}`}
-            style={styles.input}
-          />
-          <Pressable accessibilityRole="button" onPress={send} style={styles.send}>
-            <Text style={styles.sendText}>Send</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => { onChange(entry.spec); setLog([]); }} style={styles.reset}>
-            <Text style={styles.small}>Reset</Text>
-          </Pressable>
-        </View>
-        {issues.filter((i) => i.level === 'error').map((i) => (
-          <Text key={i.code + i.path} style={[styles.small, { color: '#e5484d' }]}>⛔ {i.message}</Text>
-        ))}
-        {log.map((l, i) => (
-          <Text key={i} style={[styles.small, l.kind === 'you' ? styles.you : l.kind === 'ok' ? styles.ok : l.kind === 'no' ? styles.no : null]}>
-            {l.kind === 'you' ? '› ' : ''}{l.text}
+        <Text style={s.caption}>Live app. Tap around: it is the real runtime with demo data.</Text>
+        {Platform.OS === 'web' ? (
+          <Text accessibilityRole="link" style={s.link} onPress={() => openUrl(`${window.location.pathname}?app=${id}`)}>
+            Open full screen ↗
           </Text>
-        ))}
+        ) : null}
+      </View>
+
+      <View style={[s.panel, wide && { flex: 1 }]}>
+        <View style={{ gap: 6 }}>
+          {story ? <Text style={s.eyebrow}>{story.kicker}</Text> : null}
+          <Text style={s.h3}>{spec.brand.name}</Text>
+          <Text style={s.body}>{story?.line ?? spec.brand.tagline ?? ''}</Text>
+        </View>
+
+        <View style={s.card}>
+          <Text style={s.cardTitle}>What the engine read</Text>
+          <Text style={s.caption}>From the logo and photo (Rust), plus the features the owner switched on.</Text>
+          <View style={s.inputs}>
+            <View style={{ alignItems: 'center', gap: 6 }}>
+              <View style={[s.swatch, { backgroundColor: entry.spec.brand.primary }]} />
+              <Text style={s.mono}>{entry.spec.brand.primary}</Text>
+            </View>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={s.caption}>Features (green = this gym has it)</Text>
+              <View style={s.wrap}>
+                {features.map(([f, on]) => <Text key={f} style={on ? s.tagOn : s.tagOff}>{on ? '✓ ' : ''}{f}</Text>)}
+              </View>
+            </View>
+          </View>
+          <Text style={[s.caption, { marginTop: 4 }]}>Style vector (centre line = neutral 0.5)</Text>
+          {STYLE_DIMS.map((d) => <DnaBar key={d} label={DIM_NAME[d]} value={spec.brand.vector[d]} />)}
+        </View>
+
+        <View style={s.card}>
+          <Text style={s.cardTitle}>What it chose, and why</Text>
+          {choices.map((c) => (
+            <View key={c.label} style={s.choice}>
+              <Text style={s.choiceLabel}>{c.label}</Text>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={s.choiceValue}>{c.value}</Text>
+                <Text style={s.caption}>{c.why}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+
+        <View style={s.card}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={s.cardTitle}>Change it by talking to it</Text>
+            {edited ? (
+              <Pressable accessibilityRole="button" onPress={() => { onChange(entry.spec); setLog([]); }}>
+                <Text style={s.link}>Reset to generated</Text>
+              </Pressable>
+            ) : null}
+          </View>
+          <Text style={s.caption}>What a gym owner would do. Try one:</Text>
+          <View style={s.wrap}>
+            {SUGGESTIONS.map((q) => <Chip key={q} label={q} onPress={() => send(q)} />)}
+          </View>
+          <View style={s.inputRow}>
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              onSubmitEditing={() => send(text)}
+              placeholder={`Tell ${spec.brand.name} what to change…`}
+              placeholderTextColor={C.faint}
+              accessibilityLabel={`Instruction for ${spec.brand.name}`}
+              style={s.input}
+            />
+            <Pressable accessibilityRole="button" onPress={() => send(text)} disabled={!text.trim()} style={[s.send, !text.trim() && { opacity: 0.45 }]}>
+              <Text style={s.sendText}>Apply</Text>
+            </Pressable>
+          </View>
+          {errors.map((i) => <Text key={i.code + i.path} style={[s.caption, { color: C.danger }]}>⛔ {i.message}</Text>)}
+          {log.map((l, i) => (
+            <Text key={i} style={[s.caption, l.kind === 'you' ? { color: C.text } : l.kind === 'ok' ? { color: C.ok } : l.kind === 'no' ? { color: C.warn } : null]}>
+              {l.kind === 'you' ? '› ' : ''}{l.text}
+            </Text>
+          ))}
+        </View>
       </View>
     </View>
   );
 };
 
-export const Studio = () => {
-  const [specs, setSpecs] = useState<Record<string, AppSpec>>(() => Object.fromEntries(APP_IDS.map((id) => [id, APPS[id]!.spec])));
-  const ids = APP_IDS;
-  const simple = specs['corner-gym'];
-  const complex = specs['apex-lab'];
-  const distance = simple && complex ? structuralDistance(simple, complex) : null;
+/* ---------------- comparison ---------------- */
+
+const Compare = ({ specs }: { specs: Record<string, AppSpec> }) => {
+  const rows: { label: string; get: (spec: AppSpec) => string }[] = [
+    { label: 'Navigation', get: (x) => x.navigation.archetype },
+    { label: 'Places', get: (x) => String(x.navigation.destinations.length) },
+    { label: 'Home', get: (x) => x.screens.home?.archetype ?? '–' },
+    { label: 'Home blocks', get: (x) => String(x.screens.home?.blocks.length ?? 0) },
+    { label: 'Screens', get: (x) => String(Object.keys(x.screens).length) },
+    { label: 'Session', get: (x) => x.screens.session?.archetype ?? '–' },
+    { label: 'Type', get: (x) => x.tokens.font },
+    { label: 'Voice', get: (x) => x.copy.tone },
+    { label: 'Scheme', get: (x) => x.brand.scheme },
+  ];
   return (
-    <ScrollView style={styles.page} contentContainerStyle={{ padding: 24, gap: 16 }}>
-      <Text style={styles.h1}>appgenome studio</Text>
-      <Text style={styles.small}>
-        {ids.length} apps, one business-logic core, one runtime. Each was generated from a logo, a photo and the features its gym offers.
-        {distance !== null ? `  Simple ↔ complex structural distance: ${distance.toFixed(2)} (0 = same app, 1 = nothing shared).` : ''}
-      </Text>
-      <Text style={styles.small}>
-        Edit any app by chat, e.g. “make it purple and use a tab bar” or “move the streak to the top”. Everything runs in your browser.{'  '}
-        <Text accessibilityRole="link" style={styles.link} onPress={() => void Linking.openURL(SOURCE_URL)}>
-          Source on GitHub ↗
-        </Text>
-      </Text>
-      <View style={styles.columns}>
-        {ids.map((id) => (
-          <AppColumn key={id} id={id} spec={specs[id]!} onChange={(s) => setSpecs((all) => ({ ...all, [id]: s }))} />
+    <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ minWidth: '100%' }}>
+      <View style={s.table}>
+        <View style={s.tr}>
+          <Text style={[s.th, s.tdFirst]} />
+          {ORDERED_IDS.map((id) => <Text key={id} style={s.th}>{specs[id]!.brand.name}</Text>)}
+        </View>
+        {rows.map((r) => (
+          <View key={r.label} style={s.tr}>
+            <Text style={[s.td, s.tdFirst, { color: C.muted }]}>{r.label}</Text>
+            {ORDERED_IDS.map((id) => <Text key={id} style={[s.td, s.mono]}>{r.get(specs[id]!)}</Text>)}
+          </View>
         ))}
       </View>
     </ScrollView>
   );
 };
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#0f1115' },
-  h1: { color: '#f3f4f6', fontSize: 24, fontWeight: '800' },
-  link: { color: '#60a5fa', fontSize: 13, fontWeight: '600' },
-  columns: { flexDirection: 'row', flexWrap: 'wrap', gap: 32 },
-  column: { width: PHONE.width, gap: 10 },
-  meta: { gap: 2 },
-  title: { color: '#f3f4f6', fontSize: 18, fontWeight: '700' },
-  small: { color: '#a1a7b3', fontSize: 12, lineHeight: 17 },
-  phone: { width: PHONE.width, height: PHONE.height, borderRadius: 36, overflow: 'hidden', borderWidth: 8, borderColor: '#2a2e36' },
-  chat: { gap: 6 },
-  row: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  input: { flex: 1, height: 40, borderRadius: 10, backgroundColor: '#1b1f27', color: '#f3f4f6', paddingHorizontal: 12, fontSize: 14 },
-  send: { height: 40, paddingHorizontal: 14, borderRadius: 10, backgroundColor: '#3b82f6', justifyContent: 'center' },
-  sendText: { color: '#ffffff', fontWeight: '700' },
-  reset: { height: 40, paddingHorizontal: 8, justifyContent: 'center' },
-  you: { color: '#f3f4f6' },
-  ok: { color: '#46a758' },
-  no: { color: '#f5a524' },
+/* ---------------- page ---------------- */
+
+export const Studio = () => {
+  const { width } = useWindowDimensions();
+  const wide = width >= 980;
+  const narrow = width < 640;
+  const phoneWidth = Math.min(390, width - 40);
+  const [specs, setSpecs] = useState<Record<string, AppSpec>>(() => Object.fromEntries(APP_IDS.map((id) => [id, APPS[id]!.spec])));
+  const [selected, setSelected] = useState<string>(APP_IDS.includes('corner-gym') ? 'corner-gym' : APP_IDS[0]!);
+  const scroller = useRef<ScrollView>(null);
+  const anchors = useRef<Record<string, number>>({});
+  const jump = (key: string) => scroller.current?.scrollTo({ y: Math.max(0, (anchors.current[key] ?? 0) - 12), animated: true });
+
+  const simple = specs['corner-gym'];
+  const complex = specs['apex-lab'];
+  const spread = simple && complex ? structuralDistance(simple, complex) : null;
+
+  return (
+    <ScrollView ref={scroller} style={s.page} contentContainerStyle={{ alignItems: 'center' }}>
+      <View style={[s.container, narrow && { paddingHorizontal: 18 }]}>
+        <View style={s.topbar}>
+          <Text style={s.wordmark}>appgenome</Text>
+          <View style={{ flexDirection: 'row', gap: 18 }}>
+            {!narrow ? <Text accessibilityRole="link" style={s.navLink} onPress={() => jump('how')}>How it works</Text> : null}
+            <Text accessibilityRole="link" style={s.navLink} onPress={() => jump('apps')}>Apps</Text>
+            <Text accessibilityRole="link" style={s.navLink} onPress={() => openUrl(SOURCE_URL)}>GitHub ↗</Text>
+          </View>
+        </View>
+
+        <View style={s.hero}>
+          <Text style={s.eyebrow}>Open-source experiment · MIT</Text>
+          <Text style={[s.h1, narrow && { fontSize: 34, lineHeight: 40 }]}>Same business logic.{'\n'}Structurally different apps.</Text>
+          <Text style={[s.lede, { maxWidth: 680 }]}>
+            Most white-label apps swap a logo and a colour, so every customer still gets the same app. appgenome turns each layout option into numbers and matches them against a brand, so a gym’s logo and photo decide the navigation, which screens exist, their layout, block order, typography and voice. The business logic and backend stay shared.
+          </Text>
+          <View style={[s.wrap, { gap: 12, marginTop: 8 }]}>
+            <Pressable accessibilityRole="button" onPress={() => jump('apps')} style={({ pressed }) => [s.primary, pressed && { transform: [{ scale: 0.97 }] }]}>
+              <Text style={s.primaryText}>Try the apps ↓</Text>
+            </Pressable>
+            <Pressable accessibilityRole="link" onPress={() => openUrl(SOURCE_URL)} style={s.secondary}>
+              <Text style={s.secondaryText}>Read the code</Text>
+            </Pressable>
+          </View>
+          <View style={[s.stats, narrow && { flexDirection: 'column' }]}>
+            <View style={s.stat}><Text style={s.statValue}>{APP_IDS.length} apps + 1</Text><Text style={s.caption}>generated apps plus the bare skeleton, all on one domain core, zero per-app code</Text></View>
+            <View style={s.stat}><Text style={s.statValue}>{spread !== null ? spread.toFixed(2) : '–'}</Text><Text style={s.caption}>structural distance, simple ↔ complex (1 = nothing shared)</Text></View>
+            <View style={s.stat}><Text style={s.statValue}>1029 → 43</Text><Text style={s.caption}>look-alike apps in a simulated fleet of 3,000 gyms, before → after the diversity rule</Text></View>
+          </View>
+        </View>
+
+        <Section eyebrow="How it works" title="From two images to an app, in four steps" onLayout={(y) => { anchors.current.how = y; }}>
+          <View style={[s.steps, wide && { flexDirection: 'row' }]}>
+            {STEPS.map((step) => (
+              <View key={step.n} style={[s.step, wide && { flex: 1 }]}>
+                <Text style={s.stepNumber}>{step.n}</Text>
+                <Text style={s.cardTitle}>{step.title}</Text>
+                <Text style={s.caption}>{step.body}</Text>
+                <Text style={[s.mono, s.code]}>{step.code}</Text>
+              </View>
+            ))}
+          </View>
+        </Section>
+
+        <Section
+          eyebrow="The skeleton"
+          title="First, the part every app shares"
+          intro="This is the whole product with the design taken away: no colours, no theme, no generated layout. Booking with a waitlist, the workout engine with rest timers, macros, readiness, checkout, account deletion. Every app on this page is this logic plus a different AppSpec."
+        >
+          <View style={[s.showcase, wide && { flexDirection: 'row', alignItems: 'flex-start' }]}>
+            <View style={{ alignItems: 'center', gap: 10 }}>
+              <View style={[s.phone, { width: phoneWidth, height: Math.round(phoneWidth * 1.6), borderColor: '#d4d4d4', backgroundColor: '#fff' }]}>
+                <Skeleton />
+              </View>
+              {Platform.OS === 'web' ? (
+                <Text accessibilityRole="link" style={s.link} onPress={() => openUrl(`${window.location.pathname}?app=skeleton`)}>
+                  Open the skeleton full screen ↗
+                </Text>
+              ) : null}
+            </View>
+            <View style={[s.panel, wide && { flex: 1 }]}>
+              <View style={s.card}>
+                <Text style={s.cardTitle}>What is in the shared core</Text>
+                {SKELETON_PARTS.map((part) => (
+                  <View key={part.name} style={s.choice}>
+                    <Text style={[s.mono, { width: narrow ? 104 : 150, color: C.accent }]}>{part.name}</Text>
+                    <Text style={[s.caption, { flex: 1 }]}>{part.what}</Text>
+                  </View>
+                ))}
+              </View>
+              <View style={s.card}>
+                <Text style={s.cardTitle}>Try it</Text>
+                <Text style={s.caption}>Start a workout and log a set: the rest timer runs. Book a full class: you land on the waitlist. Log a meal: the macro totals move. The generated apps below do exactly the same things, because they call the same hooks; each screen here names the hook it reads.</Text>
+              </View>
+            </View>
+          </View>
+        </Section>
+
+        <Section
+          eyebrow="The apps"
+          title="Pick a gym, see why its app looks like that"
+          intro="Each app below was generated, not designed. The panel shows the inputs the engine read and the reason behind each choice, computed from the same numbers the generator used."
+          onLayout={(y) => { anchors.current.apps = y; }}
+        >
+          <View style={s.wrap}>
+            {ORDERED_IDS.map((id) => (
+              <Chip key={id} label={specs[id]!.brand.name} hint={STORY[id]?.kicker} active={id === selected} onPress={() => setSelected(id)} />
+            ))}
+          </View>
+          <Showcase
+            key={selected}
+            id={selected}
+            spec={specs[selected]!}
+            onChange={(next) => setSpecs((all) => ({ ...all, [selected]: next }))}
+            wide={wide}
+            phoneWidth={phoneWidth}
+          />
+        </Section>
+
+        <Section eyebrow="Side by side" title="Four specs, compared" intro="Every row is a decision the engine made. Edits you make above show up here.">
+          <Compare specs={specs} />
+        </Section>
+
+        <Section eyebrow="Honest limits" title="What this is not (yet)">
+          <View style={{ gap: 8 }}>
+            <Text style={s.body}>• The image-to-numbers formulas are heuristics; a vision model could produce the vector instead, the matching does not care.</Text>
+            <Text style={s.body}>• The chat here is a small offline parser. In production an LLM returns the same typed operations, and the same validator guards them.</Text>
+            <Text style={s.body}>• Demo data is seeded in the browser; a real deployment implements one backend interface per tenant.</Text>
+            <Text style={s.body}>• Shipping one store app per customer has app-store policy implications (e.g. Apple 4.2.6). This project is about how the apps are made.</Text>
+          </View>
+        </Section>
+
+        <View style={s.footer}>
+          <Text style={s.caption}>appgenome · MIT licence · everything on this page runs in your browser</Text>
+          <Text accessibilityRole="link" style={s.link} onPress={() => openUrl(SOURCE_URL)}>github.com/gymia-fit/appgenome ↗</Text>
+        </View>
+      </View>
+    </ScrollView>
+  );
+};
+
+const mono = Platform.select({ web: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', default: 'monospace' });
+
+const s = StyleSheet.create({
+  page: { flex: 1, backgroundColor: C.bg },
+  container: { width: '100%', maxWidth: 1180, paddingHorizontal: 32, paddingBottom: 48 },
+  topbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 20 },
+  wordmark: { color: C.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
+  navLink: { color: C.muted, fontSize: 14, fontWeight: '600' },
+  hero: { paddingTop: 40, paddingBottom: 56, gap: 14 },
+  eyebrow: { color: C.accent, fontSize: 12, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase' },
+  h1: { color: C.text, fontSize: 52, lineHeight: 58, fontWeight: '800', letterSpacing: -1.2 },
+  h2: { color: C.text, fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.6 },
+  h3: { color: C.text, fontSize: 26, lineHeight: 32, fontWeight: '800' },
+  lede: { color: C.muted, fontSize: 17, lineHeight: 27 },
+  body: { color: C.muted, fontSize: 15, lineHeight: 23 },
+  caption: { color: C.muted, fontSize: 13, lineHeight: 19 },
+  mono: { fontFamily: mono, color: C.text, fontSize: 12 },
+  link: { color: C.accent, fontSize: 14, fontWeight: '600' },
+  primary: { backgroundColor: C.accent, paddingHorizontal: 22, minHeight: 48, borderRadius: 12, justifyContent: 'center' },
+  primaryText: { color: C.bg, fontSize: 16, fontWeight: '800' },
+  secondary: { borderWidth: 1, borderColor: C.border, paddingHorizontal: 22, minHeight: 48, borderRadius: 12, justifyContent: 'center' },
+  secondaryText: { color: C.text, fontSize: 16, fontWeight: '600' },
+  stats: { flexDirection: 'row', gap: 12, marginTop: 28 },
+  stat: { flex: 1, backgroundColor: C.surface, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 18, gap: 6 },
+  statValue: { color: C.text, fontSize: 26, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  section: { paddingVertical: 40, gap: 16, borderTopWidth: 1, borderColor: C.border },
+  steps: { gap: 12 },
+  step: { backgroundColor: C.surface, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 18, gap: 8 },
+  stepNumber: { color: C.accent, fontSize: 13, fontWeight: '800', width: 28, height: 28, lineHeight: 28, textAlign: 'center', borderRadius: 14, backgroundColor: C.surfaceAlt },
+  code: { backgroundColor: C.bg, borderRadius: 8, padding: 10, color: C.muted, marginTop: 'auto' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, borderRadius: 999, paddingHorizontal: 14, minHeight: 38 },
+  chipActive: { backgroundColor: C.text, borderColor: C.text },
+  chipText: { color: C.text, fontSize: 14, fontWeight: '600' },
+  chipHint: { color: C.faint, fontSize: 12 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  showcase: { gap: 28, marginTop: 8 },
+  phone: { borderRadius: 40, overflow: 'hidden', borderWidth: 9, borderColor: '#2a2f3a', backgroundColor: '#000' },
+  panel: { gap: 16 },
+  card: { backgroundColor: C.surface, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 18, gap: 10 },
+  cardTitle: { color: C.text, fontSize: 16, fontWeight: '700' },
+  inputs: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
+  swatch: { width: 52, height: 52, borderRadius: 12, borderWidth: 1, borderColor: C.border },
+  tagOn: { color: C.bg, backgroundColor: C.ok, fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' },
+  tagOff: { color: C.faint, borderWidth: 1, borderColor: C.border, fontSize: 12, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
+  dnaRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dnaLabel: { color: C.muted, fontSize: 12, width: 92 },
+  dnaTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: C.surfaceAlt, overflow: 'hidden' },
+  dnaMid: { position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, backgroundColor: C.faint },
+  dnaFill: { height: 8, borderRadius: 4, backgroundColor: C.accent },
+  dnaValue: { fontFamily: mono, color: C.muted, fontSize: 11, width: 34, textAlign: 'right' },
+  choice: { flexDirection: 'row', gap: 12, paddingVertical: 8, borderTopWidth: 1, borderColor: C.border },
+  choiceLabel: { color: C.faint, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, width: 96, paddingTop: 2 },
+  choiceValue: { color: C.text, fontSize: 15, fontWeight: '700' },
+  inputRow: { flexDirection: 'row', gap: 8 },
+  input: { flex: 1, minHeight: 44, borderRadius: 10, backgroundColor: C.bg, borderWidth: 1, borderColor: C.border, color: C.text, paddingHorizontal: 12, fontSize: 15 },
+  send: { minHeight: 44, paddingHorizontal: 18, borderRadius: 10, backgroundColor: C.surfaceAlt, borderWidth: 1, borderColor: C.border, justifyContent: 'center' },
+  sendText: { color: C.text, fontWeight: '700', fontSize: 15 },
+  table: { borderWidth: 1, borderColor: C.border, borderRadius: 14, overflow: 'hidden', flex: 1 },
+  tr: { flexDirection: 'row', borderBottomWidth: 1, borderColor: C.border },
+  th: { flex: 1, minWidth: 150, padding: 12, color: C.text, fontWeight: '700', fontSize: 14, backgroundColor: C.surface },
+  td: { flex: 1, minWidth: 150, padding: 12 },
+  tdFirst: { flex: 0, minWidth: 120, width: 120 },
+  footer: { borderTopWidth: 1, borderColor: C.border, paddingTop: 24, gap: 8 },
 });

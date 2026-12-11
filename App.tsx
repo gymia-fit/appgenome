@@ -1,11 +1,13 @@
 import { Platform, View } from 'react-native';
 import { APPS, APP_IDS } from './src/apps';
 import { AppRuntime } from './src/runtime/AppRuntime';
+import { Skeleton } from './src/skeleton/Skeleton';
 import { Studio } from './src/studio/Studio';
 
 /**
  * Web:    /            -> studio (all apps side by side + chat editing)
  *         /?app=<id>   -> that app full screen
+ *         /?app=skeleton -> the unstyled business-logic-only app
  * Native: EXPO_PUBLIC_APP=<id> picks the app a binary ships (one per gym).
  */
 const selectedApp = (): string | null => {
@@ -17,6 +19,7 @@ const selectedApp = (): string | null => {
 
 export const App = () => {
   const id = selectedApp();
+  if (id === 'skeleton') return <Skeleton />;
   const entry = id ? APPS[id] : undefined;
   if (!entry) return <Studio />;
   return (
