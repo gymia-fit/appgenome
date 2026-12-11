@@ -1,6 +1,6 @@
 import type { FitnessBackend, Snapshot } from './backend';
 import { sessionReducer, startSession, toLog, type SessionEvent, type SessionState } from './session';
-import type { CartLine, Settings } from './types';
+import type { CartLine, Macros, Settings } from './types';
 
 /**
  * The headless app core: state + actions, no UI. One instance per running
@@ -122,6 +122,36 @@ export const createFitnessCore = (backend: FitnessBackend, clock: () => number =
     deleteAccount: async () => {
       await backend.deleteAccount();
       set({ accountDeleted: true });
+    },
+    toggleBooking: async (classId: string) => {
+      const current = state.data?.classes.find((c) => c.id === classId);
+      if (!current) return;
+      const updated = await backend.setBooking(classId, !(current.bookedByMe || current.waitlistedByMe));
+      patchData((d) => ({ classes: d.classes.map((c) => (c.id === classId ? updated : c)) }));
+    },
+    logMeal: async (name: string, macros: Macros) => {
+      const meal = { id: `meal-${clock()}`, name, at: new Date(clock()).toISOString(), ...macros };
+      patchData((d) => ({ nutrition: { ...d.nutrition, meals: [...d.nutrition.meals, meal] } }));
+      await backend.logMeal(meal);
+    },
+    addWater: async (ml: number) => {
+      const current = state.data?.nutrition.waterMl ?? 0;
+      const next = Math.max(0, current + ml);
+      patchData((d) => ({ nutrition: { ...d.nutrition, waterMl: next } }));
+      await backend.setWater(next);
+    },
+    logWeight: async (weightKg: number) => {
+      const last = state.data?.body[state.data.body.length - 1];
+      if (!last) return;
+      const entry = { ...last, date: new Date(clock()).toISOString(), weightKg };
+      patchData((d) => ({ body: [...d.body, entry] }));
+      await backend.logBody(entry);
+    },
+    sendMessage: async (body: string) => {
+      const text = body.trim();
+      if (!text) return;
+      const added = await backend.sendMessage(text);
+      patchData((d) => ({ messages: [...d.messages, ...added] }));
     },
   };
 

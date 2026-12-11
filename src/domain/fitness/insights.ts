@@ -1,4 +1,4 @@
-import type { SessionLog, Workout } from './types';
+import type { BodyEntry, GymClass, Macros, NutritionDay, Recovery, SessionLog, Workout } from './types';
 
 /** Pure derivations over history. Screens show them differently; the numbers are the same everywhere. */
 
@@ -67,4 +67,35 @@ export const recommendWorkout = (history: readonly SessionLog[], workouts: reado
   const pool = workouts.filter((w) => preferredStyles.length === 0 || preferredStyles.includes(w.style));
   const candidates = pool.length > 0 ? pool : workouts;
   return [...candidates].sort((a, b) => (lastDone.get(a.id) ?? 0) - (lastDone.get(b.id) ?? 0))[0] ?? null;
+};
+
+export const macroTotals = (day: NutritionDay): Macros =>
+  day.meals.reduce(
+    (sum, m) => ({ kcal: sum.kcal + m.kcal, protein: sum.protein + m.protein, carbs: sum.carbs + m.carbs, fat: sum.fat + m.fat }),
+    { kcal: 0, protein: 0, carbs: 0, fat: 0 },
+  );
+
+/** Readiness band from the latest night versus the member's own two-week baseline. */
+export const readinessBand = (recovery: readonly Recovery[]): { score: number; band: 'low' | 'steady' | 'high'; hrvDelta: number } => {
+  const latest = recovery[recovery.length - 1];
+  if (!latest) return { score: 0, band: 'steady', hrvDelta: 0 };
+  const baseline = recovery.slice(0, -1).reduce((sum, r) => sum + r.hrv, 0) / Math.max(1, recovery.length - 1);
+  const hrvDelta = Math.round(((latest.hrv - baseline) / baseline) * 100);
+  return { score: latest.readiness, band: latest.readiness >= 75 ? 'high' : latest.readiness >= 55 ? 'steady' : 'low', hrvDelta };
+};
+
+export const weightChange = (body: readonly BodyEntry[]): number => {
+  const first = body[0];
+  const last = body[body.length - 1];
+  return first && last ? Math.round((last.weightKg - first.weightKg) * 10) / 10 : 0;
+};
+
+/** Classes grouped by local day key, in time order. */
+export const classesByDay = (classes: readonly GymClass[]): { day: string; classes: GymClass[] }[] => {
+  const groups = new Map<string, GymClass[]>();
+  for (const c of [...classes].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
+    const key = c.startsAt.slice(0, 10);
+    groups.set(key, [...(groups.get(key) ?? []), c]);
+  }
+  return [...groups].map(([day, list]) => ({ day, classes: list }));
 };

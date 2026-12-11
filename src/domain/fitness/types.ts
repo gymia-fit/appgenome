@@ -25,7 +25,20 @@ export type Workout = {
 
 export type Program = { id: string; title: string; weeks: number; workoutIds: string[]; blurb: string };
 
-export type GymClass = { id: string; title: string; coach: string; startsAt: string; spotsLeft: number };
+export type GymClass = {
+  id: string;
+  title: string;
+  coach: string;
+  room: string;
+  startsAt: string;
+  durationMin: number;
+  intensity: 1 | 2 | 3;
+  capacity: number;
+  booked: number;
+  spotsLeft: number;
+  bookedByMe: boolean;
+  waitlistedByMe: boolean;
+};
 
 export type CompletedSet = { exerciseId: string; value: number; load: number | null };
 
@@ -56,3 +69,18 @@ export type Product = { id: string; name: string; price: number; tag: string };
 export type CartLine = { productId: string; qty: number };
 
 export type Settings = { reminders: boolean; units: 'kg' | 'lb'; shareActivity: boolean };
+
+export type Macros = { kcal: number; protein: number; carbs: number; fat: number };
+
+export type Meal = Macros & { id: string; name: string; at: string };
+
+export type NutritionDay = { targets: Macros & { waterMl: number }; meals: Meal[]; waterMl: number };
+
+export type BodyEntry = { date: string; weightKg: number; bodyFatPct: number; waistCm: number };
+
+/** One night of wearable data. */
+export type Recovery = { date: string; hrv: number; restingHr: number; sleepHours: number; readiness: number };
+
+export type CoachMessage = { id: string; from: 'coach' | 'me'; body: string; at: string };
+
+export type Coach = { name: string; role: string };

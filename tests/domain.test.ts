@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createMemoryBackend, SEED_WORKOUTS } from '../src/domain/fitness/backend';
 import { fitnessCatalog } from '../src/domain/fitness/catalog';
 import { createFitnessCore } from '../src/domain/fitness/core';
-import { lastSevenDays, streakDays, weeklyVolume } from '../src/domain/fitness/insights';
+import { lastSevenDays, macroTotals, readinessBand, streakDays, weeklyVolume } from '../src/domain/fitness/insights';
 import { sessionProgress, sessionReducer, startSession } from '../src/domain/fitness/session';
 import type { SessionLog } from '../src/domain/fitness/types';
 
@@ -80,6 +80,62 @@ describe('core', () => {
     const order = await core.actions.checkout();
     expect(order?.total).toBe(6);
     expect(core.getState().cart).toEqual([]);
+  });
+});
+
+describe('complex-gym data', () => {
+  const setup = async () => {
+    const core = createFitnessCore(createMemoryBackend({ now: () => NOW, latencyMs: 0 }), () => NOW);
+    await core.actions.load();
+    return core;
+  };
+
+  it('books an open class and waitlists a full one, and cancels both', async () => {
+    const core = await setup();
+    const classes = core.getState().data!.classes;
+    const open = classes.find((c) => c.spotsLeft > 0 && !c.bookedByMe)!;
+    const full = classes.find((c) => c.spotsLeft === 0)!;
+    expect(classes.every((c) => Date.parse(c.startsAt) > NOW)).toBe(true);
+
+    await core.actions.toggleBooking(open.id);
+    await core.actions.toggleBooking(full.id);
+    let now = core.getState().data!.classes;
+    expect(now.find((c) => c.id === open.id)).toMatchObject({ bookedByMe: true, spotsLeft: open.spotsLeft - 1 });
+    expect(now.find((c) => c.id === full.id)).toMatchObject({ waitlistedByMe: true, bookedByMe: false, spotsLeft: 0 });
+
+    await core.actions.toggleBooking(open.id);
+    await core.actions.toggleBooking(full.id);
+    now = core.getState().data!.classes;
+    expect(now.find((c) => c.id === open.id)).toMatchObject({ bookedByMe: false, spotsLeft: open.spotsLeft });
+    expect(now.find((c) => c.id === full.id)?.waitlistedByMe).toBe(false);
+  });
+
+  it('logs meals and water, and macros add up', async () => {
+    const core = await setup();
+    const before = macroTotals(core.getState().data!.nutrition);
+    await core.actions.logMeal('Shake', { kcal: 180, protein: 30, carbs: 8, fat: 3 });
+    await core.actions.addWater(250);
+    await core.actions.addWater(-10_000);
+    const day = core.getState().data!.nutrition;
+    expect(macroTotals(day)).toEqual({ kcal: before.kcal + 180, protein: before.protein + 30, carbs: before.carbs + 8, fat: before.fat + 3 });
+    expect(day.waterMl).toBe(0);
+  });
+
+  it('coach replies, weigh-ins append, readiness is banded', async () => {
+    const core = await setup();
+    const count = core.getState().data!.messages.length;
+    await core.actions.sendMessage('   ');
+    await core.actions.sendMessage('Done');
+    const messages = core.getState().data!.messages;
+    expect(messages).toHaveLength(count + 2);
+    expect(messages.at(-1)?.from).toBe('coach');
+
+    await core.actions.logWeight(79.5);
+    expect(core.getState().data!.body.at(-1)?.weightKg).toBe(79.5);
+
+    const band = readinessBand(core.getState().data!.recovery);
+    expect(band.score).toBeGreaterThan(0);
+    expect(['low', 'steady', 'high']).toContain(band.band);
   });
 });
 

@@ -1,4 +1,20 @@
-import type { CartLine, GymClass, Member, Post, Product, Program, SessionLog, Settings, Workout } from './types';
+import type {
+  BodyEntry,
+  CartLine,
+  Coach,
+  CoachMessage,
+  GymClass,
+  Meal,
+  Member,
+  NutritionDay,
+  Post,
+  Product,
+  Program,
+  Recovery,
+  SessionLog,
+  Settings,
+  Workout,
+} from './types';
 
 /**
  * The port every app talks to. A real deployment implements it against its
@@ -13,6 +29,11 @@ export type Snapshot = {
   posts: Post[];
   products: Product[];
   settings: Settings;
+  nutrition: NutritionDay;
+  body: BodyEntry[];
+  recovery: Recovery[];
+  coach: Coach;
+  messages: CoachMessage[];
 };
 
 export type FitnessBackend = {
@@ -23,6 +44,13 @@ export type FitnessBackend = {
   checkout(cart: CartLine[]): Promise<{ orderId: string; total: number }>;
   updateSettings(settings: Settings): Promise<void>;
   deleteAccount(): Promise<void>;
+  /** Books, or joins the waitlist when full; `on: false` cancels either. */
+  setBooking(classId: string, on: boolean): Promise<GymClass>;
+  logMeal(meal: Meal): Promise<void>;
+  setWater(ml: number): Promise<void>;
+  logBody(entry: BodyEntry): Promise<void>;
+  /** Returns the member's message and, when the coach answers, the reply. */
+  sendMessage(body: string): Promise<CoachMessage[]>;
 };
 
 const DAY = 86_400_000;
@@ -73,6 +101,92 @@ const seedHistory = (now: number): SessionLog[] => {
   });
 };
 
+
+const CLASS_TEMPLATES = [
+  { title: 'Barbell Club', coach: 'Marta', room: 'Platform', durationMin: 60, intensity: 3, capacity: 12 },
+  { title: 'Slow Flow', coach: 'Ines', room: 'Studio', durationMin: 45, intensity: 1, capacity: 20 },
+  { title: 'Engine Hour', coach: 'Dario', room: 'Turf', durationMin: 50, intensity: 3, capacity: 16 },
+  { title: 'Mobility Lab', coach: 'Ines', room: 'Studio', durationMin: 30, intensity: 1, capacity: 14 },
+  { title: 'Hyrox Prep', coach: 'Dario', room: 'Turf', durationMin: 60, intensity: 3, capacity: 10 },
+  { title: 'Strength Basics', coach: 'Marta', room: 'Platform', durationMin: 45, intensity: 2, capacity: 8 },
+] as const;
+const CLASS_HOURS = [7, 12.5, 18, 19.5];
+
+/** Seven days of timetable; some classes full so the waitlist path is visible. */
+const seedClasses = (now: number): GymClass[] => {
+  const midnight = now - (now % DAY);
+  const out: GymClass[] = [];
+  for (let d = 0; d < 7; d += 1) {
+    CLASS_HOURS.forEach((hour, slot) => {
+      const t = CLASS_TEMPLATES[(d * 2 + slot) % CLASS_TEMPLATES.length]!;
+      const startsAt = midnight + d * DAY + hour * 3_600_000;
+      if (startsAt < now + 30 * 60_000) return;
+      const booked = Math.min(t.capacity, Math.round(t.capacity * (((d * 7 + slot * 3) % 10) / 9)));
+      out.push({
+        id: `c-${d}-${slot}`,
+        title: t.title,
+        coach: t.coach,
+        room: t.room,
+        startsAt: new Date(startsAt).toISOString(),
+        durationMin: t.durationMin,
+        intensity: t.intensity,
+        capacity: t.capacity,
+        booked,
+        spotsLeft: t.capacity - booked,
+        bookedByMe: d === 1 && slot === 0,
+        waitlistedByMe: false,
+      });
+    });
+  }
+  return out.map((c) => (c.bookedByMe ? { ...c, booked: Math.min(c.capacity, c.booked + 1), spotsLeft: Math.max(0, c.spotsLeft - 1) } : c));
+};
+
+const seedNutrition = (now: number): NutritionDay => {
+  const at = (h: number) => new Date(now - (now % DAY) + h * 3_600_000).toISOString();
+  return {
+    targets: { kcal: 2600, protein: 170, carbs: 290, fat: 80, waterMl: 3000 },
+    waterMl: 1250,
+    meals: [
+      { id: 'meal-1', name: 'Oats, whey, berries', at: at(7.5), kcal: 520, protein: 38, carbs: 72, fat: 9 },
+      { id: 'meal-2', name: 'Chicken rice bowl', at: at(12.75), kcal: 780, protein: 55, carbs: 95, fat: 18 },
+    ],
+  };
+};
+
+const seedBody = (now: number): BodyEntry[] =>
+  Array.from({ length: 12 }, (_, i) => {
+    const weeksAgo = 11 - i;
+    const wobble = ((i * 37) % 7) / 10 - 0.3;
+    return {
+      date: new Date(now - weeksAgo * 7 * DAY).toISOString(),
+      weightKg: Math.round((84.6 - i * 0.32 + wobble) * 10) / 10,
+      bodyFatPct: Math.round((19.8 - i * 0.18 + wobble / 2) * 10) / 10,
+      waistCm: Math.round((88 - i * 0.25) * 10) / 10,
+    };
+  });
+
+const seedRecovery = (now: number): Recovery[] =>
+  Array.from({ length: 14 }, (_, i) => {
+    const daysAgo = 13 - i;
+    const wave = Math.sin(i * 0.9);
+    const hrv = Math.round(62 + wave * 9 + i * 0.4);
+    const sleepHours = Math.round((7.1 + Math.cos(i * 1.3) * 0.8) * 10) / 10;
+    const restingHr = Math.round(54 - wave * 3);
+    return {
+      date: new Date(now - daysAgo * DAY).toISOString(),
+      hrv,
+      restingHr,
+      sleepHours,
+      readiness: Math.max(20, Math.min(99, Math.round(hrv * 0.8 + sleepHours * 4 - (restingHr - 50) * 1.5))),
+    };
+  });
+
+const COACH_REPLIES = [
+  'Noted. Keep RPE around 7 today and we reassess on Monday.',
+  'Good. Swap the last conditioning block for a 20 min walk if sleep stays under 7 h.',
+  'Great work. I moved your deload to next week.',
+];
+
 export type MemoryBackendOptions = { now?: () => number; latencyMs?: number };
 
 export const createMemoryBackend = (options: MemoryBackendOptions = {}): FitnessBackend => {
@@ -86,11 +200,7 @@ export const createMemoryBackend = (options: MemoryBackendOptions = {}): Fitness
     member: { id: 'm-1', name: 'Alex', joinedAt: new Date(t - 120 * DAY).toISOString(), goalPerWeek: 4 },
     workouts: SEED_WORKOUTS,
     programs: SEED_PROGRAMS,
-    classes: [
-      { id: 'c-1', title: 'Barbell Club', coach: 'Marta', startsAt: new Date(t + 3 * 3_600_000).toISOString(), spotsLeft: 4 },
-      { id: 'c-2', title: 'Slow Flow', coach: 'Ines', startsAt: new Date(t + 26 * 3_600_000).toISOString(), spotsLeft: 9 },
-      { id: 'c-3', title: 'Engine Hour', coach: 'Dario', startsAt: new Date(t + 30 * 3_600_000).toISOString(), spotsLeft: 2 },
-    ],
+    classes: seedClasses(t),
     history: seedHistory(t),
     posts: [
       { id: 'post-1', author: 'Marta', body: 'New squat PR at 140 kg. Two years of showing up.', createdAt: new Date(t - 2 * 3_600_000).toISOString(), cheers: 24, cheeredByMe: false },
@@ -107,7 +217,17 @@ export const createMemoryBackend = (options: MemoryBackendOptions = {}): Fitness
       { id: 'pr-6', name: 'Shaker', price: 9, tag: 'gear' },
     ],
     settings: { reminders: true, units: 'kg', shareActivity: true },
+    nutrition: seedNutrition(t),
+    body: seedBody(t),
+    recovery: seedRecovery(t),
+    coach: { name: 'Dario', role: 'Head coach' },
+    messages: [
+      { id: 'msg-1', from: 'coach', body: 'Week 3 of the block. Heavy pulls Thursday, keep sleep above 7 h.', at: new Date(t - 26 * 3_600_000).toISOString() },
+      { id: 'msg-2', from: 'me', body: 'Left knee a bit stiff after lunges.', at: new Date(t - 20 * 3_600_000).toISOString() },
+      { id: 'msg-3', from: 'coach', body: 'Swap lunges for step-ups this week. Tell me how it feels.', at: new Date(t - 19 * 3_600_000).toISOString() },
+    ],
   };
+  let replyIndex = 0;
 
   return {
     load: () => wait(JSON.parse(JSON.stringify(state)) as Snapshot),
@@ -135,5 +255,40 @@ export const createMemoryBackend = (options: MemoryBackendOptions = {}): Fitness
       await wait(undefined);
     },
     deleteAccount: () => wait(undefined),
+    setBooking: async (classId, on) => {
+      const current = state.classes.find((c) => c.id === classId);
+      if (!current) throw new Error(`unknown class ${classId}`);
+      let next = current;
+      if (on && !current.bookedByMe && !current.waitlistedByMe) {
+        next = current.spotsLeft > 0
+          ? { ...current, bookedByMe: true, booked: current.booked + 1, spotsLeft: current.spotsLeft - 1 }
+          : { ...current, waitlistedByMe: true };
+      } else if (!on && current.bookedByMe) {
+        next = { ...current, bookedByMe: false, booked: current.booked - 1, spotsLeft: current.spotsLeft + 1 };
+      } else if (!on && current.waitlistedByMe) {
+        next = { ...current, waitlistedByMe: false };
+      }
+      state.classes = state.classes.map((c) => (c.id === classId ? next : c));
+      return wait(next);
+    },
+    logMeal: async (meal) => {
+      state.nutrition = { ...state.nutrition, meals: [...state.nutrition.meals, meal] };
+      await wait(undefined);
+    },
+    setWater: async (ml) => {
+      state.nutrition = { ...state.nutrition, waterMl: ml };
+      await wait(undefined);
+    },
+    logBody: async (entry) => {
+      state.body = [...state.body, entry];
+      await wait(undefined);
+    },
+    sendMessage: async (body) => {
+      const mine: CoachMessage = { id: `msg-${now()}`, from: 'me', body, at: new Date(now()).toISOString() };
+      const reply: CoachMessage = { id: `msg-${now()}-r`, from: 'coach', body: COACH_REPLIES[replyIndex % COACH_REPLIES.length]!, at: new Date(now() + 1000).toISOString() };
+      replyIndex += 1;
+      state.messages = [...state.messages, mine, reply];
+      return wait([mine, reply]);
+    },
   };
 };

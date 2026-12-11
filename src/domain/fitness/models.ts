@@ -1,7 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { FitnessCore, CoreState } from './core';
 import {
+  classesByDay,
   lastSevenDays,
+  macroTotals,
+  readinessBand,
+  weightChange,
   personalRecords,
   recommendWorkout,
   sessionsThisWeek,
@@ -174,4 +178,68 @@ export const useProfileModel = () => {
     update: core.actions.updateSettings,
     deleteAccount: core.actions.deleteAccount,
   };
+};
+
+export const useClassesModel = () => {
+  const core = useCore();
+  const data = useData();
+  return useMemo(() => {
+    const classes = data?.classes ?? [];
+    return {
+      days: classesByDay(classes),
+      mine: classes.filter((c) => c.bookedByMe || c.waitlistedByMe),
+      toggleBooking: core.actions.toggleBooking,
+    };
+  }, [core, data]);
+};
+
+export const useNutritionModel = () => {
+  const core = useCore();
+  const data = useData();
+  return useMemo(() => {
+    const day = data?.nutrition ?? null;
+    return {
+      day,
+      totals: day ? macroTotals(day) : { kcal: 0, protein: 0, carbs: 0, fat: 0 },
+      logMeal: core.actions.logMeal,
+      addWater: core.actions.addWater,
+    };
+  }, [core, data]);
+};
+
+export const useBodyModel = () => {
+  const core = useCore();
+  const data = useData();
+  return useMemo(() => {
+    const body = data?.body ?? [];
+    const recovery = data?.recovery ?? [];
+    return {
+      body,
+      latest: body[body.length - 1] ?? null,
+      change: weightChange(body),
+      recovery,
+      readiness: readinessBand(recovery),
+      logWeight: core.actions.logWeight,
+    };
+  }, [core, data]);
+};
+
+export const useCoachModel = () => {
+  const core = useCore();
+  const data = useData();
+  return useMemo(
+    () => ({ coach: data?.coach ?? null, messages: data?.messages ?? [], send: core.actions.sendMessage }),
+    [core, data],
+  );
+};
+
+/** Everything the info-dense home needs, computed once. */
+export const useCommandModel = () => {
+  const home = useHomeModel(['strength', 'conditioning']);
+  const body = useBodyModel();
+  const nutrition = useNutritionModel();
+  const coach = useCoachModel();
+  const classes = useClassesModel();
+  const community = useCommunityModel();
+  return { home, body, nutrition, coach, classes, community };
 };
