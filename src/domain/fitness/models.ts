@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { FitnessCore, CoreState } from './core';
 import {
+  challengeProgress,
   classesByDay,
+  passCode,
   lastSevenDays,
   macroTotals,
   readinessBand,
@@ -58,6 +60,9 @@ export const useHomeModel = (preferredStyles: readonly Workout['style'][] = []) 
       lastSession: data.history[0] ?? null,
       highlight: [...data.posts].sort((a, b) => b.cheers - a.cheers)[0] ?? null,
       programs: data.programs,
+      announcement: data.announcements[0] ?? null,
+      challenge: data.challenge ? { ...data.challenge, ...challengeProgress(data.challenge, data.history, now) } : null,
+      pass: { code: passCode(data.member.id, now), name: data.member.name },
       start: core.actions.startSession,
     };
     // preferredStyles is a static archetype constant.

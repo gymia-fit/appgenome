@@ -1,3 +1,4 @@
+import { SharedHomeBlock } from './home-shared';
 import { Pressable, View } from 'react-native';
 import { useHomeModel } from '../../domain/fitness/models';
 import { useApp, useBlocks } from '../../runtime/app-context';
@@ -50,7 +51,7 @@ export const HomeFocus = () => {
             case 'last-line':
               return m.lastSession ? <Txt key={id} muted>Last: {m.lastSession.workoutTitle}, {shortDate(m.lastSession.finishedAt)}</Txt> : null;
             default:
-              return null;
+              return <SharedHomeBlock key={id} id={id} m={m} />;
           }
         })}
       </View>

@@ -1,4 +1,4 @@
-import type { BodyEntry, GymClass, Macros, NutritionDay, Recovery, SessionLog, Workout } from './types';
+import type { BodyEntry, GymClass, Macros, NutritionDay, Recovery, SessionLog, Workout, Challenge } from './types';
 
 /** Pure derivations over history. Screens show them differently; the numbers are the same everywhere. */
 
@@ -98,4 +98,27 @@ export const classesByDay = (classes: readonly GymClass[]): { day: string; class
     groups.set(key, [...(groups.get(key) ?? []), c]);
   }
   return [...groups].map(([day, list]) => ({ day, classes: list }));
+};
+
+/** Sessions the member logged inside the challenge window, capped at the target. */
+export const challengeProgress = (challenge: Challenge, history: readonly SessionLog[], now: number): { done: number; target: number; daysLeft: number } => {
+  const from = Date.parse(challenge.startsAt);
+  const to = Date.parse(challenge.endsAt);
+  const done = history.filter((h) => {
+    const at = Date.parse(h.finishedAt);
+    return at >= from && at <= Math.min(to, now);
+  }).length;
+  return { done: Math.min(done, challenge.targetSessions), target: challenge.targetSessions, daysLeft: Math.max(0, Math.ceil((to - now) / 86_400_000)) };
+};
+
+/**
+ * Entry code for the front desk. Derived on the device from the member id
+ * and the date, so the pass still works offline and when the API is down
+ * (members' top complaint about entry passes). The desk recomputes it.
+ */
+export const passCode = (memberId: string, now: number): string => {
+  const day = Math.floor(now / 86_400_000);
+  let h = 2166136261;
+  for (const ch of `${memberId}:${day}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return h.toString(36).toUpperCase().padStart(7, '0').slice(-7);
 };

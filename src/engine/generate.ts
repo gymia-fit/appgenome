@@ -1,4 +1,5 @@
 import { intentFrom } from './design-rules';
+import { arrangeBlocks, arrangeDestinations } from './patterns';
 import { derivePalette, type Scheme } from './color';
 import {
   featureOn,
@@ -120,6 +121,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
         affinity(v, n.vector) -
         // Each destination a model cannot hold is a feature the member would never find.
         Math.max(0, destinationCount - n.maxDestinations) * OVERFLOW_PENALTY -
+        (n.hiddenCost ?? 0) -
         diversityPenalty(v, others, (o) => o.navigation.archetype === n.id, weight),
       random,
     );
@@ -151,7 +153,10 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
         .map((c) => c.id),
     );
     // Slots are filled by need, then ordered by score.
-    destinations = [catalog.homeIntent, ...candidates.filter((c) => chosen.has(c.id)).map((c) => c.id)];
+    destinations = arrangeDestinations(
+      [catalog.homeIntent, ...candidates.filter((c) => chosen.has(c.id)).map((c) => c.id)],
+      catalog.patterns ?? [],
+    );
   }
 
   const primaryAction =
@@ -177,7 +182,12 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
     const blocks =
       isLocked(`blocks:${intent.id}`) && prevScreen && prevScreen.archetype === archetype.id
         ? prevScreen.blocks
-        : orderBlocks(archetype, v, features);
+        : arrangeBlocks(
+            intent.id,
+            orderBlocks(archetype, v, features),
+            catalog.patterns ?? [],
+            (archetype.blocks ?? []).filter((b) => b.pinned).map((b) => b.id),
+          );
     screens[intent.id] = { archetype: archetype.id, blocks };
   }
 

@@ -24,7 +24,8 @@
       "nutrition": true,
       "body": true,
       "coach": true,
-      "wearables": true
+      "wearables": true,
+      "checkin": true
     },
     "assets": {
       "logo": "examples/brands/apex-lab/logo.png",
@@ -74,11 +75,14 @@
       "blocks": [
         "readiness-gauge",
         "week-load",
+        "checkin-pass",
         "vitals-grid",
         "today-timeline",
         "macro-rings",
+        "announcement",
         "rank-card",
-        "coach-note"
+        "coach-note",
+        "challenge-card"
       ]
     },
     "train": {
@@ -130,5 +134,5 @@
     "tone": "hype"
   },
   "locks": [],
-  "fingerprint": "b6360469"
+  "fingerprint": "54432e33"
 }

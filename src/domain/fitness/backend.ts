@@ -14,6 +14,8 @@ import type {
   SessionLog,
   Settings,
   Workout,
+  Announcement,
+  Challenge,
 } from './types';
 
 /**
@@ -34,6 +36,8 @@ export type Snapshot = {
   recovery: Recovery[];
   coach: Coach;
   messages: CoachMessage[];
+  announcements: Announcement[];
+  challenge: Challenge | null;
 };
 
 export type FitnessBackend = {
@@ -221,6 +225,18 @@ export const createMemoryBackend = (options: MemoryBackendOptions = {}): Fitness
     body: seedBody(t),
     recovery: seedRecovery(t),
     coach: { name: 'Dario', role: 'Head coach' },
+    announcements: [
+      { id: 'ann-1', title: 'Open on the holiday Monday', body: 'Doors 8:00 to 14:00, classes as Sunday.', from: 'Front desk', at: new Date(t - 5 * 3_600_000).toISOString() },
+      { id: 'ann-2', title: 'New squat racks on the platform', body: 'Two more racks from Thursday. Book Barbell Club early.', from: 'Marta', at: new Date(t - 3 * DAY).toISOString() },
+    ],
+    challenge: {
+      id: 'ch-1',
+      title: '12 sessions in 30 days',
+      targetSessions: 12,
+      startsAt: new Date(t - 18 * DAY).toISOString(),
+      endsAt: new Date(t + 12 * DAY).toISOString(),
+      participants: 86,
+    },
     messages: [
       { id: 'msg-1', from: 'coach', body: 'Week 3 of the block. Heavy pulls Thursday, keep sleep above 7 h.', at: new Date(t - 26 * 3_600_000).toISOString() },
       { id: 'msg-2', from: 'me', body: 'Left knee a bit stiff after lunges.', at: new Date(t - 20 * 3_600_000).toISOString() },

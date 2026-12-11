@@ -34,7 +34,7 @@ export const HubHome = () => {
             accessibilityRole="button"
             accessibilityLabel="Open menu"
             onPress={() => setMenuOpen(true)}
-            style={{ minHeight: 40, paddingHorizontal: theme.gap(4), borderRadius: 999, backgroundColor: theme.colors.surfaceAlt, justifyContent: 'center' }}
+            style={{ minHeight: theme.system.size.touch, paddingHorizontal: theme.gap(4), borderRadius: 999, backgroundColor: theme.colors.surfaceAlt, justifyContent: 'center' }}
           >
             <Txt style={{ fontWeight: '700' }}>Menu</Txt>
           </Pressable>
@@ -47,7 +47,7 @@ export const HubHome = () => {
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.colors.bg }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: theme.gap(5) }}>
             <Brandmark size={34} />
-            <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={() => setMenuOpen(false)} style={{ minHeight: 40, justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={() => setMenuOpen(false)} style={{ minHeight: theme.system.size.touch, justifyContent: 'center' }}>
               <Txt style={{ fontWeight: '700' }}>Close</Txt>
             </Pressable>
           </View>

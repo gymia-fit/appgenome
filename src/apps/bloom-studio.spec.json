@@ -64,7 +64,8 @@
         "greeting-hero",
         "practice-card",
         "intention",
-        "week-dots"
+        "week-dots",
+        "announcement"
       ]
     },
     "train": {
@@ -96,5 +97,5 @@
     "tone": "calm"
   },
   "locks": [],
-  "fingerprint": "173b1bd8"
+  "fingerprint": "2274bb25"
 }

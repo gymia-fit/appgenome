@@ -31,6 +31,8 @@ export type NavArchetypeDef = {
   minDestinations: number;
   maxDestinations: number;
   supportsPrimaryAction: boolean;
+  /** Score cost for hiding destinations behind a hub, More sheet or scrolling rail (0 = all visible). */
+  hiddenCost?: number;
   aliases?: readonly string[];
 };
 
@@ -67,6 +69,8 @@ export type FontPairingDef = {
 
 export type ToneDef = { id: string; label: string; vector: StyleVector };
 
+import type { PatternRule } from './patterns';
+
 export type Catalog = {
   homeIntent: string;
   /** Intent a "primary action" button (centre tab, floating pill) launches. */
@@ -76,6 +80,8 @@ export type Catalog = {
   screens: readonly ScreenArchetypeDef[];
   fonts: readonly FontPairingDef[];
   tones: readonly ToneDef[];
+  /** Structural conventions (order, adjacency, caps) applied on top of style matching. */
+  patterns?: readonly PatternRule[];
 };
 
 export const findIntent = (catalog: Catalog, id: string) => catalog.intents.find((i) => i.id === id);

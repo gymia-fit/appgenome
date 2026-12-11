@@ -4,6 +4,7 @@ import { useCore, useHomeModel } from '../../domain/fitness/models';
 import { useApp, useBlocks } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
+import { SharedHomeBlock } from './home-shared';
 import { Bars, Card, Page, Row, Txt, timeOf, weekdayLabels } from '../ui/primitives';
 
 type HomeModel = Extract<ReturnType<typeof useHomeModel>, { ready: true }>;
@@ -98,7 +99,7 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
         </View>
       );
     default:
-      return null;
+      return <SharedHomeBlock id={id} m={m} />;
   }
 };
 
@@ -199,7 +200,7 @@ const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
         </Section>
       ) : null;
     default:
-      return null;
+      return <SharedHomeBlock id={id} m={m} />;
   }
 };
 

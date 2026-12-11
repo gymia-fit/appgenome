@@ -1,3 +1,4 @@
+import { SharedHomeBlock } from './home-shared';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useCommandModel } from '../../domain/fitness/models';
@@ -149,7 +150,11 @@ export const HomeCommand = () => {
           </Panel>
         );
       default:
-        return null;
+        return (
+          <View key={id} style={{ width: '100%' }}>
+            <SharedHomeBlock id={id} m={home} />
+          </View>
+        );
     }
   };
 
@@ -161,7 +166,7 @@ export const HomeCommand = () => {
           <Txt variant="title">{home.member.name}</Txt>
         </View>
         {home.suggested ? (
-          <Pressable accessibilityRole="button" onPress={() => { home.start(home.suggested!.id); nav.go('session'); }} style={{ backgroundColor: theme.colors.accent, borderRadius: 999, paddingHorizontal: theme.gap(4), minHeight: 40, justifyContent: 'center' }}>
+          <Pressable accessibilityRole="button" onPress={() => { home.start(home.suggested!.id); nav.go('session'); }} style={{ backgroundColor: theme.colors.accent, borderRadius: 999, paddingHorizontal: theme.gap(4), minHeight: theme.system.size.touch, justifyContent: 'center' }}>
             <Txt color={theme.colors.onAccent} style={{ fontWeight: '800' }}>▶ {home.suggested.title}</Txt>
           </Pressable>
         ) : null}

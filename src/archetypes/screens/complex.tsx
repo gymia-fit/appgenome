@@ -57,7 +57,7 @@ export const ClassesTimetable = () => {
             <CapacityBar used={c.booked} total={c.capacity} />
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt variant="label">{full ? 'Full' : `${c.spotsLeft} of ${c.capacity} spots left`}</Txt>
-              <Button label={label} kind={c.bookedByMe || c.waitlistedByMe ? 'secondary' : 'primary'} onPress={() => void m.toggleBooking(c.id)} style={{ paddingVertical: theme.gap(2), minHeight: 40 }} />
+              <Button label={label} kind={c.bookedByMe || c.waitlistedByMe ? 'secondary' : 'primary'} onPress={() => void m.toggleBooking(c.id)} style={{ paddingVertical: theme.gap(2), minHeight: theme.system.size.touch }} />
             </Row>
           </Card>
         );

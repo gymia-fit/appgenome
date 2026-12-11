@@ -6,6 +6,7 @@ import { parseInstruction } from '../engine/chat';
 import { structuralDistance } from '../engine/generate';
 import { checkDesignRules, RULES, systemFor, type DesignSystem } from '../engine/design-rules';
 import { applyOps } from '../engine/ops';
+import { checkPatterns } from '../engine/patterns';
 import type { AppSpec } from '../engine/spec';
 import { validateSpec } from '../engine/validate';
 import { STYLE_DIMS } from '../engine/vector';
@@ -53,7 +54,7 @@ const ALL_FEATURES = [...new Set([
   ...fitnessCatalog.screens.map((x) => x.requiresFeature),
 ].filter((f): f is string => Boolean(f)))];
 
-const SUGGESTIONS = ['make it purple', 'rounder corners', 'no borders', 'more space', 'use a tab bar', 'move the streak to the top', 'dark mode', 'use the serif font'];
+const SUGGESTIONS = ['make it purple', 'rounder corners', 'no borders', 'more space', 'use a tab bar', 'move the streak to the top', 'add gym news', 'dark mode', 'use the serif font'];
 
 const STEPS = [
   { n: '1', title: 'Read the brand', body: 'The owner uploads a logo and a photo of the gym. A small Rust program clusters their colours and measures brightness, warmth, contrast and detail.', code: 'logo.png + photo.png → palette + 8 numbers' },
@@ -468,6 +469,36 @@ export const Studio = () => {
               </View>
             ))}
           </View>
+        </Section>
+
+        <Section
+          eyebrow="Patterns"
+          title="What the most successful apps have in common"
+          intro="We studied 15 leading fitness and health apps (Strava, Oura, WHOOP, Hevy, Peloton, Duolingo…), 21 gym member apps and NN/g, Apple and Android guidance. What they agree on became rules about what goes where. The style still picks the blocks; these rules then arrange them. Hard rules (red if broken) come from platform guidance; the rest are conventions an owner can knowingly override in chat."
+        >
+          <View style={[s.table, { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]}>
+            <View style={s.tr}>
+              <Text style={[s.th, { flex: 2 }]}>Pattern</Text>
+              {ORDERED_IDS.map((id) => <Text key={id} style={[s.th, { minWidth: 0, textAlign: 'center' }]} numberOfLines={1}>{specs[id]!.brand.name.split(' ')[0]}</Text>)}
+            </View>
+            {(fitnessCatalog.patterns ?? []).map((rule) => (
+              <View key={rule.id} style={s.tr}>
+                <View style={[s.td, { flex: 2, gap: 2 }]}>
+                  <Text style={[s.caption, { color: C.text }]}>{rule.title}{rule.level === 'error' ? ' (hard)' : ''}</Text>
+                  <Text accessibilityRole="link" style={[s.caption, { color: C.accent, fontSize: 11 }]} numberOfLines={1} onPress={() => openUrl(rule.source)}>
+                    {rule.source.replace(/^https:\/\//, '').split('/').slice(0, 2).join('/')} ↗
+                  </Text>
+                </View>
+                {ORDERED_IDS.map((id) => {
+                  const broken = checkPatterns(specs[id]!, [rule]).length > 0;
+                  return <Text key={id} style={[s.td, { minWidth: 0, textAlign: 'center', color: broken ? C.danger : C.ok, fontWeight: '700' }]}>{broken ? '✕' : '✓'}</Text>;
+                })}
+              </View>
+            ))}
+          </View>
+          <Text style={s.caption}>
+            Added from the same research: an entry pass that works offline (11 of 21 gym apps have one), gym news on the home screen (members who read the gym feed churn far less in vendor data), and gym challenges. Hiding destinations behind a hub, a More sheet or a top rail now costs score: NN/g measured 57% use of hidden navigation against 86% for visible.
+          </Text>
         </Section>
 
         <Section eyebrow="Side by side" title="Four specs, compared" intro="Every row is a decision the engine made. Edits you make above show up here.">

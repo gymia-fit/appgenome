@@ -17,7 +17,9 @@
       "playfulness": 0.114
     },
     "seed": 869301890,
-    "features": {},
+    "features": {
+      "checkin": true
+    },
     "assets": {
       "logo": "examples/brands/corner-gym/logo.png",
       "photo": "examples/brands/corner-gym/photo.png"
@@ -59,7 +61,8 @@
       "archetype": "home.focus",
       "blocks": [
         "big-start",
-        "streak-line"
+        "streak-line",
+        "checkin-pass"
       ]
     },
     "train": {
@@ -87,5 +90,5 @@
     "tone": "calm"
   },
   "locks": [],
-  "fingerprint": "d0e73b93"
+  "fingerprint": "abc90bae"
 }

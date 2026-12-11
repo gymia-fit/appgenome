@@ -84,3 +84,9 @@ export type Recovery = { date: string; hrv: number; restingHr: number; sleepHour
 export type CoachMessage = { id: string; from: 'coach' | 'me'; body: string; at: string };
 
 export type Coach = { name: string; role: string };
+
+/** A message from the gym to every member (opening hours, events, coach notes). */
+export type Announcement = { id: string; title: string; body: string; from: string; at: string };
+
+/** A gym-wide challenge; progress is counted from the member's own sessions in the window. */
+export type Challenge = { id: string; title: string; targetSessions: number; startsAt: string; endsAt: string; participants: number };

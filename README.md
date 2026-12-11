@@ -166,6 +166,28 @@ a check. The generator builds apps so every rule holds; the validator re-runs
 them after each chat edit and rejects edits that would break one. The tests
 generate 600 random brands and check all of them.
 
+## Patterns from successful apps
+
+Style decides *which* parts a gym gets; `src/engine/patterns.ts` decides
+*where* they go, using conventions we found by studying 15 leading fitness
+and health apps (Strava, Oura, WHOOP, Hevy, Peloton, Duolingo…), 21 gym
+member apps (Mindbody, PushPress, Orangetheory, PureGym…) and NN/g, Apple
+and Android guidance. A catalog declares rules as data:
+
+- `at-most` (one primary action per screen);
+- `early` (today's action or score opens the home; the entry pass sits in the top three);
+- `before` (scores before advice, action before social posts);
+- `apart` (two progress visuals never stack);
+- `needs` (a streak only appears with the action that keeps it);
+- `nav-last` (Profile closes the tab bar).
+
+The generator arranges blocks so every rule holds. The validator re-checks after each owner edit: hard rules (from platform guidance) block the edit, and conventions only warn. Navigation that hides destinations (hub, More sheet, top rail) now carries a score cost, because NN/g measured 57% use of hidden navigation against 86% for visible.
+
+The research also added three home blocks:
+- an entry pass derived on the device, so it works offline;
+- gym news;
+- gym challenges.
+
 ## Layout
 
 ```

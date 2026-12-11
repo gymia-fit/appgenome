@@ -147,3 +147,22 @@ describe('renderer registry', () => {
     }
   });
 });
+
+describe('entry pass and challenge', async () => {
+  const { passCode, challengeProgress } = await import('../src/domain/fitness/insights');
+  it('pass code is stable for a day, changes the next, works without a server', () => {
+    const day = Date.UTC(2026, 11, 11, 9);
+    expect(passCode('m-1', day)).toBe(passCode('m-1', day + 3_600_000));
+    expect(passCode('m-1', day)).not.toBe(passCode('m-1', day + 86_400_000));
+    expect(passCode('m-1', day)).not.toBe(passCode('m-2', day));
+    expect(passCode('m-1', day)).toMatch(/^[0-9A-Z]{7}$/);
+  });
+  it('challenge counts only sessions inside the window, capped at the target', () => {
+    const now = Date.UTC(2026, 11, 11);
+    const at = (d: number) => new Date(now - d * 86_400_000).toISOString();
+    const log = (d: number) => ({ id: `l${d}`, workoutId: 'w', workoutTitle: 'W', startedAt: at(d), finishedAt: at(d), sets: [], note: '', minutes: 30, volume: 0 });
+    const c = { id: 'c', title: 'x', targetSessions: 2, startsAt: at(5), endsAt: new Date(now + 3 * 86_400_000).toISOString(), participants: 3 };
+    expect(challengeProgress(c, [log(1), log(10)], now)).toEqual({ done: 1, target: 2, daysLeft: 3 });
+    expect(challengeProgress(c, [log(1), log(2), log(3)], now).done).toBe(2);
+  });
+});

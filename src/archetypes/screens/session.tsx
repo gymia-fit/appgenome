@@ -16,7 +16,7 @@ const Chooser = ({ styles }: { styles: string[] }) => {
   return (
     <Page>
       {nav.canGoBack ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={nav.back} style={{ alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={nav.back} style={{ alignSelf: 'flex-start', minHeight: theme.system.size.touch, justifyContent: 'center' }}>
           <Txt color={theme.colors.accent} style={{ fontWeight: '700' }}>✕ Close</Txt>
         </Pressable>
       ) : null}

@@ -62,7 +62,7 @@ export const BackButton = ({ label = 'Back' }: { label?: string }) => {
   const nav = useNav();
   const theme = useTheme();
   return (
-    <Pressable accessibilityRole="button" onPress={nav.back} style={{ minHeight: 40, justifyContent: 'center', paddingRight: theme.gap(3) }}>
+    <Pressable accessibilityRole="button" onPress={nav.back} style={{ minHeight: theme.system.size.touch, justifyContent: 'center', paddingRight: theme.gap(3) }}>
       <Txt color={theme.colors.accent} style={{ fontWeight: '700' }}>← {label}</Txt>
     </Pressable>
   );

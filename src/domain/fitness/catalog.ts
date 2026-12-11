@@ -41,6 +41,8 @@ export const fitnessCatalog: Catalog = {
       minDestinations: 2,
       maxDestinations: 6,
       supportsPrimaryAction: false,
+      // Every section switch goes back through home (NN/g: hubs suit one-branch-per-visit apps).
+      hiddenCost: 0.06,
       aliases: ['hub', 'menu', 'no tabs', 'cards'],
     },
     {
@@ -50,6 +52,8 @@ export const fitnessCatalog: Catalog = {
       minDestinations: 3,
       maxDestinations: 6,
       supportsPrimaryAction: false,
+      // Top tabs are built for siblings inside a destination; as primary nav they scroll away.
+      hiddenCost: 0.04,
       aliases: ['rail', 'top tabs', 'chips', 'top bar'],
     },
     {
@@ -59,6 +63,8 @@ export const fitnessCatalog: Catalog = {
       minDestinations: 7,
       maxDestinations: 10,
       supportsPrimaryAction: false,
+      // Destinations behind More get used far less (NN/g: 57% vs 86% of mobile tasks).
+      hiddenCost: 0.08,
       aliases: ['more tab', 'more menu', 'many tabs'],
     },
   ],
@@ -78,6 +84,9 @@ export const fitnessCatalog: Catalog = {
         { id: 'next-class', label: 'Next class', vector: vec({ community: 0.6, density: 0.6 }), aliases: ['class', 'classes', 'schedule'] },
         { id: 'top-post', label: 'Top post', requiresFeature: 'community', vector: vec({ community: 0.9, energy: 0.6 }), aliases: ['post', 'highlight', 'community'] },
         { id: 'programs-strip', label: 'Programs strip', vector: vec({ density: 0.7, premium: 0.7 }), aliases: ['programs'] },
+        { id: 'checkin-pass', label: 'Entry pass', requiresFeature: 'checkin', vector: vec({ density: 0.6, energy: 0.5 }), aliases: ['pass', 'check-in', 'checkin', 'barcode', 'qr'] },
+        { id: 'announcement', label: 'Gym news', vector: vec({ community: 0.6, warmth: 0.5 }), aliases: ['news', 'announcement', 'announcements'] },
+        { id: 'challenge-card', label: 'Gym challenge', requiresFeature: 'community', vector: vec({ energy: 0.85, community: 0.8, playfulness: 0.6 }), aliases: ['challenge', 'challenges'] },
       ],
     },
     {
@@ -94,6 +103,8 @@ export const fitnessCatalog: Catalog = {
         { id: 'classes-list', label: 'Upcoming classes', vector: vec({ community: 0.7, warmth: 0.7 }), aliases: ['class', 'classes', 'schedule'] },
         { id: 'intention', label: 'Daily intention', vector: vec({ calm: 0.95, warmth: 0.8, minimalism: 0.7 }), aliases: ['intention', 'quote'] },
         { id: 'circle-note', label: 'From the circle', requiresFeature: 'community', vector: vec({ community: 0.85, warmth: 0.8 }), aliases: ['post', 'highlight', 'community', 'circle'] },
+        { id: 'checkin-pass', label: 'Entry pass', requiresFeature: 'checkin', vector: vec({ calm: 0.6, minimalism: 0.6 }), aliases: ['pass', 'check-in', 'checkin', 'barcode', 'qr'] },
+        { id: 'announcement', label: 'Studio news', vector: vec({ warmth: 0.8, calm: 0.6, community: 0.6 }), aliases: ['news', 'announcement', 'announcements'] },
       ],
     },
     {
@@ -107,6 +118,7 @@ export const fitnessCatalog: Catalog = {
         { id: 'big-start', label: 'One big start button', pinned: true, vector: vec({}) },
         { id: 'streak-line', label: 'Streak line', vector: vec({ minimalism: 0.8 }), aliases: ['streak'] },
         { id: 'last-line', label: 'Last session line', vector: vec({ minimalism: 0.7, density: 0.4 }), aliases: ['last session', 'history'] },
+        { id: 'checkin-pass', label: 'Entry pass', requiresFeature: 'checkin', vector: vec({ minimalism: 0.8 }), aliases: ['pass', 'check-in', 'checkin', 'barcode', 'qr'] },
       ],
     },
     {
@@ -125,6 +137,9 @@ export const fitnessCatalog: Catalog = {
         { id: 'coach-note', label: 'Coach note', requiresFeature: 'coach', vector: vec({ premium: 0.85, community: 0.5 }), aliases: ['coach'] },
         { id: 'week-load', label: 'Training load', vector: vec({ density: 0.9, energy: 0.7 }), aliases: ['load', 'week', 'bars'] },
         { id: 'rank-card', label: 'Rank card', requiresFeature: 'community', vector: vec({ community: 0.8, energy: 0.8 }), aliases: ['rank', 'leaderboard'] },
+        { id: 'checkin-pass', label: 'Entry pass', requiresFeature: 'checkin', vector: vec({ density: 0.7, premium: 0.6 }), aliases: ['pass', 'check-in', 'checkin', 'barcode', 'qr'] },
+        { id: 'announcement', label: 'Gym news', vector: vec({ premium: 0.5, density: 0.6 }), aliases: ['news', 'announcement', 'announcements'] },
+        { id: 'challenge-card', label: 'Gym challenge', requiresFeature: 'community', vector: vec({ community: 0.8, energy: 0.7 }), aliases: ['challenge', 'challenges'] },
       ],
     },
     { id: 'train.list', intent: 'train', label: 'Filterable list', vector: vec({ density: 0.85, energy: 0.65, minimalism: 0.4 }), aliases: ['list'] },
@@ -156,4 +171,108 @@ export const fitnessCatalog: Catalog = {
     { id: 'coach', label: 'Coach', vector: vec({ density: 0.7, premium: 0.65, minimalism: 0.6 }) },
     { id: 'friendly', label: 'Friendly', vector: vec({ community: 0.9, playfulness: 0.8, warmth: 0.7 }) },
   ],
+  /*
+   * Structural conventions from three research passes (Dec 2026): 15 leading
+   * fitness/health apps, 21 gym member apps, and NN/g / Apple / Android
+   * guidance. Evidence counts are in each title. 'error' rules come from
+   * platform guidance; 'warn' rules are conventions an owner may override.
+   */
+  patterns: [
+    {
+      id: 'one-primary',
+      kind: 'at-most',
+      blocks: ['start-cta', 'big-start', 'practice-card'],
+      max: 1,
+      level: 'error',
+      title: 'One primary action per screen (15/15 training homes)',
+      source: 'https://developer.android.com/design/ui/mobile/guides/layout-and-content/layout-and-nav-patterns',
+    },
+    {
+      id: 'hero-first',
+      kind: 'early',
+      blocks: ['start-cta', 'big-start', 'practice-card', 'readiness-gauge'],
+      within: 2,
+      title: "Today's action or score opens the home: the first screen gets 57% of viewing time",
+      source: 'https://www.nngroup.com/articles/scrolling-and-attention/',
+    },
+    {
+      id: 'pass-early',
+      kind: 'early',
+      blocks: ['checkin-pass'],
+      within: 3,
+      title: 'The entry pass sits near the top, one tap away (11/21 gym apps; members ask for "just the barcode")',
+      source: 'https://www.planetfitness.com/mobileapp',
+    },
+    {
+      id: 'scores-before-advice',
+      kind: 'before',
+      first: 'readiness-gauge',
+      then: 'coach-note',
+      title: 'Scores come before the advice drawn from them (Oura, WHOOP)',
+      source: 'https://ouraring.com/blog/new-oura-app-experience/',
+    },
+    {
+      id: 'rings-before-advice',
+      kind: 'before',
+      first: 'macro-rings',
+      then: 'coach-note',
+      title: 'Daily totals come before the coaching note (MyFitnessPal, WHOOP)',
+      source: 'https://www.whoop.com/thelocker/the-all-new-whoop-home-screen/',
+    },
+    {
+      id: 'summary-before-timeline',
+      kind: 'before',
+      first: 'readiness-gauge',
+      then: 'today-timeline',
+      title: 'The day summary comes before the timeline (Oura Today)',
+      source: 'https://ouraring.com/blog/new-oura-app-experience/',
+    },
+    {
+      id: 'action-before-feed',
+      kind: 'before',
+      first: 'start-cta',
+      then: 'top-post',
+      title: "Social posts sit below today's action unless the app is social-first (13/15)",
+      source: 'https://www.nngroup.com/articles/scrolling-and-attention/',
+    },
+    {
+      id: 'practice-before-circle',
+      kind: 'before',
+      first: 'practice-card',
+      then: 'circle-note',
+      title: 'Calm homes: the practice before the community note (Headspace, Calm)',
+      source: 'https://developer.apple.com/news/?id=fkfnhq8u',
+    },
+    {
+      id: 'streak-once',
+      kind: 'at-most',
+      blocks: ['streak', 'streak-line'],
+      max: 1,
+      title: 'A streak is shown once, compactly (Duolingo keeps it in the top bar)',
+      source: 'https://blog.duolingo.com/how-duolingo-streak-builds-habit/',
+    },
+    {
+      id: 'streak-needs-action',
+      kind: 'needs',
+      block: 'streak',
+      needs: ['start-cta', 'big-start', 'practice-card'],
+      title: 'A streak is paired with the action that keeps it',
+      source: 'https://blog.duolingo.com/how-duolingo-streak-builds-habit/',
+    },
+    {
+      id: 'progress-visuals-apart',
+      kind: 'apart',
+      blocks: ['streak', 'week-bars', 'week-dots', 'week-load'],
+      title: 'Two progress visuals never stack back to back',
+      source: 'https://www.nngroup.com/articles/dashboards-preattentive/',
+    },
+    {
+      id: 'profile-last',
+      kind: 'nav-last',
+      intents: ['profile'],
+      title: 'Profile closes the tab bar (11/15: Strava, Hevy, Peloton, Calm, Duolingo…)',
+      source: 'https://help.hevyapp.com/hc/en-us/articles/35688036014231',
+    },
+  ],
+
 };

@@ -1,4 +1,5 @@
 import { CONTRAST_RULES, contrastRatio } from './color';
+import { checkPatterns } from './patterns';
 import { checkDesignRules, systemFor } from './design-rules';
 import { featureOn, findFont, findIntent, findNav, findScreen, type Catalog } from './catalog';
 import { AppSpecSchema, type AppSpec } from './spec';
@@ -122,6 +123,10 @@ export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
 
   for (const v of checkDesignRules(systemFor(spec.tokens), spec.brand.scheme)) {
     issues.push(v.level === 'warn' ? warn(`design.${v.rule}`, 'tokens', v.message) : err(`design.${v.rule}`, 'tokens', v.message));
+  }
+
+  for (const v of checkPatterns(spec, catalog.patterns ?? [])) {
+    issues.push(v.level === 'error' ? err(`pattern.${v.rule}`, v.path, v.message) : warn(`pattern.${v.rule}`, v.path, v.message));
   }
 
   if (!findFont(catalog, spec.tokens.font)) issues.push(err('font.unknown', 'tokens.font', `unknown font pairing "${spec.tokens.font}"`));

@@ -19,7 +19,8 @@
     "seed": 1619308869,
     "features": {
       "community": true,
-      "shop": true
+      "shop": true,
+      "checkin": true
     },
     "assets": {
       "logo": "examples/brands/iron-forge/logo.png",
@@ -64,11 +65,14 @@
       "blocks": [
         "start-cta",
         "stats-row",
+        "checkin-pass",
         "week-bars",
         "programs-strip",
         "next-class",
         "streak",
-        "top-post"
+        "announcement",
+        "top-post",
+        "challenge-card"
       ]
     },
     "train": {
@@ -104,5 +108,5 @@
     "tone": "coach"
   },
   "locks": [],
-  "fingerprint": "ad4718bc"
+  "fingerprint": "c3596842"
 }
