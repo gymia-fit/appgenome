@@ -36,7 +36,7 @@ export const TabsBottom = () => {
               <Pressy
                 accessibilityLabel="Start workout"
                 onPress={() => nav.go(primaryAction)}
-                style={{ width: 56, height: 56, marginTop: -28, marginHorizontal: theme.gap(1), borderRadius: Math.min(28, theme.radius + 12), backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center', shadowColor: theme.colors.accent, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}
+                style={{ width: 52, height: 52, marginTop: -14, marginHorizontal: theme.gap(1), borderRadius: Math.min(28, theme.radius + 12), backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center', shadowColor: theme.colors.accent, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}
               >
                 <Icon name="session" size={24} color={theme.colors.onAccent} strokeWidth={2.5} />
               </Pressy>

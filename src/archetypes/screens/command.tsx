@@ -87,10 +87,13 @@ export const HomeCommand = () => {
             {items.map((item, i) => (
               <Row key={i} gap={3} style={{ alignItems: 'flex-start' }}>
                 <Txt variant="label" numberOfLines={1} style={{ width: 66, marginTop: 2 }}>{timeOf(item.at)}</Txt>
-                <View style={{ width: 10, height: 10, marginTop: 4, borderRadius: 5, backgroundColor: item.done ? theme.colors.success : theme.colors.accent }} />
+                {/* Done = a check in the success colour plus "done" in words (never colour or strikethrough alone). */}
+                <View style={{ width: 18, height: 18, marginTop: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: item.done ? theme.colors.success : 'transparent', borderWidth: item.done ? 0 : 2, borderColor: theme.colors.accent }}>
+                  {item.done ? <Icon name="check" size={12} color={theme.colors.bg} strokeWidth={3} /> : null}
+                </View>
                 <View style={{ flex: 1 }}>
-                  <Txt numberOfLines={1} style={{ textDecorationLine: item.done ? 'line-through' : 'none' }}>{item.title}</Txt>
-                  <Txt variant="label">{item.kind}</Txt>
+                  <Txt numberOfLines={1} muted={item.done}>{item.title}</Txt>
+                  <Txt variant="label">{item.done ? `${item.kind} · done` : item.kind}</Txt>
                 </View>
               </Row>
             ))}

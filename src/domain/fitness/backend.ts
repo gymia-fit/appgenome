@@ -17,6 +17,7 @@ import type {
   Announcement,
   Challenge,
 } from './types';
+import { demoFor, type ClassTemplate, type DemoGym } from './demo';
 
 /**
  * The port every app talks to. A real deployment implements it against its
@@ -81,10 +82,10 @@ const SEED_PROGRAMS: Program[] = [
 ];
 
 /** Deterministic pseudo-history so screens have something real to show. */
-const seedHistory = (now: number): SessionLog[] => {
+const seedHistory = (now: number, workouts: readonly Workout[]): SessionLog[] => {
   const pattern = [1, 2, 4, 5, 7, 8, 9, 11, 13, 15, 16, 19, 22, 23, 26, 29];
   return pattern.map((daysAgo, index) => {
-    const workout = SEED_WORKOUTS[index % SEED_WORKOUTS.length]!;
+    const workout = workouts[index % workouts.length]!;
     const sets = workout.exercises.flatMap((exercise) =>
       Array.from({ length: exercise.sets }, (_, s) => ({
         exerciseId: exercise.id,
@@ -106,23 +107,15 @@ const seedHistory = (now: number): SessionLog[] => {
 };
 
 
-const CLASS_TEMPLATES = [
-  { title: 'Barbell Club', coach: 'Marta', room: 'Platform', durationMin: 60, intensity: 3, capacity: 12 },
-  { title: 'Slow Flow', coach: 'Ines', room: 'Studio', durationMin: 45, intensity: 1, capacity: 20 },
-  { title: 'Engine Hour', coach: 'Dario', room: 'Turf', durationMin: 50, intensity: 3, capacity: 16 },
-  { title: 'Mobility Lab', coach: 'Ines', room: 'Studio', durationMin: 30, intensity: 1, capacity: 14 },
-  { title: 'Hyrox Prep', coach: 'Dario', room: 'Turf', durationMin: 60, intensity: 3, capacity: 10 },
-  { title: 'Strength Basics', coach: 'Marta', room: 'Platform', durationMin: 45, intensity: 2, capacity: 8 },
-] as const;
 const CLASS_HOURS = [7, 12.5, 18, 19.5];
 
 /** Seven days of timetable; some classes full so the waitlist path is visible. */
-const seedClasses = (now: number): GymClass[] => {
+const seedClasses = (now: number, templates: readonly ClassTemplate[]): GymClass[] => {
   const midnight = now - (now % DAY);
   const out: GymClass[] = [];
   for (let d = 0; d < 7; d += 1) {
     CLASS_HOURS.forEach((hour, slot) => {
-      const t = CLASS_TEMPLATES[(d * 2 + slot) % CLASS_TEMPLATES.length]!;
+      const t = templates[(d * 2 + slot) % templates.length]!;
       const startsAt = midnight + d * DAY + hour * 3_600_000;
       if (startsAt < now + 30 * 60_000) return;
       const booked = Math.min(t.capacity, Math.round(t.capacity * (((d * 7 + slot * 3) % 10) / 9)));
@@ -191,7 +184,24 @@ const COACH_REPLIES = [
   'Great work. I moved your deload to next week.',
 ];
 
-export type MemoryBackendOptions = { now?: () => number; latencyMs?: number };
+export type MemoryBackendOptions = {
+  now?: () => number;
+  latencyMs?: number;
+  /** Demo content for a kind of gym (see demo.ts); defaults to a mixed gym. */
+  demo?: DemoGym;
+};
+
+/** The demo's workouts in its order, and programs that only reference them (or one starter plan). */
+const demoLibrary = (demo: DemoGym): { workouts: Workout[]; programs: Program[] } => {
+  const all = new Map([...SEED_WORKOUTS, ...(demo.extraWorkouts ?? [])].map((w) => [w.id, w]));
+  const workouts = demo.workouts.map((id) => all.get(id)).filter((w): w is Workout => !!w);
+  const ids = new Set(workouts.map((w) => w.id));
+  const programs = SEED_PROGRAMS.filter((p) => p.workoutIds.every((id) => ids.has(id)));
+  return {
+    workouts,
+    programs: programs.length > 0 ? programs : [{ id: 'p-starter', title: 'Starter plan', weeks: 4, workoutIds: workouts.slice(0, 3).map((w) => w.id), blurb: 'Three sessions a week to build the habit.' }],
+  };
+};
 
 export const createMemoryBackend = (options: MemoryBackendOptions = {}): FitnessBackend => {
   const now = options.now ?? Date.now;
@@ -200,42 +210,30 @@ export const createMemoryBackend = (options: MemoryBackendOptions = {}): Fitness
     latency > 0 ? new Promise((resolve) => setTimeout(() => resolve(value), latency)) : Promise.resolve(value);
 
   const t = now();
+  const demo = options.demo ?? demoFor(null);
+  const library = demoLibrary(demo);
   const state: Snapshot = {
     member: { id: 'm-1', name: 'Alex', joinedAt: new Date(t - 120 * DAY).toISOString(), goalPerWeek: 4 },
-    workouts: SEED_WORKOUTS,
-    programs: SEED_PROGRAMS,
-    classes: seedClasses(t),
-    history: seedHistory(t),
-    posts: [
-      { id: 'post-1', author: 'Marta', body: 'New squat PR at 140 kg. Two years of showing up.', createdAt: new Date(t - 2 * 3_600_000).toISOString(), cheers: 24, cheeredByMe: false },
-      { id: 'post-2', author: 'Sam', body: 'First week without missing a session.', createdAt: new Date(t - 9 * 3_600_000).toISOString(), cheers: 11, cheeredByMe: true },
-      { id: 'post-3', author: 'Ines', body: 'Saturday slow flow is open to beginners, bring a friend.', createdAt: new Date(t - DAY).toISOString(), cheers: 8, cheeredByMe: false },
-      { id: 'post-4', author: 'Dario', body: 'Engine Hour leaderboard resets Monday.', createdAt: new Date(t - 2 * DAY).toISOString(), cheers: 15, cheeredByMe: false },
-    ],
-    products: [
-      { id: 'pr-1', name: 'Lifting Belt', price: 59, tag: 'gear' },
-      { id: 'pr-2', name: 'Chalk Block', price: 6, tag: 'gear' },
-      { id: 'pr-3', name: 'Whey 1 kg', price: 34, tag: 'fuel' },
-      { id: 'pr-4', name: 'Club Tee', price: 25, tag: 'merch' },
-      { id: 'pr-5', name: '10-Class Pass', price: 120, tag: 'pass' },
-      { id: 'pr-6', name: 'Shaker', price: 9, tag: 'gear' },
-    ],
+    workouts: library.workouts,
+    programs: library.programs,
+    classes: seedClasses(t, demo.classes),
+    // The demo's first workout is today's: left out of history, so it is the least recently done and gets suggested.
+    history: seedHistory(t, library.workouts.length > 1 ? library.workouts.slice(1) : library.workouts),
+    posts: demo.posts.map((p, i) => ({ id: `post-${i + 1}`, author: p.author, body: p.body, cheers: p.cheers, cheeredByMe: i === 1, createdAt: new Date(t - [2, 9, 24, 48][i % 4]! * 3_600_000).toISOString() })),
+    products: demo.products.map((p, i) => ({ id: `pr-${i + 1}`, ...p })),
     settings: { reminders: true, units: 'kg', shareActivity: true },
     nutrition: seedNutrition(t),
     body: seedBody(t),
     recovery: seedRecovery(t),
-    coach: { name: 'Dario', role: 'Head coach' },
-    announcements: [
-      { id: 'ann-1', title: 'Open on the holiday Monday', body: 'Doors 8:00 to 14:00, classes as Sunday.', from: 'Front desk', at: new Date(t - 5 * 3_600_000).toISOString() },
-      { id: 'ann-2', title: 'New squat racks on the platform', body: 'Two more racks from Thursday. Book Barbell Club early.', from: 'Marta', at: new Date(t - 3 * DAY).toISOString() },
-    ],
+    coach: { ...demo.coach },
+    announcements: demo.announcements.map((x, i) => ({ id: `ann-${i + 1}`, ...x, at: new Date(t - [5, 72][i % 2]! * 3_600_000).toISOString() })),
     challenge: {
       id: 'ch-1',
-      title: '12 sessions in 30 days',
-      targetSessions: 12,
+      title: demo.challenge.title,
+      targetSessions: demo.challenge.targetSessions,
       startsAt: new Date(t - 18 * DAY).toISOString(),
       endsAt: new Date(t + 12 * DAY).toISOString(),
-      participants: 86,
+      participants: demo.challenge.participants,
     },
     messages: [
       { id: 'msg-1', from: 'coach', body: 'Week 3 of the block. Heavy pulls Thursday, keep sleep above 7 h.', at: new Date(t - 26 * 3_600_000).toISOString() },

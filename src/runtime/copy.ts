@@ -84,5 +84,44 @@ const COPY: Record<string, Copy> = {
   },
 };
 
-export const copyFor = (tone: string): Copy => COPY[tone] ?? COPY.coach!;
+/**
+ * The gym type sets the nouns; the tone keeps its voice. A calm big gym says
+ * "Begin workout", not "Begin practice"; a CrossFit box starts "the WOD"
+ * whatever its tone. Only words that would be wrong for the type change.
+ */
+const PROFILE_COPY: Record<string, (tone: string) => Partial<Copy>> = {
+  yoga: (tone) => ({
+    start: tone === 'hype' ? 'Start flowing' : tone === 'calm' ? 'Begin practice' : 'Start practice',
+    pickWorkout: 'Choose a practice',
+    finish: 'Close practice',
+    streak: (n) => (tone === 'calm' ? `You have practised ${n} days in a row.` : `${n} days of practice in a row`),
+  }),
+  crossfit: (tone) => ({
+    start: tone === 'calm' ? 'Begin the WOD' : 'Start the WOD',
+    pickWorkout: 'Pick a WOD',
+    finish: 'Log score',
+    doneTitle: tone === 'calm' ? 'Score logged' : COPY[tone]?.doneTitle ?? 'Score logged',
+    doneBody: 'Your score is on the whiteboard.',
+    streak: (n) => `${n} WOD days in a row`,
+    composer: 'Post your score…',
+  }),
+  pt: () => ({
+    pickWorkout: "Your coach's plan",
+    doneBody: 'Your coach sees this session and your notes.',
+  }),
+  bigbox: (tone) => ({
+    ...(tone === 'calm'
+      ? { start: 'Begin workout', finish: 'Finish workout', pickWorkout: 'Choose a workout', streak: (n: number) => `You have trained ${n} days in a row.`, intention: 'Steady effort, every visit.', composer: 'Share something with the gym…' }
+      : {}),
+  }),
+  boutique: (tone) => ({
+    ...(tone === 'calm' ? { start: 'Begin workout', finish: 'Finish workout', pickWorkout: 'Choose a workout', streak: (n: number) => `${n} days in a row. See you in class.`, intention: 'See you in class.' } : {}),
+  }),
+};
+
+export const copyFor = (tone: string, profile?: string | null): Copy => {
+  const base = COPY[tone] ?? COPY.coach!;
+  const patch = profile ? PROFILE_COPY[profile]?.(tone) : undefined;
+  return patch ? { ...base, ...patch } : base;
+};
 export type { Copy };

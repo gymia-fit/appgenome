@@ -5,6 +5,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
   Activity,
   CalendarDays,
+  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -55,6 +56,7 @@ export const ICONS: Record<string, LucideIcon> = {
   close: X,
   back: ChevronLeft,
   next: ChevronRight,
+  check: Check,
   clock: Clock,
   streak: Flame,
   pass: QrCode,

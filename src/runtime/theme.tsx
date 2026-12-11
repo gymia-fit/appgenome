@@ -20,7 +20,7 @@ export type Theme = {
   motion: AppSpec['tokens']['motion'];
   /** Every derived size and colour, rules applied (see engine/design-rules.ts). */
   system: DesignSystem;
-  /** Three chart colours: the accent plus two hue rotations, contrast-checked on surface. */
+  /** Three chart colours: the accent and two tints of it, contrast-checked on surface. */
   series: [string, string, string];
   type: {
     display: TextStyle;
@@ -67,9 +67,13 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
     gap: (n) => (n <= 0 ? 0 : n < 1 ? 2 : Math.max(4, Math.round((4 * n * factor) / 4) * 4)),
     motion: spec.tokens.motion,
     system,
-    series: [0, 120, 240].map((rot) =>
-      ensureContrast(shift(colors.accent, { h: base.h + rot, c: Math.max(base.c, 0.1) }), colors.surface, 3),
-    ) as [string, string, string],
+    // Brand tints, not a rainbow: the accent, then two neighbours (±25° hue) one lighter, one deeper,
+    // each still readable on the surface (3:1 for graphics).
+    series: [
+      colors.accent,
+      ensureContrast(shift(colors.accent, { h: base.h + 25, l: Math.min(0.92, base.l + (spec.brand.scheme === 'dark' ? 0.12 : -0.14)), c: base.c * 0.85 }), colors.surface, 3),
+      ensureContrast(shift(colors.accent, { h: base.h - 25, l: Math.max(0.3, base.l + (spec.brand.scheme === 'dark' ? -0.14 : 0.1)), c: base.c * 0.7 }), colors.surface, 3),
+    ] as [string, string, string],
     type: {
       display: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.display.size, lineHeight: t.display.lineHeight, letterSpacing: displayTracking(t.display.letterSpacing, t.display.size), textTransform: transform, color: colors.text },
       title: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.title.size, lineHeight: t.title.lineHeight, letterSpacing: displayTracking(t.title.letterSpacing, t.title.size), textTransform: transform, color: colors.text },

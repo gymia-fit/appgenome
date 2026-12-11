@@ -4,6 +4,7 @@ import { View, type ImageSourcePropType } from 'react-native';
 import { NAV_RENDERERS } from '../archetypes/registry';
 import { Txt } from '../archetypes/ui/primitives';
 import { createMemoryBackend, type FitnessBackend } from '../domain/fitness/backend';
+import { demoFor } from '../domain/fitness/demo';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { createFitnessCore } from '../domain/fitness/core';
 import { CoreContext } from '../domain/fitness/models';
@@ -31,13 +32,15 @@ export const AppRuntime = ({
   photo: ImageSourcePropType;
   backend?: FitnessBackend;
 }) => {
-  const core = useMemo(() => createFitnessCore(backend ?? createMemoryBackend()), [backend]);
+  const profile = spec.brand.profile;
+  // Example apps show their own kind of gym's content; a real app passes its backend.
+  const core = useMemo(() => createFitnessCore(backend ?? createMemoryBackend({ demo: demoFor(profile) })), [backend, profile]);
   useEffect(() => {
     void core.actions.load();
   }, [core]);
 
   const theme = useMemo(() => themeFrom(spec, fitnessCatalog), [spec]);
-  const app = useMemo(() => ({ spec, copy: copyFor(spec.copy.tone), logo, photo }), [spec, logo, photo]);
+  const app = useMemo(() => ({ spec, copy: copyFor(spec.copy.tone, spec.brand.profile), logo, photo }), [spec, logo, photo]);
   const Nav = NAV_RENDERERS[spec.navigation.archetype];
   const pairing = findFont(fitnessCatalog, spec.tokens.font);
   // Hold the first paint until the brand's faces are in, so it never flashes the fallback.
