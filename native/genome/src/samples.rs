@@ -144,11 +144,76 @@ fn bloom_photo() -> Canvas {
     c
 }
 
+/// Corner Gym: one plain blue dumbbell on white. The simplest possible mark.
+fn corner_logo() -> Canvas {
+    let mut c = Canvas::new(256, 256, rgb(0xffffff, 1.0));
+    let blue = rgb(0x2f6fdb, 1.0);
+    c.shape(blue, |x, y| x > 64.0 && x < 192.0 && y > 118.0 && y < 138.0);
+    c.shape(blue, |x, y| x > 44.0 && x < 76.0 && y > 84.0 && y < 172.0);
+    c.shape(blue, |x, y| x > 180.0 && x < 212.0 && y > 84.0 && y < 172.0);
+    c
+}
+
+/// Corner Gym photo: plain, evenly lit room. Little colour, little detail.
+fn corner_photo() -> Canvas {
+    let (w, h) = (480usize, 320usize);
+    let mut c = Canvas::new(w, h, rgb(0xe9ecef, 1.0));
+    for y in 0..h {
+        for x in 0..w {
+            let floor = y > 230;
+            let base = if floor { rgb(0xc9ced4, 1.0) } else { rgb(0xeef0f2, 1.0) };
+            let shade = (x as f32 / w as f32) * 0.03;
+            c.px[y * w + x] = [base[0] - shade, base[1] - shade, base[2] - shade, 1.0];
+        }
+    }
+    c
+}
+
+/// Apex Lab: cyan hexagon outline with a magenta core on deep navy.
+fn apex_logo() -> Canvas {
+    let mut c = Canvas::new(256, 256, rgb(0x0b1530, 1.0));
+    let hex = |x: f32, y: f32, r: f32| {
+        let (dx, dy) = ((x - 128.0).abs(), (y - 128.0).abs());
+        dx <= r * 0.866 && dy <= r - dx * 0.577
+    };
+    c.shape(rgb(0x22d3ee, 1.0), move |x, y| hex(x, y, 96.0) && !hex(x, y, 78.0));
+    c.shape(rgb(0xe936a7, 1.0), |x, y| (x - 128.0).powi(2) + (y - 128.0).powi(2) < 26.0f32.powi(2));
+    c
+}
+
+/// Apex Lab photo: dark lab, fine grid, screens and neon strips everywhere.
+fn apex_photo() -> Canvas {
+    let (w, h) = (480usize, 320usize);
+    let mut c = Canvas::new(w, h, rgb(0x0c1222, 1.0));
+    let mut rng = Rng::new(0xa9e7);
+    for y in 0..h {
+        for x in 0..w {
+            if x % 12 == 0 || y % 12 == 0 {
+                c.blend(x, y, rgb(0x1f3a5f, 1.0));
+            }
+        }
+    }
+    let neon = [0x22d3ee, 0xe936a7, 0xa3e635, 0xf59e0b, 0x8b5cf6];
+    for i in 0..60 {
+        let color = neon[i % neon.len()];
+        let (sx, sy) = ((rng.next_f32() * (w - 60) as f32) as usize, (rng.next_f32() * (h - 20) as f32) as usize);
+        let (bw, bh) = (12 + (rng.next_f32() * 48.0) as usize, 3 + (rng.next_f32() * 14.0) as usize);
+        for y in sy..(sy + bh).min(h) {
+            for x in sx..(sx + bw).min(w) {
+                c.blend(x, y, rgb(color, 0.95));
+            }
+        }
+    }
+    c
+}
+
 pub fn write_samples(dir: &Path) -> Result<Vec<String>, String> {
     let mut written = Vec::new();
     for (slug, logo, photo) in [
         ("iron-forge", iron_logo(), iron_photo()),
         ("bloom-studio", bloom_logo(), bloom_photo()),
+        ("corner-gym", corner_logo(), corner_photo()),
+        ("apex-lab", apex_logo(), apex_photo()),
     ] {
         let out = dir.join(slug);
         fs::create_dir_all(&out).map_err(|e| e.to_string())?;

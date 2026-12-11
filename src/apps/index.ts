@@ -4,10 +4,20 @@ import type { AppSpec } from '../engine/spec';
 export type AppEntry = { spec: AppSpec; logo: number; photo: number };
 
 export const APPS: Record<string, AppEntry> = {
+  'apex-lab': {
+    spec: require('./apex-lab.spec.json') as AppSpec,
+    logo: require('../../examples/brands/apex-lab/logo.png') as number,
+    photo: require('../../examples/brands/apex-lab/photo.png') as number,
+  },
   'bloom-studio': {
     spec: require('./bloom-studio.spec.json') as AppSpec,
     logo: require('../../examples/brands/bloom-studio/logo.png') as number,
     photo: require('../../examples/brands/bloom-studio/photo.png') as number,
+  },
+  'corner-gym': {
+    spec: require('./corner-gym.spec.json') as AppSpec,
+    logo: require('../../examples/brands/corner-gym/logo.png') as number,
+    photo: require('../../examples/brands/corner-gym/photo.png') as number,
   },
   'iron-forge': {
     spec: require('./iron-forge.spec.json') as AppSpec,

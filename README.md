@@ -14,31 +14,56 @@ AppSpec ──(one React Native runtime + archetype renderers)──▶ the app
 owner chat ──▶ typed operations ──▶ validated AppSpec (never code)
 ```
 
-Two example gyms are included, generated only from their logo and photo:
+Four example gyms are included, each generated only from its logo, photo and the list
+of features the gym offers:
 
-| | Iron Forge | Bloom Studio |
-|---|---|---|
-| Navigation | bottom tabs + centre "start" button | no tab bar: home hub + full-screen menu |
-| Home | dense dashboard: numbers, bars, programmes | photo-led sanctuary: one practice, an intention |
-| Train | filterable list | curated collections |
-| Session | strength HUD with load/rep steppers | guided one-pose-at-a-time flow with timed holds |
-| Progress | charts and records | journal timeline |
-| Community | leaderboard | circle with a composer |
-| Shop | yes | feature off |
-| Type / tone | technical mono / coach | editorial serif / calm |
-| Scheme | dark | light |
+| | Corner Gym (simple) | Bloom Studio | Iron Forge | Apex Lab (complex) |
+|---|---|---|---|---|
+| Features | none | community | community, shop | community, shop, classes, nutrition, body, coach, wearables |
+| Navigation | home hub, 4 places | home hub + full-screen menu | 5 bottom tabs + centre start | 4 tabs + "More" sheet, 10 places |
+| Home | one big start button | photo-led sanctuary | numbers dashboard | command centre: readiness gauge, vitals sparklines, macro rings, timeline, coach note, rank |
+| Session | guided flow | guided flow | strength HUD | strength HUD |
+| Extra screens | – | circle | leaderboard, shop | timetable with capacity + waitlist, macro tracker with water, body trends + recovery charts, coach inbox |
+| Type / tone / scheme | plain sans / calm / light | editorial serif / calm / light | technical mono / coach / dark | condensed / hype / dark |
 
-Structural distance between the two: **0.77** (0 = same app, 1 = nothing shared).
+Structural distance (0 = same app, 1 = nothing shared): simple ↔ complex **0.85**,
+Bloom ↔ Iron **0.77**.
+
+The complex screens are not a different code base: they are more archetypes in the same
+catalog, gated by feature. A gym without wearables can never get the command centre;
+a gym with ten destinations never gets a five-tab bar (each destination a navigation
+model cannot hold costs it score).
+
+### The smallest example
+
+`examples/minimal` is the engine alone, with no UI, images or Rust: a three-screen coffee
+shop catalog, two shops, one chat edit and the validator.
+
+```
+$ npm run example:minimal
+Kiosk Kids
+  dark · round font · cheerful tone · accent #ff7a00
+  nav tabs: menu / loyalty / about  [+ order]
+  menu menu.grid [specials, photos, reorder]
+Slow Roastery
+  light · serif font · quiet tone · accent #5b4636
+  nav scroll: menu / about
+  menu menu.list [list, origin]
+
+chat understood: light scheme; font: Serif
+Kiosk Kids
+  light · serif font · cheerful tone · accent #e26d0f      <- accent darkened for contrast
+```
 
 ## Run it
 
 ```bash
 npm install
-npm run web            # studio: both apps side by side, editable by chat
-                       # http://localhost:8081/?app=iron-forge for one app full screen
+npm run web            # studio: all apps side by side, editable by chat
+                       # http://localhost:8081/?app=apex-lab for one app full screen
 ```
 
-Native: `EXPO_PUBLIC_APP=bloom-studio npx expo start` — one binary per gym ships one spec.
+Native: `EXPO_PUBLIC_APP=corner-gym npx expo start` — one binary per gym ships one spec.
 
 Regenerate the apps from their images (needs a Rust toolchain):
 
@@ -46,6 +71,7 @@ Regenerate the apps from their images (needs a Rust toolchain):
 npm run samples        # render the example logos/photos (procedural, no stock images)
 npm run forge          # images -> brand DNA -> AppSpec -> src/apps/*.spec.json
 npm run fleet          # simulate 3,000 gyms and measure clone risk
+npm run example:minimal  # engine only, a coffee shop in 100 lines
 npm test               # engine + domain tests (TypeScript)
 npm run native:test    # Rust tests
 ```
@@ -117,11 +143,12 @@ src/engine/             domain-agnostic: vectors, colour, spec schema, generator
                         operations, validator, chat parser
 src/domain/fitness/     business logic: types, backend port, core store, session
                         engine, insights, model hooks, catalog (archetype vectors)
-src/archetypes/         renderers: 3 navigation models, 13 screen archetypes, primitives
+src/archetypes/         renderers: 4 navigation models, 19 screen archetypes, SVG charts, primitives
 src/runtime/            AppRuntime, theme from tokens, intent router, tone copy
 src/studio/             owner studio (side-by-side apps + chat)
 src/apps/               generated AppSpecs (committed so the app runs without Rust)
 examples/brands/        brand inputs: brand.json + logo.png + photo.png
+examples/minimal/       engine-only walkthrough with a non-fitness catalog
 scripts/                forge (generate) and fleet (simulate) CLIs
 ```
 
@@ -139,7 +166,7 @@ This is a working experiment, not a product:
 
 - The image → vector formulas are heuristics. A vision model could refine the vector; the
   matching does not care where it comes from.
-- The example data is seeded and shared by both apps; a real deployment implements
+- The example data is seeded and shared by all apps; a real deployment implements
   `FitnessBackend` against its API per tenant.
 - Store distribution of many per-tenant binaries has policy implications (Apple
   guideline 4.2.6 expects template-generated apps to be published by the content owner's

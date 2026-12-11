@@ -200,7 +200,7 @@ export const SessionFlow = () => {
           ) : (
             <>
               <Txt variant="number">{e?.timed ? Math.max(0, (e.target ?? 0) - held) : e?.target}</Txt>
-              <Txt muted>{e?.timed ? 'seconds' : 'breaths'}</Txt>
+              <Txt muted>{e?.timed ? 'seconds' : 'reps'}</Txt>
             </>
           )}
         </View>

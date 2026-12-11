@@ -48,7 +48,7 @@ for (const id of ids) {
       assets: { logo: `examples/brands/${id}/logo.png`, photo: `examples/brands/${id}/photo.png` },
     },
     fitnessCatalog,
-    { others: issued },
+    { others: issued, diversityWeight: 0.6 },
   );
   const issues = validateSpec(spec, fitnessCatalog);
   const errors = issues.filter((i) => i.level === 'error');

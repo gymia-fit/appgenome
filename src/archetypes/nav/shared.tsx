@@ -14,6 +14,10 @@ export const GLYPHS: Record<string, string> = {
   community: '●',
   shop: '■',
   profile: '◉',
+  classes: '◷',
+  nutrition: '◐',
+  body: '◍',
+  coach: '✉',
 };
 
 export const labelOf = (intent: string): string => findIntent(fitnessCatalog, intent)?.label ?? intent;

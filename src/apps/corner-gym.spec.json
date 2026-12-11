@@ -1,0 +1,90 @@
+{
+  "specVersion": 1,
+  "brand": {
+    "id": "corner-gym",
+    "name": "Corner Gym",
+    "tagline": "Train. Go home. Repeat.",
+    "primary": "#2f6fdb",
+    "scheme": "light",
+    "vector": {
+      "energy": 0.085,
+      "calm": 1,
+      "warmth": 0.2,
+      "minimalism": 0.944,
+      "density": 0.253,
+      "community": 0.3,
+      "premium": 0.196,
+      "playfulness": 0.114
+    },
+    "seed": 869301890,
+    "features": {},
+    "assets": {
+      "logo": "examples/brands/corner-gym/logo.png",
+      "photo": "examples/brands/corner-gym/photo.png"
+    }
+  },
+  "tokens": {
+    "colors": {
+      "bg": "#f4f7fb",
+      "surface": "#ffffff",
+      "surfaceAlt": "#e8ebf1",
+      "border": "#d4d8de",
+      "text": "#13161b",
+      "textMuted": "#5a5e63",
+      "accent": "#2f6fdb",
+      "onAccent": "#ffffff",
+      "accentSoft": "#dde9fd",
+      "success": "#26a351",
+      "danger": "#e64343"
+    },
+    "font": "plain",
+    "radius": 8,
+    "borderWidth": 0,
+    "density": "airy",
+    "motion": "gentle"
+  },
+  "navigation": {
+    "archetype": "hub.home",
+    "destinations": [
+      "home",
+      "train",
+      "progress",
+      "profile"
+    ],
+    "primaryAction": null
+  },
+  "screens": {
+    "home": {
+      "archetype": "home.focus",
+      "blocks": [
+        "big-start",
+        "streak-line"
+      ]
+    },
+    "train": {
+      "archetype": "train.collections",
+      "blocks": []
+    },
+    "progress": {
+      "archetype": "progress.journal",
+      "blocks": []
+    },
+    "profile": {
+      "archetype": "profile.settings",
+      "blocks": []
+    },
+    "session": {
+      "archetype": "session.flow",
+      "blocks": []
+    },
+    "legal": {
+      "archetype": "legal.basic",
+      "blocks": []
+    }
+  },
+  "copy": {
+    "tone": "calm"
+  },
+  "locks": [],
+  "fingerprint": "c51e15d6"
+}

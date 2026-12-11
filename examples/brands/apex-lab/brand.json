@@ -1,0 +1,14 @@
+{
+  "id": "apex-lab",
+  "name": "Apex Lab",
+  "tagline": "Measured performance.",
+  "features": {
+    "community": true,
+    "shop": true,
+    "classes": true,
+    "nutrition": true,
+    "body": true,
+    "coach": true,
+    "wearables": true
+  }
+}

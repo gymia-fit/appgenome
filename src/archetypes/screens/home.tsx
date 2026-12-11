@@ -165,7 +165,7 @@ const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
                 style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: count > 0 ? theme.colors.accent : theme.colors.border }}
               />
             ))}
-            <Txt muted style={{ marginLeft: theme.gap(2) }}>{m.weekCount} of {m.goalPerWeek}</Txt>
+            <Txt muted style={{ marginLeft: theme.gap(2) }}>{m.weekCount >= m.goalPerWeek ? `${m.weekCount} this week · goal met` : `${m.weekCount} of ${m.goalPerWeek}`}</Txt>
           </Row>
         </Section>
       );

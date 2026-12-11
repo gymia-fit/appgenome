@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Platform, type TextStyle } from 'react-native';
-import type { ColorTokens } from '../engine/color';
+import { ensureContrast, hexToOklch, shift, type ColorTokens } from '../engine/color';
 import { findFont, type Catalog, type FontPairingDef } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
 
@@ -23,6 +23,8 @@ export type Theme = {
   borderWidth: number;
   gap: (n: number) => number;
   motion: AppSpec['tokens']['motion'];
+  /** Three chart colours: the accent plus two hue rotations, contrast-checked on surface. */
+  series: [string, string, string];
   type: {
     display: TextStyle;
     title: TextStyle;
@@ -54,6 +56,10 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
     borderWidth: spec.tokens.borderWidth,
     gap: (n) => Math.round(4 * n * factor),
     motion: spec.tokens.motion,
+    series: [0, 120, 240].map((rot) => {
+      const base = hexToOklch(colors.accent);
+      return ensureContrast(shift(colors.accent, { h: base.h + rot, c: Math.max(base.c, 0.1) }), colors.surface, 3);
+    }) as [string, string, string],
     type: {
       display: { fontFamily: display, fontWeight: font.display.weight, fontSize: 34, lineHeight: 40, letterSpacing: font.display.letterSpacing, textTransform: transform, color: colors.text },
       title: { fontFamily: display, fontWeight: font.display.weight, fontSize: 20, lineHeight: 26, letterSpacing: font.display.letterSpacing * 0.6, textTransform: transform, color: colors.text },
