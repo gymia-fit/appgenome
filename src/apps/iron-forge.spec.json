@@ -1,0 +1,107 @@
+{
+  "specVersion": 1,
+  "brand": {
+    "id": "iron-forge",
+    "name": "Iron Forge",
+    "tagline": "Lift heavy. Show up.",
+    "primary": "#ff4d1a",
+    "scheme": "dark",
+    "vector": {
+      "energy": 0.566,
+      "calm": 0.412,
+      "warmth": 0.299,
+      "minimalism": 0.262,
+      "density": 0.956,
+      "community": 0.41,
+      "premium": 0.668,
+      "playfulness": 0.213
+    },
+    "seed": 1619308869,
+    "features": {
+      "community": true,
+      "shop": true
+    },
+    "assets": {
+      "logo": "examples/brands/iron-forge/logo.png",
+      "photo": "examples/brands/iron-forge/photo.png"
+    }
+  },
+  "tokens": {
+    "colors": {
+      "bg": "#120b09",
+      "surface": "#1f1715",
+      "surfaceAlt": "#2c2422",
+      "border": "#39312e",
+      "text": "#f5f1ef",
+      "textMuted": "#b3a8a5",
+      "accent": "#ff4d1a",
+      "onAccent": "#17100e",
+      "accentSoft": "#4e1c0f",
+      "success": "#43b966",
+      "danger": "#e64343"
+    },
+    "font": "technical",
+    "radius": 5,
+    "borderWidth": 1,
+    "density": "compact",
+    "motion": "still"
+  },
+  "navigation": {
+    "archetype": "tabs.bottom",
+    "destinations": [
+      "home",
+      "train",
+      "progress",
+      "community",
+      "shop"
+    ],
+    "primaryAction": "session"
+  },
+  "screens": {
+    "home": {
+      "archetype": "home.dashboard",
+      "blocks": [
+        "start-cta",
+        "stats-row",
+        "week-bars",
+        "programs-strip",
+        "next-class",
+        "streak",
+        "top-post"
+      ]
+    },
+    "train": {
+      "archetype": "train.list",
+      "blocks": []
+    },
+    "progress": {
+      "archetype": "progress.charts",
+      "blocks": []
+    },
+    "community": {
+      "archetype": "community.leaderboard",
+      "blocks": []
+    },
+    "shop": {
+      "archetype": "shop.grid",
+      "blocks": []
+    },
+    "profile": {
+      "archetype": "profile.settings",
+      "blocks": []
+    },
+    "session": {
+      "archetype": "session.hud",
+      "blocks": []
+    },
+    "legal": {
+      "archetype": "legal.basic",
+      "blocks": []
+    }
+  },
+  "copy": {
+    "tone": "coach"
+  },
+  "locks": [],
+  "fingerprint": "0b54fe02"
+}

@@ -1,0 +1,99 @@
+{
+  "specVersion": 1,
+  "brand": {
+    "id": "bloom-studio",
+    "name": "Bloom Studio",
+    "tagline": "Move gently, every day.",
+    "primary": "#699476",
+    "scheme": "light",
+    "vector": {
+      "energy": 0.147,
+      "calm": 0.962,
+      "warmth": 0.435,
+      "minimalism": 0.847,
+      "density": 0.265,
+      "community": 0.441,
+      "premium": 0.192,
+      "playfulness": 0.265
+    },
+    "seed": 785685625,
+    "features": {
+      "community": true,
+      "shop": false
+    },
+    "assets": {
+      "logo": "examples/brands/bloom-studio/logo.png",
+      "photo": "examples/brands/bloom-studio/photo.png"
+    }
+  },
+  "tokens": {
+    "colors": {
+      "bg": "#f2f9f4",
+      "surface": "#ffffff",
+      "surfaceAlt": "#e5eee7",
+      "border": "#cfdbd2",
+      "text": "#101812",
+      "textMuted": "#576159",
+      "accent": "#699476",
+      "onAccent": "#0c140e",
+      "accentSoft": "#c7f5d4",
+      "success": "#26a351",
+      "danger": "#e64343"
+    },
+    "font": "editorial",
+    "radius": 12,
+    "borderWidth": 0,
+    "density": "airy",
+    "motion": "gentle"
+  },
+  "navigation": {
+    "archetype": "hub.home",
+    "destinations": [
+      "home",
+      "train",
+      "progress",
+      "community"
+    ],
+    "primaryAction": null
+  },
+  "screens": {
+    "home": {
+      "archetype": "home.sanctuary",
+      "blocks": [
+        "greeting-hero",
+        "practice-card",
+        "intention",
+        "week-dots"
+      ]
+    },
+    "train": {
+      "archetype": "train.collections",
+      "blocks": []
+    },
+    "progress": {
+      "archetype": "progress.journal",
+      "blocks": []
+    },
+    "community": {
+      "archetype": "community.circle",
+      "blocks": []
+    },
+    "profile": {
+      "archetype": "profile.settings",
+      "blocks": []
+    },
+    "session": {
+      "archetype": "session.flow",
+      "blocks": []
+    },
+    "legal": {
+      "archetype": "legal.basic",
+      "blocks": []
+    }
+  },
+  "copy": {
+    "tone": "calm"
+  },
+  "locks": [],
+  "fingerprint": "632849f4"
+}
