@@ -1,26 +1,23 @@
 import type { ReactNode } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useCore, useHomeModel } from '../../domain/fitness/models';
 import { useApp, useBlocks } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { SharedHomeBlock } from './home-shared';
-import { Bars, Card, Page, Row, Txt, shortDate, timeOf, weekdayLabels } from '../ui/primitives';
+import { Bars, Card, Page, Row, Txt, timeOf, weekdayLabels } from '../ui/primitives';
+import { DateTile, Icon, IconTile, ListRow, PhotoHero, ScreenTitle, SectionHeader, Skeleton, todayLine } from '../ui/kit';
 
 type HomeModel = Extract<ReturnType<typeof useHomeModel>, { ready: true }>;
 
-const Loading = () => (
-  <Page>
-    <Txt muted>Loading…</Txt>
-  </Page>
-);
+const Loading = () => <Skeleton />;
 
 /* ---------- home.dashboard: numbers first, dense, everything at a glance ---------- */
 
 const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
   const theme = useTheme();
   const nav = useNav();
-  const { copy } = useApp();
+  const { copy, photo } = useApp();
   const core = useCore();
   const start = (workoutId: string) => {
     m.start(workoutId);
@@ -29,17 +26,21 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
   switch (id) {
     case 'start-cta':
       return m.suggested ? (
-        <Card tone="accent" onPress={() => start(m.suggested!.id)} accessibilityLabel={`${copy.start}: ${m.suggested.title}`}>
-          <Txt variant="label" color={theme.colors.onAccent}>Today · {m.suggested.minutes} min</Txt>
-          <Txt variant="display" color={theme.colors.onAccent}>{m.suggested.title}</Txt>
-          <Txt color={theme.colors.onAccent}>{m.suggested.focus} — {copy.start} →</Txt>
-        </Card>
+        <PhotoHero
+          photo={photo}
+          eyebrow={`Today · ${m.suggested.minutes} min`}
+          title={m.suggested.title}
+          meta={m.suggested.focus}
+          cta={copy.start}
+          onPress={() => start(m.suggested!.id)}
+        />
       ) : null;
     case 'streak':
       return (
         <Card>
           <Row>
-            <Txt variant="number" color={theme.colors.accent}>{m.streak}</Txt>
+            <IconTile icon="streak" size={44} />
+            <Txt variant="number" color={theme.colors.accent} style={{ fontSize: 32, lineHeight: 36 }}>{m.streak}</Txt>
             <Txt style={{ flex: 1 }}>{copy.streak(m.streak)}</Txt>
           </Row>
         </Card>
@@ -58,41 +59,57 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       return (
         <Row gap={2}>
           {[
-            ['Streak', `${m.streak}d`],
-            ['This week', `${m.weekCount}`],
-            ['Last', m.lastSession ? `${m.lastSession.minutes}m` : '—'],
-          ].map(([label, value]) => (
+            ['streak', 'Streak', `${m.streak}d`],
+            ['progress', 'This week', `${m.weekCount}`],
+            ['clock', 'Last', m.lastSession ? `${m.lastSession.minutes}m` : '–'],
+          ].map(([icon, label, value]) => (
             <Card key={label} style={{ flex: 1 }}>
-              <Txt variant="label">{label}</Txt>
-              <Txt variant="title">{value}</Txt>
+              <Icon name={icon!} size={18} color={theme.colors.accent} />
+              <Txt variant="title" style={{ fontVariant: ['tabular-nums'] }}>{value}</Txt>
+              <Txt muted style={{ fontSize: 13, lineHeight: 18 }}>{label}</Txt>
             </Card>
           ))}
         </Row>
       );
     case 'next-class':
       return m.nextClass ? (
-        <Card>
-          <Txt variant="label">Next class · {timeOf(m.nextClass.startsAt)}</Txt>
-          <Txt variant="title">{m.nextClass.title}</Txt>
-          <Txt muted>with {m.nextClass.coach} · {m.nextClass.spotsLeft} spots left</Txt>
-        </Card>
+        <View style={{ gap: theme.gap(2) }}>
+          <SectionHeader title="Next class" action="Timetable" onAction={() => nav.go('classes')} />
+          <Card style={{ paddingVertical: theme.gap(1) }}>
+            <ListRow
+              leading={<DateTile iso={m.nextClass.startsAt} />}
+              title={m.nextClass.title}
+              subtitle={`${timeOf(m.nextClass.startsAt)} · ${m.nextClass.coach} · ${m.nextClass.spotsLeft} spots left`}
+              last
+            />
+          </Card>
+        </View>
       ) : null;
     case 'top-post':
       return m.highlight ? (
         <Card onPress={() => nav.go('community')}>
-          <Txt variant="label">Top of the board · {m.highlight.cheers} {copy.cheer.toLowerCase()}</Txt>
-          <Txt>“{m.highlight.body}” — {m.highlight.author}</Txt>
+          <Row gap={3}>
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Txt style={{ fontWeight: '800', color: theme.colors.accent }}>{m.highlight.author.slice(0, 1)}</Txt>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Txt style={{ fontWeight: '700' }}>{m.highlight.author}</Txt>
+              <Txt muted style={{ fontSize: 13, lineHeight: 18 }}>Top of the board · {m.highlight.cheers} {copy.cheer.toLowerCase()}</Txt>
+            </View>
+          </Row>
+          <Txt>{m.highlight.body}</Txt>
         </Card>
       ) : null;
     case 'programs-strip':
       return (
         <View style={{ gap: theme.gap(2) }}>
-          <Txt variant="label">Programs</Txt>
+          <SectionHeader title="Programs" action="See all" onAction={() => nav.go('train')} />
           <Row gap={2}>
             {m.programs.slice(0, 2).map((p) => (
               <Card key={p.id} tone="alt" style={{ flex: 1 }} onPress={() => nav.go('train')}>
-                <Txt variant="title" numberOfLines={2}>{p.title}</Txt>
-                <Txt muted>{p.weeks} weeks</Txt>
+                <IconTile icon="train" size={36} />
+                <Txt style={{ fontWeight: '700' }} numberOfLines={2}>{p.title}</Txt>
+                <Txt muted style={{ fontSize: 13, lineHeight: 18 }}>{p.weeks} weeks</Txt>
               </Card>
             ))}
           </Row>
@@ -110,7 +127,7 @@ export const HomeDashboard = () => {
   if (!m.ready) return <Loading />;
   return (
     <Page>
-      <Txt variant="label">{copy.greeting(m.member.name)}</Txt>
+      <ScreenTitle overline={todayLine()} title={copy.greeting(m.member.name)} />
       {blocks.map((id) => (
         <DashboardBlock key={id} id={id} m={m} />
       ))}
@@ -120,11 +137,11 @@ export const HomeDashboard = () => {
 
 /* ---------- home.sanctuary: photo-led, one thing at a time, lots of air ---------- */
 
-const Section = ({ title, children }: { title: string; children: ReactNode }) => {
+const Section = ({ title, children, action, onAction }: { title: string; children: ReactNode; action?: string; onAction?: () => void }) => {
   const theme = useTheme();
   return (
     <View style={{ gap: theme.gap(2.5) }}>
-      <Txt variant="title">{title}</Txt>
+      <SectionHeader title={title} action={action} onAction={onAction} />
       {children}
     </View>
   );
@@ -137,21 +154,24 @@ const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
   switch (id) {
     case 'greeting-hero':
       return (
-        <View style={{ borderRadius: theme.radius * 1.5, overflow: 'hidden' }}>
-          <Image source={photo} style={{ width: '100%', height: 240 }} resizeMode="cover" accessibilityIgnoresInvertColors />
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: theme.gap(5), backgroundColor: `${theme.colors.surface}e6`, gap: theme.gap(1) }}>
-            <Txt variant="display">{copy.greeting(m.member.name)}</Txt>
-            <Txt muted>{spec.brand.tagline}</Txt>
-          </View>
-        </View>
+        <PhotoHero photo={photo} eyebrow={todayLine()} title={copy.greeting(m.member.name)} meta={spec.brand.tagline} height={300} />
       );
     case 'practice-card':
       return m.suggested ? (
         <Section title="Today's practice">
           <Card tone="soft" onPress={() => { m.start(m.suggested!.id); nav.go('session'); }} accessibilityLabel={`${copy.start}: ${m.suggested.title}`}>
-            <Txt variant="title">{m.suggested.title}</Txt>
-            <Txt muted>{m.suggested.minutes} minutes · {m.suggested.focus}</Txt>
-            <Txt color={theme.colors.accent} style={{ fontWeight: '700' }}>{copy.start}</Txt>
+            <Row gap={4}>
+              <View style={{ flex: 1, gap: theme.gap(1) }}>
+                <Txt variant="title" style={{ fontSize: 22, lineHeight: 28 }}>{m.suggested.title}</Txt>
+                <Row gap={1.5}>
+                  <Icon name="clock" size={14} color={theme.colors.textMuted} />
+                  <Txt muted style={{ fontSize: 14, lineHeight: 20 }}>{m.suggested.minutes} min · {m.suggested.focus}</Txt>
+                </Row>
+              </View>
+              <View accessibilityLabel={copy.start} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="session" size={22} color={theme.colors.onAccent} />
+              </View>
+            </Row>
           </Card>
         </Section>
       ) : null;
@@ -172,22 +192,13 @@ const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       );
     case 'classes-list':
       return (
-        <Section title="Upcoming classes">
+        <Section title="Upcoming classes" action={m.classes.length > 4 && spec.screens.classes ? 'See all' : undefined} onAction={() => nav.go('classes')}>
           {/* A glance, not the timetable: the next few, then a way to the rest. */}
-          {m.classes.slice(0, 4).map((c) => (
-            <Row key={c.id} style={{ justifyContent: 'space-between' }}>
-              <View style={{ flex: 1 }}>
-                <Txt>{c.title}</Txt>
-                <Txt muted>{c.coach}</Txt>
-              </View>
-              <Txt muted>{shortDate(c.startsAt)} · {timeOf(c.startsAt)}</Txt>
-            </Row>
-          ))}
-          {m.classes.length > 4 && spec.screens.classes ? (
-            <Pressable onPress={() => nav.go('classes')} accessibilityRole="link" style={{ minHeight: theme.system.size.touch, justifyContent: 'center' }}>
-              <Txt color={theme.colors.accent}>All {m.classes.length} classes →</Txt>
-            </Pressable>
-          ) : null}
+          <Card style={{ paddingVertical: theme.gap(1) }}>
+            {m.classes.slice(0, 4).map((c, i, all) => (
+              <ListRow key={c.id} leading={<DateTile iso={c.startsAt} />} title={c.title} subtitle={`${timeOf(c.startsAt)} · ${c.coach}`} last={i === all.length - 1} />
+            ))}
+          </Card>
         </Section>
       );
     case 'intention':

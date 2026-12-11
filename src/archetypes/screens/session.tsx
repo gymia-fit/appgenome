@@ -127,7 +127,7 @@ export const SessionHud = () => {
             {e.timed ? null : <Stepper label="Load" value={load} step={2.5} onChange={setLoad} suffix="kg" />}
             <Stepper label={e.timed ? 'Seconds' : 'Reps'} value={reps} step={1} onChange={setReps} suffix="" />
           </Row>
-          <Button label={`${copy.logSet} ✓`} onPress={() => s.completeSet(reps, e.timed ? null : load)} />
+          <Button label={copy.logSet} onPress={() => s.completeSet(reps, e.timed ? null : load)} />
         </>
       )}
       {s.nextExercise ? <Txt muted>Next: {s.nextExercise.name}</Txt> : null}

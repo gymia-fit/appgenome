@@ -86,6 +86,8 @@ export type DesignSystem = {
   state: { hover: number; focus: number; pressed: number; dragged: number; disabledContent: number; disabledContainer: number };
   /** Card / container internal padding. */
   inset: number;
+  /** Line-icon stroke at 24 px: heavier for sharp brands, lighter for round ones (one family, one weight). */
+  iconStroke: number;
   colors: ColorTokens;
 };
 
@@ -180,6 +182,7 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens): DesignS
     motion: intent.motion === 'snappy' ? { short: 120, medium: 200, long: 300 } : intent.motion === 'gentle' ? { short: 200, medium: 300, long: 450 } : { short: 0, medium: 0, long: 0 },
     state: { hover: 0.08, focus: 0.1, pressed: 0.1, dragged: 0.16, disabledContent: 0.38, disabledContainer: 0.12 },
     inset,
+    iconStroke: intent.shape === 'sharp' ? 2.25 : intent.shape === 'round' ? 1.75 : 2,
     colors,
   };
 };
@@ -310,6 +313,12 @@ export const RULES: readonly DesignRule[] = [
       const muted = Math.abs(apcaContrast(s.colors.textMuted, s.colors.surface));
       return body >= 75 && muted >= 60 ? null : `text Lc ${body.toFixed(0)}, muted Lc ${muted.toFixed(0)}`;
     },
+  },
+  {
+    id: 'icon-stroke',
+    title: 'Line icons use one stroke weight, 1.5–2.5 px at 24 px',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/sf-symbols',
+    check: (s) => (s.iconStroke >= 1.5 && s.iconStroke <= 2.5 ? null : `icon stroke ${s.iconStroke}px`),
   },
   {
     id: 'caps-tracking',

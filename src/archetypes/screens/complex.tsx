@@ -4,6 +4,7 @@ import { useBodyModel, useClassesModel, useCoachModel, useNutritionModel } from 
 import { useTheme } from '../../runtime/theme';
 import { CapacityBar, LineChart, Ring } from '../ui/charts';
 import { Bars, Button, Card, Chip, Divider, Page, Row, Txt, shortDate, timeOf } from '../ui/primitives';
+import { Skeleton, ScreenTitle } from '../ui/kit';
 
 /* ---------- classes.timetable: day strip, capacity, book / waitlist ---------- */
 
@@ -15,7 +16,7 @@ export const ClassesTimetable = () => {
   return (
     <Page>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Txt variant="display">Classes</Txt>
+        <ScreenTitle title="Classes" />
         <Txt variant="label">{m.mine.filter((c) => c.bookedByMe).length} booked</Txt>
       </Row>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.gap(2) }}>
@@ -77,13 +78,13 @@ const PRESETS = [
 export const NutritionMacros = () => {
   const m = useNutritionModel();
   const theme = useTheme();
-  if (!m.day) return <Page><Txt muted>Loading…</Txt></Page>;
+  if (!m.day) return <Skeleton blocks={[160, 120, 120]} />;
   const t = m.day.targets;
   const glasses = Math.round(t.waterMl / 250);
   const filled = Math.floor(m.day.waterMl / 250);
   return (
     <Page>
-      <Txt variant="display">Nutrition</Txt>
+      <ScreenTitle title="Nutrition" />
       <Card>
         <Row gap={4}>
           <Ring value={m.totals.kcal / t.kcal} size={120} stroke={12} label={String(t.kcal - m.totals.kcal)} sub="kcal left" />
@@ -166,7 +167,7 @@ export const BodyMetrics = () => {
   const last = series[series.length - 1] ?? 0;
   return (
     <Page>
-      <Txt variant="display">Body</Txt>
+      <ScreenTitle title="Body" />
       <Row gap={2}>
         {METRICS.map((x) => <Chip key={x.key} label={x.label} active={x.key === metric} onPress={() => setMetric(x.key)} />)}
       </Row>

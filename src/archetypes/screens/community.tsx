@@ -4,6 +4,7 @@ import { useCommunityModel } from '../../domain/fitness/models';
 import { useApp } from '../../runtime/app-context';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Divider, Page, Row, Txt } from '../ui/primitives';
+import { ScreenTitle } from '../ui/kit';
 
 /* ---------- community.leaderboard: rank first, then the wall ---------- */
 
@@ -13,7 +14,7 @@ export const CommunityLeaderboard = () => {
   const { copy } = useApp();
   return (
     <Page>
-      <Txt variant="display">Leaderboard</Txt>
+      <ScreenTitle title="Leaderboard" />
       <Card style={{ padding: 0, gap: 0 }}>
         {m.board.map((row, i) => (
           <View key={row.name}>
@@ -51,7 +52,7 @@ export const CommunityCircle = () => {
   const [text, setText] = useState('');
   return (
     <Page>
-      <Txt variant="display">The circle</Txt>
+      <ScreenTitle title="The circle" />
       <Card tone="soft">
         <TextInput
           value={text}

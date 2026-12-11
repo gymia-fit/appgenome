@@ -5,6 +5,7 @@ import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Chip, Divider, Page, Row, Txt } from '../ui/primitives';
+import { Skeleton, ScreenTitle } from '../ui/kit';
 
 /* ---------- shop.grid ---------- */
 
@@ -13,7 +14,7 @@ export const ShopGrid = () => {
   const theme = useTheme();
   return (
     <Page>
-      <Txt variant="display">Shop</Txt>
+      <ScreenTitle title="Shop" />
       {m.lastOrder ? (
         <Card tone="soft">
           <Txt variant="title">Order placed</Txt>
@@ -60,7 +61,7 @@ export const ProfileSettings = () => {
   const nav = useNav();
   const { spec, logo } = useApp();
   const [confirming, setConfirming] = useState(false);
-  if (!m.member || !m.settings) return <Page><Txt muted>Loading…</Txt></Page>;
+  if (!m.member || !m.settings) return <Skeleton blocks={[160, 120, 120]} />;
   if (m.accountDeleted) {
     return (
       <Page>
@@ -104,7 +105,7 @@ export const ProfileSettings = () => {
         </Row>
       </Card>
       <Card onPress={() => nav.go('legal')} accessibilityLabel="Privacy and terms">
-        <Txt>Privacy & terms →</Txt>
+        <Txt>Privacy & terms</Txt>
       </Card>
       {confirming ? (
         <Card>
@@ -126,7 +127,7 @@ export const LegalBasic = () => {
   const { spec } = useApp();
   return (
     <Page>
-      <Txt variant="display">Privacy & terms</Txt>
+      <ScreenTitle title="Privacy & terms" />
       <Txt>{spec.brand.name} stores your workouts, posts and settings to run the app. You can export or delete them at any time from Profile.</Txt>
       <Txt muted>This is placeholder text for the example app. A real gym publishes its own policy here.</Txt>
     </Page>

@@ -7,6 +7,7 @@ import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Gauge, RingStack, Sparkline } from '../ui/charts';
 import { Bars, Card, Page, Row, Txt, shortDate, timeOf, weekdayLabels } from '../ui/primitives';
+import { Icon, Skeleton } from '../ui/kit';
 
 /**
  * home.command: the info-dense home for gyms with wearables, nutrition,
@@ -49,7 +50,7 @@ export const HomeCommand = () => {
   const blocks = useBlocks('home');
   const nav = useNav();
   const theme = useTheme();
-  if (!home.ready) return <Page><Txt muted>Loading…</Txt></Page>;
+  if (!home.ready) return <Skeleton blocks={[180, 180, 96]} />;
 
   const r = body.readiness;
   const last = body.recovery[body.recovery.length - 1];
@@ -166,8 +167,9 @@ export const HomeCommand = () => {
           <Txt variant="title">{home.member.name}</Txt>
         </View>
         {home.suggested ? (
-          <Pressable accessibilityRole="button" onPress={() => { home.start(home.suggested!.id); nav.go('session'); }} style={{ backgroundColor: theme.colors.accent, borderRadius: 999, paddingHorizontal: theme.gap(4), minHeight: theme.system.size.touch, justifyContent: 'center' }}>
-            <Txt color={theme.colors.onAccent} style={{ fontWeight: '800' }}>▶ {home.suggested.title}</Txt>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Start ${home.suggested.title}`} onPress={() => { home.start(home.suggested!.id); nav.go('session'); }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.colors.accent, borderRadius: 999, paddingHorizontal: theme.gap(4), minHeight: theme.system.size.touch, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <Icon name="session" size={18} color={theme.colors.onAccent} />
+            <Txt color={theme.colors.onAccent} style={{ fontWeight: '800' }}>{home.suggested.title}</Txt>
           </Pressable>
         ) : null}
       </Row>

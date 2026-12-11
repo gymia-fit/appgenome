@@ -3,6 +3,7 @@ import { useProgressModel } from '../../domain/fitness/models';
 import { useApp } from '../../runtime/app-context';
 import { useTheme } from '../../runtime/theme';
 import { Bars, Card, Divider, Page, Row, Txt, shortDate } from '../ui/primitives';
+import { ScreenTitle } from '../ui/kit';
 
 /* ---------- progress.charts: volume, records, tables ---------- */
 
@@ -11,7 +12,7 @@ export const ProgressCharts = () => {
   const theme = useTheme();
   return (
     <Page>
-      <Txt variant="display">Progress</Txt>
+      <ScreenTitle title="Progress" />
       <Row gap={2}>
         {[
           ['Sessions', m.totalSessions],
@@ -61,7 +62,7 @@ export const ProgressJournal = () => {
   const { copy } = useApp();
   return (
     <Page>
-      <Txt variant="display">Journal</Txt>
+      <ScreenTitle title="Journal" />
       <Txt muted>{copy.streak(m.streak)} {m.totalSessions} practices, {Math.round(m.totalMinutes / 60)} hours on the mat.</Txt>
       {m.history.slice(0, 12).map((h) => (
         <Row key={h.id} gap={3} style={{ alignItems: 'flex-start' }}>

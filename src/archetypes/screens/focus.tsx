@@ -5,6 +5,7 @@ import { useApp, useBlocks } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Page, Txt, shortDate } from '../ui/primitives';
+import { Icon, ScreenTitle, Skeleton, todayLine } from '../ui/kit';
 
 /**
  * home.focus: the simplest possible home. One huge button that starts the
@@ -16,16 +17,20 @@ export const HomeFocus = () => {
   const nav = useNav();
   const theme = useTheme();
   const { copy } = useApp();
-  if (!m.ready) return <Page><Txt muted>Loading…</Txt></Page>;
-  const size = 220;
+  if (!m.ready) return <Skeleton blocks={[260, 88]} />;
+  const size = 200;
   return (
     <Page>
-      <View style={{ alignItems: 'center', gap: theme.gap(6), paddingTop: theme.gap(10) }}>
+      <ScreenTitle overline={todayLine()} title={copy.greeting(m.member.name)} />
+      <View style={{ alignItems: 'center', gap: theme.gap(6), paddingTop: theme.gap(6) }}>
         {blocks.map((id) => {
           switch (id) {
             case 'big-start':
               return m.suggested ? (
-                <View key={id} style={{ alignItems: 'center', gap: theme.gap(4) }}>
+                <View key={id} style={{ alignItems: 'center', gap: theme.gap(3) }}>
+                  {/* Halo rings: the one thing to do, framed, no extra words. */}
+                  <View style={{ width: size + 56, height: size + 56, borderRadius: (size + 56) / 2, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: size + 24, height: size + 24, borderRadius: (size + 24) / 2, backgroundColor: `${theme.colors.accent}33`, alignItems: 'center', justifyContent: 'center' }}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`${copy.start}: ${m.suggested.title}`}
@@ -37,12 +42,20 @@ export const HomeFocus = () => {
                       backgroundColor: theme.colors.accent,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      transform: [{ scale: pressed ? 0.97 : 1 }],
+                      transform: [{ scale: pressed ? 0.96 : 1 }],
+                      gap: theme.gap(2),
+                      shadowColor: theme.colors.accent,
+                      shadowOpacity: 0.35,
+                      shadowRadius: 24,
+                      shadowOffset: { width: 0, height: 10 },
                     })}
                   >
-                    <Txt variant="display" color={theme.colors.onAccent} style={{ textAlign: 'center', fontSize: 28, lineHeight: 34, paddingHorizontal: theme.gap(6) }}>{copy.start}</Txt>
+                    <Icon name="session" size={40} color={theme.colors.onAccent} strokeWidth={2.25} />
+                    <Txt color={theme.colors.onAccent} style={{ textAlign: 'center', fontSize: 20, lineHeight: 26, fontWeight: '800' }}>{copy.start}</Txt>
                   </Pressable>
-                  <Txt variant="title">{m.suggested.title}</Txt>
+                  </View>
+                  </View>
+                  <Txt variant="title" style={{ marginTop: theme.gap(2) }}>{m.suggested.title}</Txt>
                   <Txt muted>{m.suggested.minutes} min · {m.suggested.focus}</Txt>
                 </View>
               ) : null;

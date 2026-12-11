@@ -5,6 +5,7 @@ import type { useHomeModel } from '../../domain/fitness/models';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Card, Row, Txt } from '../ui/primitives';
+import { Icon, IconTile } from '../ui/kit';
 
 /**
  * Blocks every home archetype can host, added from the gym-app research:
@@ -57,12 +58,12 @@ const CheckinPass = ({ m }: { m: HomeModel }) => {
   return (
     <Card onPress={() => setOpen((o) => !o)} accessibilityLabel={open ? 'Hide entry pass' : 'Show entry pass'}>
       <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ gap: theme.gap(1), flex: 1 }}>
-          <Txt variant="label">Entry pass</Txt>
-          <Txt variant="title">{open ? 'Show this at the desk' : 'Tap to check in'}</Txt>
-          <Txt muted>{m.pass.name} · works offline</Txt>
+        <IconTile icon="pass" size={44} />
+        <View style={{ gap: 2, flex: 1 }}>
+          <Txt style={{ fontWeight: '700' }}>{open ? 'Show this at the desk' : 'Entry pass'}</Txt>
+          <Txt muted style={{ fontSize: 14, lineHeight: 20 }}>{open ? `${m.pass.name} · works offline` : 'Tap to check in · works offline'}</Txt>
         </View>
-        {!open ? <PassGrid code={m.pass.code} size={44} fg={theme.colors.text} bg={theme.colors.surface} /> : null}
+        <Icon name="next" size={18} color={theme.colors.textMuted} />
       </Row>
       {open ? (
         <View style={{ alignItems: 'center', gap: theme.gap(2) }}>
@@ -85,8 +86,11 @@ export const SharedHomeBlock = ({ id, m }: { id: string; m: HomeModel }) => {
     case 'announcement':
       return m.announcement ? (
         <Card tone="soft">
-          <Txt variant="label">From the gym · {m.announcement.from}</Txt>
-          <Txt variant="title">{m.announcement.title}</Txt>
+          <Row gap={2}>
+            <Icon name="news" size={16} color={theme.colors.accent} />
+            <Txt style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: theme.colors.accent }}>From the gym · {m.announcement.from}</Txt>
+          </Row>
+          <Txt variant="title" style={{ fontSize: 20, lineHeight: 26 }}>{m.announcement.title}</Txt>
           <Txt muted>{m.announcement.body}</Txt>
         </Card>
       ) : null;
@@ -97,8 +101,13 @@ export const SharedHomeBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       return (
         <Pressable onPress={() => nav.go('community')} accessibilityRole="button" accessibilityLabel={`${c.title}, ${c.done} of ${c.target}`}>
           <Card>
-            <Txt variant="label">Gym challenge · {c.participants} in · {c.daysLeft} days left</Txt>
-            <Txt variant="title">{c.title}</Txt>
+            <Row gap={3}>
+              <IconTile icon="challenge" size={44} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt style={{ fontWeight: '700' }} numberOfLines={2}>{c.title}</Txt>
+                <Txt muted style={{ fontSize: 14, lineHeight: 20 }}>{c.participants} in · {c.daysLeft} days left</Txt>
+              </View>
+            </Row>
             <View style={{ height: 8, borderRadius: 4, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
               <View style={{ width: `${Math.round(share * 100)}%`, height: '100%', backgroundColor: theme.colors.accent }} />
             </View>
