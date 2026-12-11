@@ -2,6 +2,13 @@
 
 **Generate structurally different apps from one business-logic core.**
 
+**Live demo: https://gymia-fit.github.io/appgenome/** — four generated apps side by side,
+editable by chat, running entirely in your browser. Open one full screen:
+[simple](https://gymia-fit.github.io/appgenome/?app=corner-gym) ·
+[complex](https://gymia-fit.github.io/appgenome/?app=apex-lab) ·
+[Iron Forge](https://gymia-fit.github.io/appgenome/?app=iron-forge) ·
+[Bloom Studio](https://gymia-fit.github.io/appgenome/?app=bloom-studio)
+
 Most white-label platforms change colours and a logo. Every tenant still gets the
 same app. appgenome changes the *structure* instead: navigation model, screen
 layouts, block order, typography and copy tone are all chosen per brand, while
