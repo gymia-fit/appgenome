@@ -1,0 +1,59 @@
+import { useEffect, useMemo } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { View, type ImageSourcePropType } from 'react-native';
+import { NAV_RENDERERS } from '../archetypes/registry';
+import { Txt } from '../archetypes/ui/primitives';
+import { createMemoryBackend, type FitnessBackend } from '../domain/fitness/backend';
+import { fitnessCatalog } from '../domain/fitness/catalog';
+import { createFitnessCore } from '../domain/fitness/core';
+import { CoreContext } from '../domain/fitness/models';
+import type { AppSpec } from '../engine/spec';
+import { AppContext } from './app-context';
+import { copyFor } from './copy';
+import { NavProvider } from './router';
+import { ThemeProvider, themeFrom } from './theme';
+
+/**
+ * One runtime renders every generated app. The spec picks the navigation
+ * archetype, which picks screen archetypes per intent; the core underneath
+ * is identical for all apps.
+ */
+export const AppRuntime = ({
+  spec,
+  logo,
+  photo,
+  backend,
+}: {
+  spec: AppSpec;
+  logo: ImageSourcePropType;
+  photo: ImageSourcePropType;
+  backend?: FitnessBackend;
+}) => {
+  const core = useMemo(() => createFitnessCore(backend ?? createMemoryBackend()), [backend]);
+  useEffect(() => {
+    void core.actions.load();
+  }, [core]);
+
+  const theme = useMemo(() => themeFrom(spec, fitnessCatalog), [spec]);
+  const app = useMemo(() => ({ spec, copy: copyFor(spec.copy.tone), logo, photo }), [spec, logo, photo]);
+  const Nav = NAV_RENDERERS[spec.navigation.archetype];
+
+  return (
+    <CoreContext.Provider value={core}>
+      <AppContext.Provider value={app}>
+        <ThemeProvider theme={theme}>
+          <StatusBar style={spec.brand.scheme === 'dark' ? 'light' : 'dark'} />
+          <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+            {Nav ? (
+              <NavProvider initial={spec.navigation.destinations[0] ?? fitnessCatalog.homeIntent}>
+                <Nav />
+              </NavProvider>
+            ) : (
+              <Txt>Unknown navigation “{spec.navigation.archetype}”</Txt>
+            )}
+          </View>
+        </ThemeProvider>
+      </AppContext.Provider>
+    </CoreContext.Provider>
+  );
+};
