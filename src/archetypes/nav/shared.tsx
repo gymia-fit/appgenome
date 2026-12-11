@@ -44,7 +44,7 @@ export const BackButton = ({ label = 'Back' }: { label?: string }) => {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={nav.back} hitSlop={8} style={{ minHeight: theme.system.size.touch, flexDirection: 'row', alignItems: 'center', gap: 2, paddingRight: theme.gap(3) }}>
       <Icon name="back" size={24} color={theme.colors.accent} />
-      <Txt color={theme.colors.accent} style={{ fontWeight: '600' }}>{label}</Txt>
+      <Txt variant="headline" color={theme.colors.accent}>{label}</Txt>
     </Pressable>
   );
 };

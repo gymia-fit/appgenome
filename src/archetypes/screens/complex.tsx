@@ -50,7 +50,7 @@ export const ClassesTimetable = () => {
                 <Txt variant="label">{c.durationMin} min</Txt>
               </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <Txt style={{ fontWeight: '700' }}>{c.title}</Txt>
+                <Txt variant="headline">{c.title}</Txt>
                 <Txt muted>{c.coach} · {c.room} · {'●'.repeat(c.intensity)}{'○'.repeat(3 - c.intensity)}</Txt>
               </View>
               {c.bookedByMe ? <Txt variant="label" color={theme.colors.success}>Booked</Txt> : c.waitlistedByMe ? <Txt variant="label" color={theme.colors.accent}>Waitlist</Txt> : null}
@@ -134,9 +134,9 @@ export const NutritionMacros = () => {
               <Txt variant="label" numberOfLines={1} style={{ width: 70 }}>{timeOf(meal.at)}</Txt>
               <View style={{ flex: 1 }}>
                 <Txt>{meal.name}</Txt>
-                <Txt muted style={{ fontSize: 12 }}>P {meal.protein} · C {meal.carbs} · F {meal.fat}</Txt>
+                <Txt variant="caption">P {meal.protein} · C {meal.carbs} · F {meal.fat}</Txt>
               </View>
-              <Txt style={{ fontWeight: '700' }}>{meal.kcal}</Txt>
+              <Txt variant="headline">{meal.kcal}</Txt>
             </Row>
           </View>
         ))}

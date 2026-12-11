@@ -37,7 +37,7 @@ const Vital = ({ label, value, unit, series, good }: { label: string; value: str
       <Txt variant="label">{label}</Txt>
       <Row gap={1} style={{ alignItems: 'flex-end' }}>
         <Txt variant="title" style={{ fontSize: 24, lineHeight: 28 }}>{value}</Txt>
-        <Txt muted style={{ fontSize: 12 }}>{unit}</Txt>
+        <Txt variant="caption">{unit}</Txt>
         <Txt variant="label" color={good ? theme.colors.success : theme.colors.danger} style={{ marginLeft: 'auto' }}>{good ? '▲' : '▼'}</Txt>
       </Row>
       <Sparkline values={series} />
@@ -69,7 +69,7 @@ export const HomeCommand = () => {
             <Row gap={4}>
               <Gauge value={r.score} label={String(r.score)} sub={r.band} size={140} />
               <View style={{ flex: 1, gap: theme.gap(2) }}>
-                <Txt style={{ fontWeight: '700' }}>{advice}</Txt>
+                <Txt variant="headline">{advice}</Txt>
                 <Txt muted>HRV {r.hrvDelta >= 0 ? '+' : ''}{r.hrvDelta}% vs baseline</Txt>
                 {last ? <Txt muted>Sleep {last.sleepHours} h · RHR {last.restingHr}</Txt> : null}
               </View>

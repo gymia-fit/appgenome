@@ -35,11 +35,11 @@ export const TrainList = () => {
               <Row gap={3}>
                 <IconTile icon={w.style} size={48} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Txt style={{ fontWeight: '700', fontSize: 17, lineHeight: 22 }} numberOfLines={1}>{w.title}</Txt>
-                  <Txt muted style={{ fontSize: 14, lineHeight: 20 }} numberOfLines={1}>{w.focus}</Txt>
+                  <Txt variant="headline" numberOfLines={1}>{w.title}</Txt>
+                  <Txt variant="caption" numberOfLines={1}>{w.focus}</Txt>
                   <Row gap={1.5} style={{ marginTop: 2 }}>
                     <Icon name="clock" size={13} color={theme.colors.textMuted} />
-                    <Txt muted style={{ fontSize: 13, lineHeight: 18 }}>{w.minutes} min · {w.level[0]!.toUpperCase() + w.level.slice(1)}</Txt>
+                    <Txt variant="caption">{w.minutes} min · {w.level[0]!.toUpperCase() + w.level.slice(1)}</Txt>
                   </Row>
                 </View>
                 <Icon name="next" size={18} color={theme.colors.textMuted} />
@@ -86,8 +86,8 @@ export const TrainCollections = () => {
                 <Row gap={3}>
                   <IconTile icon={w.style} size={40} />
                   <View style={{ flex: 1 }}>
-                    <Txt style={{ fontWeight: '600' }}>{w.title}</Txt>
-                    <Txt muted style={{ fontSize: 13, lineHeight: 18 }}>{w.minutes} min</Txt>
+                    <Txt variant="headline">{w.title}</Txt>
+                    <Txt variant="caption">{w.minutes} min</Txt>
                   </View>
                   <Icon name="session" size={18} color={theme.colors.accent} />
                 </Row>

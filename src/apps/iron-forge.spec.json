@@ -67,8 +67,8 @@
       "blocks": [
         "start-cta",
         "top-post",
-        "checkin-pass",
         "challenge-card",
+        "checkin-pass",
         "next-class",
         "streak",
         "stats-row",
@@ -114,5 +114,5 @@
     "tone": "coach"
   },
   "locks": [],
-  "fingerprint": "888de9b6"
+  "fingerprint": "ade8226c"
 }

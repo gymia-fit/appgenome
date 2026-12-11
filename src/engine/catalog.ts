@@ -69,6 +69,12 @@ export type FontPairingDef = {
 
 export type ToneDef = { id: string; label: string; vector: StyleVector };
 
+/** The display face of a spec's font pairing, for sizing headlines (see design-rules TypeFit). */
+export const typeFitFor = (catalog: Catalog, fontId: string): { face: string; uppercase: boolean } | undefined => {
+  const f = catalog.fonts.find((x) => x.id === fontId);
+  return f ? { face: f.display.family, uppercase: f.display.uppercase } : undefined;
+};
+
 import type { PatternRule } from './patterns';
 
 /**

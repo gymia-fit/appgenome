@@ -1,5 +1,6 @@
 import { apcaContrast, contrastRatio, ensureContrast, hexToOklch, MIN_STATUS_DISTANCE, oklabDistance, TONE_STEP, type ColorTokens, type Hex } from './color';
 import type { StyleVector } from './vector';
+import { findFace, fitSize, FIT } from './fonts';
 
 /**
  * Design rules: published, numeric guidance from design systems and
@@ -88,8 +89,13 @@ export type DesignSystem = {
   inset: number;
   /** Line-icon stroke at 24 px: heavier for sharp brands, lighter for round ones (one family, one weight). */
   iconStroke: number;
+  /** The display face's measured width per character (em, tracking included), when a real face is known. */
+  typeface?: { id: string; caps: boolean; perChar: number };
   colors: ColorTokens;
 };
+
+/** What the type scale needs to know about the brand's display face to size headlines that fit. */
+export type TypeFit = { face: string; uppercase: boolean };
 
 const GRID = 4;
 const onGrid = (v: number) => Math.max(0, Math.round(v / GRID) * GRID);
@@ -132,7 +138,7 @@ export const CAPS_TRACKING = 0.06;
 export const MAX_TITLE = 28;
 export const MAX_NUMBER = 48;
 
-export const designSystem = (intent: DesignIntent, colors: ColorTokens): DesignSystem => {
+export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: TypeFit): DesignSystem => {
   const space = SPACING[intent.density];
   const shapes = SHAPES[intent.shape];
   const r = intent.typeRatio;
@@ -144,6 +150,12 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens): DesignS
   const inset = space[intent.density === 'compact' ? 4 : 5]!;
 
   const strong = ensureContrast(colors.border, colors.surface, 3);
+  // Headlines are sized from the face's measured width, so a wide face gets a smaller
+  // display size instead of wrapping (a 24-character greeting fits 2 lines at 320 pt).
+  const face = fit ? findFace(fit.face) : undefined;
+  const tracking = fit?.uppercase ? CAPS_TRACKING : 0;
+  const displayMax = fitSize(face, { chars: FIT.displayChars, width: FIT.width, lines: FIT.displayLines, caps: !!fit?.uppercase, tracking, max: MAX_DISPLAY });
+  const titleMax = fitSize(face, { chars: FIT.titleChars, width: FIT.titleWidth, lines: FIT.titleLines, caps: !!fit?.uppercase, tracking, max: MAX_TITLE });
   return {
     intent,
     space,
@@ -162,8 +174,8 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens): DesignS
     },
     type: {
       // Phone widths: display text capped (M3 mobile headline/display roles stay ≤ 36–40).
-      display: role(Math.min(step(4), MAX_DISPLAY)),
-      title: role(Math.min(step(2), MAX_TITLE)),
+      display: role(Math.min(step(4), displayMax)),
+      title: role(Math.min(step(2), titleMax)),
       body: role(BODY_SIZE),
       label: role(Math.max(MIN_TEXT, Math.round(step(-1))), CAPS_TRACKING * Math.max(MIN_TEXT, step(-1))),
       caption: role(Math.max(MIN_TEXT, Math.round(step(-1)))),
@@ -183,6 +195,7 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens): DesignS
     state: { hover: 0.08, focus: 0.1, pressed: 0.1, dragged: 0.16, disabledContent: 0.38, disabledContainer: 0.12 },
     inset,
     iconStroke: intent.shape === 'sharp' ? 2.25 : intent.shape === 'round' ? 1.75 : 2,
+    typeface: face ? { id: face.id, caps: !!fit?.uppercase, perChar: (fit?.uppercase ? face.metrics.caps : face.metrics.mixed) + tracking } : undefined,
     colors,
   };
 };
@@ -315,6 +328,16 @@ export const RULES: readonly DesignRule[] = [
     },
   },
   {
+    id: 'display-fit',
+    title: 'Headlines fit: a 24-character greeting in 2 lines on a 320 pt phone, in the real face',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/typography',
+    check: (s) => {
+      if (!s.typeface) return null;
+      const lines = (FIT.displayChars * s.typeface.perChar * s.type.display.size) / FIT.width;
+      return lines <= FIT.displayLines ? null : `display ${s.type.display.size}px in ${s.typeface.id} needs ${lines.toFixed(1)} lines`;
+    },
+  },
+  {
     id: 'icon-stroke',
     title: 'Line icons use one stroke weight, 1.5–2.5 px at 24 px',
     source: 'https://developer.apple.com/design/human-interface-guidelines/sf-symbols',
@@ -348,8 +371,9 @@ export const checkDesignRules = (system: DesignSystem, scheme: 'dark' | 'light')
   });
 
 /** The design system for stored spec tokens. */
-export const systemFor = (tokens: DesignIntent & { colors: ColorTokens }): DesignSystem =>
+export const systemFor = (tokens: DesignIntent & { colors: ColorTokens }, fit?: TypeFit): DesignSystem =>
   designSystem(
     { density: tokens.density, shape: tokens.shape, elevation: tokens.elevation, typeRatio: tokens.typeRatio, motion: tokens.motion },
     tokens.colors,
+    fit,
   );

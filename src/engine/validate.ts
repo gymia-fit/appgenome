@@ -1,7 +1,7 @@
 import { CONTRAST_RULES, contrastRatio } from './color';
 import { checkPatterns } from './patterns';
 import { checkDesignRules, systemFor } from './design-rules';
-import { featureOn, findFont, findIntent, findNav, findProfile, findScreen, patternsFor, type Catalog } from './catalog';
+import { featureOn, findFont, findIntent, findNav, findProfile, findScreen, patternsFor, type Catalog, typeFitFor } from './catalog';
 import { AppSpecSchema, type AppSpec } from './spec';
 
 export type Issue = {
@@ -124,7 +124,7 @@ export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
     }
   }
 
-  for (const v of checkDesignRules(systemFor(spec.tokens), spec.brand.scheme)) {
+  for (const v of checkDesignRules(systemFor(spec.tokens, typeFitFor(catalog, spec.tokens.font)), spec.brand.scheme)) {
     issues.push(v.level === 'warn' ? warn(`design.${v.rule}`, 'tokens', v.message) : err(`design.${v.rule}`, 'tokens', v.message));
   }
 

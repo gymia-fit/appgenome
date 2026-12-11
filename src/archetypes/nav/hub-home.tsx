@@ -52,7 +52,7 @@ export const HubHome = () => {
                 style={{ flexDirection: 'row', alignItems: 'center', gap: theme.gap(4), padding: theme.gap(3), borderRadius: theme.system.radius.lg, backgroundColor: nav.route.intent === intent ? theme.colors.accentSoft : 'transparent' }}
               >
                 <IconTile icon={intent} size={48} tone={nav.route.intent === intent ? 'accent' : 'soft'} />
-                <Txt variant="title" style={{ fontSize: 22, lineHeight: 28 }}>{labelOf(intent)}</Txt>
+                <Txt variant="title">{labelOf(intent)}</Txt>
               </Pressy>
             ))}
             <Txt muted style={{ marginTop: theme.gap(6), paddingHorizontal: theme.gap(3) }}>{spec.brand.tagline}</Txt>

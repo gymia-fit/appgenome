@@ -188,6 +188,29 @@ The research also added three home blocks:
 - gym news;
 - gym challenges.
 
+## Typefaces
+
+Every app ships real fonts (all SIL Open Font License, via `@expo-google-fonts`),
+never the device's fallback. The catalog has eight pairings, picked by the style
+vector like everything else:
+
+| Pairing | Display | Feels |
+|---|---|---|
+| forge | Barlow Condensed, caps | heavy, dense, energetic |
+| athletic | Anton, caps | poster, sporty, loud |
+| technical | Space Grotesk, caps | precise, data-led |
+| plain | Inter | clean, minimal |
+| geometric | Sora | modern, premium |
+| editorial | Fraunces | calm, warm, crafted |
+| luxe | DM Serif Display | high-end, quiet |
+| rounded | Nunito | friendly, playful |
+
+Each face carries measured glyph widths (`src/engine/fonts.ts`). The type
+scale sizes headlines from them, so a wide face gets a smaller headline
+instead of wrapping. The `display-fit` rule checks that a 24-character
+greeting fits two lines on a 320 pt phone. An app loads only its own faces
+and weights, before its first paint.
+
 ## Gym types
 
 The owner states one fact outright: what kind of gym it is. A catalog

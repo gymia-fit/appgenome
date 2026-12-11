@@ -1,19 +1,13 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { Platform, type TextStyle } from 'react-native';
+import type { TextStyle } from 'react-native';
 import { ensureContrast, hexToOklch, shift, type ColorTokens } from '../engine/color';
 import { CAPS_TRACKING, systemFor, type DesignSystem } from '../engine/design-rules';
-import { findFont, type Catalog, type FontPairingDef } from '../engine/catalog';
+import { findFont, typeFitFor, type Catalog, type FontPairingDef } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
+import { familyFor } from './fonts';
 
 /** Spec tokens -> concrete values the archetypes use. Nothing else picks colours or sizes. */
 
-const FAMILIES: Record<string, string | undefined> = {
-  sans: Platform.select({ web: 'Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif', ios: 'System', default: 'sans-serif' }),
-  condensed: Platform.select({ web: '"Arial Narrow", "Roboto Condensed", "Helvetica Neue Condensed", Impact, sans-serif', ios: 'AvenirNextCondensed-Heavy', default: 'sans-serif-condensed' }),
-  serif: Platform.select({ web: 'Georgia, "Iowan Old Style", "Times New Roman", serif', ios: 'Georgia', default: 'serif' }),
-  rounded: Platform.select({ web: '"Nunito", "Varela Round", "Trebuchet MS", sans-serif', ios: 'Avenir Next', default: 'sans-serif-medium' }),
-  mono: Platform.select({ web: '"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace', ios: 'Menlo', default: 'monospace' }),
-};
 
 const SPACE = { compact: 0.8, regular: 1, airy: 1.35 } as const;
 
@@ -34,6 +28,10 @@ export type Theme = {
     body: TextStyle;
     label: TextStyle;
     number: TextStyle;
+    /** Emphasised body line: list titles, card titles inside rows (iOS "headline"). */
+    headline: TextStyle;
+    /** Secondary line under a title, metadata, timestamps. Muted by default. */
+    caption: TextStyle;
   };
 };
 
@@ -41,16 +39,16 @@ const FALLBACK_FONT: FontPairingDef = {
   id: 'fallback',
   label: 'System',
   vector: {} as FontPairingDef['vector'],
-  display: { family: 'sans', weight: '700', uppercase: false, letterSpacing: 0 },
-  body: { family: 'sans' },
+  display: { family: 'inter', weight: '700', uppercase: false, letterSpacing: 0 },
+  body: { family: 'inter' },
 };
 
 export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
-  const system = systemFor(spec.tokens);
+  const system = systemFor(spec.tokens, typeFitFor(catalog, spec.tokens.font));
   const colors = system.colors;
   const font = findFont(catalog, spec.tokens.font) ?? FALLBACK_FONT;
-  const display = FAMILIES[font.display.family];
-  const body = FAMILIES[font.body.family];
+  const display = familyFor(font.display.family);
+  const body = familyFor(font.body.family);
   const transform: TextStyle['textTransform'] = font.display.uppercase ? 'uppercase' : 'none';
   const factor = SPACE[spec.tokens.density];
   const t = system.type;
@@ -78,6 +76,8 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
       body: { fontFamily: body, fontSize: t.body.size, lineHeight: t.body.lineHeight, color: colors.text },
       label: { fontFamily: body, fontSize: t.label.size, lineHeight: t.label.lineHeight, fontWeight: '600', letterSpacing: t.label.letterSpacing, textTransform: 'uppercase', color: colors.textMuted },
       number: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.number.size, lineHeight: t.number.lineHeight, letterSpacing: t.number.letterSpacing, color: colors.text, fontVariant: ['tabular-nums'] },
+      headline: { fontFamily: body, fontWeight: '600', fontSize: t.body.size + 1, lineHeight: t.body.lineHeight + 2, color: colors.text },
+      caption: { fontFamily: body, fontSize: Math.max(13, t.caption.size), lineHeight: Math.max(13, t.caption.size) + 5, color: colors.textMuted },
     },
   };
 };

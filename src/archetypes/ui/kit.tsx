@@ -154,10 +154,10 @@ export const SectionHeader = ({ title, action, onAction }: { title: string; acti
   const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: theme.gap(2) }}>
-      <Txt variant="title" style={{ fontSize: Math.min(theme.type.title.fontSize ?? 20, 22), lineHeight: 28 }}>{title}</Txt>
+      <Txt variant="title">{title}</Txt>
       {action && onAction ? (
         <Pressable onPress={onAction} accessibilityRole="link" hitSlop={12} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-          <Txt color={theme.colors.accent} style={{ fontWeight: '600' }}>{action}</Txt>
+          <Txt variant="headline" color={theme.colors.accent}>{action}</Txt>
           <Icon name="next" size={16} color={theme.colors.accent} />
         </Pressable>
       ) : null}
@@ -188,8 +188,8 @@ export const ListRow = ({
       {/* Inset separator: starts under the text, not under the leading visual (iOS list style). */}
       <View style={{ flex: 1, alignSelf: 'stretch', borderBottomWidth: last ? 0 : 1, borderColor: theme.colors.border, paddingVertical: theme.gap(3), flexDirection: 'row', alignItems: 'center', gap: theme.gap(2) }}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt numberOfLines={1} style={{ fontWeight: '600' }}>{title}</Txt>
-          {subtitle ? <Txt muted numberOfLines={1} style={{ fontSize: 14, lineHeight: 20 }}>{subtitle}</Txt> : null}
+          <Txt variant="headline" numberOfLines={1}>{title}</Txt>
+          {subtitle ? <Txt variant="caption" numberOfLines={1}>{subtitle}</Txt> : null}
         </View>
         {trailing}
         {onPress ? <Icon name="next" size={18} color={theme.colors.textMuted} /> : null}
@@ -205,8 +205,8 @@ export const DateTile = ({ iso }: { iso: string }) => {
   const d = new Date(iso);
   return (
     <View style={{ width: 48, height: 52, borderRadius: theme.system.radius.md + 2, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Txt style={{ fontSize: 11, lineHeight: 14, fontWeight: '700', color: theme.colors.accent, textTransform: 'uppercase' }}>{d.toLocaleDateString('en', { weekday: 'short' })}</Txt>
-      <Txt style={{ fontSize: 20, lineHeight: 24, fontWeight: '800', color: theme.colors.accent }}>{d.getDate()}</Txt>
+      <Txt variant="caption" color={theme.colors.accent} style={{ fontSize: 11, lineHeight: 14, fontWeight: '700', textTransform: 'uppercase' }}>{d.toLocaleDateString('en', { weekday: 'short' })}</Txt>
+      <Txt variant="headline" color={theme.colors.accent} style={{ fontSize: 20, lineHeight: 24, fontWeight: '800' }}>{d.getDate()}</Txt>
     </View>
   );
 };
@@ -250,16 +250,16 @@ export const PhotoHero = ({
       <View style={{ flex: 1, justifyContent: 'flex-end', padding: theme.gap(5), gap: theme.gap(1.5) }}>
         {eyebrow ? (
           <View style={{ alignSelf: 'flex-start', backgroundColor: '#ffffff26', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-            <Txt style={{ color: '#fff', fontSize: 12, lineHeight: 16, fontWeight: '700' }}>{eyebrow}</Txt>
+            <Txt variant="caption" color="#fff" style={{ fontWeight: '700' }}>{eyebrow}</Txt>
           </View>
         ) : null}
-        <Txt variant="display" color="#fff" numberOfLines={2} style={{ fontSize: Math.min(theme.type.display.fontSize ?? 32, 32), lineHeight: Math.min(theme.type.display.lineHeight ?? 38, 38) }}>{title}</Txt>
+        <Txt variant="display" color="#fff" numberOfLines={2}>{title}</Txt>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.gap(3) }}>
-          {meta ? <Txt style={{ color: '#ffffffd9', flex: 1 }} numberOfLines={1}>{meta}</Txt> : <View />}
+          {meta ? <Txt color="#ffffffd9" style={{ flex: 1 }} numberOfLines={1}>{meta}</Txt> : <View />}
           {cta ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.colors.accent, borderRadius: 999, paddingHorizontal: theme.gap(4), height: 44 }}>
               <Icon name="session" size={16} color={theme.colors.onAccent} />
-              <Txt style={{ color: theme.colors.onAccent, fontWeight: '700' }}>{cta}</Txt>
+              <Txt variant="headline" color={theme.colors.onAccent}>{cta}</Txt>
             </View>
           ) : null}
         </View>
@@ -302,8 +302,8 @@ export const ScreenTitle = ({ title, overline, right }: { title: string; overlin
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: theme.gap(3) }}>
       <View style={{ flex: 1, gap: 2 }}>
-        {overline ? <Txt muted style={{ fontSize: 14, lineHeight: 20, fontWeight: '600' }}>{overline}</Txt> : null}
-        <Txt variant="display" numberOfLines={2} style={{ fontSize: Math.min(theme.type.display.fontSize ?? 32, 34), lineHeight: Math.min(theme.type.display.lineHeight ?? 40, 40) }}>{title}</Txt>
+        {overline ? <Txt variant="caption" style={{ fontWeight: '600' }}>{overline}</Txt> : null}
+        <Txt variant="display" numberOfLines={2}>{title}</Txt>
       </View>
       {right}
     </View>

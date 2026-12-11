@@ -66,7 +66,7 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
             <Card key={label} style={{ flex: 1 }}>
               <Icon name={icon!} size={18} color={theme.colors.accent} />
               <Txt variant="title" style={{ fontVariant: ['tabular-nums'] }}>{value}</Txt>
-              <Txt muted style={{ fontSize: 13, lineHeight: 18 }}>{label}</Txt>
+              <Txt variant="caption">{label}</Txt>
             </Card>
           ))}
         </Row>
@@ -93,8 +93,8 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
               <Txt style={{ fontWeight: '800', color: theme.colors.accent }}>{m.highlight.author.slice(0, 1)}</Txt>
             </View>
             <View style={{ flex: 1 }}>
-              <Txt style={{ fontWeight: '700' }}>{m.highlight.author}</Txt>
-              <Txt muted style={{ fontSize: 13, lineHeight: 18 }}>Top of the board · {m.highlight.cheers} {copy.cheer.toLowerCase()}</Txt>
+              <Txt variant="headline">{m.highlight.author}</Txt>
+              <Txt variant="caption">Top of the board · {m.highlight.cheers} {copy.cheer.toLowerCase()}</Txt>
             </View>
           </Row>
           <Txt>{m.highlight.body}</Txt>
@@ -108,8 +108,8 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
             {m.programs.slice(0, 2).map((p) => (
               <Card key={p.id} tone="alt" style={{ flex: 1 }} onPress={() => nav.go('train')}>
                 <IconTile icon="train" size={36} />
-                <Txt style={{ fontWeight: '700' }} numberOfLines={2}>{p.title}</Txt>
-                <Txt muted style={{ fontSize: 13, lineHeight: 18 }}>{p.weeks} weeks</Txt>
+                <Txt variant="headline" numberOfLines={2}>{p.title}</Txt>
+                <Txt variant="caption">{p.weeks} weeks</Txt>
               </Card>
             ))}
           </Row>
@@ -162,10 +162,10 @@ const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
           <Card tone="soft" onPress={() => { m.start(m.suggested!.id); nav.go('session'); }} accessibilityLabel={`${copy.start}: ${m.suggested.title}`}>
             <Row gap={4}>
               <View style={{ flex: 1, gap: theme.gap(1) }}>
-                <Txt variant="title" style={{ fontSize: 22, lineHeight: 28 }}>{m.suggested.title}</Txt>
+                <Txt variant="title">{m.suggested.title}</Txt>
                 <Row gap={1.5}>
                   <Icon name="clock" size={14} color={theme.colors.textMuted} />
-                  <Txt muted style={{ fontSize: 14, lineHeight: 20 }}>{m.suggested.minutes} min · {m.suggested.focus}</Txt>
+                  <Txt variant="caption">{m.suggested.minutes} min · {m.suggested.focus}</Txt>
                 </Row>
               </View>
               <View accessibilityLabel={copy.start} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' }}>

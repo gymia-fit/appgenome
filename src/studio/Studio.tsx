@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { APPS, APP_IDS } from '../apps';
 import { fitnessCatalog } from '../domain/fitness/catalog';
+import { typeFitFor } from '../engine/catalog';
 import { parseInstruction } from '../engine/chat';
 import { structuralDistance } from '../engine/generate';
 import { checkDesignRules, RULES, systemFor, type DesignSystem } from '../engine/design-rules';
@@ -238,7 +239,7 @@ const Showcase = ({ id, spec, onChange, wide, phoneWidth }: { id: string; spec: 
           {STYLE_DIMS.map((d) => <DnaBar key={d} label={DIM_NAME[d]} value={spec.brand.vector[d]} />)}
         </View>
 
-        <SystemCard system={systemFor(spec.tokens)} />
+        <SystemCard system={systemFor(spec.tokens, typeFitFor(fitnessCatalog, spec.tokens.font))} />
 
         <View style={s.card}>
           <Text style={s.cardTitle}>What it chose, and why</Text>
@@ -462,7 +463,7 @@ export const Studio = () => {
                 </View>
                 {ORDERED_IDS.map((id) => {
                   const spec = specs[id]!;
-                  const broken = checkDesignRules(systemFor(spec.tokens), spec.brand.scheme).some((v) => v.rule === rule.id);
+                  const broken = checkDesignRules(systemFor(spec.tokens, typeFitFor(fitnessCatalog, spec.tokens.font)), spec.brand.scheme).some((v) => v.rule === rule.id);
                   return <Text key={id} style={[s.td, { minWidth: 0, textAlign: 'center', color: broken ? C.danger : C.ok, fontWeight: '700' }]}>{broken ? '✕' : '✓'}</Text>;
                 })}
               </View>

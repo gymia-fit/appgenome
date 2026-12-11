@@ -10,10 +10,11 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useTheme } from '../../runtime/theme';
+import { fontStyle } from '../../runtime/fonts';
 
 /** Token-driven primitives. Archetypes compose these; they never hardcode colours. */
 
-type TxtVariant = 'display' | 'title' | 'body' | 'label' | 'number';
+type TxtVariant = 'display' | 'title' | 'body' | 'label' | 'number' | 'headline' | 'caption';
 
 export const Txt = ({
   variant = 'body',
@@ -34,7 +35,7 @@ export const Txt = ({
   return (
     <Text
       numberOfLines={numberOfLines}
-      style={[theme.type[variant], muted ? { color: theme.colors.textMuted } : null, color ? { color } : null, style]}
+      style={fontStyle([theme.type[variant], muted ? { color: theme.colors.textMuted } : null, color ? { color } : null, style])}
     >
       {children}
     </Text>
@@ -137,7 +138,7 @@ export const Button = ({
         style,
       ]}
     >
-      <Text style={[theme.type.body, { color: fg, fontWeight: '700' }]}>{label}</Text>
+      <Text style={fontStyle([theme.type.body, { color: fg, fontWeight: '700' }])}>{label}</Text>
     </Pressable>
   );
 };
@@ -159,7 +160,7 @@ export const Chip = ({ label, active, onPress }: { label: string; active?: boole
         justifyContent: 'center',
       }}
     >
-      <Text style={[theme.type.label, { color: active ? theme.colors.onAccent : theme.colors.text }]}>{label}</Text>
+      <Text style={fontStyle([theme.type.label, { color: active ? theme.colors.onAccent : theme.colors.text, textTransform: 'none', letterSpacing: 0 }])}>{label}</Text>
     </Pressable>
   );
 };
@@ -191,7 +192,7 @@ export const Bars = ({ values, height = 72, labels }: { values: number[]; height
       {labels ? (
         <View style={{ flexDirection: 'row', gap: theme.gap(1.5) }}>
           {labels.map((l, i) => (
-            <Text key={i} numberOfLines={1} style={[theme.type.label, { flex: 1, textAlign: 'center', letterSpacing: 0 }]}>
+            <Text key={i} numberOfLines={1} style={fontStyle([theme.type.label, { flex: 1, textAlign: 'center', letterSpacing: 0 }])}>
               {l}
             </Text>
           ))}

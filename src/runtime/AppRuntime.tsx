@@ -12,6 +12,8 @@ import { AppContext } from './app-context';
 import { copyFor } from './copy';
 import { NavProvider } from './router';
 import { ThemeProvider, themeFrom } from './theme';
+import { findFont } from '../engine/catalog';
+import { useFaces } from './fonts';
 
 /**
  * One runtime renders every generated app. The spec picks the navigation
@@ -37,6 +39,9 @@ export const AppRuntime = ({
   const theme = useMemo(() => themeFrom(spec, fitnessCatalog), [spec]);
   const app = useMemo(() => ({ spec, copy: copyFor(spec.copy.tone), logo, photo }), [spec, logo, photo]);
   const Nav = NAV_RENDERERS[spec.navigation.archetype];
+  const pairing = findFont(fitnessCatalog, spec.tokens.font);
+  // Hold the first paint until the brand's faces are in, so it never flashes the fallback.
+  const fontsReady = useFaces(pairing ? [pairing.display.family, pairing.body.family] : ['inter']);
 
   return (
     <CoreContext.Provider value={core}>
@@ -44,7 +49,7 @@ export const AppRuntime = ({
         <ThemeProvider theme={theme}>
           <StatusBar style={spec.brand.scheme === 'dark' ? 'light' : 'dark'} />
           <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-            {Nav ? (
+            {!fontsReady ? null : Nav ? (
               <NavProvider initial={spec.navigation.destinations[0] ?? fitnessCatalog.homeIntent}>
                 <Nav />
               </NavProvider>

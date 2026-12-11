@@ -72,7 +72,7 @@ export const CommunityCircle = () => {
             <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
               <Txt variant="title">{p.author[0]}</Txt>
             </View>
-            <Txt style={{ fontWeight: '700' }}>{p.author}</Txt>
+            <Txt variant="headline">{p.author}</Txt>
           </Row>
           <Txt>{p.body}</Txt>
           <Pressable accessibilityRole="button" accessibilityLabel={copy.cheer} onPress={() => void m.toggleCheer(p.id)}>

@@ -60,8 +60,8 @@ const CheckinPass = ({ m }: { m: HomeModel }) => {
       <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
         <IconTile icon="pass" size={44} />
         <View style={{ gap: 2, flex: 1 }}>
-          <Txt style={{ fontWeight: '700' }}>{open ? 'Show this at the desk' : 'Entry pass'}</Txt>
-          <Txt muted style={{ fontSize: 14, lineHeight: 20 }}>{open ? `${m.pass.name} · works offline` : 'Tap to check in · works offline'}</Txt>
+          <Txt variant="headline">{open ? 'Show this at the desk' : 'Entry pass'}</Txt>
+          <Txt variant="caption">{open ? `${m.pass.name} · works offline` : 'Tap to check in · works offline'}</Txt>
         </View>
         <Icon name="next" size={18} color={theme.colors.textMuted} />
       </Row>
@@ -88,9 +88,9 @@ export const SharedHomeBlock = ({ id, m }: { id: string; m: HomeModel }) => {
         <Card tone="soft">
           <Row gap={2}>
             <Icon name="news" size={16} color={theme.colors.accent} />
-            <Txt style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: theme.colors.accent }}>From the gym · {m.announcement.from}</Txt>
+            <Txt variant="caption" color={theme.colors.accent} style={{ fontWeight: '700' }}>From the gym · {m.announcement.from}</Txt>
           </Row>
-          <Txt variant="title" style={{ fontSize: 20, lineHeight: 26 }}>{m.announcement.title}</Txt>
+          <Txt variant="title">{m.announcement.title}</Txt>
           <Txt muted>{m.announcement.body}</Txt>
         </Card>
       ) : null;
@@ -104,8 +104,8 @@ export const SharedHomeBlock = ({ id, m }: { id: string; m: HomeModel }) => {
             <Row gap={3}>
               <IconTile icon="challenge" size={44} />
               <View style={{ flex: 1, gap: 2 }}>
-                <Txt style={{ fontWeight: '700' }} numberOfLines={2}>{c.title}</Txt>
-                <Txt muted style={{ fontSize: 14, lineHeight: 20 }}>{c.participants} in · {c.daysLeft} days left</Txt>
+                <Txt variant="headline" numberOfLines={2}>{c.title}</Txt>
+                <Txt variant="caption">{c.participants} in · {c.daysLeft} days left</Txt>
               </View>
             </Row>
             <View style={{ height: 8, borderRadius: 4, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
