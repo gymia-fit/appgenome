@@ -1,0 +1,6 @@
+{
+  "id": "iron-forge",
+  "name": "Iron Forge",
+  "tagline": "Lift heavy. Show up.",
+  "features": { "community": true, "shop": true }
+}

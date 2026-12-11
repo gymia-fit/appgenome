@@ -1,0 +1,6 @@
+{
+  "id": "bloom-studio",
+  "name": "Bloom Studio",
+  "tagline": "Move gently, every day.",
+  "features": { "community": true, "shop": false }
+}

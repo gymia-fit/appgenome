@@ -1,0 +1,17 @@
+[package]
+name = "genome"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "High-intensity parts of appgenome: image -> brand DNA (k-means in OKLab) and fleet-scale nearest-brand search."
+rust-version = "1.70"
+
+[dependencies]
+png = "0.17"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
