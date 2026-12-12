@@ -3,7 +3,9 @@ import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { Dices } from 'lucide-react-native';
 import { Tap } from '../archetypes/ui/primitives';
 import { Icon } from '../archetypes/ui/kit';
-import { Link, openUrl, SITE_SPEC, SiteProvider, T, usePageWidth, useSite } from './chrome';
+import { Link, openUrl, PreviewPlatformProvider, SITE_SPEC, SiteProvider, T, usePageWidth, useSite } from './chrome';
+import { Segmented } from '../archetypes/ui/controls';
+import { PLATFORM_LABEL, PLATFORMS, type DesignPlatform } from '../engine/platform';
 import { Docs, GUIDES } from './Docs';
 import { Sky, SkySweep } from './Sky';
 import { SiteLogo } from './Logo';
@@ -17,19 +19,25 @@ import { Landing } from './Landing';
 const SOURCE_URL = 'https://github.com/gymia-fit/appgenome';
 const web = Platform.OS === 'web' && typeof window !== 'undefined';
 
-const read = () => {
-  if (!web) return { page: '', seed: 1 };
+/** The previews start as an iPhone would show them. */
+const DEFAULT_OS: DesignPlatform = 'ios';
+const isPlatform = (x: string | null): x is DesignPlatform => (PLATFORMS as readonly string[]).includes(x ?? '');
+
+const read = (): Nav => {
+  if (!web) return { page: '', seed: 1, os: DEFAULT_OS };
   const q = new URLSearchParams(window.location.search);
   const seed = Number(q.get('seed'));
-  return { page: q.get('p') ?? '', seed: Number.isFinite(seed) && seed > 0 ? Math.floor(seed) : 1 };
+  const os = q.get('os');
+  return { page: q.get('p') ?? '', seed: Number.isFinite(seed) && seed > 0 ? Math.floor(seed) : 1, os: isPlatform(os) ? os : DEFAULT_OS };
 };
 
 /**
  * The site is generated from its own brand JSON (src/site/brand.json), like
- * the apps it shows. "Shuffle the brand" redraws the whole site from the seed.
+ * the apps it shows. "Shuffle the brand" redraws the whole site from the seed;
+ * the platform switch redraws every preview for iOS, Android or the web.
  */
 export const Site = () => {
-  const [{ page, seed }, setState] = useState(read);
+  const [{ page, seed, os }, setState] = useState(read);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
@@ -39,12 +47,13 @@ export const Site = () => {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const push = useCallback((next: { page: string; seed: number }, replace = false) => {
+  const push = useCallback((next: Nav, replace = false) => {
     setState(next);
     if (!web) return;
     const q = new URLSearchParams();
     if (next.page) q.set('p', next.page);
     if (next.seed !== 1) q.set('seed', String(next.seed));
+    if (next.os !== DEFAULT_OS) q.set('os', next.os);
     const url = `${window.location.pathname}${q.toString() ? `?${q}` : ''}`;
     if (replace) window.history.replaceState(null, '', url);
     else window.history.pushState(null, '', url);
@@ -55,29 +64,31 @@ export const Site = () => {
       if (to.startsWith('#')) {
         const jump = () => web && document.getElementById(to.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         if (page !== '') {
-          push({ page: '', seed });
+          push({ page: '', seed, os });
           setTimeout(jump, 300);
         } else jump();
         return;
       }
-      push({ page: to, seed });
+      push({ page: to, seed, os });
       scroller.current?.scrollTo({ y: 0, animated: false });
     },
-    [page, push, seed],
+    [page, push, seed, os],
   );
 
   return (
     <SiteProvider seed={seed}>
-      <SiteBody page={page} seed={seed} go={go} push={push} scroller={scroller} />
+      <PreviewPlatformProvider value={os}>
+        <SiteBody page={page} seed={seed} os={os} go={go} push={push} scroller={scroller} />
+      </PreviewPlatformProvider>
     </SiteProvider>
   );
 };
 
+type Nav = { page: string; seed: number; os: DesignPlatform };
+
 const GUIDE_IDS: readonly string[] = GUIDES.map((g) => g.id);
 
-type Nav = { page: string; seed: number };
-
-const SiteBody = ({ page, seed, go, push, scroller }: { page: string; seed: number; go: (to: string) => void; push: (next: Nav, replace?: boolean) => void; scroller: RefObject<ComponentRef<typeof ScrollView> | null> }) => {
+const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: number; os: DesignPlatform; go: (to: string) => void; push: (next: Nav, replace?: boolean) => void; scroller: RefObject<ComponentRef<typeof ScrollView> | null> }) => {
   const { theme, C } = useSite();
   const { page: pageWidth } = usePageWidth();
   const docs = page.startsWith('docs/') ? page.slice(5) : null;
@@ -97,7 +108,8 @@ const SiteBody = ({ page, seed, go, push, scroller }: { page: string; seed: numb
               <SiteLogo name={SITE_SPEC.brand.name} />
             </Pressable>
             <Sky />
-            <RemixChip seed={seed} onPress={() => push({ page, seed: seed + 1 }, true)} />
+            <RemixChip seed={seed} onPress={() => push({ page, seed: seed + 1, os }, true)} />
+            <PlatformSwitch value={os} onChange={(next) => push({ page, seed, os: next }, true)} />
           </View>
           {/* Wraps on a phone, so the last link keeps the gutter instead of touching the edge. */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.ui.space.inset, alignItems: 'center', flexShrink: 1, maxWidth: '100%' }}>
@@ -116,6 +128,19 @@ const SiteBody = ({ page, seed, go, push, scroller }: { page: string; seed: numb
         </View>
       </View>
     </ScrollView>
+  );
+};
+
+/**
+ * Which platform the previews are drawn for. The same brand, native on each:
+ * every component preview and the phone on the home page follow it.
+ */
+const PlatformSwitch = ({ value, onChange }: { value: DesignPlatform; onChange: (os: DesignPlatform) => void }) => {
+  const { theme } = useSite();
+  return (
+    <View style={{ minWidth: theme.ui.hit * PLATFORMS.length * 3 }}>
+      <Segmented label="Show the designs as on" value={value} onChange={onChange} options={PLATFORMS.map((p) => ({ value: p, label: PLATFORM_LABEL[p] }))} />
+    </View>
   );
 };
 

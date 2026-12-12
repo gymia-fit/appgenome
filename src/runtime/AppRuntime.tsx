@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { View, type ImageSourcePropType } from 'react-native';
+import { Platform, View, type ImageSourcePropType } from 'react-native';
+import { platformOf, type DesignPlatform } from '../engine/platform';
+import { specFor } from '../engine/platform-spec';
 import { NAV_RENDERERS } from '../archetypes/registry';
 import { Txt } from '../archetypes/ui/primitives';
 import { createMemoryBackend, type FitnessBackend } from '../domain/fitness/backend';
@@ -31,7 +33,8 @@ import { resolveRules, type RuleConfig } from '../rules/config';
  * is identical for all apps.
  */
 export const AppRuntime = ({
-  spec,
+  spec: given,
+  platform = platformOf(Platform.OS),
   logo,
   photo,
   backend,
@@ -41,6 +44,8 @@ export const AppRuntime = ({
   rules,
 }: {
   spec: AppSpec;
+  /** Which platform's design to draw. Defaults to the one the app runs on. */
+  platform?: DesignPlatform;
   logo: ImageSourcePropType;
   photo: ImageSourcePropType;
   backend?: FitnessBackend;
@@ -53,6 +58,7 @@ export const AppRuntime = ({
   /** The app's design rules (see AppgenomeProvider `rules`). */
   rules?: RuleConfig;
 }) => {
+  const spec = useMemo(() => specFor(given, platform), [given, platform]);
   const profile = spec.brand.profile;
   // Example apps show their own kind of gym's content; a real app passes its backend.
   const core = useMemo(() => createFitnessCore(backend ?? createMemoryBackend({ demo: demoFor(profile) })), [backend, profile]);

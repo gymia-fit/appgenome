@@ -205,7 +205,7 @@ export const MOTION_STYLES = {
   /** Content arriving on a screen. */
   enter: ['rise', 'fade', 'scale', 'drop'],
   /** Touch feedback. */
-  press: ['shrink', 'dim', 'sink', 'shrink-dim'],
+  press: ['shrink', 'dim', 'sink', 'shrink-dim', 'ripple'],
   /** Something becoming the chosen one. */
   select: ['settle', 'pop', 'lift', 'fade'],
   /** Details opening in place. */
@@ -553,6 +553,8 @@ export const motionFrames = (part: MotionPart, style: string, k: MotionKnobs): F
   const grow = 1 - 2 * (1 - k.pressScale);
   if (part === 'press') {
     if (style === 'dim') return { opacity: [1, k.pressDim] };
+    // A ripple is drawn by the platform (android_ripple); where it is not, a light state layer: half a dim.
+    if (style === 'ripple') return { opacity: [1, (1 + k.pressDim) / 2] };
     if (style === 'sink') return { translateY: [0, k.nudge] };
     if (style === 'shrink-dim') return { scale: [1, k.pressScale], opacity: [1, k.pressDim] };
     return { scale: [1, k.pressScale] };

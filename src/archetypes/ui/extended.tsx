@@ -10,6 +10,7 @@ import { announce } from '../../runtime/a11y';
 import { useStrings } from '../../runtime/strings';
 import { useInSheet } from './overlay';
 import { useMeasuredWidth } from './measure';
+import { usePressFeedback } from './press';
 
 /**
  * Components found in two or more of the libraries we surveyed (shadcn/ui,
@@ -23,13 +24,18 @@ import { useMeasuredWidth } from './measure';
 /**
  * Floating action button: the screen's one primary action, floating above the
  * content (M3 FAB, Paper FAB, gluestack Fab). `label: extended` shows the label
- * next to the icon; `icon` keeps it as the accessible name only.
+ * next to the icon; `icon` keeps it as the accessible name only. `place: inline`
+ * (iOS, which has no floating buttons) sets it in the page as the main button,
+ * icon and label, without the lift.
  */
 export const Fab = ({ icon, label, onPress }: { icon: IconSource; label: string; onPress: () => void }) => {
   const theme = useTheme();
-  const extended = theme.genes.fab?.label === 'extended';
+  const inline = theme.genes.fab?.place === 'inline';
+  const extended = inline || theme.genes.fab?.label === 'extended';
+  const feedback = usePressFeedback();
   return (
     <Pressable
+      {...feedback.props}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={() => {
@@ -37,17 +43,18 @@ export const Fab = ({ icon, label, onPress }: { icon: IconSource; label: string;
         onPress();
       }}
       style={({ pressed }) => ({
-        minWidth: theme.ui.fab,
-        height: theme.ui.fab,
+        ...feedback.style,
+        minWidth: inline ? theme.ui.hit : theme.ui.fab,
+        height: inline ? theme.system.size.button : theme.ui.fab,
         paddingHorizontal: extended ? theme.ui.space.inset : 0,
-        borderRadius: theme.shape.fab,
+        borderRadius: inline ? theme.shape.button : theme.shape.fab,
         backgroundColor: theme.colors.accent,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         alignSelf: 'flex-start',
         gap: theme.ui.space.inline,
-        ...theme.lift('glow'),
+        ...(inline ? null : theme.lift('glow')),
         ...(pressed ? pressedStyle(theme) : null),
       })}
     >

@@ -2,6 +2,7 @@ import { fitnessCatalog } from '../domain/fitness/catalog';
 import { canaliseGenome, checkGenome, completeGenome, type Genome } from '../engine/components';
 import type { DesignIntent } from '../engine/design-rules';
 import { generateSpec } from '../engine/generate';
+import { withPlatforms } from '../engine/platform-spec';
 import type { AppSpec } from '../engine/spec';
 import { hashString, seededRandom, STYLE_DIMS, type StyleVector } from '../engine/vector';
 import { withKnobs, type Knob } from './engine';
@@ -61,8 +62,10 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 
 /**
  * A brand's whole design from a colour (and, ideally, a measured style
- * vector): tokens, component variants, motion. Deterministic: the same
- * options always give the same design. Pass the result to AppgenomeProvider.
+ * vector): tokens, component variants, motion, and the variants again for
+ * each platform (iOS, Android, web), so the brand looks native on each.
+ * Deterministic: the same options always give the same design. Pass the
+ * result to AppgenomeProvider, which draws the one for the platform it runs on.
  */
 export const createBrand = (options: BrandOptions): AppSpec => {
   const name = options.name ?? 'App';
@@ -73,7 +76,8 @@ export const createBrand = (options: BrandOptions): AppSpec => {
   const overrides = Object.fromEntries(
     (['font', 'density', 'shape', 'elevation', 'typeRatio', 'motion', 'proportion'] as const).filter((k) => options[k] !== undefined).map((k) => [k, options[k]!]),
   ) as Partial<Record<Knob, string | number>>;
-  if (Object.keys(overrides).length === 0) return pin(base, options.components);
+  // One genome per platform, from the brand's own: AppgenomeProvider draws the one for the platform it runs on.
+  if (Object.keys(overrides).length === 0) return withPlatforms(pin(base, options.components), options.components);
   const next = withKnobs(base, overrides);
-  return pin({ ...next, components: canaliseGenome(base.components ?? {}, next.tokens) }, options.components);
+  return withPlatforms(pin({ ...next, components: canaliseGenome(base.components ?? {}, next.tokens) }, options.components), options.components);
 };

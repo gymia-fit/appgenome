@@ -1,6 +1,7 @@
 import type { DesignIntent } from './design-rules';
 import { BEHAVIOURS, BEHAVIOUR_FIT, BEHAVIOUR_RULES } from './behaviour';
 import { hashString } from './vector';
+import { nativeOptions, PLATFORM_GENOME_RULES, type DesignPlatform } from './platform';
 
 /**
  * The component genome.
@@ -76,7 +77,19 @@ export const COMPONENTS: readonly ComponentDef[] = [
   },
   // Added after a survey of shadcn/ui, HeroUI, Mantine, gluestack, Tamagui, React Native Paper and
   // React Native Elements: the mobile components two or more of them ship that this genome lacked.
-  { id: 'fab', code: 'FB', label: 'Floating action button', level: 'atom', uses: [], genes: { shape: ['circle', 'squircle', 'square'], label: ['icon', 'extended'] } },
+  {
+    id: 'fab',
+    code: 'FB',
+    label: 'Floating action button',
+    level: 'atom',
+    uses: [],
+    genes: {
+      shape: ['circle', 'squircle', 'square'],
+      label: ['icon', 'extended'],
+      /** Floating over the content (M3 FAB), or set in the page and the top bar like any main button (iOS). */
+      place: ['float', 'inline'],
+    },
+  },
   { id: 'link', code: 'LK', label: 'Link', level: 'atom', uses: [], genes: { underline: ['always', 'pressed'] } },
   { id: 'rating', code: 'RT', label: 'Rating', level: 'atom', uses: [], genes: { glyph: ['star', 'heart'], empty: ['outline', 'muted'] } },
   { id: 'number-ticker', code: 'NT', label: 'Number ticker', level: 'atom', uses: [], genes: { change: ['count', 'fade'] } },
@@ -108,9 +121,10 @@ export const COMPONENTS: readonly ComponentDef[] = [
     genes: {
       /**
        * The selected tab: a full underline, a short bar under its label (sub), a dot
-       * at the left of its label, or a pill (accent, tinted or outlined).
+       * at the left of its label, a pill (accent, tinted or outlined), or (iOS only)
+       * a segmented control with a sliding thumb.
        */
-      indicator: ['underline', 'pill', 'sub', 'dot', 'tonal', 'outline'],
+      indicator: ['underline', 'pill', 'sub', 'dot', 'tonal', 'outline', 'segment'],
       width: ['fill', 'hug'],
       /** A hairline baseline under the whole row, or none. */
       track: ['line', 'none'],
@@ -139,8 +153,11 @@ export const COMPONENTS: readonly ComponentDef[] = [
     level: 'organism',
     uses: ['icon-tile', 'button', 'tabs'],
     genes: {
-      /** Tinted pill behind the icon, a line under it, a dot, a line on the bar's top edge, or an accent disc. */
-      indicator: ['pill', 'underline', 'dot', 'topline', 'solid'],
+      /**
+       * Tinted pill behind the icon, a line under it, a dot, a line on the bar's top
+       * edge, an accent disc, or (iOS only) colour with a filled icon and no shape.
+       */
+      indicator: ['pill', 'underline', 'dot', 'topline', 'solid', 'tint'],
       labels: ['always', 'active'],
       /** The active icon stays a line drawing, or is filled in (SF Symbols style). */
       icon: ['outline', 'fill-active'],
@@ -164,7 +181,20 @@ export const COMPONENTS: readonly ComponentDef[] = [
       rail: ['line', 'none'],
     },
   },
-  { id: 'top-bar', code: 'TP', label: 'Top bar', level: 'organism', uses: ['icon-tile', 'text'], genes: { brand: ['logo-name', 'name'] } },
+  {
+    id: 'top-bar',
+    code: 'TP',
+    label: 'Top bar',
+    level: 'organism',
+    uses: ['icon-tile', 'text'],
+    genes: {
+      brand: ['logo-name', 'name'],
+      /** The screen title: in the bar at the left, a large title under the bar (iOS), or centred in the bar. */
+      title: ['inline', 'large', 'center'],
+      /** The way back: a chevron with the word (iOS), or the arrow alone (Android). */
+      back: ['label', 'icon'],
+    },
+  },
   { id: 'shelf', code: 'SV', label: 'Shelf', level: 'organism', uses: ['card', 'section-header'], genes: { peek: ['edge', 'inset'], card: ['wide', 'tall'] } },
   { id: 'sheet', code: 'BS', label: 'Bottom sheet', level: 'organism', uses: ['surface', 'button', 'text'], genes: { handle: ['bar', 'none'], header: ['title', 'title-close'] } },
   { id: 'dialog', code: 'DG', label: 'Dialog', level: 'organism', uses: ['surface', 'button', 'text'], genes: { actions: ['inline', 'stacked'], align: ['start', 'center'] } },
@@ -208,8 +238,9 @@ const CORNERS_FOR: Record<DesignIntent['shape'], readonly string[]> = {
 };
 
 /** Components filled with the accent colour, beyond the one primary button. */
-const ACCENT_FILLS = (g: Genome): number =>
-  [g['icon-tile']?.fill === 'solid', g['date-tile']?.layout === 'badge', g['tab-bar']?.indicator === 'pill', g['tab-bar']?.indicator === 'solid', g.badge?.fill === 'solid', g.tabs?.indicator === 'pill' || g.segmented?.style === 'solid', g['week-strip']?.today === 'fill'].filter(Boolean).length;
+const ACCENT_FILLS = (g: Genome, intent?: DesignIntent): number =>
+  // The M3 navigation bar's pill is the quiet secondary container, not the accent: on Android it is not counted.
+  [g['icon-tile']?.fill === 'solid', g['date-tile']?.layout === 'badge', g['tab-bar']?.indicator === 'pill' && intent?.platform !== 'android', g['tab-bar']?.indicator === 'solid', g.badge?.fill === 'solid', g.tabs?.indicator === 'pill' || g.segmented?.style === 'solid', g['week-strip']?.today === 'fill'].filter(Boolean).length;
 
 /**
  * How a control marks its selected item, as a family: a filled shape behind it,
@@ -230,6 +261,9 @@ const SELECTION_FAMILY: Readonly<Record<string, 'fill' | 'line' | 'dot'>> = {
   bar: 'line',
   // Bold text alone is a quiet mark, like a dot: it sits with either family.
   bold: 'dot',
+  // The iOS segmented look fills the chosen view; the iOS tab bar's colour and filled icon is as quiet as a dot.
+  segment: 'fill',
+  tint: 'dot',
 };
 
 /** Text field styles that suit how a brand separates surfaces (M3: filled on tonal UIs, outlined on bordered ones). */
@@ -278,7 +312,7 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     id: 'accent-budget',
     title: 'Accent fills stay rare: at most one component besides the primary button',
     source: 'https://www.refactoringui.com/ (60-30-10); Apple HIG, Color',
-    check: (g) => (ACCENT_FILLS(g) > 1 ? `${ACCENT_FILLS(g)} accent-filled components` : null),
+    check: (g, intent) => (ACCENT_FILLS(g, intent) > 1 ? `${ACCENT_FILLS(g, intent)} accent-filled components` : null),
   },
   {
     id: 'rows-need-grouping',
@@ -305,21 +339,23 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     id: 'one-selection-language',
     title: 'Segmented controls look like the chips beside them, and in-page tabs like the tab bar',
     source: 'https://developer.apple.com/design/human-interface-guidelines/segmented-controls; https://m3.material.io/components/tabs/guidelines',
-    check: (g) => {
+    check: (g, intent) => {
       const seg = g.segmented?.style;
       if (seg === 'sliding' && g.chip?.fill === 'outline') return 'sliding segments next to outlined chips';
       if (seg === 'outlined' && g.chip?.fill === 'tonal') return 'outlined segments next to tonal chips';
       const bar = g['tab-bar']?.indicator;
       const tabs = g.tabs?.indicator;
+      // Material 3 itself pairs a pill navigation bar and drawer with underlined tabs: on Android the platform wins.
+      const m3 = intent.platform === 'android';
       // A dot is a quiet mark that sits with either family; fills go with fills and lines with lines.
-      if (tabs && bar && bar !== 'dot' && tabs !== 'dot' && SELECTION_FAMILY[tabs] !== SELECTION_FAMILY[bar]) return `${tabs} tabs under a ${bar} tab bar`;
+      if (!m3 && tabs && bar && SELECTION_FAMILY[bar] !== 'dot' && SELECTION_FAMILY[tabs] !== 'dot' && SELECTION_FAMILY[tabs] !== SELECTION_FAMILY[bar]) return `${tabs} tabs under a ${bar} tab bar`;
       if (seg && tabs && seg === 'underline' && SELECTION_FAMILY[tabs] === 'fill') return `underlined segments beside ${tabs} tabs`;
       if (seg === 'solid' && tabs && tabs !== 'pill') return `accent segments beside ${tabs} tabs`;
       // The side menu marks its page the way the tabs mark theirs.
       const side = g['side-nav']?.indicator;
-      if (side && tabs && SELECTION_FAMILY[side] !== 'dot' && SELECTION_FAMILY[tabs] !== 'dot' && SELECTION_FAMILY[side] !== SELECTION_FAMILY[tabs]) return `${side} side menu beside ${tabs} tabs`;
+      if (!m3 && side && tabs && SELECTION_FAMILY[side] !== 'dot' && SELECTION_FAMILY[tabs] !== 'dot' && SELECTION_FAMILY[side] !== SELECTION_FAMILY[tabs]) return `${side} side menu beside ${tabs} tabs`;
       // Today in the week strip is marked like the selected tab: filled with a pill, outlined otherwise.
-      if (g['week-strip']?.today === 'fill' && bar && bar !== 'pill') return `filled today under a ${bar} tab bar`;
+      if (g['week-strip']?.today === 'fill' && bar && bar !== 'pill' && bar !== 'tint') return `filled today under a ${bar} tab bar`;
       return null;
     },
   },
@@ -363,6 +399,12 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     },
   },
   {
+    id: 'tint-needs-filled-icon',
+    title: 'A tab bar that marks the tab by colour also fills its icon, so colour is never the only sign',
+    source: 'https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html',
+    check: (g) => (g['tab-bar']?.indicator === 'tint' && g['tab-bar']?.icon !== undefined && g['tab-bar'].icon !== 'fill-active' ? 'colour alone marks the tab' : null),
+  },
+  {
     id: 'side-nav-headers',
     title: 'Menu group titles look like the section labels: small capitals with capitals, titles with titles',
     source: 'https://developer.apple.com/design/human-interface-guidelines/consistency',
@@ -395,7 +437,7 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     id: 'check-not-radio',
     title: 'A round checkbox shows a check mark, so it never reads as a radio',
     source: 'https://www.nngroup.com/articles/checkboxes-vs-radio-buttons/',
-    check: (g) => (g.checkbox?.shape === 'circle' && g.checkbox.mark !== 'check' ? 'filled round checkbox' : g.checkbox?.shape === 'circle' && g.radio?.style === 'dot' ? 'round checkbox beside dot radios' : null),
+    check: (g) => (g.checkbox?.shape === 'circle' && g.checkbox.mark !== undefined && g.checkbox.mark !== 'check' ? 'filled round checkbox' : g.checkbox?.shape === 'circle' && g.radio?.style === 'dot' ? 'round checkbox beside dot radios' : null),
   },
   {
     id: 'people-not-icons',
@@ -528,6 +570,7 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     check: (g) => (g['photo-hero']?.align === 'center' && g['photo-hero']?.scrim !== 'band' ? 'centred text over a gradient' : null),
   },
   ...BEHAVIOUR_RULES,
+  ...PLATFORM_GENOME_RULES,
 ];
 
 export const checkGenome = (g: Genome, intent: DesignIntent): string[] => {
@@ -796,4 +839,51 @@ export const componentCode = (g: Genome, id: string, seen = new Map<string, stri
 export const genomeCode = (g: Genome): string => {
   const seen = new Map<string, string>();
   return (hashString(GENE_GROUPS.map((c) => componentCode(g, c.id, seen)).join(' ')) >>> 0).toString(36).slice(0, 6);
+};
+
+/**
+ * A brand's genome for one platform. Starts from the brand's own genome and
+ * changes only what the platform asks for: each gene, atoms first, takes the
+ * first option the rules allow from, in order, a pin, the brand's own choice
+ * when the platform counts it native, the platform's native options, the
+ * brand's own choice anyway, its brand fit, then any option. So a part the
+ * platform has no say in keeps the brand's pick, and a rule stronger than
+ * brand fit always wins. Deterministic: same genome and platform, same result.
+ */
+const PLATFORM_RESTARTS = 40;
+
+export const platformGenome = (base: Genome, intent: DesignIntent, platform: DesignPlatform, pins?: Genome): Genome => {
+  const pi: DesignIntent = { ...intent, platform };
+  const pass = (draw: (() => number) | null): Genome => {
+    const g: Genome = {};
+    for (const def of ORDER) {
+      g[def.id] = {};
+      for (const [gene, options] of Object.entries(def.genes)) {
+        const own = base[def.id]?.[gene];
+        const native = nativeOptions(def.id, gene, platform);
+        // A redraw sometimes lets go of the brand's own pick, and tries the rest in a seeded order.
+        const keepOwn = !draw || draw() < FIT_KEEP;
+        const rest = draw ? options.map((o) => [draw(), o] as const).sort((a, b) => a[0] - b[0]).map(([, o]) => o) : options;
+        const order = [pins?.[def.id]?.[gene], keepOwn && own !== undefined && native.includes(own) ? own : undefined, ...native, keepOwn ? own : undefined, BRAND_FIT[def.id]?.[gene]?.(pi), ...rest].filter(
+          (o, i, all): o is string => o !== undefined && options.includes(o) && all.indexOf(o) === i,
+        );
+        // Rules already broken by earlier genes say nothing about this one.
+        const before = new Set(GENOME_RULES.filter((r) => r.check(g, pi) !== null).map((r) => r.id));
+        const fits = (o: string) => {
+          g[def.id]![gene] = o;
+          return GENOME_RULES.every((r) => before.has(r.id) || r.check(g, pi) === null);
+        };
+        g[def.id]![gene] = order.find(fits) ?? order[0]!;
+      }
+    }
+    return g;
+  };
+  const first = pass(null);
+  if (checkGenome(first, pi).length === 0) return first;
+  for (let attempt = 1; attempt <= PLATFORM_RESTARTS; attempt += 1) {
+    const g = pass(seeded(attempt * RESTART_SEED + hashString(platform)));
+    if (checkGenome(g, pi).length === 0) return g;
+  }
+  // Nothing near the brand's genome holds on this platform: grow one for it from scratch.
+  return sampleGenome(pi, seeded(hashString(`${platform}:${genomeCode(base)}`)), true);
 };

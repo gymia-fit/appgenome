@@ -1,7 +1,9 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import type { TextStyle, ViewStyle } from 'react-native';
+import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 import { ensureContrast, hexToOklch, shift, type ColorTokens } from '../engine/color';
-import { completeGenome, type Genome } from '../engine/components';
+import type { Genome } from '../engine/components';
+import { platformOf, type DesignPlatform } from '../engine/platform';
+import { genomeFor } from '../engine/platform-spec';
 import { CAPS_TRACKING, systemFor, type DesignSystem, type Shadow, type UiTokens } from '../engine/design-rules';
 import { findFont, typeFitFor, type Catalog, type FontPairingDef } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
@@ -23,8 +25,14 @@ export type Theme = {
   system: DesignSystem;
   /** Component tokens: spacing roles, sizes, media colours, elevation (engine/design-rules.ts). */
   ui: UiTokens;
-  /** The app's component genome: which variant of each component it uses (engine/components.ts). */
+  /** The app's component genome: which variant of each component it uses (engine/components.ts), for its platform. */
   genes: Genome;
+  /**
+   * The platform the design is drawn for (engine/platform.ts): the spec's, else
+   * the one it runs on. Components read it for what the genome cannot hold:
+   * hover and focus rings on the web, the ripple on Android, a side menu on wide windows.
+   */
+  platform: DesignPlatform;
   /** Resolved from the genome, so components never decide a shape or fill themselves. */
   shape: {
     button: number;
@@ -97,7 +105,7 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
   // brand's display weight. The heaviest emphasis is the display weight itself.
   const heavy = Number(font.display.weight) > Number(system.ui.weight.bold) ? font.display.weight : system.ui.weight.bold;
   const ui: UiTokens = { ...system.ui, weight: { ...system.ui.weight, medium: system.ui.weight.regular, heavy } };
-  const genes = completeGenome(spec.components, spec.tokens);
+  const genes = genomeFor(spec);
   const r = system.radius;
   const shapeRadius = (gene: string | undefined, height: number) =>
     gene === 'pill' || gene === 'circle' ? height / 2 : gene === 'square' ? Math.min(r.sm, height / 2) : Math.min(r.md, height / 2);
@@ -113,6 +121,7 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
   return {
     ui,
     genes,
+    platform: spec.platform ?? platformOf(Platform.OS),
     shape: {
       button: shapeRadius(genes.button?.shape, system.size.button),
       chip: shapeRadius(genes.chip?.shape, system.size.chip),

@@ -1,4 +1,6 @@
 import { type ReactNode } from 'react';
+import { useMeasuredWidth } from '../ui/measure';
+import { SideNav } from '../ui/sidenav';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { findIntent } from '../../engine/catalog';
 import { fitnessCatalog } from '../../domain/fitness/catalog';
@@ -10,6 +12,7 @@ import { Icon, IconButton, type IconSource } from '../ui/kit';
 import { Badge } from '../ui/controls';
 import { useStrings } from '../../runtime/strings';
 import { useDesignReport } from '../../runtime/design-registry';
+import { usePressFeedback } from '../ui/press';
 
 
 export const labelOf = (intent: string): string => findIntent(fitnessCatalog, intent)?.label ?? intent;
@@ -64,15 +67,28 @@ export const useIsFlow = (): boolean => {
   return findIntent(fitnessCatalog, nav.route.intent)?.kind === 'flow';
 };
 
-/** A way back: chevron and label in the accent. Router-free: `onPress` does the going back. */
+/**
+ * A way back, in the accent. Gene top-bar.back: the chevron with the word
+ * (iOS), or the arrow alone (Android), the word kept as its accessible name.
+ * Router-free: `onPress` does the going back.
+ */
 export const BackButton = ({ label: given, onPress }: { /** Defaults to the library's "Back" (provider `strings`). */ label?: string; onPress: () => void }) => {
   const theme = useTheme();
   const strings = useStrings();
+  const feedback = usePressFeedback();
   const label = given ?? strings.back;
+  const iconOnly = theme.genes['top-bar']?.back === 'icon';
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={theme.ui.space.inline} style={{ minHeight: theme.system.size.touch, flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.hairline, paddingRight: theme.ui.space.stack }}>
-      <Icon name="back" size="lg" color={theme.colors.accentText} />
-      <Txt variant="headline" color={theme.colors.accentText}>{label}</Txt>
+    <Pressable
+      {...feedback.props}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={theme.ui.space.inline}
+      style={[feedback.style, { minHeight: theme.system.size.touch, minWidth: theme.system.size.touch, flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.hairline, paddingRight: iconOnly ? 0 : theme.ui.space.stack }]}
+    >
+      <Icon name="back" size="lg" color={iconOnly ? theme.colors.text : theme.colors.accentText} />
+      {iconOnly ? null : <Txt variant="headline" color={theme.colors.accentText}>{label}</Txt>}
     </Pressable>
   );
 };
@@ -85,21 +101,36 @@ export const RoutedBackButton = ({ label }: { label?: string }) => {
 
 /**
  * Top app bar: leading (brand or back), an optional screen title, trailing
- * actions. No border: content scrolls under a quiet bar.
+ * actions. No border: content scrolls under a quiet bar. Gene top-bar.title
+ * places the title: in the bar after the leading part, centred in the bar
+ * (M3 centre-aligned), or large under the bar (iOS large title).
  */
 export const TopBar = ({ leading, title, trailing }: { leading?: ReactNode; title?: string; trailing?: ReactNode }) => {
   const theme = useTheme();
   const face = useTitleFace();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: title ? theme.ui.space.inline : undefined, paddingHorizontal: theme.ui.space.gutter, minHeight: theme.ui.topBar, backgroundColor: theme.colors.bg }}>
+  const place = theme.genes['top-bar']?.title ?? 'inline';
+  const sp = theme.ui.space;
+  const bar = (inBar: ReactNode) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: inBar ? sp.inline : undefined, paddingHorizontal: sp.gutter, minHeight: theme.ui.topBar, backgroundColor: theme.colors.bg }}>
       {leading}
-      {title ? (
-        <View accessibilityRole="header" style={{ flex: 1 }}>
-          <Txt variant="headline" numberOfLines={1} style={face}>{title}</Txt>
-        </View>
-      ) : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.tight }}>{trailing}</View>
+      {inBar}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.tight }}>{trailing}</View>
     </View>
+  );
+  if (!title) return bar(null);
+  if (place === 'large')
+    return (
+      <View style={{ backgroundColor: theme.colors.bg }}>
+        {bar(null)}
+        <View accessibilityRole="header" style={{ paddingHorizontal: sp.gutter, paddingBottom: sp.inline }}>
+          <Txt variant="title" numberOfLines={1} style={face}>{title}</Txt>
+        </View>
+      </View>
+    );
+  return bar(
+    <View accessibilityRole="header" style={{ flex: 1, alignItems: place === 'center' ? 'center' : 'flex-start' }}>
+      <Txt variant="headline" numberOfLines={1} style={face}>{title}</Txt>
+    </View>,
   );
 };
 
@@ -134,16 +165,20 @@ export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactN
   const indicator = theme.genes['tab-bar']?.indicator ?? 'pill';
   const labels = theme.genes['tab-bar']?.labels ?? 'always';
   const filledIcon = theme.genes['tab-bar']?.icon === 'fill-active';
+  // iOS: no shape at all, the tab is marked by its colour and its filled icon.
+  const tint = indicator === 'tint';
+  const feedback = usePressFeedback();
   const line = theme.ui.track.line;
   const pill = Math.min(theme.shape.chip, ind.height / 2);
   const tab = (it: (typeof items)[number]) => (
     <Pressable
       key={it.id}
+      {...feedback.props}
       accessibilityRole="tab"
       aria-selected={it.active}
       accessibilityLabel={it.badge === undefined || it.badge === '' ? it.label : strings.badge(it.label, it.badgeLabel ?? String(it.badge))}
       onPress={it.onPress}
-      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.ui.space.tight, minHeight: theme.system.size.tabBar }}
+      style={[feedback.style, { flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.ui.space.tight, minHeight: theme.system.size.tabBar }]}
     >
       {indicator === 'topline' ? (
         // On the bar's top edge, over the hairline: the tab is lit from above.
@@ -168,7 +203,7 @@ export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactN
           name={it.icon}
           size="lg"
           color={it.active ? (indicator === 'solid' ? theme.colors.onAccent : theme.colors.accentText) : theme.colors.textMuted}
-          fill={it.active && filledIcon ? theme.colors.accentSoft : undefined}
+          fill={it.active && filledIcon ? (tint ? theme.colors.accentText : theme.colors.accentSoft) : undefined}
         />
         {it.badge === undefined || it.badge === '' ? null : (
           // On the icon's top corner, half over it; the tab's name already says it, so it is hidden from screen readers.
@@ -184,7 +219,7 @@ export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactN
       </View>
       {indicator === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: it.active ? theme.colors.accent : 'transparent' }} /> : null}
       {labels === 'always' || it.active ? (
-        <Txt variant="micro" numberOfLines={1} style={{ fontWeight: it.active ? theme.ui.weight.bold : theme.ui.weight.medium, color: it.active ? theme.colors.text : theme.colors.textMuted }}>{it.label}</Txt>
+        <Txt variant="micro" numberOfLines={1} style={{ fontWeight: it.active ? theme.ui.weight.bold : theme.ui.weight.medium, color: it.active ? (tint ? theme.colors.accentText : theme.colors.text) : theme.colors.textMuted }}>{it.label}</Txt>
       ) : null}
     </Pressable>
   );
@@ -200,3 +235,38 @@ export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactN
     </View>
   );
 };
+
+/** The window is wide (two phone columns, M3's expanded size class) when its width reaches this many phone columns. */
+const WIDE_COLUMNS = 2;
+
+/**
+ * On the web, a window two phones wide or more gets a side menu instead of a
+ * bottom tab bar (no tab bar on a desktop). Measured on the app's own box, so
+ * a phone-sized frame inside a wide page stays a phone.
+ */
+export const useWideWeb = (): [boolean, ReturnType<typeof useMeasuredWidth>[1]] => {
+  const theme = useTheme();
+  const [width, onLayout] = useMeasuredWidth();
+  return [theme.platform === 'web' && width >= theme.ui.layout.phone * WIDE_COLUMNS, onLayout];
+};
+
+/** The destinations as a side menu, for wide web windows. */
+export const DestinationsMenu = ({ destinations, current, onPick }: { destinations: readonly string[]; current: string; onPick: (id: string) => void }) => {
+  const theme = useTheme();
+  const { spec } = useApp();
+  return (
+    <View style={{ width: theme.ui.layout.phone / WIDE_COLUMNS, paddingTop: theme.ui.space.gutter, paddingLeft: theme.ui.space.gutter }}>
+      <SideNav label="Sections" value={current} onChange={onPick} groups={[{ title: spec.brand.name, items: destinations.map((id) => ({ id, label: labelOf(id) })) }]} />
+    </View>
+  );
+};
+
+/** A tab screen's title, shown large under the bar where the brand's top bar asks for it (iOS large titles). */
+export const useLargeTitle = (atRoot: boolean): string | undefined => {
+  const theme = useTheme();
+  const nav = useNav();
+  return atRoot && theme.genes['top-bar']?.title === 'large' ? labelOf(nav.route.intent) : undefined;
+};
+
+/** The one main action set in the bar instead of floating, where the brand's FAB stays in place (iOS has no floating buttons). */
+export const InlineAction = ({ label, onPress }: { label: string; onPress: () => void }) => <IconButton icon="session" label={label} tone="accent" onPress={onPress} />;

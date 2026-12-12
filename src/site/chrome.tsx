@@ -12,6 +12,7 @@ import { AmbientProvider, useSiteAmbient } from './ambient';
 import siteBrand from './brand.json';
 import { shuffleLibrary } from '../library/engine';
 import type { AppSpec } from '../engine/spec';
+import type { DesignPlatform } from '../engine/platform';
 
 /**
  * The website is an appgenome app too: its look comes from src/site/brand.json
@@ -23,6 +24,15 @@ import type { AppSpec } from '../engine/spec';
 export const SITE_SPEC = brandFromJson(BrandJsonSchema.parse(siteBrand));
 
 const SiteThemeContext = createContext<Theme | null>(null);
+
+/**
+ * The platform the previews are drawn for (the switch next to Remix): every
+ * component preview and the showcase phone follow it. The site itself stays
+ * a web page.
+ */
+const PreviewPlatformContext = createContext<DesignPlatform>('ios');
+export const PreviewPlatformProvider = PreviewPlatformContext.Provider;
+export const usePreviewPlatform = (): DesignPlatform => useContext(PreviewPlatformContext);
 
 /** The site's brand, dressed for the visitor's hour and weather (see engine/ambient). */
 export const SiteProvider = ({ seed = 1, children }: { seed?: number; children: ReactNode }) => (

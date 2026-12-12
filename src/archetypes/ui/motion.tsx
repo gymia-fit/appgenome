@@ -64,13 +64,17 @@ export const framesStyle = (v: Animated.Value, f: Frames) => {
 };
 
 /** The brand's style for one moving part (its motion genes), as frames. */
-export const framesOf = (theme: Theme, part: MotionPart, distance: number): Frames =>
-  motionFrames(part, theme.genes.motion?.[part] ?? MOTION_STYLES[part][0], {
+export const framesOf = (theme: Theme, part: MotionPart, distance: number): Frames => {
+  const style = theme.genes.motion?.[part] ?? MOTION_STYLES[part][0];
+  // On Android the platform draws the ripple itself (android_ripple); the frames are only for where it cannot.
+  if (style === 'ripple' && Platform.OS === 'android') return {};
+  return motionFrames(part, style, {
     distance,
     nudge: theme.ui.motion.nudge,
     pressScale: theme.ui.motion.pressScale,
     pressDim: theme.ui.motion.pressDim,
   });
+};
 
 /** A pressed control at rest in its pressed state, for Pressable's static `pressed` styles. */
 export const pressedStyle = (theme: Theme): ViewStyle => {

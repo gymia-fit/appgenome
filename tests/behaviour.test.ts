@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { controlFor, FIELD_CONTROLS, GLYPH_SHAPE, GLYPH_STYLES, ICON_STROKE_RANGE, ICON_STYLES, iconStrokeOf, MOTION_STYLES, motionFrames, type FieldAsk, type MotionPart } from '../src/engine/behaviour';
 import { checkGenome, defaultGenome, developGenome, sampleGenome, type Genome } from '../src/engine/components';
+import { PLATFORM_ONLY_OPTIONS } from '../src/engine/platform';
 import { TYPE_RATIOS, type DesignIntent } from '../src/engine/design-rules';
 import { seededRandom } from '../src/engine/vector';
 
@@ -49,7 +50,9 @@ describe('behaviour genes', () => {
             seen.set(key, (seen.get(key) ?? new Set()).add(v));
           }
     for (const [gene, options] of Object.entries(FIELD_CONTROLS)) expect([...seen.get(`field.${gene}`)!].sort(), gene).toEqual([...options].sort());
-    for (const [gene, options] of Object.entries(MOTION_STYLES)) expect([...seen.get(`motion.${gene}`)!].sort(), gene).toEqual([...options].sort());
+    // Options made for one platform (the Android ripple) never turn up without one.
+    const neutral = (gene: string, options: readonly string[]) => options.filter((o) => !PLATFORM_ONLY_OPTIONS.motion?.[gene]?.[o]);
+    for (const [gene, options] of Object.entries(MOTION_STYLES)) expect([...seen.get(`motion.${gene}`)!].sort(), gene).toEqual(neutral(gene, options).sort());
     for (const [gene, options] of Object.entries(ICON_STYLES)) expect([...seen.get(`icon.${gene}`)!].sort(), gene).toEqual([...options].sort());
     for (const [gene, options] of Object.entries(GLYPH_STYLES)) expect([...seen.get(`glyph.${gene}`)!].sort(), gene).toEqual([...options].sort());
   });

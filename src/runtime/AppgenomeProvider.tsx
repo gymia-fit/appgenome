@@ -1,11 +1,13 @@
 import { useContext, useMemo, type ReactNode } from 'react';
-import type { ImageSourcePropType } from 'react-native';
+import { Platform, type ImageSourcePropType } from 'react-native';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { findFont, type Catalog } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
 import { personalise } from '../engine/personalise';
 import { ambientise, type Ambient } from '../engine/ambient';
 import { skeletonBrand } from '../library/brand-json';
+import { platformOf, type DesignPlatform } from '../engine/platform';
+import { specFor } from '../engine/platform-spec';
 import { AppContext } from './app-context';
 import { copyFor } from './copy';
 import { useFaces } from './fonts';
@@ -26,9 +28,14 @@ const NO_IMAGE: ImageSourcePropType = { uri: '' };
  * the brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral
  * grey, so it is clear no design has been chosen yet.
  */
-export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback = null, frame = 'full', catalog = fitnessCatalog, strings, designCheck = true, rules, children }: {
+export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform.OS), ambient, logo, photo, fallback = null, frame = 'full', catalog = fitnessCatalog, strings, designCheck = true, rules, children }: {
   /** From createBrand() or brandFromJson(). Leave out for the grey skeleton. */
   brand?: AppSpec;
+  /**
+   * Which platform's design to draw: `ios`, `android` or `web`. Defaults to the
+   * one the app runs on (Platform.OS), so one brand looks native on each.
+   */
+  platform?: DesignPlatform;
   /** Dress the brand for the hour and the weather (see ambientise). Leave out to keep the brand as it is. */
   ambient?: Ambient;
   /** Leave out to show a monogram (the name's initial on the accent) in the brandmark. */
@@ -63,7 +70,7 @@ export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback
   rules?: RuleConfig;
   children: ReactNode;
 }) => {
-  const brand = useMemo(() => given ?? skeletonBrand(), [given]);
+  const brand = useMemo(() => specFor(given ?? skeletonBrand(), platform), [given, platform]);
   // The system's reduce-motion setting wins over the brand's motion.
   const reduceMotion = useReduceMotion();
   const theme = useMemo(() => themeFrom(personalise(ambient ? ambientise(brand, ambient) : brand, { reduceMotion }), catalog), [brand, ambient, reduceMotion, catalog]);

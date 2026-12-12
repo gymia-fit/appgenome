@@ -2,6 +2,7 @@ import { PROPORTIONS } from './anatomy';
 import { MOTION_RULES, motionSystem, type MotionSystem } from './motion';
 import { apcaContrast, contrastRatio, ensureContrast, hexToOklch, MIN_STATUS_DISTANCE, oklabDistance, oklchToHex, TONE_STEP, type ColorTokens, type Hex } from './color';
 import type { StyleVector } from './vector';
+import type { DesignPlatform } from './platform';
 import { findFace, fitSize, FIT } from './fonts';
 
 /**
@@ -37,6 +38,11 @@ export type DesignIntent = {
   elevation: Elevation;
   typeRatio: TypeRatio;
   motion: Motion;
+  /**
+   * The platform a genome is made for (engine/platform.ts). Absent: no
+   * platform, so no platform rule applies and no platform-only option is used.
+   */
+  platform?: DesignPlatform;
 };
 
 /**

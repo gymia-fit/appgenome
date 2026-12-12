@@ -5,7 +5,7 @@ import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Txt } from '../ui/primitives';
 import { IconTile, namedIcon, Pressy } from '../ui/kit';
-import { Brandmark, RoutedBackButton, labelOf, ProfileButton, TabBar, TopBar, useIsFlow } from './shared';
+import { Brandmark, DestinationsMenu, RoutedBackButton, labelOf, ProfileButton, TabBar, TopBar, useIsFlow, useLargeTitle, useWideWeb } from './shared';
 import { CurrentScreen } from './current';
 
 /**
@@ -24,11 +24,27 @@ export const TabsMore = () => {
   const isTab = destinations.includes(nav.route.intent) && atRoot;
   const inMore = rest.includes(nav.route.intent) && atRoot;
   const isFlow = useIsFlow();
+  const [wide, onLayout] = useWideWeb();
+  const title = useLargeTitle(isTab || inMore);
+
+  // A wide web window lists every destination in a side menu: no tab bar and no More sheet.
+  if (wide && !isFlow)
+    return (
+      <View onLayout={onLayout} style={{ flex: 1, flexDirection: 'row', backgroundColor: theme.colors.bg }}>
+        <DestinationsMenu destinations={destinations} current={atRoot ? nav.route.intent : ''} onPick={(id) => nav.switchTo(id)} />
+        <View style={{ flex: 1 }}>
+          <TopBar leading={atRoot ? <Brandmark /> : <RoutedBackButton />} title={title} trailing={!destinations.includes('profile') && atRoot ? <ProfileButton /> : null} />
+          <View style={{ flex: 1 }}>
+            <CurrentScreen />
+          </View>
+        </View>
+      </View>
+    );
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View onLayout={onLayout} style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       {!isFlow ? (
-        <TopBar leading={isTab ? <Brandmark /> : <RoutedBackButton />} trailing={!destinations.includes('profile') && atRoot ? <ProfileButton /> : null} />
+        <TopBar leading={isTab ? <Brandmark /> : <RoutedBackButton />} title={title} trailing={!destinations.includes('profile') && atRoot ? <ProfileButton /> : null} />
       ) : null}
       <View style={{ flex: 1 }}>
         <CurrentScreen />

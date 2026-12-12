@@ -567,13 +567,17 @@ export const Spinner = ({ label: given }: { /** Read out while it turns. Default
 
 /**
  * In-page tabs. Genes: indicator (full underline, a short bar under the label,
- * a dot at its left, or an accent, tinted or outlined pill), width (tabs fill
- * the row or hug their labels) and track (a hairline baseline, or none).
+ * a dot at its left, an accent, tinted or outlined pill, or on iOS a segmented
+ * control), width (tabs fill the row or hug their labels) and track (a
+ * hairline baseline, or none).
  */
 export const Tabs = <T extends string>({ value, options, onChange, label }: { value: T; options: readonly { value: T; label: string; count?: number }[]; onChange: (v: T) => void; label: string }) => {
   const theme = useTheme();
   const g = theme.genes.tabs ?? {};
   const indicator = g.indicator ?? 'underline';
+  // iOS switches views with a segmented control; a count rides in the segment's label.
+  if (indicator === 'segment')
+    return <Segmented value={value} label={label} onChange={onChange} options={options.map((o) => ({ value: o.value, label: o.count === undefined ? o.label : `${o.label} ${o.count}` }))} />;
   const fill = g.width !== 'hug';
   const pill = indicator === 'pill' || indicator === 'tonal' || indicator === 'outline';
   const line = theme.ui.track.line;

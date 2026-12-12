@@ -8,14 +8,22 @@ import { copyFor } from '../runtime/copy';
 import { useFaces } from '../runtime/fonts';
 import { findFont } from '../engine/catalog';
 import { ThemeProvider, themeFrom } from '../runtime/theme';
+import { specFor } from '../engine/platform-spec';
+import { usePreviewPlatform } from './chrome';
 
 const example = APPS[APP_IDS[0] ?? ''];
 export const PREVIEW_WIDTH = 390;
 /** react-native-web renders this as data-design-scope. */
 const PREVIEW_SCOPE = { dataSet: { designScope: 'preview' } };
 
-/** Real components in a generated theme, outside an app: theme + app context (logo and photo default to an example gym). */
-export const Themed = ({ spec, children, width = PREVIEW_WIDTH, logo, photo }: { spec: AppSpec; children: ReactNode; width?: number; logo?: ImageSourcePropType; photo?: ImageSourcePropType }) => {
+/**
+ * Real components in a generated theme, outside an app: theme + app context
+ * (logo and photo default to an example gym), drawn for the platform the
+ * site's switch shows.
+ */
+export const Themed = ({ spec: given, children, width = PREVIEW_WIDTH, logo, photo }: { spec: AppSpec; children: ReactNode; width?: number; logo?: ImageSourcePropType; photo?: ImageSourcePropType }) => {
+  const platform = usePreviewPlatform();
+  const spec = useMemo(() => specFor(given, platform), [given, platform]);
   const theme = useMemo(() => themeFrom(spec, fitnessCatalog), [spec]);
   const pairing = findFont(fitnessCatalog, spec.tokens.font);
   // Load this brand's faces; render meanwhile with fallbacks (they swap in).

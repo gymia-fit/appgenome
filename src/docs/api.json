@@ -2,7 +2,7 @@
   "createBrand": {
     "kind": "function",
     "props": [],
-    "description": "A brand's whole design from a colour (and, ideally, a measured style\nvector): tokens, component variants, motion. Deterministic: the same\noptions always give the same design. Pass the result to AppgenomeProvider.",
+    "description": "A brand's whole design from a colour (and, ideally, a measured style\nvector): tokens, component variants, motion, and the variants again for\neach platform (iOS, Android, web), so the brand looks native on each.\nDeterministic: the same options always give the same design. Pass the\nresult to AppgenomeProvider, which draws the one for the platform it runs on.",
     "source": "src/library/brand.ts"
   },
   "brandFromJson": {
@@ -122,6 +122,13 @@
         "name": "photo",
         "type": "ImageSourcePropType",
         "required": false
+      },
+      {
+        "name": "platform",
+        "type": "DesignPlatform",
+        "required": false,
+        "default": "platformOf(Platform.OS)",
+        "description": "Which platform's design to draw: `ios`, `android` or `web`. Defaults to the\none the app runs on (Platform.OS), so one brand looks native on each."
       },
       {
         "name": "rules",
@@ -1312,7 +1319,7 @@
         "required": true
       }
     ],
-    "description": "In-page tabs. Genes: indicator (full underline, a short bar under the label,\na dot at its left, or an accent, tinted or outlined pill), width (tabs fill\nthe row or hug their labels) and track (a hairline baseline, or none).",
+    "description": "In-page tabs. Genes: indicator (full underline, a short bar under the label,\na dot at its left, an accent, tinted or outlined pill, or on iOS a segmented\ncontrol), width (tabs fill the row or hug their labels) and track (a\nhairline baseline, or none).",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "useSnackbar": {
@@ -1676,7 +1683,7 @@
         "required": false
       }
     ],
-    "description": "A way back: chevron and label in the accent. Router-free: `onPress` does the going back.",
+    "description": "A way back, in the accent. Gene top-bar.back: the chevron with the word\n(iOS), or the arrow alone (Android), the word kept as its accessible name.\nRouter-free: `onPress` does the going back.",
     "source": "src/archetypes/nav/shared.tsx"
   },
   "Brandmark": {
@@ -1726,7 +1733,7 @@
         "required": false
       }
     ],
-    "description": "Top app bar: leading (brand or back), an optional screen title, trailing\nactions. No border: content scrolls under a quiet bar.",
+    "description": "Top app bar: leading (brand or back), an optional screen title, trailing\nactions. No border: content scrolls under a quiet bar. Gene top-bar.title\nplaces the title: in the bar after the leading part, centred in the bar\n(M3 centre-aligned), or large under the bar (iOS large title).",
     "source": "src/archetypes/nav/shared.tsx"
   },
   "ActionSheet": {
@@ -1874,7 +1881,7 @@
         "required": true
       }
     ],
-    "description": "Floating action button: the screen's one primary action, floating above the\ncontent (M3 FAB, Paper FAB, gluestack Fab). `label: extended` shows the label\nnext to the icon; `icon` keeps it as the accessible name only.",
+    "description": "Floating action button: the screen's one primary action, floating above the\ncontent (M3 FAB, Paper FAB, gluestack Fab). `label: extended` shows the label\nnext to the icon; `icon` keeps it as the accessible name only. `place: inline`\n(iOS, which has no floating buttons) sets it in the page as the main button,\nicon and label, without the lift.",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "formatPrice": {

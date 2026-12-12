@@ -97,6 +97,7 @@ import { iconStrokeOf, type GLYPH_STYLES, type GlyphMeaning } from '../../engine
 import { useTheme } from '../../runtime/theme';
 import { Tap, Txt } from './primitives';
 import { framesOf, framesStyle, NATIVE_DRIVER, Selectable } from './motion';
+import { usePressFeedback } from './press';
 
 /**
  * The modern layer on top of the primitives: one line-icon family at one
@@ -325,11 +326,13 @@ export const Pressy = ({
   const theme = useTheme();
   // 0 at rest, 1 pressed; the brand's press style (shrink, dim, sink) maps it.
   const pressed = useRef(new Animated.Value(0)).current;
+  const feedback = usePressFeedback();
   const spring = theme.ui.spring;
   const to = (v: number) =>
     spring.speed === 0 ? pressed.setValue(v) : Animated.spring(pressed, { toValue: v, useNativeDriver: NATIVE_DRIVER, ...spring }).start();
   return (
     <Pressable
+      {...feedback.props}
       onPress={onPress}
       onPressIn={() => to(1)}
       onPressOut={() => to(0)}
@@ -338,7 +341,7 @@ export const Pressy = ({
       aria-selected={accessibilityState?.selected}
       aria-pressed={accessibilityState?.pressed}
       aria-checked={accessibilityState?.checked}
-      style={outer}
+      style={[feedback.style, outer]}
     >
       <Animated.View style={[style, framesStyle(pressed, framesOf(theme, 'press', 0))]}>{children}</Animated.View>
     </Pressable>
