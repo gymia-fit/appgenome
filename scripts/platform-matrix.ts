@@ -37,7 +37,7 @@ const cell = (component: string, gene: string, options: readonly string[], p: De
 
 const AUDIT = `# appgenome: platform rules matrix (iOS, Android, web)
 
-Audit 2026-12-12, branch \`fix/platform-rules\` on top of \`origin/main\` (0985ffc).
+Audit 2026-12-12, branch \`fix/platform-rules\` on top of \`origin/main\` (ae2724c, after the remix-variety fix).
 Code: \`src/engine/platform.ts\` (\`PLATFORM_RULES\`, \`PLATFORM_OPEN\`,
 \`PLATFORM_ONLY_OPTIONS\`, \`PLATFORM_CONVENTIONS\`), and the platform-aware design
 rules \`shape-family\` and \`tab-bar-filled-icon\` in \`src/engine/components.ts\`.
@@ -111,11 +111,9 @@ a bottom tab bar.
 
 ## Left for later
 
-- \`side-nav.indicator\` on the web is always \`bar\` (120/120): that is the
-  remix-variety bug being fixed on \`fix/remix-variety\`, not changed here.
-- Some genes never vary even without a platform (brand fit pins them):
-  \`photo-hero.align\` (bottom 120/120), \`sheet.handle\` (bar), \`week-strip.today\`
-  (ring), \`tab-bar.labels\`, \`nav-rail.labels\`, \`chat.mine\`. Same remix-variety work.
+- Some genes still never vary, even where no platform rule binds them (brand fit
+  pins them): \`photo-hero.align\` (bottom), \`chat.mine\` (tonal),
+  \`nav-rail.labels\` (always), \`week-strip.today\` off iOS (ring).
 - \`time-picker.present\` on Android: M3 opens a time picker in a modal, but the
   design rule \`typed-time-inline\` keeps a typed time inline. It needs a dial
   style before the two can agree.
