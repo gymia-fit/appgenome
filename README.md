@@ -66,7 +66,7 @@ Kiosk Kids
 
 ```bash
 npm install
-npm run web            # studio: all apps side by side, editable by chat
+npm run web            # UI library at /, studio (all apps, editable by chat) at /?view=studio
                        # http://localhost:8081/?app=apex-lab for one app full screen
 ```
 
@@ -302,6 +302,32 @@ The four example apps' closest pair is now 0.47 apart (genome alone 0.11 to
 `npm run forge` prints both distances and quality per app. Tests:
 `tests/biology.test.ts` (lethal probes, 600 random gyms viable, children
 viable, plasticity viable in 54 member contexts).
+
+## The UI library page
+
+The site now opens on a UI library (`src/library`); the four gym apps moved
+to `?view=studio`. One library is an app spec seen only through its tokens and
+components.
+
+- **Shuffle** draws a new brand vector, colour, scheme, type pairing, every
+  design intent and every component gene from the seed, rejects any draw that
+  breaks a rule, and keeps the candidate furthest from the library on screen.
+  The seed is in the URL, so a library can be shared.
+- **Inputs** (brand colour, light/dark, type pairing, density, shape, depth,
+  type scale, motion, spacing scale) are the only things you set; all 237
+  tokens are derived from them. Each input shows how many of the 36
+  components it reaches, found by trying every option.
+- **Components**: every component with its live demo, its genes (pick a
+  variant; ones that would break a rule with the rest of the genome are
+  marked), its measured proportions, its motion roles, the rules its genes
+  take part in (found by trying every variant), and every token it reads.
+- **Foundations**: palette with contrast pairs, type specimen, spacing
+  ladder, radii, and every motion role with its duration, curve and travel.
+- **Rules**: all 77 rules (design system, proportions, motion, genome) with
+  their sources. Switch one off and shuffle to see what it was preventing.
+- **Experiment**: turn one input and list every token that moved, with
+  before/after renders of the components it reached; and six shuffles drawn
+  away from each other, with their pairwise difference.
 
 ## Motion and reach, derived
 

@@ -1,0 +1,285 @@
+import { useState, type ReactNode } from 'react';
+import { View } from 'react-native';
+import { useApp } from '../runtime/app-context';
+import { Brandmark, TabBar, TopBar } from './nav/shared';
+import { Shelf, StatTile, StepIndicator, Timeline, WeekStrip } from './ui/blocks';
+import { Accordion, Avatar, Badge, Banner, Checkbox, Dialog, EmptyState, RadioGroup, SearchField, Segmented, Sheet, Slider, Snackbar, Spinner, Switch, Tabs, TextField } from './ui/controls';
+import { DateTile, IconButton, IconTile, ListRow, PhotoHero, SectionHeader } from './ui/kit';
+import { Button, Card, Chip, Divider, ProgressLine, Row, Txt } from './ui/primitives';
+
+/**
+ * One live demo per genome component, in whatever theme surrounds it. The
+ * in-app gallery and the UI library page both render these, so a component
+ * looks the same in both and every demo is interactive (toggles toggle,
+ * sheets open), which is what shows its motion.
+ */
+
+const noop = () => undefined;
+const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((weekday, i) => ({ key: String(i), weekday, day: String(8 + i), count: [1, 0, 2, 0, 1, 0, 0][i]!, today: i === 3 }));
+const RANGE = [{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }] as const;
+
+const SwitchDemo = () => {
+  const [on, setOn] = useState(true);
+  return (
+    <Card>
+      <Switch label="Workout reminders" hint="On the days you usually train" value={on} onChange={setOn} />
+    </Card>
+  );
+};
+const CheckboxDemo = () => {
+  const [box, setBox] = useState(true);
+  return (
+    <Card>
+      <Checkbox label="Class changes" checked={box} onChange={setBox} />
+      <Checkbox label="New challenges" checked={!box} onChange={(v) => setBox(!v)} />
+    </Card>
+  );
+};
+const RadioDemo = () => {
+  const [v, setV] = useState<'a' | 'b'>('a');
+  return (
+    <Card>
+      <RadioGroup label="Reminder time" value={v} onChange={setV} options={[{ value: 'a', label: 'Morning' }, { value: 'b', label: 'Evening' }]} />
+    </Card>
+  );
+};
+const SliderDemo = ({ withBar }: { withBar?: boolean }) => {
+  const [effort, setEffort] = useState(6);
+  return (
+    <View>
+      <Slider label="Effort" value={effort} min={1} max={10} onChange={setEffort} format={(v) => `${v}/10`} />
+      {withBar ? <ProgressLine value={effort / 10} /> : null}
+    </View>
+  );
+};
+const TextFieldDemo = () => {
+  const [text, setText] = useState('');
+  return (
+    <>
+      <TextField label="Your name" value={text} onChangeText={setText} placeholder="Alex" />
+      <TextField label="Email" value="alex@" onChangeText={noop} error="Add the part after @" />
+    </>
+  );
+};
+const SegmentedDemo = () => {
+  const [seg, setSeg] = useState<'day' | 'week' | 'month'>('week');
+  return <Segmented label="Range" value={seg} onChange={setSeg} options={RANGE} />;
+};
+const SearchDemo = () => {
+  const [q, setQ] = useState('');
+  return <SearchField label="Search workouts" value={q} onChangeText={setQ} />;
+};
+const TabsDemo = () => {
+  const [tab, setTab] = useState<'all' | 'mine'>('all');
+  return <Tabs label="Posts" value={tab} onChange={setTab} options={[{ value: 'all', label: 'All', count: 24 }, { value: 'mine', label: 'Mine', count: 3 }]} />;
+};
+const SnackbarDemo = () => {
+  const [snack, setSnack] = useState<string | null>(null);
+  return (
+    <View>
+      <Button label="Show snackbar" kind="secondary" onPress={() => setSnack('Booked Vinyasa 60, 18:30')} />
+      <Snackbar message={snack} action="Undo" onAction={noop} onDismiss={() => setSnack(null)} />
+    </View>
+  );
+};
+const SheetDemo = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button label="Open sheet" kind="secondary" onPress={() => setOpen(true)} />
+      <Sheet visible={open} title="Filter" onClose={() => setOpen(false)}>
+        <SegmentedDemo />
+        <Button label="Apply" onPress={() => setOpen(false)} />
+      </Sheet>
+    </>
+  );
+};
+const DialogDemo = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button label="Open dialog" kind="secondary" onPress={() => setOpen(true)} />
+      <Dialog
+        visible={open}
+        title="End this workout?"
+        body="3 logged sets will not be saved."
+        confirm="End workout"
+        cancel="Keep going"
+        destructive
+        onConfirm={() => setOpen(false)}
+        onCancel={() => setOpen(false)}
+      />
+    </>
+  );
+};
+const TabBarDemo = () => {
+  const [active, setActive] = useState('home');
+  const items = [
+    { id: 'home', label: 'Home' },
+    { id: 'train', label: 'Train' },
+    { id: 'progress', label: 'Progress' },
+    { id: 'profile', label: 'Profile' },
+  ].map((x) => ({ ...x, icon: x.id, active: active === x.id, onPress: () => setActive(x.id) }));
+  return <TabBar items={items} />;
+};
+const HeroDemo = () => {
+  const { photo } = useApp();
+  return <PhotoHero photo={photo} eyebrow="Today" title="Upper body" meta="45 min" cta="Start" onPress={noop} />;
+};
+
+const ChipDemo = () => {
+  const [on, setOn] = useState('Selected');
+  return (
+    <Row gap="inline" style={{ flexWrap: 'wrap' }}>
+      {['Selected', 'Strength', 'Mobility'].map((x) => (
+        <Chip key={x} label={x} active={on === x} onPress={() => setOn(x)} />
+      ))}
+    </Row>
+  );
+};
+
+const PREVIEWS: Readonly<Record<string, () => ReactNode>> = {
+  button: () => (
+    <>
+      <Button label="Primary action" onPress={noop} />
+      <Row gap="inline">
+        <Button label="Secondary" kind="secondary" onPress={noop} style={{ flex: 1 }} />
+        <Button label="Ghost" kind="ghost" onPress={noop} style={{ flex: 1 }} />
+      </Row>
+    </>
+  ),
+  chip: () => <ChipDemo />,
+  'icon-tile': () => (
+    <Row gap="inline">
+      <IconTile icon="train" />
+      <IconTile icon="classes" />
+      <IconTile icon="nutrition" />
+      <IconButton icon="menu" label="Menu" tone="filled" onPress={noop} />
+    </Row>
+  ),
+  switch: () => <SwitchDemo />,
+  checkbox: () => <CheckboxDemo />,
+  radio: () => <RadioDemo />,
+  slider: () => <SliderDemo />,
+  progress: () => <SliderDemo withBar />,
+  spinner: () => (
+    <Row gap="inline">
+      <Spinner />
+      <Txt muted>Saving…</Txt>
+    </Row>
+  ),
+  'text-field': () => <TextFieldDemo />,
+  badge: () => (
+    <Row gap="inline">
+      <Badge value={3} />
+      <Badge value="New" />
+      <Badge value={12} tone="neutral" />
+      <Badge />
+    </Row>
+  ),
+  avatar: () => (
+    <Row gap="inline">
+      <Avatar name="Alex Rivera" size="lg" />
+      <Avatar name="Marta" />
+      <Avatar name="Dario Conti" size="sm" />
+    </Row>
+  ),
+  divider: () => (
+    <Card>
+      <Txt>Above</Txt>
+      <Divider />
+      <Txt>Below</Txt>
+    </Card>
+  ),
+  'step-indicator': () => <StepIndicator step={1} count={4} />,
+  text: () => (
+    <View>
+      <SectionHeader title="Section label" />
+      <Txt variant="display">Display</Txt>
+      <Txt variant="title">Title</Txt>
+      <Txt>Body text reads at the size members chose.</Txt>
+      <Txt variant="caption">Caption</Txt>
+    </View>
+  ),
+  surface: () => (
+    <Card>
+      <Txt>A card on the page</Txt>
+    </Card>
+  ),
+  card: () => (
+    <Card onPress={noop} accessibilityLabel="This week">
+      <Txt variant="label">This week</Txt>
+      <Txt variant="number">4</Txt>
+      <Txt muted>sessions, 2 to go</Txt>
+    </Card>
+  ),
+  'list-row': () => (
+    <Card style={{ padding: 0, gap: 0 }}>
+      <ListRow leading={<IconTile icon="classes" />} title="Classes" subtitle="3 this week" onPress={noop} />
+      <ListRow leading={<IconTile icon="coach" />} title="Coach" subtitle="1 new message" trailing={<Badge value={1} />} onPress={noop} last />
+    </Card>
+  ),
+  'date-tile': () => (
+    <Row gap="inline">
+      <DateTile iso={new Date().toISOString()} />
+      <Txt>Vinyasa 60 · 18:30</Txt>
+    </Row>
+  ),
+  'section-header': () => <SectionHeader title="Upcoming" action="See all" onAction={noop} />,
+  segmented: () => <SegmentedDemo />,
+  search: () => <SearchDemo />,
+  tabs: () => <TabsDemo />,
+  banner: () => (
+    <>
+      <Banner title="Check-ins move to Fridays" body="Body check-ins now run Friday mornings." action="Got it" onAction={noop} />
+      <Banner tone="success" title="Order placed" body="Pick it up at the front desk." />
+    </>
+  ),
+  snackbar: () => <SnackbarDemo />,
+  accordion: () => <Accordion items={[{ title: 'What we store', body: 'Workouts, posts and settings, only to run the app.' }, { title: 'Who can see it', body: 'Your coach, and members if you share.' }]} />,
+  'stat-tile': () => (
+    <Row gap="inline">
+      <StatTile label="Sessions" value={42} delta={3} series={[2, 3, 2, 4, 3, 5]} />
+      <StatTile label="Weight" value={81.4} unit="kg" delta={-0.6} better="down" series={[83, 82.6, 82.1, 81.4]} />
+    </Row>
+  ),
+  'week-strip': () => <WeekStrip days={WEEK} />,
+  timeline: () => (
+    <Timeline
+      items={[
+        { key: 'a', time: '07:00', title: 'Mobility', detail: '20 min', done: true },
+        { key: 'b', time: '12:30', title: 'Lunch', detail: '55 g protein', done: true },
+        { key: 'c', time: '18:00', title: 'Heavy Pull', detail: '50 min' },
+      ]}
+    />
+  ),
+  'empty-state': () => (
+    <Card>
+      <EmptyState icon="search" title="No workouts match" body="Try another word or filter." action="Show all" onAction={noop} />
+    </Card>
+  ),
+  'photo-hero': () => <HeroDemo />,
+  shelf: () => (
+    <Shelf
+      items={['Iron Cycle', 'Soft Strength', 'Engine Builder']}
+      keyOf={(x) => x}
+      render={(x, size) => (
+        <Card tone="alt" style={{ minHeight: size.height, justifyContent: 'space-between' }}>
+          <IconTile icon="program" />
+          <Txt variant="headline">{x}</Txt>
+        </Card>
+      )}
+    />
+  ),
+  sheet: () => <SheetDemo />,
+  dialog: () => <DialogDemo />,
+  'tab-bar': () => <TabBarDemo />,
+  'top-bar': () => <TopBar leading={<Brandmark />} trailing={<IconButton icon="profile" label="Profile" tone="filled" onPress={noop} />} />,
+};
+
+export const hasPreview = (id: string): boolean => id in PREVIEWS;
+
+export const ComponentPreview = ({ id }: { id: string }) => {
+  const render = PREVIEWS[id];
+  return render ? <>{render()}</> : null;
+};

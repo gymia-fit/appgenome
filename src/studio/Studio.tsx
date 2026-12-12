@@ -439,6 +439,7 @@ export const Studio = () => {
           <View style={{ flexDirection: 'row', gap: 18 }}>
             {!narrow ? <Text accessibilityRole="link" style={s.navLink} onPress={() => jump('how')}>How it works</Text> : null}
             <Text accessibilityRole="link" style={s.navLink} onPress={() => jump('apps')}>Apps</Text>
+            <Text accessibilityRole="link" style={s.navLink} onPress={() => openUrl('./')}>UI library</Text>
             <Text accessibilityRole="link" style={s.navLink} onPress={() => openUrl(SOURCE_URL)}>GitHub ↗</Text>
           </View>
         </View>
