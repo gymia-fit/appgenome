@@ -47,6 +47,16 @@ const audit = (html: string, resolved: ResolvedRules | null = ALL, rule?: string
 };
 
 describe('auditDom with the app rules', () => {
+  it('flags a header with too many things to press, and counts a control inside another once', () => {
+    const btn = (t: string) => `<button>${t}</button>`;
+    const crowded = `<header>${['Logo', 'Sky', 'Remix', 'iOS', 'Android', 'Web', 'Try it', 'Docs', 'Components', 'GitHub'].map(btn).join('')}</header>`;
+    expect(audit(crowded, ALL, 'crowded-bar')).toHaveLength(1);
+    const calm = `<div role="banner">${['Logo', 'Remix', 'Try it', 'Docs', 'Components', 'GitHub'].map(btn).join('')}<a href="#"><span role="button">x</span></a></div>`;
+    expect(audit(calm, ALL, 'crowded-bar')).toEqual([]);
+    const loose = resolveRules({ app: { rules: { 'crowded-bar': ['warn', { max: 12 }] } } });
+    expect(audit(crowded, loose, 'crowded-bar')).toEqual([]);
+  });
+
   it('without rules it runs only the original layout rules, as before', () => {
     expect(audit('<div role="button"></div>', null, 'a11y-name')).toEqual([]);
     expect(audit('<div role="button"></div>', ALL, 'a11y-name')).toHaveLength(1);

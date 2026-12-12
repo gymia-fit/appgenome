@@ -6,7 +6,7 @@ import { findFont, findNav, findScreen } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
 import { brandFromJson, parseBrandJson, skeletonBrand } from '../library/brand-json';
 import { AppRuntime } from '../runtime/AppRuntime';
-import { Btn, Eyebrow, Link, MONO, Panel, Pill, T, usePreviewPlatform, useSiteSheet, type SiteColors } from './chrome';
+import { Btn, Eyebrow, Link, MONO, Panel, Pill, PlatformRail, T, usePreviewPlatform, useSiteSheet, type SiteColors } from './chrome';
 import { PLATFORM_LABEL } from '../engine/platform';
 import type { Theme } from '../runtime/theme';
 import { BRAND_FILES, generateFleet, othersBefore } from './fleet';
@@ -85,7 +85,8 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
   const logo = example ? APPS[id]!.logo : NO_IMAGE;
   const photo = example ? APPS[id]!.photo : NO_IMAGE;
   const edited = texts[id] !== jsonText(id);
-  const phoneW = Math.min(PHONE_W, width - sp.gutter * 2);
+  // Leaves room for the platform marks beside the phone.
+  const phoneW = Math.min(PHONE_W, width - sp.gutter * 2 - theme.ui.hit - sp.stack);
 
   const pick = (next: string) => {
     setId(next);
@@ -107,8 +108,11 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
 
       <View style={[{ gap: sp.gutter, alignItems: 'flex-start' }, wide && { flexDirection: 'row' }]}>
         {/* The phone is its own app: the design check counts its screen apart from the page's. */}
+        <View style={{ flexDirection: 'row', gap: sp.stack }}>
+        <PlatformRail />
         <View {...PHONE_SCOPE} style={[s.phone, { width: phoneW, height: Math.round(phoneW * PHONE_RATIO) }]}>
           <AppRuntime key={`${id}:${spec.fingerprint}:${platform}`} spec={spec} platform={platform} logo={logo} photo={photo} />
+        </View>
         </View>
 
         <View style={{ flex: 1, gap: sp.inset, minWidth: em * FACTS_EMS }}>
@@ -116,7 +120,7 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
           <T size={24} bold>{spec.brand.name}</T>
           {spec.brand.tagline ? <T muted>{spec.brand.tagline}</T> : null}
           <View style={{ gap: sp.inline }}>
-            {[...facts(spec), ['Shown as', `${PLATFORM_LABEL[platform]} (switch it at the top)`] as [string, string]].map(([k, v]) => (
+            {[...facts(spec), ['Shown as', PLATFORM_LABEL[platform]] as [string, string]].map(([k, v]) => (
               <View key={k} style={s.fact}>
                 <T size={14} faint style={{ width: em * FACT_KEY_EMS }}>{k}</T>
                 <T size={14} style={{ flex: 1 }}>{v}</T>

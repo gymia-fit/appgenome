@@ -161,6 +161,16 @@ export const RUNTIME_RULES = {
   },
 
   /* ----------------------------- hierarchy ---------------------------- */
+  'crowded-bar': {
+    category: 'hierarchy',
+    title: 'Too many controls in one bar',
+    why: 'A header or toolbar is read in one glance; past a handful of things to press, nothing in it stands out and people stop reading it.',
+    fix: 'Keep the bar to the brand, the main links and at most one control; move the rest next to what they change.',
+    source: `${HIG}/toolbars`,
+    severity: 'warn',
+    where: ['dom'],
+    params: { max: { default: 7, min: 3, max: 12 } },
+  },
   'one-primary': {
     category: 'hierarchy',
     title: 'More than one main button',

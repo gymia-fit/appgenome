@@ -12,7 +12,9 @@ import { AmbientProvider, useSiteAmbient } from './ambient';
 import siteBrand from './brand.json';
 import { shuffleLibrary } from '../library/engine';
 import type { AppSpec } from '../engine/spec';
-import type { DesignPlatform } from '../engine/platform';
+import { PLATFORM_LABEL, PLATFORMS, type DesignPlatform } from '../engine/platform';
+import Svg, { Path } from 'react-native-svg';
+import { Globe } from 'lucide-react-native';
 
 /**
  * The website is an appgenome app too: its look comes from src/site/brand.json
@@ -26,13 +28,57 @@ export const SITE_SPEC = brandFromJson(BrandJsonSchema.parse(siteBrand));
 const SiteThemeContext = createContext<Theme | null>(null);
 
 /**
- * The platform the previews are drawn for (the switch next to Remix): every
+ * The platform the previews are drawn for (the marks at each preview's left): every
  * component preview and the showcase phone follow it. The site itself stays
  * a web page.
  */
-const PreviewPlatformContext = createContext<DesignPlatform>('ios');
+const PreviewPlatformContext = createContext<{ os: DesignPlatform; setOs: (os: DesignPlatform) => void }>({ os: 'ios', setOs: () => undefined });
 export const PreviewPlatformProvider = PreviewPlatformContext.Provider;
-export const usePreviewPlatform = (): DesignPlatform => useContext(PreviewPlatformContext);
+export const usePreviewPlatform = (): DesignPlatform => useContext(PreviewPlatformContext).os;
+
+/** Platform marks (shapes from Simple Icons, CC0) drawn on a 24 grid; the web is a globe. */
+const MARK: Record<Exclude<DesignPlatform, 'web'>, string> = {
+  ios: 'M12.15 6.9c-.95 0-2.42-1.08-3.96-1.04-2.04.03-3.91 1.18-4.96 3.01-2.12 3.68-.55 9.1 1.52 12.09 1.01 1.45 2.21 3.09 3.79 3.04 1.52-.07 2.09-.99 3.94-.99 1.83 0 2.35.99 3.96.95 1.64-.03 2.68-1.48 3.68-2.95 1.16-1.69 1.64-3.33 1.66-3.42-.04-.01-3.18-1.22-3.22-4.86-.03-3.04 2.48-4.49 2.6-4.56-1.43-2.09-3.62-2.32-4.39-2.38-2-.16-3.68 1.09-4.61 1.09zM15.53 3.83c.84-1.01 1.4-2.43 1.25-3.83-1.21.05-2.66.81-3.53 1.82-.78.9-1.45 2.34-1.27 3.71 1.34.1 2.72-.69 3.56-1.7',
+  android: 'M18.44 5.56l-2.03 3.5c-1.4-.6-2.9-.9-4.41-.9-1.52 0-3.02.3-4.42.9L5.34 5.56a.66.66 0 0 0-1.14.66l2.02 3.49C3.92 11.18 2.2 13.83 1.9 16.75h20.2c-.3-2.92-2.02-5.57-5.32-7.04l2.01-3.49a.66.66 0 0 0-1.14-.66zM7.23 12.01a.84.84 0 1 1 0 1.68.84.84 0 0 1 0-1.68zm9.53 0a.84.84 0 1 1 0 1.68.84.84 0 0 1 0-1.68z',
+};
+
+const PlatformMark = ({ os, size, color }: { os: DesignPlatform; size: number; color: string }) =>
+  os === 'web' ? (
+    <Globe size={size} color={color} strokeWidth={2} />
+  ) : (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d={MARK[os]} fill={color} />
+    </Svg>
+  );
+
+/**
+ * Which platform a preview is drawn for: the three platform marks in a column
+ * at the preview's left edge (not in the page header). Each one redraws the
+ * preview natively for that platform.
+ */
+export const PlatformRail = () => {
+  const { os, setOs } = useContext(PreviewPlatformContext);
+  const { theme, C } = useSite();
+  return (
+    <View role="radiogroup" aria-label="Show it as on" style={{ gap: theme.ui.space.tight }}>
+      {PLATFORMS.map((p) => {
+        const on = os === p;
+        return (
+          <Pressable
+            key={p}
+            onPress={() => setOs(p)}
+            role="radio"
+            aria-checked={on}
+            accessibilityLabel={PLATFORM_LABEL[p]}
+            style={{ width: theme.ui.hit, height: theme.ui.hit, alignItems: 'center', justifyContent: 'center', borderRadius: theme.shape.chip, backgroundColor: on ? C.panelAlt : 'transparent', borderWidth: theme.system.border.width, borderColor: on ? C.accent : 'transparent' }}
+          >
+            <PlatformMark os={p} size={theme.ui.icon.md} color={on ? C.accent : C.faint} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+};
 
 /** The site's brand, dressed for the visitor's hour and weather (see engine/ambient). */
 export const SiteProvider = ({ seed = 1, children }: { seed?: number; children: ReactNode }) => (

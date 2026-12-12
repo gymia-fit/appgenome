@@ -4,8 +4,7 @@ import { Dices } from 'lucide-react-native';
 import { Tap } from '../archetypes/ui/primitives';
 import { Icon } from '../archetypes/ui/kit';
 import { Link, openUrl, PreviewPlatformProvider, SITE_SPEC, SiteProvider, T, usePageWidth, useSite } from './chrome';
-import { Segmented } from '../archetypes/ui/controls';
-import { PLATFORM_LABEL, PLATFORMS, type DesignPlatform } from '../engine/platform';
+import { PLATFORMS, type DesignPlatform } from '../engine/platform';
 import { Docs, GUIDES } from './Docs';
 import { Sky, SkySweep } from './Sky';
 import { SiteLogo } from './Logo';
@@ -77,7 +76,7 @@ export const Site = () => {
 
   return (
     <SiteProvider seed={seed}>
-      <PreviewPlatformProvider value={os}>
+      <PreviewPlatformProvider value={{ os, setOs: (next) => push({ page, seed, os: next }, true) }}>
         <SiteBody page={page} seed={seed} os={os} go={go} push={push} scroller={scroller} />
       </PreviewPlatformProvider>
     </SiteProvider>
@@ -99,7 +98,7 @@ const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: 
 
   return (
     <ScrollView ref={scroller} style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ borderBottomWidth: line, borderBottomColor: C.border, backgroundColor: C.bg, zIndex: 10 }}>
+      <View role="banner" style={{ borderBottomWidth: line, borderBottomColor: C.border, backgroundColor: C.bg, zIndex: 10 }}>
         <SkySweep />
         <View style={bar}>
           {/* Wraps on a phone, so the chips never run past the screen edge. */}
@@ -107,9 +106,7 @@ const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: 
             <Pressable onPress={() => go('')} accessibilityRole="link" accessibilityLabel={`${SITE_SPEC.brand.name}, home`} style={{ minHeight: theme.ui.hit, justifyContent: 'center' }}>
               <SiteLogo name={SITE_SPEC.brand.name} />
             </Pressable>
-            <Sky />
             <RemixChip seed={seed} onPress={() => push({ page, seed: seed + 1, os }, true)} />
-            <PlatformSwitch value={os} onChange={(next) => push({ page, seed, os: next }, true)} />
           </View>
           {/* Wraps on a phone, so the last link keeps the gutter instead of touching the edge. */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.ui.space.inset, alignItems: 'center', flexShrink: 1, maxWidth: '100%' }}>
@@ -123,24 +120,15 @@ const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: 
       {docs !== null ? <Docs page={docs} go={go} seed={seed} /> : <Landing go={go} seed={seed} />}
       <View style={{ borderTopWidth: line, borderTopColor: C.border, marginTop: theme.ui.space.section }}>
         <View style={bar}>
-          <T size={13} faint>MIT licensed · an open-source experiment</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.ui.space.inset }}>
+            <T size={13} faint>MIT licensed · an open-source experiment</T>
+            {/* The site's colours follow the visitor's hour and weather; this says which. */}
+            <Sky />
+          </View>
           <Link size={13} label="Source on GitHub" onPress={() => openUrl(SOURCE_URL)} />
         </View>
       </View>
     </ScrollView>
-  );
-};
-
-/**
- * Which platform the previews are drawn for. The same brand, native on each:
- * every component preview and the phone on the home page follow it.
- */
-const PlatformSwitch = ({ value, onChange }: { value: DesignPlatform; onChange: (os: DesignPlatform) => void }) => {
-  const { theme } = useSite();
-  return (
-    <View style={{ minWidth: theme.ui.hit * PLATFORMS.length * 3 }}>
-      <Segmented label="Show the designs as on" value={value} onChange={onChange} options={PLATFORMS.map((p) => ({ value: p, label: PLATFORM_LABEL[p] }))} />
-    </View>
   );
 };
 

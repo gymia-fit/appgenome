@@ -16,7 +16,7 @@ import { CATEGORY_LABEL, CATEGORY_ORDER } from '../rules/types';
 import { useSiteAmbient } from './ambient';
 import { ambientise } from '../engine/ambient';
 import { siteSpecFor } from './chrome';
-import { Block, Bullets, Code, Eyebrow, Link, openUrl, PageTitle, Panel, Pill, Steps, T, usePageWidth, usePreviewPlatform, useSiteSheet, type SiteColors } from './chrome';
+import { Block, Bullets, Code, Eyebrow, Link, openUrl, PageTitle, Panel, Pill, PlatformRail, Steps, T, usePageWidth, usePreviewPlatform, useSiteSheet, type SiteColors } from './chrome';
 import type { Theme } from '../runtime/theme';
 import { SHOWCASE } from './Showcase';
 import { Variants } from './Variants';
@@ -473,12 +473,15 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
           {tab === 'preview' ? <Pill label="Replay motion" onPress={() => setReplay((r) => r + 1)} /> : null}
         </View>
         {tab === 'preview' ? (
-          <Panel style={{ alignItems: 'center', paddingVertical: sp.section }}>
+          <Panel style={{ flexDirection: 'row', alignItems: 'flex-start', gap: sp.stack }}>
+            <PlatformRail />
+            <View style={{ flex: 1, alignItems: 'center', paddingVertical: sp.section, minWidth: 0 }}>
             <Themed spec={brand} width={em * PREVIEW_EMS}>
               <View key={replay} style={{ gap: sp.stack }}>
                 <ComponentPreview id={id} />
               </View>
             </Themed>
+            </View>
           </Panel>
         ) : (
           <Code title="Example.tsx" code={doc.usage} />
