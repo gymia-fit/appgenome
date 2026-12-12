@@ -1,4 +1,5 @@
 import { PROPORTIONS } from './anatomy';
+import { MOTION_RULES, motionSystem, type MotionSystem } from './motion';
 import { apcaContrast, contrastRatio, ensureContrast, hexToOklch, MIN_STATUS_DISTANCE, oklabDistance, oklchToHex, TONE_STEP, type ColorTokens, type Hex } from './color';
 import type { StyleVector } from './vector';
 import { findFace, fitSize, FIT } from './fonts';
@@ -166,6 +167,8 @@ export type UiTokens = {
   transition: { push: number; fade: number; distance: number };
   /** Haptic strength for confirmations (set logged, booking); none for still brands. */
   haptic: 'none' | 'light' | 'medium';
+  /** Every animation, by role, derived from the sizes that move (engine/motion.ts). */
+  motion: MotionSystem;
 };
 
 /** Concentric corners: a child inside padding keeps the parent's curve (outer radius minus the gap). */
@@ -183,6 +186,8 @@ const withAlpha = (hex: Hex, alpha: number): Hex =>
 export type TypeFit = { face: string; uppercase: boolean };
 
 const GRID = 4;
+/** How far a sheet travels in: about half a phone screen. */
+const SHEET_TRAVEL = 420;
 const onGrid = (v: number) => Math.max(0, Math.round(v / GRID) * GRID);
 
 /** Base spacing unit per density; Material density steps remove 4 dp per level. */
@@ -233,13 +238,14 @@ const labelSize = (step: (n: number) => number): number => Math.max(MIN_TEXT, Ma
 const uiTokens = (
   intent: DesignIntent,
   colors: ColorTokens,
-  base: { inset: number; button: number; row2: number; tabBar: number; step: (n: number) => number },
+  base: { inset: number; button: number; row2: number; tabBar: number; step: (n: number) => number; space: readonly number[] },
 ): UiTokens => {
   const d = intent.density;
   const pick = <T,>(compact: T, regular: T, airy: T): T => (d === 'compact' ? compact : d === 'airy' ? airy : regular);
-  const stack = Math.min(pick(8, 12, 16), base.inset - 4);
+  // From the scaled spacing (allometry): the spacing scale moves these with everything else.
+  const stack = Math.min(pick(base.space[3]!, base.space[3]!, base.space[4]!), base.inset - 4);
   const gutter = Math.max(16, base.inset);
-  const section = pick(24, 32, 40);
+  const section = base.space[7]!;
   const leading = pick(40, 48, 48);
   const fab = base.button + 4;
   const topBar = pick(56, 56, 64);
@@ -254,6 +260,18 @@ const uiTokens = (
   const onMedia = oklchToHex({ l: 0.98, c: 0.01, h: bg.h });
   const overlayAlpha = 0.6;
   const core = pick(168, 200, 216);
+  const tabIndicator = { width: 56, height: 32 };
+  const motion = motionSystem(intent, {
+    stack,
+    gutter,
+    button: base.button,
+    row2: base.row2,
+    tabIndicator: tabIndicator.width,
+    // A switch thumb travels the track minus itself: about one leading icon.
+    switchTravel: leading / 2,
+    trackWidth: FIT.width,
+    sheetTravel: SHEET_TRAVEL,
+  });
   return {
     space: { hairline: 2, tight: 4, inline: 8, stack, inset: base.inset, gutter, section, pageEnd: base.tabBar + section },
     // hero: the icon in a large tile, half its size like the small tile's (anatomy tile-icon-share).
@@ -263,7 +281,7 @@ const uiTokens = (
     avatar: { sm: 32, md: leading, lg: leading * 2 },
     fab,
     fabLift: -onGrid((fab - base.tabBar / 2) / 2),
-    tabIndicator: { width: 56, height: 32 },
+    tabIndicator,
     topBar,
     brandmark: onGrid(topBar * 0.55),
     track: { thin: 4, thick: 8, line: 2 },
@@ -282,11 +300,11 @@ const uiTokens = (
     media: { onMedia, onMediaMuted: withAlpha(onMedia, 0.85), chip: withAlpha(onMedia, 0.16), scrim: shadowColor, scrimStrength: 0.75, codeBg: CODE_BG, codeFg: CODE_FG },
     overlay: withAlpha(shadowColor, overlayAlpha),
     overlayAlpha,
-    pressedScale: 0.97,
+    pressedScale: motion.pressScale,
     pressedOpacity: 0.88,
-    skeleton: { min: 0.5, max: 1, pulse: intent.motion === 'still' ? 0 : intent.motion === 'gentle' ? 900 : 600 },
+    skeleton: { min: 0.5, max: 1, pulse: motion.roles.pulse.duration },
     weight: { regular: '400', medium: '500', strong: '600', bold: '700', heavy: '800' },
-    spring: intent.motion === 'snappy' ? { speed: 40, bounciness: 6 } : intent.motion === 'gentle' ? { speed: 20, bounciness: 2 } : { speed: 0, bounciness: 0 },
+    spring: motion.spring,
     z: { base: 0, bar: 20, overlay: 30, sheet: 40 },
     // Micro shares the label size (never under MIN_TEXT); it differs by weight and case, not by another size.
     type: { micro: role(labelSize(base.step), 0), stat: role(Math.min(Math.max(base.step(3), 2 * labelSize(base.step)), 32)), timer: role(pick(72, 88, 96), 0), timerSub: role(pick(36, 44, 48), 0), initials: role(onGrid(leading * 0.8)) },
@@ -295,11 +313,8 @@ const uiTokens = (
     calendar: { gap: pick(2, 4, 4) },
     // Apple HIG typography: support the largest sizes; very large titles may cap earlier so lines still fit.
     textScale: { body: 2, display: 1.3 },
-    transition: {
-      push: intent.motion === 'still' ? 0 : intent.motion === 'gentle' ? 320 : 240,
-      fade: intent.motion === 'still' ? 0 : intent.motion === 'gentle' ? 200 : 150,
-      distance: gutter * 2,
-    },
+    transition: { push: motion.roles.push.duration, fade: motion.roles.fade.duration, distance: motion.roles.push.distance },
+    motion,
     haptic: intent.motion === 'still' ? 'none' : intent.motion === 'gentle' ? 'light' : 'medium',
   };
 };
@@ -335,6 +350,7 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: Ty
   const tracking = fit?.uppercase ? CAPS_TRACKING : 0;
   const displayMax = fitSize(face, { chars: FIT.displayChars, width: FIT.width, lines: FIT.displayLines, caps: !!fit?.uppercase, tracking, max: MAX_DISPLAY });
   const titleMax = fitSize(face, { chars: FIT.titleChars, width: FIT.titleWidth, lines: FIT.titleLines, caps: !!fit?.uppercase, tracking, max: MAX_TITLE });
+  const ui = uiTokens(intent, colors, { inset, button, row2: intent.density === 'compact' ? 64 : 72, tabBar: intent.density === 'compact' ? 56 : 64, step, space });
   return {
     intent,
     space,
@@ -370,11 +386,11 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: Ty
       tabBar: intent.density === 'compact' ? 56 : 64,
       icon: 24,
     },
-    motion: intent.motion === 'snappy' ? { short: 120, medium: 200, long: 300 } : intent.motion === 'gentle' ? { short: 200, medium: 300, long: 450 } : { short: 0, medium: 0, long: 0 },
+    motion: { short: ui.motion.roles.toggle.duration, medium: ui.motion.roles.expand.duration, long: ui.motion.roles.overlayIn.duration },
     state: { hover: 0.08, focus: 0.1, pressed: 0.1, dragged: 0.16, disabledContent: 0.38, disabledContainer: 0.12 },
     inset,
     iconStroke: intent.shape === 'sharp' ? 2.25 : intent.shape === 'round' ? 1.75 : 2,
-    ui: uiTokens(intent, colors, { inset, button, row2: intent.density === 'compact' ? 64 : 72, tabBar: intent.density === 'compact' ? 56 : 64, step }),
+    ui,
     typeface: face ? { id: face.id, caps: !!fit?.uppercase, perChar: (fit?.uppercase ? face.metrics.caps : face.metrics.mixed) + tracking } : undefined,
     colors,
   };
@@ -672,6 +688,10 @@ export const checkDesignRules = (system: DesignSystem, scheme: 'dark' | 'light')
   ...RULES.flatMap((rule) => {
     const message = rule.check(system, scheme);
     return message ? [{ rule: rule.id, message: `${rule.title}: ${message}`, level: rule.level ?? 'error' }] : [];
+  }),
+  ...MOTION_RULES.flatMap((r) => {
+    const message = r.check(system.ui.motion);
+    return message ? [{ rule: r.id, message: `${r.title}: ${message}`, level: 'error' as const }] : [];
   }),
   // Per-component proportions (anatomy.ts): a nail too big for its finger is an error too.
   ...PROPORTIONS.flatMap((p) => {

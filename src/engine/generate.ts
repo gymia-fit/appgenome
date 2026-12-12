@@ -1,6 +1,7 @@
 import { canaliseGenome, developGenome, sampleGenome } from './components';
 import { intentFrom, PROPORTION } from './design-rules';
 import { arrangeBlocks, arrangeDestinations } from './patterns';
+import { expectedSwitchTaps } from './plan';
 import { derivePalette, type Scheme } from './color';
 import {
   featureOn,
@@ -45,6 +46,10 @@ const DEFAULT_DIVERSITY = 0.35;
 const JITTER = 0.02;
 
 const OVERFLOW_PENALTY = 0.15;
+/** Score cost of one extra expected tap to switch section. */
+const REACH_WEIGHT = 0.1;
+/** Block affinity bonus per point of priority of a far section it links to (priority 10 = +0.3). */
+const SHORTCUT_PER_PRIORITY = 0.03;
 
 /**
  * Developmental noise: identical twins share genes but not fingerprints. A
@@ -185,6 +190,8 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
         // Each destination a model cannot hold is a feature the member would never find.
         Math.max(0, destinationCount - n.maxDestinations) * OVERFLOW_PENALTY -
         (n.hiddenCost ?? 0) -
+        // Each extra tap to switch section, weighed against the brand's fit (engine/plan.ts).
+        REACH_WEIGHT * (expectedSwitchTaps(n, Math.min(n.maxDestinations, Math.max(destinationCount, mustReach))) - 1) -
         diversityPenalty(v, others, (o) => o.navigation.archetype === n.id, weight),
       random,
       jitter,
@@ -230,6 +237,22 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
       ? catalog.primaryActionIntent
       : null;
 
+  // Shortcuts: a block that links to an important section the navigation leaves two taps
+  // away (behind More, or not a destination at all) earns its place on screens higher.
+  const visible = new Set(nav.visibleSlots === undefined ? destinations : destinations.slice(0, nav.visibleSlots));
+  const far = new Map(
+    eligibleIntents
+      .filter((i) => i.kind === 'destination' && !visible.has(i.id))
+      .map((i) => [i.id, i.priority + (profile?.intents?.[i.id] ?? 0)] as const),
+  );
+  const shortcutBonus = (archetype: ScreenArchetypeDef): Record<string, number> =>
+    Object.fromEntries(
+      (archetype.blocks ?? []).map((b) => {
+        const best = Math.max(0, ...(b.emits ?? []).map((to) => far.get(to) ?? 0));
+        return [b.id, (profile?.blocks?.[b.id] ?? 0) + (best * SHORTCUT_PER_PRIORITY)];
+      }),
+    );
+
   // One screen archetype per eligible intent.
   const screens: AppSpec['screens'] = {};
   for (const intent of eligibleIntents) {
@@ -252,7 +275,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
         ? prevScreen.blocks
         : arrangeBlocks(
             intent.id,
-            orderBlocks(archetype, v, features, profile?.blocks, noise),
+            orderBlocks(archetype, v, features, shortcutBonus(archetype), noise),
             patterns,
             (archetype.blocks ?? []).filter((b) => b.pinned).map((b) => b.id),
           );

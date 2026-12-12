@@ -1,3 +1,4 @@
+import { Enter, Selectable, useMotion } from './motion';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, TextInput, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import { useTheme } from '../../runtime/theme';
@@ -16,16 +17,8 @@ const SPIN_MS = 900;
 /** How long a snackbar stays (M3: 4–10 s; long enough to reach Undo). */
 const SNACK_MS = 6000;
 
-const useAnimatedFlag = (on: boolean): Animated.Value => {
-  const theme = useTheme();
-  const v = useRef(new Animated.Value(on ? 1 : 0)).current;
-  useEffect(() => {
-    const d = theme.system.motion.short;
-    if (d === 0) v.setValue(on ? 1 : 0);
-    else Animated.timing(v, { toValue: on ? 1 : 0, duration: d, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
-  }, [on, v, theme.system.motion.short]);
-  return v;
-};
+/** Switches, checks and radios move with the toggle role. */
+const useAnimatedFlag = (on: boolean): Animated.Value => useMotion('toggle', on);
 
 /* ------------------------------ Selection ------------------------------ */
 
@@ -176,28 +169,30 @@ export const Segmented = <T extends string>({ value, options, onChange, label }:
         const on = o.value === value;
         return (
           <Tap key={o.value} role="tab" selected={on} label={o.label} onPress={() => onChange(o.value)} style={{ flex: 1 }} align="stretch">
-            <View
-              style={{
-                flex: 1,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: theme.ui.space.tight,
-                paddingHorizontal: theme.ui.space.stack,
-                borderRadius: style === 'sliding' ? Math.max(0, outer - pad) : 0,
-                backgroundColor: on ? (style === 'sliding' ? theme.colors.surface : style === 'outlined' ? theme.colors.accentSoft : 'transparent') : 'transparent',
-                borderLeftWidth: style === 'outlined' && i > 0 ? theme.ui.track.line / 2 : 0,
-                borderColor: theme.system.border.strong,
-                borderBottomWidth: style === 'underline' ? (on ? theme.ui.track.line : StyleSheet.hairlineWidth) : 0,
-                borderBottomColor: on ? theme.colors.accent : theme.colors.border,
-                ...(on && style === 'sliding' ? theme.lift(1) : {}),
-              }}
-            >
-              {on && style === 'outlined' ? <Icon name="check" size="sm" color={theme.colors.accentText} /> : null}
-              <Txt variant="headline" numberOfLines={1} color={on && style !== 'sliding' ? theme.colors.accentText : on ? theme.colors.text : theme.colors.textMuted}>
-                {o.label}
-              </Txt>
-            </View>
+            <Selectable on={on} style={{ flex: 1 }}>
+              <View
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: theme.ui.space.tight,
+                  paddingHorizontal: theme.ui.space.stack,
+                  borderRadius: style === 'sliding' ? Math.max(0, outer - pad) : 0,
+                  backgroundColor: on ? (style === 'sliding' ? theme.colors.surface : style === 'outlined' ? theme.colors.accentSoft : 'transparent') : 'transparent',
+                  borderLeftWidth: style === 'outlined' && i > 0 ? theme.ui.track.line / 2 : 0,
+                  borderColor: theme.system.border.strong,
+                  borderBottomWidth: style === 'underline' ? (on ? theme.ui.track.line : StyleSheet.hairlineWidth) : 0,
+                  borderBottomColor: on ? theme.colors.accent : theme.colors.border,
+                  ...(on && style === 'sliding' ? theme.lift(1) : {}),
+                }}
+              >
+                {on && style === 'outlined' ? <Icon name="check" size="sm" color={theme.colors.accentText} /> : null}
+                <Txt variant="headline" numberOfLines={1} color={on && style !== 'sliding' ? theme.colors.accentText : on ? theme.colors.text : theme.colors.textMuted}>
+                  {o.label}
+                </Txt>
+              </View>
+            </Selectable>
           </Tap>
         );
       })}
@@ -491,24 +486,26 @@ export const Tabs = <T extends string>({ value, options, onChange, label }: { va
         const on = o.value === value;
         return (
           <Tap key={o.value} role="tab" selected={on} label={o.label} onPress={() => onChange(o.value)} style={fill ? { flex: 1 } : undefined}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: theme.ui.space.tight,
-                paddingHorizontal: theme.ui.space.stack,
-                paddingVertical: theme.ui.space.inline,
-                borderRadius: pill ? theme.shape.chip : 0,
-                backgroundColor: pill && on ? theme.colors.accent : 'transparent',
-                borderBottomWidth: !pill && on ? theme.ui.track.line : 0,
-                borderBottomColor: theme.colors.accent,
-                alignSelf: fill ? 'stretch' : 'auto',
-                justifyContent: 'center',
-              }}
-            >
-              <Txt variant="headline" color={pill && on ? theme.colors.onAccent : on ? theme.colors.accentText : theme.colors.textMuted}>{o.label}</Txt>
-              {o.count !== undefined ? <Badge value={o.count} tone={on ? 'accent' : 'neutral'} /> : null}
-            </View>
+            <Selectable on={on} style={fill ? { flex: 1 } : undefined}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: theme.ui.space.tight,
+                  paddingHorizontal: theme.ui.space.stack,
+                  paddingVertical: theme.ui.space.inline,
+                  borderRadius: pill ? theme.shape.chip : 0,
+                  backgroundColor: pill && on ? theme.colors.accent : 'transparent',
+                  borderBottomWidth: !pill && on ? theme.ui.track.line : 0,
+                  borderBottomColor: theme.colors.accent,
+                  alignSelf: fill ? 'stretch' : 'auto',
+                  justifyContent: 'center',
+                }}
+              >
+                <Txt variant="headline" color={pill && on ? theme.colors.onAccent : on ? theme.colors.accentText : theme.colors.textMuted}>{o.label}</Txt>
+                {o.count !== undefined ? <Badge value={o.count} tone={on ? 'accent' : 'neutral'} /> : null}
+              </View>
+            </Selectable>
           </Tap>
         );
       })}
@@ -549,7 +546,7 @@ export const Banner = ({ tone = 'info', title, body, action, onAction }: { tone?
  */
 export const Snackbar = ({ message, action, onAction, onDismiss }: { message: string | null; action?: string; onAction?: () => void; onDismiss: () => void }) => {
   const theme = useTheme();
-  const shown = useAnimatedFlag(message !== null);
+  const shown = useMotion('overlayIn', message !== null, 'overlayOut');
   const [text, setText] = useState(message);
   useEffect(() => {
     if (message === null) return undefined;
@@ -629,7 +626,11 @@ export const Accordion = ({ items }: { items: readonly { title: string; body: st
                 </View>
               </Row>
             </Tap>
-            {on ? <Txt muted style={{ paddingBottom: theme.ui.space.inset }}>{it.body}</Txt> : null}
+            {on ? (
+              <Enter role="expand">
+                <Txt muted style={{ paddingBottom: theme.ui.space.inset }}>{it.body}</Txt>
+              </Enter>
+            ) : null}
           </View>
         );
       })}

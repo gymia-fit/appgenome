@@ -80,11 +80,11 @@
         "macro-rings",
         "coach-note",
         "checkin-pass",
-        "today-timeline",
         "vitals-grid",
-        "week-load",
+        "today-timeline",
         "rank-card",
         "challenge-card",
+        "week-load",
         "announcement"
       ]
     },
@@ -296,5 +296,5 @@
     }
   },
   "locks": [],
-  "fingerprint": "9a043acf"
+  "fingerprint": "fb3382f1"
 }

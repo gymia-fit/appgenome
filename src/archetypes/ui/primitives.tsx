@@ -1,5 +1,7 @@
+import { Selectable, Staggered, useTween } from './motion';
 import { useState, type ReactNode } from 'react';
 import {
+  Animated,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -70,7 +72,7 @@ export const Page = ({ children, padded = true, onRefresh }: { children: ReactNo
       style={{ flex: 1, backgroundColor: theme.colors.bg }}
       contentContainerStyle={{ padding: padded ? theme.ui.space.gutter : 0, gap: theme.ui.space.section, paddingBottom: theme.ui.space.pageEnd }}
     >
-      {children}
+      <Staggered>{children}</Staggered>
     </ScrollView>
   );
 };
@@ -206,19 +208,21 @@ export const Chip = ({ label, active, onPress }: { label: string; active?: boole
   const theme = useTheme();
   return (
     <Tap label={label} selected={!!active} onPress={onPress}>
-      <View
-      style={{
-        paddingHorizontal: theme.ui.space.stack,
-        borderRadius: theme.shape.chip,
-        backgroundColor: active ? theme.colors.accent : theme.genes.chip?.fill === 'outline' ? 'transparent' : theme.colors.surfaceAlt,
-        borderWidth: !active && theme.genes.chip?.fill === 'outline' ? theme.system.border.width || StyleSheet.hairlineWidth : 0,
-        borderColor: theme.system.border.strong,
-        minHeight: theme.system.size.chip,
-        justifyContent: 'center',
-      }}
-    >
-      <Text style={fontStyle([theme.type.label, { color: active ? theme.colors.onAccent : theme.colors.text, textTransform: 'none', letterSpacing: 0 }])}>{label}</Text>
-      </View>
+      <Selectable on={!!active}>
+        <View
+        style={{
+          paddingHorizontal: theme.ui.space.stack,
+          borderRadius: theme.shape.chip,
+          backgroundColor: active ? theme.colors.accent : theme.genes.chip?.fill === 'outline' ? 'transparent' : theme.colors.surfaceAlt,
+          borderWidth: !active && theme.genes.chip?.fill === 'outline' ? theme.system.border.width || StyleSheet.hairlineWidth : 0,
+          borderColor: theme.system.border.strong,
+          minHeight: theme.system.size.chip,
+          justifyContent: 'center',
+        }}
+      >
+        <Text style={fontStyle([theme.type.label, { color: active ? theme.colors.onAccent : theme.colors.text, textTransform: 'none', letterSpacing: 0 }])}>{label}</Text>
+        </View>
+      </Selectable>
     </Tap>
   );
 };
@@ -274,13 +278,21 @@ export const ProgressLine = ({ value, color }: { value: number; color?: string }
   const theme = useTheme();
   const h = theme.genes.progress?.track === 'thin' ? theme.ui.track.thin : theme.ui.track.thick;
   const radius = theme.genes.progress?.ends === 'square' ? 0 : h / 2;
+  const fill = useTween(Math.min(1, Math.max(0, value)));
   return (
     <View
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(Math.min(1, Math.max(0, value)) * 100) }}
       style={{ height: h, backgroundColor: theme.colors.surfaceAlt, borderRadius: radius, overflow: 'hidden' }}
     >
-      <View style={{ width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%`, height: '100%', borderRadius: radius, backgroundColor: color ?? theme.colors.accent }} />
+      <Animated.View
+        style={{
+          width: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+          height: '100%',
+          borderRadius: radius,
+          backgroundColor: color ?? theme.colors.accent,
+        }}
+      />
     </View>
   );
 };

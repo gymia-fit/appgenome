@@ -303,6 +303,32 @@ The four example apps' closest pair is now 0.47 apart (genome alone 0.11 to
 `tests/biology.test.ts` (lethal probes, 600 random gyms viable, children
 viable, plasticity viable in 54 member contexts).
 
+## Motion and reach, derived
+
+**Motion** (`engine/motion.ts`). Every component declares the roles it moves with
+(press, toggle, select, enter, exit, expand, fill, overlay in/out, push, fade,
+pulse). A role's duration comes from how far its part travels (Material 3:
+longer for further), and the distances come from the spacing and size tokens,
+with the motion intent setting the tempo. Change one token and everything
+related moves differently: airier spacing enters slower with a longer stagger,
+a larger spacing scale pushes screens further and longer, round shapes get a
+little spring and a deeper press, sharp ones never bounce, still brands and
+reduce motion cut everything. Six motion rules gate every brand (press under
+100 ms, further means longer, exits quicker than entrances, nothing over
+500 ms but fills, list stagger within budget, still means still). The old
+transition, spring, press and skeleton tokens are now read from this one source.
+Renderers name a role, never a number: pages stagger in, progress fills,
+selections settle, accordions reveal, snackbars slide.
+
+**Reach** (`engine/plan.ts`). Sections are ranked by priority (catalog plus the
+kind of business); the three most important must be one tap from home (an
+error otherwise), and each app gets a priority-weighted mean of taps from
+wherever the member is. The generator scores navigation models by the taps
+they cost (a hub: 1 from home, 2 from elsewhere; a More sheet: 2 past four
+tabs), and blocks that link to an important section left two taps away move
+up the screen as shortcuts. Over 400 random gyms the weighted reach fell from
+1.40 to 1.34 taps while all four navigation models stay in use.
+
 ## What makes a component good-looking
 
 A hand looks good when it has the right parts (five fingers, a nail on each),

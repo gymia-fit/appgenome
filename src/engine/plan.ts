@@ -100,3 +100,68 @@ export const checkViability = (spec: AppSpec, catalog: Catalog): ViabilityIssue[
   }
   return issues;
 };
+
+/* ------------------------------ Priority reach ------------------------------ */
+
+/**
+ * What matters most is closest. Every top-level section has a priority (the
+ * catalog's, plus the kind of business's nudge); the most important ones must
+ * be one tap from home, and the app is scored on how many taps members spend
+ * getting anywhere from wherever they are, weighted by priority.
+ */
+export const ONE_TAP = 3;
+
+export const priorityOf = (catalog: Catalog, spec: AppSpec, intent: string): number =>
+  (findIntent(catalog, intent)?.priority ?? 0) + (catalog.profiles?.find((p) => p.id === spec.brand.profile)?.intents?.[intent] ?? 0);
+
+export type Reach = { intent: string; priority: number; fromHome: number; fromAnywhere: number };
+
+export const reachOf = (spec: AppSpec, catalog: Catalog): Reach[] => {
+  const starts = spec.navigation.destinations;
+  const tables = starts.map((s) => tapDistances(catalog, spec, s));
+  const home = tapDistances(catalog, spec, catalog.homeIntent);
+  return catalog.intents
+    .filter((i) => i.kind === 'destination' && i.id !== catalog.homeIntent && spec.screens[i.id])
+    .map((i) => {
+      const from = tables.map((t, k) => (starts[k] === i.id ? 0 : t.get(i.id) ?? Infinity)).filter((_, k) => starts[k] !== i.id);
+      return {
+        intent: i.id,
+        priority: priorityOf(catalog, spec, i.id),
+        fromHome: home.get(i.id) ?? Infinity,
+        fromAnywhere: from.length === 0 ? Infinity : from.reduce((s, x) => s + x, 0) / from.length,
+      };
+    })
+    .sort((a, b) => b.priority - a.priority);
+};
+
+/** Mean taps to reach a section from wherever the member is, weighted by priority (1 = everything one tap away). */
+export const weightedReach = (spec: AppSpec, catalog: Catalog): number => {
+  const r = reachOf(spec, catalog).filter((x) => x.priority > 0 && Number.isFinite(x.fromAnywhere));
+  const total = r.reduce((s, x) => s + x.priority, 0);
+  return total === 0 ? 1 : r.reduce((s, x) => s + x.priority * x.fromAnywhere, 0) / total;
+};
+
+/** The ONE_TAP most important sections are one tap from home. */
+export const checkReach = (spec: AppSpec, catalog: Catalog): ViabilityIssue[] =>
+  reachOf(spec, catalog)
+    .slice(0, ONE_TAP)
+    .filter((r) => r.fromHome > 1)
+    .map((r) => ({
+      code: 'reach.top',
+      path: `screens.${r.intent}`,
+      message: `"${findIntent(catalog, r.intent)?.label ?? r.intent}" is among the ${ONE_TAP} most important sections but takes ${r.fromHome} taps from home`,
+    }));
+
+/**
+ * Expected taps to switch section under a navigation model holding `n`
+ * destinations, before any are placed: tabs 1; a More sheet 2 past its visible
+ * slots; a hub 1 from home and 2 from anywhere else. The generator subtracts
+ * this (scaled) from a model's score, so the cost of hiding sections comes from
+ * how the model works, not a number typed per model.
+ */
+export const expectedSwitchTaps = (nav: { viaHome?: boolean; visibleSlots?: number }, n: number): number => {
+  if (n <= 1) return 1;
+  if (nav.viaHome) return (1 + 2 * (n - 1)) / n;
+  if (nav.visibleSlots !== undefined && n > nav.visibleSlots) return (nav.visibleSlots + 2 * (n - nav.visibleSlots)) / n;
+  return 1;
+};
