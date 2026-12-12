@@ -69,7 +69,7 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       return m.nextClass ? (
         <View style={{ gap: theme.ui.space.inline }}>
           <SectionHeader title="Next class" action="Timetable" onAction={() => nav.go('classes')} />
-          <Card style={{ paddingVertical: theme.ui.space.tight }}>
+          <Card list>
             <ListRow
               leading={<DateTile iso={m.nextClass.startsAt} />}
               title={m.nextClass.title}
@@ -191,7 +191,7 @@ const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       return (
         <Section title="Upcoming classes" action={m.classes.length > 4 && spec.screens.classes ? 'See all' : undefined} onAction={() => nav.go('classes')}>
           {/* A glance, not the timetable: the next few, then a way to the rest. */}
-          <Card style={{ paddingVertical: theme.ui.space.tight }}>
+          <Card list>
             {m.classes.slice(0, 4).map((c, i, all) => (
               <ListRow key={c.id} leading={<DateTile iso={c.startsAt} />} title={c.title} subtitle={`${timeOf(c.startsAt)} · ${c.coach}`} onPress={spec.screens.class ? () => nav.go('class', { id: c.id }) : undefined} last={i === all.length - 1} />
             ))}

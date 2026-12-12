@@ -83,10 +83,17 @@ export const Card = ({
   style,
   onPress,
   accessibilityLabel,
+  list,
 }: {
   children: ReactNode;
   tone?: 'surface' | 'alt' | 'accent' | 'soft';
   style?: StyleProp<ViewStyle>;
+  /**
+   * A grouped list of rows (ListRow). Keeps the card's side inset so rows never touch
+   * its edges, trims the vertical inset to the tight step (each row has its own
+   * vertical padding) and drops the gap (rows bring their own dividers).
+   */
+  list?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
 }) => {
@@ -102,8 +109,9 @@ export const Card = ({
   const base: ViewStyle = {
     ...(tone === 'surface' ? theme.surface(1) : { backgroundColor: bg }),
     borderRadius: theme.shape.surface,
-    padding: sys.inset,
-    gap: theme.ui.space.stack,
+    paddingHorizontal: sys.inset,
+    paddingVertical: list ? theme.ui.space.tight : sys.inset,
+    gap: list ? 0 : theme.ui.space.stack,
   };
   if (!onPress) return <View style={[base, style]}>{children}</View>;
   return (

@@ -248,7 +248,7 @@ export const Example = () => (
     usage: `import { Badge, Card, IconTile, ListRow } from 'appgenome';
 
 export const Example = () => (
-  <Card style={{ padding: 0, gap: 0 }}>
+  <Card list>
     <ListRow leading={<IconTile icon="classes" />} title="Classes" subtitle="3 this week" onPress={() => undefined} />
     <ListRow leading={<IconTile icon="coach" />} title="Coach" subtitle="1 new message" trailing={<Badge value={1} />} onPress={() => undefined} last />
   </Card>

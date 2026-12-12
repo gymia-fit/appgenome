@@ -149,7 +149,7 @@ export const ProfileSettings = () => {
           ]}
         />
       </Card>
-      <Card style={{ paddingVertical: theme.ui.space.tight }}>
+      <Card list>
         <ListRow leading={<IconTile icon="program" />} title="Goal and preferences" subtitle="Weekly goal, styles, reminders" onPress={() => nav.go('welcome')} />
         <ListRow leading={<IconTile icon="info" />} title="Privacy & terms" onPress={() => nav.go('legal')} last />
       </Card>

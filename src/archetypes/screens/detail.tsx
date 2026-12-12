@@ -53,7 +53,7 @@ export const WorkoutPage = () => {
       </Row>
       <View style={{ gap: theme.ui.space.inline }}>
         <SectionHeader title="Exercises" />
-        <Card style={{ paddingVertical: theme.ui.space.tight }}>
+        <Card list>
           {m.exercises.map(({ exercise: e, best, last }, i) => (
             <ListRow
               key={e.id}
@@ -214,7 +214,7 @@ export const ProgramPage = () => {
       ) : null}
       <View style={{ gap: theme.ui.space.inline }}>
         <SectionHeader title="Each week" />
-        <Card style={{ paddingVertical: theme.ui.space.tight }}>
+        <Card list>
           {p.workoutIds.map((wid, i) => {
             const w = train.workoutById(wid);
             return w ? (

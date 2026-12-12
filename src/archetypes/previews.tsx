@@ -214,7 +214,7 @@ const PREVIEWS: Readonly<Record<string, () => ReactNode>> = {
     </Card>
   ),
   'list-row': () => (
-    <Card style={{ padding: 0, gap: 0 }}>
+    <Card list>
       <ListRow leading={<IconTile icon="classes" />} title="Classes" subtitle="3 this week" onPress={noop} />
       <ListRow leading={<IconTile icon="coach" />} title="Coach" subtitle="1 new message" trailing={<Badge value={1} />} onPress={noop} last />
     </Card>

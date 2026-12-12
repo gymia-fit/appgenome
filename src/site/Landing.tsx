@@ -28,7 +28,7 @@ export const MiniApp = () => {
       <Row gap="inline" style={{ flexWrap: 'wrap' }}>
         {['Strength', 'Mobility'].map((x) => <Chip key={x} label={x} active={chip === x} onPress={() => setChip(x)} />)}
       </Row>
-      <Card style={{ padding: 0, gap: 0 }}>
+      <Card list>
         <ListRow leading={<IconTile icon="classes" />} title="Classes" subtitle="3 this week" onPress={() => undefined} />
         <ListRow leading={<IconTile icon="coach" />} title="Coach" subtitle="1 new message" trailing={<Badge value={1} />} onPress={() => undefined} last />
       </Card>

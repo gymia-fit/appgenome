@@ -70,4 +70,19 @@ describe('docs', () => {
   it('the install steps delete exactly those folders', () => {
     expect(SETUP.install({})).toContain('npx rimraf src/appgenome/site src/appgenome/apps src/appgenome/skeleton');
   });
+
+  it('every card that holds list rows is a list card, so rows keep the side inset', () => {
+    const sources = (readdirSync(join(ROOT, 'src'), { recursive: true }) as string[])
+      .filter((f) => f.endsWith('.tsx'))
+      .map((f) => [f, readFileSync(join(ROOT, 'src', f), 'utf8')] as const);
+    const snippets = Object.entries(COMPONENT_DOCS).map(([id, d]) => [`docs:${id}`, d.usage] as const);
+    const offenders = [...sources, ...snippets].flatMap(([name, code]) =>
+      code.split('<Card').slice(1).flatMap((chunk) => {
+        const open = chunk.slice(0, chunk.indexOf('>'));
+        const body = chunk.slice(0, chunk.indexOf('</Card>'));
+        return body.includes('<ListRow') && !/\blist\b/.test(open) ? [`${name}: <Card${open}>`] : [];
+      }),
+    );
+    expect(offenders).toEqual([]);
+  });
 });

@@ -92,6 +92,12 @@
         "required": false
       },
       {
+        "name": "list",
+        "type": "boolean",
+        "required": false,
+        "description": "A grouped list of rows (ListRow). Keeps the card's side inset so rows never touch\nits edges, trims the vertical inset to the tight step (each row has its own\nvertical padding) and drops the gap (rows bring their own dividers)."
+      },
+      {
         "name": "onPress",
         "type": "() => void",
         "required": false

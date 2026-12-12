@@ -37,7 +37,7 @@ export const ProgressCharts = () => {
       </Card>
       <View style={{ gap: theme.ui.space.inline }}>
         <SectionHeader title="Personal records" />
-        <Card style={{ paddingVertical: theme.ui.space.tight }}>
+        <Card list>
           {m.records.map((r, i) => (
             <ListRow
               key={r.exerciseId}
@@ -53,7 +53,7 @@ export const ProgressCharts = () => {
       <Shelf title="Achievements" items={m.achievements} keyOf={(a) => a.id} render={(a, size) => <AchievementCard a={a} height={size.height} />} />
       <View style={{ gap: theme.ui.space.inline }}>
         <SectionHeader title="Recent" />
-        <Card style={{ paddingVertical: theme.ui.space.tight }}>
+        <Card list>
           {m.history.slice(0, 6).map((h, i, all) => (
             <ListRow
               key={h.id}
