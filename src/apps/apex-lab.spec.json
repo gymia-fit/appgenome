@@ -29,8 +29,8 @@
     },
     "profile": "pt",
     "assets": {
-      "logo": "examples/brands/apex-lab/logo.png",
-      "photo": "examples/brands/apex-lab/photo.png"
+      "logo": null,
+      "photo": null
     }
   },
   "tokens": {
@@ -167,11 +167,11 @@
     },
     "button": {
       "shape": "rounded",
-      "icon": "none"
+      "icon": "leading"
     },
     "icon-tile": {
       "shape": "squircle",
-      "fill": "soft"
+      "fill": "outline"
     },
     "chip": {
       "shape": "rounded",
@@ -204,7 +204,7 @@
     },
     "text-field": {
       "style": "outlined",
-      "label": "above"
+      "label": "inside"
     },
     "badge": {
       "fill": "solid",
@@ -220,18 +220,32 @@
     "step-indicator": {
       "style": "dots"
     },
+    "fab": {
+      "shape": "square",
+      "label": "icon"
+    },
+    "link": {
+      "underline": "pressed"
+    },
+    "rating": {
+      "glyph": "heart",
+      "empty": "outline"
+    },
+    "number-ticker": {
+      "change": "count"
+    },
     "card": {
       "header": "inline"
     },
     "list-row": {
-      "divider": "full",
+      "divider": "inset",
       "trailing": "chevron"
     },
     "date-tile": {
       "layout": "stacked"
     },
     "section-header": {
-      "action": "link"
+      "action": "chevron"
     },
     "segmented": {
       "style": "outlined"
@@ -245,34 +259,66 @@
       "width": "hug"
     },
     "banner": {
-      "style": "outlined"
+      "style": "bar"
     },
     "snackbar": {
-      "tone": "surface",
-      "action": "text"
+      "tone": "inverse",
+      "action": "button"
     },
     "accordion": {
       "icon": "plus",
-      "open": "many"
+      "open": "one"
     },
     "stat-tile": {
       "layout": "inline",
-      "trend": "arrow"
+      "trend": "spark"
     },
     "week-strip": {
       "today": "ring",
-      "marks": "count"
+      "marks": "dot"
     },
     "timeline": {
       "rail": "line",
-      "time": "leading"
+      "time": "above"
     },
     "empty-state": {
-      "align": "start"
+      "align": "center"
+    },
+    "number-stepper": {
+      "layout": "split",
+      "buttons": "tonal"
+    },
+    "otp-input": {
+      "cell": "box",
+      "group": "none"
+    },
+    "sheet": {
+      "handle": "bar",
+      "header": "title-close"
+    },
+    "select": {
+      "trigger": "field",
+      "mark": "radio"
+    },
+    "chip-group": {
+      "layout": "wrap",
+      "selected": "check"
+    },
+    "avatar-group": {
+      "overlap": "spaced",
+      "overflow": "none"
+    },
+    "calendar": {
+      "selected": "ring",
+      "weekdays": "letter"
+    },
+    "action-sheet": {
+      "layout": "grid",
+      "cancel": "separate"
     },
     "photo-hero": {
       "align": "bottom",
-      "scrim": "band",
+      "scrim": "gradient",
       "aspect": "wide"
     },
     "tab-bar": {
@@ -286,15 +332,11 @@
       "peek": "inset",
       "card": "wide"
     },
-    "sheet": {
-      "handle": "bar",
-      "header": "title-close"
-    },
     "dialog": {
       "actions": "inline",
       "align": "start"
     }
   },
   "locks": [],
-  "fingerprint": "fb3382f1"
+  "fingerprint": "98cddeb5"
 }

@@ -5,19 +5,36 @@
     "description": "A brand's whole design from a colour (and, ideally, a measured style\nvector): tokens, component variants, motion. Deterministic: the same\noptions always give the same design. Pass the result to AppgenomeProvider.",
     "source": "src/library/brand.ts"
   },
+  "brandFromJson": {
+    "kind": "function",
+    "props": [],
+    "description": "The whole app design from a brand JSON: navigation, screens, tokens,\ncomponent genes, motion. Deterministic. Pass `others` (apps already issued\nin the same fleet) and the engine keeps this one apart from them.",
+    "source": "src/library/brand-json.ts"
+  },
+  "parseBrandJson": {
+    "kind": "function",
+    "props": [],
+    "description": "Reads JSON text (as pasted from a model, code fences allowed) and checks it against the schema.",
+    "source": "src/library/brand-json.ts"
+  },
+  "skeletonBrand": {
+    "kind": "function",
+    "props": [],
+    "source": "src/library/brand-json.ts"
+  },
   "AppgenomeProvider": {
     "kind": "component",
     "props": [
       {
-        "name": "brand",
-        "type": "AppSpec",
-        "required": true,
-        "description": "From createBrand()."
-      },
-      {
         "name": "children",
         "type": "ReactNode",
         "required": true
+      },
+      {
+        "name": "brand",
+        "type": "AppSpec",
+        "required": false,
+        "description": "From createBrand() or brandFromJson(). Leave out for the grey skeleton."
       },
       {
         "name": "fallback",
@@ -37,7 +54,7 @@
         "required": false
       }
     ],
-    "description": "Puts a brand's design under every appgenome component below it: theme,\nfonts (loaded before first paint, with a timeout) and the logo and photo\nthe brandmark and hero use.",
+    "description": "Puts a brand's design under every appgenome component below it: theme,\nfonts (loaded before first paint, with a timeout) and the logo and photo\nthe brandmark and hero use. Without a brand it shows the skeleton: neutral\ngrey, so it is clear no design has been chosen yet.",
     "source": "src/runtime/AppgenomeProvider.tsx"
   },
   "useTheme": {

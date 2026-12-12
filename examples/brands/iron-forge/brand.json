@@ -1,16 +1,27 @@
 {
-  "id": "iron-forge",
   "name": "Iron Forge",
   "tagline": "Lift heavy. Show up.",
+  "primary": "#ff4d1a",
+  "scheme": "dark",
+  "vector": {
+    "energy": 0.566,
+    "calm": 0.412,
+    "warmth": 0.299,
+    "minimalism": 0.262,
+    "density": 0.956,
+    "community": 0.41,
+    "premium": 0.668,
+    "playfulness": 0.213
+  },
+  "profile": "crossfit",
   "features": {
-    "community": true,
-    "shop": true,
     "classes": true,
+    "community": true,
+    "checkin": true,
+    "shop": true,
     "nutrition": true,
     "body": true,
     "coach": true,
-    "wearables": true,
-    "checkin": true
-  },
-  "profile": "crossfit"
+    "wearables": true
+  }
 }

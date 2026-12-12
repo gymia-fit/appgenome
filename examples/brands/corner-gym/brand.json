@@ -1,16 +1,27 @@
 {
-  "id": "corner-gym",
   "name": "Corner Gym",
   "tagline": "Train. Go home. Repeat.",
+  "primary": "#2f6fdb",
+  "scheme": "light",
+  "vector": {
+    "energy": 0.085,
+    "calm": 1,
+    "warmth": 0.2,
+    "minimalism": 0.944,
+    "density": 0.253,
+    "community": 0.3,
+    "premium": 0.196,
+    "playfulness": 0.114
+  },
+  "profile": "bigbox",
   "features": {
+    "checkin": true,
+    "classes": true,
     "community": true,
     "shop": true,
-    "classes": true,
     "nutrition": true,
     "body": true,
     "coach": true,
-    "wearables": true,
-    "checkin": true
-  },
-  "profile": "bigbox"
+    "wearables": true
+  }
 }

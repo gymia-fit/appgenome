@@ -1,108 +1,54 @@
 /**
  * npm run forge [brand-id ...]
  *
- * For every folder in examples/brands (or the ids given):
- *   logo.png + photo.png --(Rust: k-means in OKLab)--> brand DNA
- *   brand DNA + brand.json --(engine: vector matching)--> AppSpec
- *   AppSpec --(validator)--> src/apps/<id>.spec.json
- * and regenerates src/apps/index.ts, the registry the runtime loads.
+ * Measures a brand instead of asking a model. For every folder in
+ * examples/brands (or the ids given):
+ *   logo.png + photo.png --(Rust: k-means in OKLab)--> primary colour + style vector
+ * written into that folder's brand.json, then the same step as `npm run apps`:
+ *   brand.json --(engine)--> src/apps/<id>.spec.json
+ * The rest of brand.json (name, tagline, profile, features) is kept as written.
  */
-import { phenotypeDistance } from '../src/engine/phenotype';
-import { qualityOf } from '../src/engine/quality';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fitnessCatalog } from '../src/domain/fitness/catalog';
-import { generateSpec, structuralDistance } from '../src/engine/generate';
-import type { AppSpec } from '../src/engine/spec';
+import { structuralDistance } from '../src/engine/generate';
+import { phenotypeDistance } from '../src/engine/phenotype';
+import { qualityOf } from '../src/engine/quality';
 import { validateSpec } from '../src/engine/validate';
-import { vec } from '../src/engine/vector';
+import { STYLE_DIMS } from '../src/engine/vector';
+import { APPS, BRANDS, brandIds, buildFleet, renderRegistry, renderSpec } from './apps';
 import { analyseImages } from './native';
 
-const ROOT = join(__dirname, '..');
-const BRANDS = join(ROOT, 'examples', 'brands');
-const APPS = join(ROOT, 'src', 'apps');
-
-type BrandFile = { id: string; name: string; tagline?: string; features?: Record<string, boolean>; scheme?: 'dark' | 'light'; profile?: string };
-
 const wanted = process.argv.slice(2);
-const ids = readdirSync(BRANDS, { withFileTypes: true })
-  .filter((d) => d.isDirectory() && existsSync(join(BRANDS, d.name, 'brand.json')))
-  .map((d) => d.name)
-  .filter((id) => wanted.length === 0 || wanted.includes(id))
-  .sort();
+for (const id of brandIds().filter((x) => wanted.length === 0 || wanted.includes(x))) {
+  const file = join(BRANDS, id, 'brand.json');
+  const brand = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+  const dna = analyseImages(join(BRANDS, id, 'logo.png'), join(BRANDS, id, 'photo.png'));
+  const vector = Object.fromEntries(STYLE_DIMS.map((d) => [d, Math.round((dna.vector[d] ?? 0.5) * 1000) / 1000]));
+  writeFileSync(file, `${JSON.stringify({ ...brand, primary: dna.primary, vector }, null, 2)}\n`);
+  console.log(`measured ${id}: ${dna.primary}`);
+}
 
-const issued: AppSpec[] = [];
 let failed = false;
-
-for (const id of ids) {
-  const dir = join(BRANDS, id);
-  const brand = JSON.parse(readFileSync(join(dir, 'brand.json'), 'utf8')) as BrandFile;
-  const dna = analyseImages(join(dir, 'logo.png'), join(dir, 'photo.png'));
-  const spec = generateSpec(
-    {
-      id: brand.id,
-      name: brand.name,
-      tagline: brand.tagline ?? '',
-      primary: dna.primary,
-      scheme: brand.scheme ?? null,
-      vector: vec(dna.vector),
-      features: brand.features ?? {},
-      profile: brand.profile ?? null,
-      assets: { logo: `examples/brands/${id}/logo.png`, photo: `examples/brands/${id}/photo.png` },
-    },
-    fitnessCatalog,
-    { others: issued, diversityWeight: 0.6 },
-  );
+const fleet = buildFleet();
+for (const { id, spec } of fleet) {
+  writeFileSync(join(APPS, `${id}.spec.json`), renderSpec(spec));
   const issues = validateSpec(spec, fitnessCatalog);
-  const errors = issues.filter((i) => i.level === 'error');
-  issued.push(spec);
-  writeFileSync(join(APPS, `${id}.spec.json`), `${JSON.stringify(spec, null, 2)}\n`);
-
-  console.log(`\n${brand.name} (${id})  fingerprint ${spec.fingerprint}`);
-  console.log(`  primary ${dna.primary}  scheme ${spec.brand.scheme}  font ${spec.tokens.font}  tone ${spec.copy.tone}`);
+  console.log(`\n${spec.brand.name} (${id})  fingerprint ${spec.fingerprint}`);
   console.log(`  nav ${spec.navigation.archetype}: ${spec.navigation.destinations.join(' / ')}${spec.navigation.primaryAction ? `  [+ ${spec.navigation.primaryAction}]` : ''}`);
-  for (const [intent, screen] of Object.entries(spec.screens)) {
-    console.log(`  ${intent.padEnd(10)} ${screen.archetype}${screen.blocks.length ? `  [${screen.blocks.join(', ')}]` : ''}`);
-  }
+  for (const [intent, screen] of Object.entries(spec.screens)) console.log(`  ${intent.padEnd(10)} ${screen.archetype}${screen.blocks.length ? `  [${screen.blocks.join(', ')}]` : ''}`);
   for (const issue of issues) console.log(`  ${issue.level.toUpperCase()} ${issue.code} ${issue.path}: ${issue.message}`);
-  if (errors.length > 0) failed = true;
+  if (issues.some((i) => i.level === 'error')) failed = true;
 }
-
-if (issued.length > 1) {
-  console.log('\ndistance          structural  phenotype (structure blocks genome proportions voice)');
-  for (let i = 0; i < issued.length; i += 1) {
-    for (let j = i + 1; j < issued.length; j += 1) {
-      const [a, b] = [issued[i]!, issued[j]!];
-      const p = phenotypeDistance(a, b, fitnessCatalog);
-      const parts = [p.structure, p.blocks, p.genome, p.proportions, p.voice].map((x) => x.toFixed(2)).join(' ');
-      console.log(`  ${a.brand.id} <-> ${b.brand.id}: ${structuralDistance(a, b).toFixed(2)}  ${p.total.toFixed(2)} (${parts})`);
-    }
+const specs = fleet.map((f) => f.spec);
+console.log('\ndistance          structural  phenotype');
+for (let i = 0; i < specs.length; i += 1) {
+  for (let j = i + 1; j < specs.length; j += 1) {
+    const [a, b] = [specs[i]!, specs[j]!];
+    console.log(`  ${a.brand.id} <-> ${b.brand.id}: ${structuralDistance(a, b).toFixed(2)}  ${phenotypeDistance(a, b, fitnessCatalog).total.toFixed(2)}`);
   }
-  console.log('\nquality');
-  for (const spec of issued) console.log(`  ${spec.brand.id.padEnd(14)} ${qualityOf(spec, fitnessCatalog).score.toFixed(2)}`);
 }
-
-// Registry: static requires so Metro bundles each brand's images.
-const all = readdirSync(APPS).filter((f) => f.endsWith('.spec.json')).map((f) => f.replace('.spec.json', '')).sort();
-const registry = `// Generated by \`npm run forge\`. Do not edit by hand.
-import type { AppSpec } from '../engine/spec';
-
-export type AppEntry = { spec: AppSpec; logo: number; photo: number };
-
-export const APPS: Record<string, AppEntry> = {
-${all
-  .map(
-    (id) => `  '${id}': {
-    spec: require('./${id}.spec.json') as AppSpec,
-    logo: require('../../examples/brands/${id}/logo.png') as number,
-    photo: require('../../examples/brands/${id}/photo.png') as number,
-  },`,
-  )
-  .join('\n')}
-};
-
-export const APP_IDS = Object.keys(APPS);
-`;
-writeFileSync(join(APPS, 'index.ts'), registry);
-console.log(`\nwrote src/apps/index.ts (${all.length} apps)`);
+console.log('\nquality');
+for (const spec of specs) console.log(`  ${spec.brand.id.padEnd(14)} ${qualityOf(spec, fitnessCatalog).score.toFixed(2)}`);
+writeFileSync(join(APPS, 'index.ts'), renderRegistry(fleet.map((f) => f.id)));
 if (failed) process.exitCode = 1;

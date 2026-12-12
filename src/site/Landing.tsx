@@ -142,9 +142,9 @@ export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; see
       </Section>
 
       {/* Showcase */}
-      <Section eyebrow="Showcase" title="Three logos in, three apps out" intro="Each app below was generated from one logo and one photo. Pick one and use it. Open the network to see how it is wired and change any input: the whole chain updates.">
+      <Section eyebrow="Showcase" title="Brand JSON in, app out" intro="Each brand is one JSON object an AI model wrote from a logo and a photo. The engine turns it into the app in your browser: edit the JSON and the app is decided again. Empty JSON gives the grey skeleton. The business logic underneath is the same for all of them.">
         <View nativeID="showcase" />
-        <Showcase />
+        <Showcase onOpenDocs={go} />
       </Section>
 
       {/* Components index */}

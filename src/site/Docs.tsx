@@ -6,6 +6,7 @@ import { COMPONENTS, completeGenome } from '../engine/components';
 import { COMPONENT_DOCS, SETUP } from '../docs/content';
 import api from '../docs/api.json';
 import deps from '../docs/deps.json';
+import { BRAND_PROMPT, SKELETON_JSON } from '../library/brand-json';
 import { shuffleLibrary } from '../library/engine';
 import { Themed } from './Themed';
 import { C, Code, H, Link, openUrl, Panel, Pill, T } from './chrome';
@@ -18,6 +19,7 @@ const API = api as Api;
 const GUIDES = [
   { id: 'introduction', label: 'Introduction' },
   { id: 'installation', label: 'Installation' },
+  { id: 'generate', label: 'Generate with AI' },
   { id: 'provider', label: 'Provider' },
   { id: 'theming', label: 'Theming and tokens' },
 ] as const;
@@ -52,6 +54,7 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
       <View style={{ flex: 1, gap: 28, minWidth: 0, maxWidth: 860 }}>
         {page === 'introduction' ? <Introduction go={go} /> : null}
         {page === 'installation' ? <Installation /> : null}
+        {page === 'generate' ? <Generate go={go} /> : null}
         {page === 'provider' ? <Provider /> : null}
         {page === 'theming' ? <Theming /> : null}
         {COMPONENT_DOCS[page] ? <ComponentPage id={page} seed={seed} /> : null}
@@ -105,6 +108,28 @@ const Installation = () => (
         </View>
       ))}
     </Panel>
+  </>
+);
+
+const Generate = ({ go }: { go: (to: string) => void }) => (
+  <>
+    <H>Generate with AI</H>
+    <Prose>A brand is one small JSON object: name, colour, light or dark, eight style numbers, the kind of gym and which features it offers. Nothing else about the app is written by hand. The engine reads the JSON and decides navigation, screens, type, tokens, component variants and motion; the business logic (members, workouts, classes, bookings) is shared and never changes per brand.</Prose>
+    <H level={3}>1 · Ask a model for the JSON</H>
+    <Prose>Attach the business's logo and one photo of the place to any model that reads images (Claude, or another), then paste this prompt. It answers with the JSON only.</Prose>
+    <Code title="Prompt" code={BRAND_PROMPT} />
+    <Prose>Or run it as a script: it sends both images with the prompt, checks the answer against the schema and writes brand.json.</Prose>
+    <Code title="brand.ts" code={SETUP.aiScript} />
+    <H level={3}>2 · Paste it</H>
+    <Prose>To try it: paste the JSON into the editor on the home page; the app is generated in your browser and a bad field is named under the editor. In your project: save it as brand.json and pass it to the provider.</Prose>
+    <Code title="App.tsx" code={SETUP.fromJson} />
+    <H level={3}>No brand yet: the skeleton</H>
+    <Prose>Leave the brand out (or the editor empty) and you get the skeleton: neutral grey, middle values on every style number, every feature on. It is meant to look unfinished, so nobody mistakes it for a design, while the structure and logic are already real.</Prose>
+    <Code title="skeleton brand.json" code={`${JSON.stringify(SKELETON_JSON, null, 2)}`} />
+    <View style={{ flexDirection: 'row', gap: 16 }}>
+      <Link label="Try it on the home page →" onPress={() => go('')} />
+      <Link label="Provider →" onPress={() => go('docs/provider')} />
+    </View>
   </>
 );
 

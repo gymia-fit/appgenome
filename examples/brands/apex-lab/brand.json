@@ -1,16 +1,27 @@
 {
-  "id": "apex-lab",
   "name": "Apex Lab",
   "tagline": "Measured performance.",
+  "primary": "#22d2ed",
+  "scheme": "dark",
+  "vector": {
+    "energy": 0.726,
+    "calm": 0.315,
+    "warmth": 0.249,
+    "minimalism": 0.262,
+    "density": 0.966,
+    "community": 0.399,
+    "premium": 0.555,
+    "playfulness": 0.259
+  },
+  "profile": "pt",
   "features": {
+    "coach": true,
+    "nutrition": true,
+    "body": true,
     "community": true,
     "shop": true,
     "classes": true,
-    "nutrition": true,
-    "body": true,
-    "coach": true,
     "wearables": true,
     "checkin": true
-  },
-  "profile": "pt"
+  }
 }

@@ -3,6 +3,7 @@
  * comes from here; nothing here reaches the demo apps or the website.
  */
 export { createBrand, type BrandOptions } from './library/brand';
+export { BRAND_PROMPT, BrandJsonSchema, brandFromJson, parseBrandJson, SKELETON_JSON, skeletonBrand, type BrandJson } from './library/brand-json';
 export { AppgenomeProvider } from './runtime/AppgenomeProvider';
 export { useTheme, type Theme } from './runtime/theme';
 export type { AppSpec } from './engine/spec';

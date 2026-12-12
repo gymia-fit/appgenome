@@ -57,6 +57,44 @@ reaches the demo apps or the website. The docs' prop tables and dependency list 
 generated from the code (`npm run docs`), and every usage example on the site is
 compiled against the real API in the tests.
 
+## A brand is JSON; the apps are generated
+
+Everything that differs between two apps is one small JSON object per business:
+
+```json
+{
+  "name": "Apex Lab",
+  "tagline": "Measured performance.",
+  "primary": "#22d2ed",
+  "scheme": "dark",
+  "vector": { "energy": 0.73, "calm": 0.32, "warmth": 0.25, "minimalism": 0.36,
+              "density": 0.97, "community": 0.4, "premium": 0.56, "playfulness": 0.26 },
+  "profile": "pt",
+  "features": { "coach": true, "nutrition": true, "body": true, "classes": true }
+}
+```
+
+An AI model writes it from the logo and a photo: the prompt is `BRAND_PROMPT`
+(shown on the site under Docs → Generate with AI, with a Node script that calls the
+model and validates the answer). Paste the JSON into the editor on the site to see the
+app, or in your project:
+
+```tsx
+const brand = brandFromJson(BrandJsonSchema.parse(brandJson));
+<AppgenomeProvider brand={brand}>…</AppgenomeProvider>
+```
+
+The engine decides everything else: navigation, which screens exist, layout, type,
+tokens, component variants and motion. The business logic (members, workouts,
+classes, bookings, sessions in `src/domain/fitness`) is the same for every app.
+With no brand at all you get the **skeleton**: neutral grey, middle values, every
+feature on, so it is plain that no design has been chosen yet.
+
+The example apps are not written by hand either: `examples/brands/*/brand.json` →
+`npm run apps` → `src/apps/*.spec.json`, and a test fails if a committed spec differs
+from what its JSON generates. The website generates them again in the browser from the
+same files.
+
 ## How the apps are built
 
 Most white-label platforms change colours and a logo. Every tenant still gets the
@@ -126,7 +164,8 @@ Regenerate the apps from their images (needs a Rust toolchain):
 
 ```bash
 npm run samples        # render the example logos/photos (procedural, no stock images)
-npm run forge          # images -> brand DNA -> AppSpec -> src/apps/*.spec.json
+npm run apps           # examples/brands/*/brand.json -> src/apps/*.spec.json (no Rust)
+npm run forge          # measure colour + style from the images into brand.json, then the same
 npm run fleet          # simulate 3,000 gyms and measure clone risk
 npm run example:minimal  # engine only, a coffee shop in 100 lines
 npm test               # engine + domain tests (TypeScript)
@@ -549,7 +588,8 @@ scripts/                forge (generate) and fleet (simulate) CLIs
   `src/archetypes/registry.tsx`. Every future app can now get it.
 - **A new domain** (restaurant, clinic, school): write a catalog and model hooks for it;
   `src/engine` does not change.
-- **A new gym**: add `examples/brands/<id>/{brand.json,logo.png,photo.png}` and run `npm run forge`.
+- **A new gym**: add `examples/brands/<id>/{brand.json,logo.png,photo.png}` (the JSON from an
+  AI model, or from `npm run forge`) and run `npm run apps`.
 
 ## Status and limits
 

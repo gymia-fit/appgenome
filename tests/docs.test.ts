@@ -6,6 +6,7 @@ import { API_PATH, DEPS_PATH, renderApi, renderDeps } from '../scripts/docs';
 import { importGraph } from '../scripts/deps';
 import { COMPONENTS } from '../src/engine/components';
 import { COMPONENT_DOCS, SETUP } from '../src/docs/content';
+import { SKELETON_JSON } from '../src/library/brand-json';
 import api from '../src/docs/api.json';
 
 const ROOT = process.cwd();
@@ -24,7 +25,8 @@ describe('docs', () => {
     const dir = join(ROOT, 'node_modules/.cache/docs-snippets');
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
-    const snippets: Record<string, string> = { ...Object.fromEntries(Object.entries(COMPONENT_DOCS).map(([id, d]) => [id, d.usage])), 'setup-provider': SETUP.provider, 'setup-theming': SETUP.theming };
+    const snippets: Record<string, string> = { ...Object.fromEntries(Object.entries(COMPONENT_DOCS).map(([id, d]) => [id, d.usage])), 'setup-provider': SETUP.provider, 'setup-theming': SETUP.theming, 'setup-from-json': SETUP.fromJson };
+    writeFileSync(join(dir, 'brand.json'), JSON.stringify(SKELETON_JSON));
     const files = Object.entries(snippets).map(([id, code]) => {
       const f = join(dir, `${id}.tsx`);
       writeFileSync(f, code);

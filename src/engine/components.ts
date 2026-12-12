@@ -351,6 +351,10 @@ export const sampleGenome = (intent: DesignIntent, random: (() => number) | null
 const MAX_RESTARTS = 200;
 const RESTART_SEED = 7919;
 
+const UINT32 = 4294967296;
+/** The draws for one gene: the genome's base seed mixed with the gene's own name. */
+const geneDraw = (base: number, component: string, gene: string) => seeded((base ^ hashString(`${component}.${gene}`)) >>> 0);
+
 /** mulberry32: a tiny seeded generator, so restarts are reproducible. */
 const seeded = (seed: number): (() => number) => {
   let a = seed >>> 0;
@@ -420,9 +424,13 @@ const FIT_KEEP = 0.75;
  */
 const sampleOnce = (intent: DesignIntent, random: (() => number) | null, prefer = false): Genome => {
   const g: Genome = {};
+  // One draw stream per gene, keyed by its name: adding a component to the library
+  // never reshuffles the genes an existing brand already has.
+  const base = random ? Math.floor(random() * UINT32) : 0;
   for (const def of ORDER) {
     g[def.id] = {};
     for (const [gene, options] of Object.entries(def.genes)) {
+      const draw = random ? geneDraw(base, def.id, gene) : null;
       const allowed = options.filter((o) => {
         g[def.id]![gene] = o;
         return GENOME_RULES.every((r) => r.check(g, intent) === null);
@@ -430,11 +438,11 @@ const sampleOnce = (intent: DesignIntent, random: (() => number) | null, prefer 
       const pool = allowed.length > 0 ? allowed : options;
       const want = BRAND_FIT[def.id]?.[gene]?.(intent);
       const fits = want !== undefined && pool.includes(want);
-      g[def.id]![gene] = !random
+      g[def.id]![gene] = !draw
         ? fits ? want : pool[0]!
-        : prefer && fits && random() < FIT_KEEP
+        : prefer && fits && draw() < FIT_KEEP
           ? want
-          : pool[Math.floor(random() * pool.length)]!;
+          : pool[Math.floor(draw() * pool.length)]!;
     }
   }
   return g;
@@ -448,6 +456,7 @@ export const completeGenome = (stored: Genome | undefined, intent: DesignIntent)
   if (!stored) return defaultGenome(intent);
   const fill = (random: (() => number) | null): Genome => {
     const g: Genome = {};
+    const base = random ? Math.floor(random() * UINT32) : 0;
     for (const def of ORDER) {
       g[def.id] = { ...(stored[def.id] ?? {}) };
       for (const [gene, options] of Object.entries(def.genes)) {
@@ -457,7 +466,7 @@ export const completeGenome = (stored: Genome | undefined, intent: DesignIntent)
           return GENOME_RULES.every((r) => r.check(g, intent) === null);
         });
         const pool = allowed.length > 0 ? allowed : options;
-        g[def.id]![gene] = random ? pool[Math.floor(random() * pool.length)]! : pool[0]!;
+        g[def.id]![gene] = random ? pool[Math.floor(geneDraw(base, def.id, gene)() * pool.length)]! : pool[0]!;
       }
     }
     return g;

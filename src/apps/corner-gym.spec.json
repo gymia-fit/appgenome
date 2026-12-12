@@ -29,8 +29,8 @@
     },
     "profile": "bigbox",
     "assets": {
-      "logo": "examples/brands/corner-gym/logo.png",
-      "photo": "examples/brands/corner-gym/photo.png"
+      "logo": null,
+      "photo": null
     }
   },
   "tokens": {
@@ -170,7 +170,7 @@
       "fill": "tonal"
     },
     "text": {
-      "label": "title"
+      "label": "caps"
     },
     "switch": {
       "track": "rounded",
@@ -210,10 +210,24 @@
       "style": "space"
     },
     "step-indicator": {
-      "style": "dots"
+      "style": "numbers"
+    },
+    "fab": {
+      "shape": "squircle",
+      "label": "extended"
+    },
+    "link": {
+      "underline": "always"
+    },
+    "rating": {
+      "glyph": "heart",
+      "empty": "muted"
+    },
+    "number-ticker": {
+      "change": "count"
     },
     "card": {
-      "header": "stacked"
+      "header": "inline"
     },
     "list-row": {
       "divider": "inset",
@@ -223,21 +237,21 @@
       "layout": "stacked"
     },
     "section-header": {
-      "action": "chevron"
+      "action": "link"
     },
     "segmented": {
       "style": "underline"
     },
     "search": {
       "shape": "field",
-      "clear": "icon"
+      "clear": "text"
     },
     "tabs": {
       "indicator": "underline",
       "width": "fill"
     },
     "banner": {
-      "style": "tonal"
+      "style": "outlined"
     },
     "snackbar": {
       "tone": "inverse",
@@ -257,14 +271,46 @@
     },
     "timeline": {
       "rail": "line",
-      "time": "above"
+      "time": "leading"
     },
     "empty-state": {
       "align": "center"
     },
+    "number-stepper": {
+      "layout": "split",
+      "buttons": "outline"
+    },
+    "otp-input": {
+      "cell": "underline",
+      "group": "split"
+    },
+    "sheet": {
+      "handle": "bar",
+      "header": "title"
+    },
+    "select": {
+      "trigger": "field",
+      "mark": "check"
+    },
+    "chip-group": {
+      "layout": "scroll",
+      "selected": "fill"
+    },
+    "avatar-group": {
+      "overlap": "stack",
+      "overflow": "none"
+    },
+    "calendar": {
+      "selected": "fill",
+      "weekdays": "short"
+    },
+    "action-sheet": {
+      "layout": "grid",
+      "cancel": "separate"
+    },
     "photo-hero": {
       "align": "bottom",
-      "scrim": "gradient",
+      "scrim": "band",
       "aspect": "tall"
     },
     "tab-bar": {
@@ -272,15 +318,11 @@
       "labels": "always"
     },
     "top-bar": {
-      "brand": "logo-name"
+      "brand": "name"
     },
     "shelf": {
       "peek": "edge",
       "card": "wide"
-    },
-    "sheet": {
-      "handle": "bar",
-      "header": "title"
     },
     "dialog": {
       "actions": "stacked",
@@ -288,5 +330,5 @@
     }
   },
   "locks": [],
-  "fingerprint": "43fd3f15"
+  "fingerprint": "36497cf4"
 }

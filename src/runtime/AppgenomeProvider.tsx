@@ -3,6 +3,7 @@ import type { ImageSourcePropType } from 'react-native';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { findFont } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
+import { skeletonBrand } from '../library/brand-json';
 import { AppContext } from './app-context';
 import { copyFor } from './copy';
 import { useFaces } from './fonts';
@@ -13,17 +14,19 @@ const NO_IMAGE: ImageSourcePropType = { uri: '' };
 /**
  * Puts a brand's design under every appgenome component below it: theme,
  * fonts (loaded before first paint, with a timeout) and the logo and photo
- * the brandmark and hero use.
+ * the brandmark and hero use. Without a brand it shows the skeleton: neutral
+ * grey, so it is clear no design has been chosen yet.
  */
-export const AppgenomeProvider = ({ brand, logo, photo, fallback = null, children }: {
-  /** From createBrand(). */
-  brand: AppSpec;
+export const AppgenomeProvider = ({ brand: given, logo, photo, fallback = null, children }: {
+  /** From createBrand() or brandFromJson(). Leave out for the grey skeleton. */
+  brand?: AppSpec;
   logo?: ImageSourcePropType;
   photo?: ImageSourcePropType;
   /** Rendered while the brand's fonts load. */
   fallback?: ReactNode;
   children: ReactNode;
 }) => {
+  const brand = useMemo(() => given ?? skeletonBrand(), [given]);
   const theme = useMemo(() => themeFrom(brand, fitnessCatalog), [brand]);
   const app = useMemo(() => ({ spec: brand, copy: copyFor(brand.copy.tone, null), logo: logo ?? NO_IMAGE, photo: photo ?? NO_IMAGE }), [brand, logo, photo]);
   const pairing = findFont(fitnessCatalog, brand.tokens.font);

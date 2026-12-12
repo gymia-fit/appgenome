@@ -29,8 +29,8 @@
     },
     "profile": "crossfit",
     "assets": {
-      "logo": "examples/brands/iron-forge/logo.png",
-      "photo": "examples/brands/iron-forge/photo.png"
+      "logo": null,
+      "photo": null
     }
   },
   "tokens": {
@@ -173,22 +173,22 @@
     },
     "icon-tile": {
       "shape": "squircle",
-      "fill": "outline"
+      "fill": "solid"
     },
     "chip": {
       "shape": "rounded",
-      "fill": "outline"
+      "fill": "tonal"
     },
     "text": {
       "label": "caps"
     },
     "switch": {
       "track": "rounded",
-      "thumb": "plain"
+      "thumb": "icon"
     },
     "checkbox": {
       "shape": "rounded",
-      "mark": "check"
+      "mark": "fill"
     },
     "radio": {
       "style": "ring"
@@ -222,6 +222,20 @@
     "step-indicator": {
       "style": "bar"
     },
+    "fab": {
+      "shape": "squircle",
+      "label": "icon"
+    },
+    "link": {
+      "underline": "always"
+    },
+    "rating": {
+      "glyph": "heart",
+      "empty": "outline"
+    },
+    "number-ticker": {
+      "change": "count"
+    },
     "card": {
       "header": "stacked"
     },
@@ -230,13 +244,13 @@
       "trailing": "chevron"
     },
     "date-tile": {
-      "layout": "badge"
+      "layout": "stacked"
     },
     "section-header": {
-      "action": "chevron"
+      "action": "link"
     },
     "segmented": {
-      "style": "outlined"
+      "style": "underline"
     },
     "search": {
       "shape": "field",
@@ -244,7 +258,7 @@
     },
     "tabs": {
       "indicator": "underline",
-      "width": "hug"
+      "width": "fill"
     },
     "banner": {
       "style": "outlined"
@@ -263,7 +277,7 @@
     },
     "week-strip": {
       "today": "ring",
-      "marks": "count"
+      "marks": "dot"
     },
     "timeline": {
       "rail": "line",
@@ -271,6 +285,38 @@
     },
     "empty-state": {
       "align": "start"
+    },
+    "number-stepper": {
+      "layout": "inline",
+      "buttons": "outline"
+    },
+    "otp-input": {
+      "cell": "underline",
+      "group": "none"
+    },
+    "sheet": {
+      "handle": "bar",
+      "header": "title-close"
+    },
+    "select": {
+      "trigger": "chip",
+      "mark": "radio"
+    },
+    "chip-group": {
+      "layout": "wrap",
+      "selected": "check"
+    },
+    "avatar-group": {
+      "overlap": "spaced",
+      "overflow": "none"
+    },
+    "calendar": {
+      "selected": "fill",
+      "weekdays": "letter"
+    },
+    "action-sheet": {
+      "layout": "grid",
+      "cancel": "inline"
     },
     "photo-hero": {
       "align": "bottom",
@@ -282,21 +328,17 @@
       "labels": "always"
     },
     "top-bar": {
-      "brand": "name"
+      "brand": "logo-name"
     },
     "shelf": {
       "peek": "inset",
       "card": "wide"
     },
-    "sheet": {
-      "handle": "bar",
-      "header": "title-close"
-    },
     "dialog": {
-      "actions": "inline",
+      "actions": "stacked",
       "align": "start"
     }
   },
   "locks": [],
-  "fingerprint": "d2e2cc57"
+  "fingerprint": "78c6c592"
 }
