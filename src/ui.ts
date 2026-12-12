@@ -26,6 +26,7 @@ export { Bars, Button, Card, Chip, Divider, Grid, List, Page, ProgressLine, Row,
 export { Avatar, Badge, Checkbox, RadioGroup, Slider, Spinner, Switch, TextField, type BadgeTone, type TextFieldInputProps } from './archetypes/ui/controls';
 export { Icon, IconButton, IconTile, Pressy, Skeleton, Swatch, type IconName, type IconSource } from './archetypes/ui/kit';
 export { haptic, StepIndicator } from './archetypes/ui/blocks';
+export { SideNav, type SideNavGroup, type SideNavItem } from './archetypes/ui/sidenav';
 // Molecules
 export { Accordion, Banner, EmptyState, SearchField, Segmented, Snackbar, Tabs, useSnackbar } from './archetypes/ui/controls';
 export { DateTile, ListRow, ScreenTitle, SectionHeader, todayLine } from './archetypes/ui/kit';

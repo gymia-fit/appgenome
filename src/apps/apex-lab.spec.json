@@ -331,6 +331,11 @@
       "labels": "always",
       "icon": "outline"
     },
+    "side-nav": {
+      "indicator": "bar",
+      "header": "muted",
+      "rail": "line"
+    },
     "top-bar": {
       "brand": "logo-name"
     },
@@ -381,5 +386,5 @@
     }
   },
   "locks": [],
-  "fingerprint": "0f30aa18"
+  "fingerprint": "55d4831b"
 }

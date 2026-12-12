@@ -617,6 +617,28 @@ export const Example = () => {
 };`,
     a11y: 'Modal sheet; Cancel is always there and tapping outside closes it.',
   },
+  'side-nav': {
+    exports: ['SideNav'],
+    summary: 'A side menu of grouped links (docs, dashboards). How the current page stands out, the group titles and the edge line come from the brand.',
+    usage: `import { useState } from 'react';
+import { SideNav } from 'appgenome';
+
+export const Example = () => {
+  const [page, setPage] = useState('install');
+  return (
+    <SideNav
+      label="Docs"
+      value={page}
+      onChange={setPage}
+      groups={[
+        { title: 'Start here', items: [{ id: 'intro', label: 'Introduction' }, { id: 'install', label: 'Installation' }] },
+        { title: 'Components', items: [{ id: 'button', label: 'Button' }, { id: 'tabs', label: 'Tabs' }] },
+      ]}
+    />
+  );
+};`,
+    a11y: 'A navigation landmark named by `label`; each entry is a link and the current one is announced as selected. Every entry is a full touch target.',
+  },
   'tab-bar': {
     exports: ['TabBar'],
     summary: 'Bottom navigation. Indicator, labels and an optional centre action come from the brand.',

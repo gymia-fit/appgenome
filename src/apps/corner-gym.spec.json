@@ -323,6 +323,11 @@
       "labels": "always",
       "icon": "fill-active"
     },
+    "side-nav": {
+      "indicator": "bold",
+      "header": "caps",
+      "rail": "line"
+    },
     "top-bar": {
       "brand": "name"
     },
@@ -373,5 +378,5 @@
     }
   },
   "locks": [],
-  "fingerprint": "1dff06fd"
+  "fingerprint": "b429414e"
 }

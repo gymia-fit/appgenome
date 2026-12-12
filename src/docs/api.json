@@ -1101,6 +1101,33 @@
     "description": "Where the member is in a short flow (a pager). Every part is a gene, so each\nbrand draws it differently and the rules keep the mix sound:\n- style: round dots, square-ended dashes, one segmented bar, or words;\n- marker: the current step stretched, grown, ringed, underlined (sub) or only coloured\n  (with words it sits at their left);\n- trail: steps done keep the accent, or only the current one is lit;\n- caption: a \"2/4\" count beside the marks.",
     "source": "src/archetypes/ui/blocks.tsx"
   },
+  "SideNav": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "groups",
+        "type": "readonly SideNavGroup[]",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(id: string) => void",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "description": "A side menu of grouped links, the kind docs sites and dashboards have. Genes:\nindicator (how the current page stands out: a filled or tinted pill, a bar on\nits left edge, a dot before it, a short bar under it, or bold text alone),\nheader (group titles in small capitals, as titles, or quiet) and rail (a\nhairline between the menu and the page, or none). Rules keep it in the same\nselection language as the tabs and its titles like the section labels.",
+    "source": "src/archetypes/ui/sidenav.tsx"
+  },
   "Accordion": {
     "kind": "component",
     "props": [

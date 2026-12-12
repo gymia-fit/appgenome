@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useApp } from '../runtime/app-context';
 import { Brandmark, TabBar, TopBar } from './nav/shared';
+import { SideNav } from './ui/sidenav';
 import { Shelf, StatTile, StepIndicator, Timeline, WeekStrip } from './ui/blocks';
 import { Accordion, Avatar, Badge, Banner, Checkbox, Dialog, EmptyState, RadioGroup, SearchField, Segmented, Sheet, Slider, Snackbar, Spinner, Switch, Tabs, TextField } from './ui/controls';
 import { ActionSheet, AvatarGroup, Calendar, ChipGroup, Fab, Link, NumberStepper, NumberTicker, OtpInput, Rating, Select } from './ui/extended';
@@ -177,6 +178,21 @@ const DialogDemo = () => {
     </>
   );
 };
+const SideNavDemo = () => {
+  const [page, setPage] = useState('install');
+  return (
+    <SideNav
+      label="Docs"
+      value={page}
+      onChange={setPage}
+      groups={[
+        { title: 'Start here', items: [{ id: 'intro', label: 'Introduction' }, { id: 'install', label: 'Installation' }] },
+        { title: 'Components', items: [{ id: 'button', label: 'Button' }, { id: 'tabs', label: 'Tabs' }] },
+      ]}
+    />
+  );
+};
+
 const TabBarDemo = () => {
   const [active, setActive] = useState('home');
   const items = (
@@ -352,6 +368,7 @@ const PREVIEWS: Readonly<Record<string, () => ReactNode>> = {
   sheet: () => <SheetDemo />,
   dialog: () => <DialogDemo />,
   'tab-bar': () => <TabBarDemo />,
+  'side-nav': () => <SideNavDemo />,
   'top-bar': () => <TopBar leading={<Brandmark />} trailing={<IconButton icon="profile" label="Profile" tone="filled" onPress={noop} />} />,
 };
 

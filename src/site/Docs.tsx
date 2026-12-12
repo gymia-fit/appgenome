@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { APPS } from '../apps';
 import { ComponentPreview } from '../archetypes/previews';
@@ -8,6 +8,7 @@ import api from '../docs/api.json';
 import deps from '../docs/deps.json';
 import { BRAND_PROMPT, SKELETON_JSON } from '../library/brand-json';
 import { Themed } from './Themed';
+import { SideNav } from '../archetypes/ui/sidenav';
 import { RULEBOOK } from '../rules/registry';
 import { CATEGORY_LABEL, CATEGORY_ORDER } from '../rules/types';
 import { useSiteAmbient } from './ambient';
@@ -50,18 +51,18 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
   const next = order[i + 1];
   const title = (id: string) => GUIDES.find((g) => g.id === id)?.label ?? COMPONENTS.find((c) => c.id === id)?.label ?? id;
 
+  // The menu is a library component, so the site's brand decides how it looks (Remix changes it).
   const nav = (
-    <View style={[s.side, wide && { width: em * SIDE_EMS }]}>
-      {(['start', 'design'] as const).map((group) => (
-        <Group key={group} title={GROUP_LABEL[group]}>
-          {GUIDES.filter((g) => g.group === group).map((g) => <Link key={g.id} label={g.label} active={page === g.id} onPress={() => go(`docs/${g.id}`)} />)}
-        </Group>
-      ))}
-      {(['atom', 'molecule', 'organism'] as const).map((level) => (
-        <Group key={level} title={LEVEL_LABEL[level]}>
-          {COMPONENTS.filter((c) => c.level === level).map((c) => <Link key={c.id} label={c.label} active={page === c.id} onPress={() => go(`docs/${c.id}`)} />)}
-        </Group>
-      ))}
+    <View style={wide ? { width: em * SIDE_EMS } : undefined}>
+      <SideNav
+        label="Documentation"
+        value={page}
+        onChange={(id) => go(`docs/${id}`)}
+        groups={[
+          ...(['start', 'design'] as const).map((group) => ({ title: GROUP_LABEL[group], items: GUIDES.filter((g) => g.group === group).map((g) => ({ id: g.id, label: g.label })) })),
+          ...(['atom', 'molecule', 'organism'] as const).map((level) => ({ title: LEVEL_LABEL[level], items: COMPONENTS.filter((c) => c.level === level).map((c) => ({ id: c.id, label: c.label })) })),
+        ]}
+      />
     </View>
   );
 
@@ -83,18 +84,6 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
         </View>
         {!wide ? nav : null}
       </View>
-    </View>
-  );
-};
-
-const Group = ({ title, children }: { title: string; children: ReactNode }) => {
-  const { theme } = useSiteSheet(sheet);
-  const sp = theme.ui.space;
-  return (
-    <View style={{ gap: sp.inline }}>
-      <Eyebrow>{title}</Eyebrow>
-      {/* Each link is a full touch target already: no extra gap between them. */}
-      <View>{children}</View>
     </View>
   );
 };
@@ -452,7 +441,6 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
 const sheet = (C: SiteColors, t: Theme) =>
   StyleSheet.create({
     wrap: { width: '100%', maxWidth: (t.type.body.fontSize ?? 0) * PAGE_EMS, alignSelf: 'center', paddingHorizontal: t.ui.space.gutter, paddingVertical: t.ui.space.section, gap: t.ui.space.section },
-    side: { gap: t.ui.space.gutter, paddingRight: t.ui.space.stack },
     pager: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: t.system.border.width, borderTopColor: C.border, paddingTop: t.ui.space.inset },
     table: { borderWidth: t.system.border.width, borderColor: C.border, borderRadius: t.shape.field, overflow: 'hidden' },
     tr: { flexDirection: 'row', gap: t.ui.space.stack, paddingHorizontal: t.ui.space.stack, paddingVertical: t.ui.space.inline, borderTopWidth: t.system.border.width, borderTopColor: C.border },

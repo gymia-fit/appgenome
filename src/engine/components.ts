@@ -146,6 +146,24 @@ export const COMPONENTS: readonly ComponentDef[] = [
       icon: ['outline', 'fill-active'],
     },
   },
+  {
+    id: 'side-nav',
+    code: 'NV',
+    label: 'Side navigation',
+    level: 'organism',
+    uses: ['text', 'tabs', 'tab-bar'],
+    genes: {
+      /**
+       * The current page: a filled pill, a tinted pill, a bar on its left edge,
+       * a dot before its label, a short bar under it (sub), or only bold text.
+       */
+      indicator: ['pill', 'tonal', 'bar', 'dot', 'sub', 'bold'],
+      /** Group titles: small capitals, a plain title, or quiet small text. */
+      header: ['caps', 'title', 'muted'],
+      /** A hairline down the edge between the menu and the page, or none. */
+      rail: ['line', 'none'],
+    },
+  },
   { id: 'top-bar', code: 'TP', label: 'Top bar', level: 'organism', uses: ['icon-tile', 'text'], genes: { brand: ['logo-name', 'name'] } },
   { id: 'shelf', code: 'SV', label: 'Shelf', level: 'organism', uses: ['card', 'section-header'], genes: { peek: ['edge', 'inset'], card: ['wide', 'tall'] } },
   { id: 'sheet', code: 'BS', label: 'Bottom sheet', level: 'organism', uses: ['surface', 'button', 'text'], genes: { handle: ['bar', 'none'], header: ['title', 'title-close'] } },
@@ -209,6 +227,9 @@ const SELECTION_FAMILY: Readonly<Record<string, 'fill' | 'line' | 'dot'>> = {
   sub: 'line',
   topline: 'line',
   dot: 'dot',
+  bar: 'line',
+  // Bold text alone is a quiet mark, like a dot: it sits with either family.
+  bold: 'dot',
 };
 
 /** Text field styles that suit how a brand separates surfaces (M3: filled on tonal UIs, outlined on bordered ones). */
@@ -294,6 +315,9 @@ export const GENOME_RULES: readonly GenomeRule[] = [
       if (tabs && bar && bar !== 'dot' && tabs !== 'dot' && SELECTION_FAMILY[tabs] !== SELECTION_FAMILY[bar]) return `${tabs} tabs under a ${bar} tab bar`;
       if (seg && tabs && seg === 'underline' && SELECTION_FAMILY[tabs] === 'fill') return `underlined segments beside ${tabs} tabs`;
       if (seg === 'solid' && tabs && tabs !== 'pill') return `accent segments beside ${tabs} tabs`;
+      // The side menu marks its page the way the tabs mark theirs.
+      const side = g['side-nav']?.indicator;
+      if (side && tabs && SELECTION_FAMILY[side] !== 'dot' && SELECTION_FAMILY[tabs] !== 'dot' && SELECTION_FAMILY[side] !== SELECTION_FAMILY[tabs]) return `${side} side menu beside ${tabs} tabs`;
       // Today in the week strip is marked like the selected tab: filled with a pill, outlined otherwise.
       if (g['week-strip']?.today === 'fill' && bar && bar !== 'pill') return `filled today under a ${bar} tab bar`;
       return null;
@@ -314,7 +338,7 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     title: 'Selection marks follow the brand shape: no dots on sharp brands, no edge lines on round ones',
     source: 'https://m3.material.io/styles/shape/overview-principles',
     check: (g, intent) => {
-      const dots = [g.tabs?.indicator === 'dot' && 'tabs', g['tab-bar']?.indicator === 'dot' && 'tab bar', g.segmented?.mark === 'dot' && 'segments'].filter(Boolean);
+      const dots = [g.tabs?.indicator === 'dot' && 'tabs', g['tab-bar']?.indicator === 'dot' && 'tab bar', g.segmented?.mark === 'dot' && 'segments', g['side-nav']?.indicator === 'dot' && 'side menu'].filter(Boolean);
       if (intent.shape === 'sharp' && dots.length > 0) return `dot marks (${dots.join(', ')}) on a sharp brand`;
       return intent.shape === 'round' && g['tab-bar']?.indicator === 'topline' ? 'an edge line on a round brand' : null;
     },
@@ -337,6 +361,29 @@ export const GENOME_RULES: readonly GenomeRule[] = [
       const b = g['tab-bar'];
       return b?.icon === 'fill-active' && (b.indicator === 'pill' || b.indicator === 'solid') ? `filled icon on a ${b.indicator}` : null;
     },
+  },
+  {
+    id: 'side-nav-headers',
+    title: 'Menu group titles look like the section labels: small capitals with capitals, titles with titles',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/consistency',
+    check: (g) => {
+      const h = g['side-nav']?.header;
+      const label = g.text?.label;
+      if (!h || !label || h === 'muted') return null;
+      return h !== label ? `${h} menu groups beside ${label} section labels` : null;
+    },
+  },
+  {
+    id: 'side-nav-rail',
+    title: 'A side menu is set apart the way surfaces are: a line on bordered and tonal brands, space on raised ones',
+    source: 'https://m3.material.io/styles/elevation/applying-elevation',
+    check: (g, intent) => (g['side-nav']?.rail === 'line' && intent.elevation === 'shadow' ? 'a rail line on a raised brand' : null),
+  },
+  {
+    id: 'side-nav-quiet-needs-weight',
+    title: 'Bold-only menus need group titles that stand out: no quiet titles over bold-only items',
+    source: 'https://www.nngroup.com/articles/visual-hierarchy-ux-definition/',
+    check: (g) => (g['side-nav']?.indicator === 'bold' && g['side-nav']?.header === 'muted' ? 'nothing but weight tells groups and the current page apart' : null),
   },
   {
     id: 'one-track',
@@ -609,6 +656,11 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
   'empty-state': { align: byDensity('start', 'center', 'center') },
   sheet: { handle: byShape('none', 'bar', 'bar'), header: byShape('title-close', 'title', 'title') },
   dialog: { actions: byDensity('inline', 'inline', 'stacked'), align: byShape('start', 'start', 'center') },
+  'side-nav': {
+    indicator: (i) => (i.elevation === 'border' ? 'bar' : i.elevation === 'shadow' ? 'pill' : i.motion === 'still' ? 'bold' : 'tonal'),
+    header: byShape('caps', 'title', 'muted'),
+    rail: byElevation('line', 'line', 'none'),
+  },
   'tab-bar': {
     indicator: (i) => (i.motion === 'snappy' ? 'pill' : i.motion === 'gentle' ? 'underline' : i.shape === 'sharp' ? 'topline' : 'dot'),
     labels: byDensity('active', 'always', 'always'),
