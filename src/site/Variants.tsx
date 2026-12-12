@@ -62,14 +62,14 @@ const Column = ({ title, spec, run }: { title: string; spec: AppSpec; run: numbe
   const motion = (['enter', 'press', 'select'] as const).map((p) => `${p} ${genome.motion?.[p] ?? MOTION_STYLES[p][0]}`).join(' · ');
   return (
     <View style={{ width: PREVIEW_WIDTH, maxWidth: '100%', gap: theme.ui.space.inline }}>
-      <T size={14} bold>{title}</T>
+      <T role="caption" bold>{title}</T>
       <Themed spec={spec}>
         <BookingForm key={run} />
       </Themed>
-      <T size={12} muted>{controls}</T>
-      <T size={12} faint>{`Moves: ${motion}`}</T>
-      <T size={12} faint>{`Icons: ${icons}`}</T>
-      <T size={12} faint>{`Glyphs: ${glyphs}`}</T>
+      <T role="micro" muted>{controls}</T>
+      <T role="micro" faint>{`Moves: ${motion}`}</T>
+      <T role="micro" faint>{`Icons: ${icons}`}</T>
+      <T role="micro" faint>{`Glyphs: ${glyphs}`}</T>
     </View>
   );
 };

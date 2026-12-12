@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, ScrollView, useWindowDimensions, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Button, Card, Chip, Tap, Txt } from '../archetypes/ui/primitives';
+import { Icon } from '../archetypes/ui/kit';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { brandFromJson, BrandJsonSchema } from '../library/brand-json';
 import { AppgenomeProvider } from '../runtime/AppgenomeProvider';
@@ -45,7 +46,8 @@ const MARK: Record<Exclude<DesignPlatform, 'web'>, string> = {
 
 const PlatformMark = ({ os, size, color }: { os: DesignPlatform; size: number; color: string }) =>
   os === 'web' ? (
-    <Globe size={size} color={color} strokeWidth={2} />
+    // The library icon: its stroke follows the brand's icon weight.
+    <Icon name={Globe} px={size} color={color} />
   ) : (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d={MARK[os]} fill={color} />
@@ -57,11 +59,12 @@ const PlatformMark = ({ os, size, color }: { os: DesignPlatform; size: number; c
  * at the preview's left edge (not in the page header). Each one redraws the
  * preview natively for that platform.
  */
-export const PlatformRail = () => {
+/** The platform marks: a column beside a preview, or a row above it where the screen is narrow. */
+export const PlatformRail = ({ row }: { row?: boolean } = {}) => {
   const { os, setOs } = useContext(PreviewPlatformContext);
   const { theme, C } = useSite();
   return (
-    <View role="radiogroup" aria-label="Show it as on" style={{ gap: theme.ui.space.tight }}>
+    <View role="radiogroup" aria-label="Show it as on" style={{ gap: theme.ui.space.tight, flexDirection: row ? 'row' : 'column' }}>
       {PLATFORMS.map((p) => {
         const on = os === p;
         return (
@@ -169,14 +172,13 @@ export const usePageWidth = () => {
 
 type Role = NonNullable<ComponentProps<typeof Txt>['variant']>;
 
-/** Old size hints map onto the brand's type roles, so every size on the site comes from its type scale. */
-const roleFor = (size: number, bold?: boolean): Role =>
-  size >= 40 ? 'display' : size >= 24 ? 'title' : size >= 15 ? (bold ? 'headline' : 'body') : size >= 13 ? 'caption' : 'micro';
+export type TypeRole = Role;
 
-export const T = ({ children, size = 15, muted, faint, bold, mono, color, style, numberOfLines }: {
+/** Site text: every size is one of the brand's type roles, never a pixel value. */
+export const T = ({ children, role, muted, faint, bold, mono, color, style, numberOfLines }: {
   children: ReactNode;
-  /** A hint: picks the type role (display, title, body, caption, micro). */
-  size?: number;
+  /** The type role (display, title, headline, body, caption, micro). Defaults to body (headline when bold). */
+  role?: Role;
   muted?: boolean;
   faint?: boolean;
   bold?: boolean;
@@ -188,7 +190,7 @@ export const T = ({ children, size = 15, muted, faint, bold, mono, color, style,
   const { theme, C } = useSite();
   return (
     <Txt
-      variant={roleFor(size, bold)}
+      variant={role ?? (bold ? 'headline' : 'body')}
       numberOfLines={numberOfLines}
       color={color ?? (faint ? C.faint : muted ? C.muted : C.text)}
       style={[bold ? { fontWeight: theme.ui.weight.bold } : null, mono ? { fontFamily: MONO, letterSpacing: 0, textTransform: 'none' } : null, style]}
@@ -239,7 +241,7 @@ export const Pill = ({ label, active, onPress, tone }: { label: string; active?:
           backgroundColor: active ? C.text : C.panelAlt,
         }}
       >
-        <T size={13} bold={active} color={active ? C.bg : bad ? C.bad : C.text}>
+        <T role="caption" bold={active} color={active ? C.bg : bad ? C.bad : C.text}>
           {label}
         </T>
       </View>
@@ -252,7 +254,7 @@ export const Pill = ({ label, active, onPress, tone }: { label: string; active?:
  * brand's tabs mark theirs: a line under it, a tinted pill, a dot, or bold alone.
  * Hover underlines it when the brand underlines links only on interaction.
  */
-export const Link = ({ label, onPress, size = 14, active }: { label: string; onPress: () => void; size?: number; active?: boolean }) => {
+export const Link = ({ label, onPress, role = 'caption', active }: { label: string; onPress: () => void; role?: Role; active?: boolean }) => {
   const { C, theme } = useSite();
   const [hover, setHover] = useState(false);
   const mark = theme.genes.tabs?.indicator ?? 'underline';
@@ -283,7 +285,7 @@ export const Link = ({ label, onPress, size = 14, active }: { label: string; onP
       >
         {active && line === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: C.accent }} /> : null}
         <View>
-          <T size={size} color={active && line !== 'bold' ? theme.colors.accentText : hover || active ? C.text : C.muted} bold={active} style={underline ? { textDecorationLine: 'underline' } : undefined}>
+          <T role={role} color={active && line !== 'bold' ? theme.colors.accentText : hover || active ? C.text : C.muted} bold={active} style={underline ? { textDecorationLine: 'underline' } : undefined}>
             {label}
           </T>
           {active && line === 'line' ? <View style={{ height: theme.ui.track.line, borderRadius: theme.ui.track.line / 2, backgroundColor: C.accent }} /> : null}
@@ -307,7 +309,7 @@ export const Code = ({ code, title }: { code: string; title?: string }) => {
   return (
     <View style={{ backgroundColor: C.bg, borderRadius: theme.shape.surface, borderWidth: line, borderColor: C.border, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: theme.ui.space.inset, borderBottomWidth: line, borderBottomColor: C.border }}>
-        <T size={12} faint mono>
+        <T role="micro" faint mono>
           {title ?? ''}
         </T>
         <Tap
@@ -318,13 +320,13 @@ export const Code = ({ code, title }: { code: string; title?: string }) => {
             setTimeout(() => setCopied(false), theme.ui.motion.roles.fade.duration + COPIED_MS);
           }}
         >
-          <T size={12} color={copied ? C.ok : C.muted}>
+          <T role="micro" color={copied ? C.ok : C.muted}>
             {copied ? 'Copied' : 'Copy'}
           </T>
         </Tap>
       </View>
       <ScrollView horizontal contentContainerStyle={{ padding: theme.ui.space.inset }}>
-        <T size={13} mono>
+        <T role="caption" mono>
           {code}
         </T>
       </ScrollView>
@@ -350,7 +352,7 @@ export const Section = ({ eyebrow, title, intro, children, onLayout }: { eyebrow
         <View style={{ gap: theme.ui.space.stack, maxWidth: measure }}>
           {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
           {title ? <H>{title}</H> : null}
-          {intro ? <T size={17} muted>{intro}</T> : null}
+          {intro ? <T role="body" muted>{intro}</T> : null}
         </View>
       ) : null}
       {children}
@@ -378,11 +380,11 @@ export const Steps = ({ steps, stacked }: { steps: readonly { title: string; bod
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.stack }}>
             {/* The number sits in the brand's icon tile: its shape and fill. */}
             <View style={{ width: dot, height: dot, borderRadius: Math.min(dot / 2, theme.shape.tile), backgroundColor: tileBg, borderWidth: tileFill === 'outline' ? theme.system.border.width : 0, borderColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <T size={14} bold color={tileFill === 'solid' ? theme.colors.onAccent : theme.colors.accentText}>{String(i + 1)}</T>
+              <T role="caption" bold color={tileFill === 'solid' ? theme.colors.onAccent : theme.colors.accentText}>{String(i + 1)}</T>
             </View>
-            <T size={17} bold style={{ flex: 1 }}>{st.title}</T>
+            <T role="headline" bold style={{ flex: 1 }}>{st.title}</T>
           </View>
-          <T size={14} muted>{st.body}</T>
+          <T role="caption" muted>{st.body}</T>
           {st.children}
         </Card>
       ))}
@@ -397,9 +399,9 @@ export const PageTitle = ({ trail, title, summary }: { trail: string; title: str
   const { measure } = usePageWidth();
   return (
     <View style={{ gap: theme.ui.space.inline, maxWidth: measure }}>
-      <T size={13} faint>{trail}</T>
+      <T role="caption" faint>{trail}</T>
       <H level={1}>{title}</H>
-      <T size={18} muted>{summary}</T>
+      <T role="body" muted>{summary}</T>
     </View>
   );
 };
@@ -411,7 +413,7 @@ export const Block = ({ title, intro, children }: { title: string; intro?: strin
   return (
     <View style={{ gap: theme.ui.space.stack }}>
       <H level={2}>{title}</H>
-      {intro ? <T size={16} muted style={{ maxWidth: measure }}>{intro}</T> : null}
+      {intro ? <T role="body" muted style={{ maxWidth: measure }}>{intro}</T> : null}
       {children}
     </View>
   );
@@ -425,8 +427,8 @@ export const Bullets = ({ items }: { items: readonly string[] }) => {
     <View style={{ gap: theme.ui.space.inline, maxWidth: measure }}>
       {items.map((x) => (
         <View key={x} style={{ flexDirection: 'row', gap: theme.ui.space.stack }}>
-          <T size={16} color={C.accent}>•</T>
-          <T size={16} muted style={{ flex: 1 }}>{x}</T>
+          <T role="body" color={C.accent}>•</T>
+          <T role="body" muted style={{ flex: 1 }}>{x}</T>
         </View>
       ))}
     </View>

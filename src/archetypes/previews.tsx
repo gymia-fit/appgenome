@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useApp } from '../runtime/app-context';
 import { Brandmark, TabBar, TopBar } from './nav/shared';
 import { SideNav } from './ui/sidenav';
+import { ScrollArea } from './ui/scrollbar';
 import { Breadcrumb, ButtonGroup, Carousel, ChatThread, Combobox, CommandPalette, DataTable, FabMenu, IconToggle, Menu, NavRail, Pagination, RefreshScroll, SwipeRow, TimePicker, Tooltip } from './ui/extras';
 import { Shelf, StatTile, StepIndicator, Timeline, WeekStrip } from './ui/blocks';
 import { Accordion, Avatar, Badge, Banner, Checkbox, Dialog, EmptyState, RadioGroup, SearchField, Segmented, Sheet, Slider, Snackbar, Spinner, Switch, Tabs, TextField } from './ui/controls';
@@ -366,6 +367,16 @@ const PREVIEWS: Readonly<Record<string, () => ReactNode>> = {
       <Txt>Below</Txt>
     </Card>
   ),
+  scrollbar: () => {
+    const theme = useTheme();
+    return (
+      <ScrollArea style={{ maxHeight: theme.ui.avatar.lg * PREVIEW_ROWS }}>
+        {['Inbox', 'Today', 'Upcoming', 'Someday', 'Work', 'Home', 'Shopping', 'Reading', 'Travel', 'Ideas'].map((x) => (
+          <Txt key={x}>{x}</Txt>
+        ))}
+      </ScrollArea>
+    );
+  },
   'step-indicator': () => <StepIndicator step={1} count={4} />,
   text: () => (
     <View>
@@ -548,6 +559,9 @@ const PREVIEWS: Readonly<Record<string, () => ReactNode>> = {
 
   'top-bar': () => <TopBar leading={<Brandmark />} trailing={<IconButton icon="profile" label="Profile" tone="filled" onPress={noop} />} />,
 };
+
+/** The scrollbar preview's height, in large-avatar heights: short enough to scroll. */
+const PREVIEW_ROWS = 2;
 
 export const hasPreview = (id: string): boolean => id in PREVIEWS;
 

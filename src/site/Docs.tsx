@@ -135,8 +135,8 @@ const Installation = () => {
         <Panel>
           {Object.entries(deps as Record<string, string>).map(([k, v]) => (
             <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <T size={13} mono>{k}</T>
-              <T size={13} mono faint>{v}</T>
+              <T role="caption" mono>{k}</T>
+              <T role="caption" mono faint>{v}</T>
             </View>
           ))}
         </Panel>
@@ -256,6 +256,9 @@ const LEVEL_NAME = { error: 'error', warn: 'warning', info: 'advice' } as const;
 const PLACE_NAME = { dom: 'on screen', tree: 'components', genome: 'when generated', static: 'in the source' } as const;
 
 /** Every rule in the rulebook, by category, with why it exists (the overlay links here by id). */
+/** About 70 characters of caption text a line (rule line-length). */
+const CAPTION_MEASURE_EMS = 34;
+
 const Rules = () => {
   const { theme } = useSiteSheet(sheet);
   const sp = theme.ui.space;
@@ -282,8 +285,9 @@ const Rules = () => {
               return (
                 <View key={id} nativeID={id} style={{ gap: sp.tight, maxWidth: measure }}>
                   <T bold>{r.title}</T>
-                  <T size={13} faint mono>{`${id} · ${LEVEL_NAME[r.severity]} · ${r.where.map((w) => PLACE_NAME[w]).join(', ')}${r.protected ? ' · needs a reason to loosen' : ''}`}</T>
-                  <T size={14} muted>{r.why}</T>
+                  <T role="caption" faint mono>{`${id} · ${LEVEL_NAME[r.severity]} · ${r.where.map((w) => PLACE_NAME[w]).join(', ')}${r.protected ? ' · needs a reason to loosen' : ''}`}</T>
+                  {/* Its own measure at caption size: the body-text one fits about 88 caption characters a line. */}
+                  <T role="caption" muted style={{ maxWidth: (theme.type.caption.fontSize ?? 0) * CAPTION_MEASURE_EMS }}>{r.why}</T>
                 </View>
               );
             })}
@@ -306,7 +310,6 @@ const platformNote = (component: string, gene: string, options: readonly string[
   return never.length > 0 ? `${prefers}, never ${never.join(', ')}` : prefers;
 };
 
-const NOTE_SIZE = 12;
 const NOTE_EMS = 36;
 
 /**
@@ -322,33 +325,33 @@ const GeneTable = ({ id, seed }: { id: string; seed: number }) => {
   const def = GENE_GROUPS.find((c) => c.id === id);
   const site = usePageSpec(seed);
   const chosen = useMemo(() => genomeFor(specFor(site, platform))[id] ?? {}, [site, id, platform]);
-  if (!def || Object.keys(def.genes).length === 0) return <T size={14} faint>One version only.</T>;
+  if (!def || Object.keys(def.genes).length === 0) return <T role="caption" faint>One version only.</T>;
   return (
     <View style={s.table}>
       <View style={[s.tr, { backgroundColor: C.panelAlt, borderTopWidth: 0 }]}>
-        <T size={12} faint bold style={{ flex: 1 }}>Part</T>
-        <T size={12} faint bold style={{ flex: 3 }}>{`Options (marked: this site on ${PLATFORM_LABEL[platform]})`}</T>
+        <T role="micro" faint bold style={{ flex: 1 }}>Part</T>
+        <T role="micro" faint bold style={{ flex: 3 }}>{`Options (marked: this site on ${PLATFORM_LABEL[platform]})`}</T>
       </View>
       {Object.entries(def.genes).map(([gene, options]) => {
         const rule = platformRuleFor(id, gene);
         const never = new Set(platformOptions(id, gene, options, platform).filter((o) => o.status === 'never').map((o) => o.option));
         return (
           <View key={gene} style={s.tr}>
-            <T size={14} mono style={{ flex: 1 }}>{gene}</T>
+            <T role="caption" mono style={{ flex: 1 }}>{gene}</T>
             <View style={{ flex: 3, gap: sp.inline }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.tight }}>
                 {options.map((o) => (
                   <View key={o} style={[s.option, chosen[gene] === o && (theme.genes.chip?.fill === 'outline' ? { borderColor: C.accent } : { borderColor: 'transparent', backgroundColor: theme.colors.accentSoft }), never.has(o) && { borderStyle: 'dashed' }]}>
-                    <T size={13} mono color={chosen[gene] === o ? C.accent : C.muted} style={never.has(o) ? { textDecorationLine: 'line-through' } : undefined}>{chosen[gene] === o ? `✓ ${o}` : o}</T>
+                    <T role="caption" mono color={chosen[gene] === o ? C.accent : C.muted} style={never.has(o) ? { textDecorationLine: 'line-through' } : undefined}>{chosen[gene] === o ? `✓ ${o}` : o}</T>
                   </View>
                 ))}
               </View>
               {/* About 36 ems at this size keeps a note under 75 characters a line. */}
-              <View style={{ gap: sp.hairline, maxWidth: NOTE_SIZE * NOTE_EMS }}>
+              <View style={{ gap: sp.hairline, maxWidth: (theme.type.micro.fontSize ?? 0) * NOTE_EMS }}>
                 {PLATFORMS.map((p) => (
-                  <T key={p} size={NOTE_SIZE} bold={p === platform} color={p === platform ? C.text : C.muted}>{`${PLATFORM_LABEL[p]}: ${platformNote(id, gene, options, p)}`}</T>
+                  <T key={p} role="micro" bold={p === platform} color={p === platform ? C.text : C.muted}>{`${PLATFORM_LABEL[p]}: ${platformNote(id, gene, options, p)}`}</T>
                 ))}
-                {rule ? <T size={NOTE_SIZE} faint>{rule.title}</T> : <T size={NOTE_SIZE} faint>{openReason(id, gene) ?? 'Left to the brand on every platform.'}</T>}
+                {rule ? <T role="micro" faint>{rule.title}</T> : <T role="micro" faint>{openReason(id, gene) ?? 'Left to the brand on every platform.'}</T>}
               </View>
             </View>
           </View>
@@ -374,10 +377,10 @@ const PlatformsGuide = () => {
   const list = (items: typeof rules) =>
     items.map((r) => (
       <View key={r.id} style={{ gap: sp.hairline, maxWidth: measure }}>
-        <T size={14}>{r.title}</T>
+        <T role="caption">{r.title}</T>
         <View style={{ flexDirection: 'row', gap: sp.inline, alignItems: 'center' }}>
-          <T size={12} faint mono>{`${r.component} · ${r.gene}`}</T>
-          <Link size={12} label="Source" onPress={() => openUrl(r.source.split(';')[0]!.trim())} />
+          <T role="micro" faint mono>{`${r.component} · ${r.gene}`}</T>
+          <Link role="micro" label="Source" onPress={() => openUrl(r.source.split(';')[0]!.trim())} />
         </View>
       </View>
     ));
@@ -407,23 +410,23 @@ const PropsTable = ({ name }: { name: string }) => {
   return (
     <View style={{ gap: sp.inline }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <T size={18} bold mono>{name}</T>
-        <Link size={12} label="Source" onPress={() => openUrl(`${SOURCE}${doc.source}`)} />
+        <T role="headline" bold mono>{name}</T>
+        <Link role="micro" label="Source" onPress={() => openUrl(`${SOURCE}${doc.source}`)} />
       </View>
-      {doc.description ? <T size={14} muted>{doc.description}</T> : null}
+      {doc.description ? <T role="caption" muted>{doc.description}</T> : null}
       {doc.props.length === 0 ? (
-        <T size={14} faint>{doc.kind === 'component' ? 'No props.' : 'See the usage above.'}</T>
+        <T role="caption" faint>{doc.kind === 'component' ? 'No props.' : 'See the usage above.'}</T>
       ) : (
         <View style={s.table}>
           <View style={[s.tr, { backgroundColor: C.panelAlt, borderTopWidth: 0 }]}>
-            {['Prop', 'Type', 'Default', 'Description'].map((h, i) => <T key={h} size={12} faint bold style={COLS[i]}>{h}</T>)}
+            {['Prop', 'Type', 'Default', 'Description'].map((h, i) => <T key={h} role="micro" faint bold style={COLS[i]}>{h}</T>)}
           </View>
           {doc.props.map((p) => (
             <View key={p.name} style={s.tr}>
-              <T size={13} mono style={COLS[0]}>{`${p.name}${p.required ? '' : '?'}`}</T>
-              <T size={12} mono color={C.accent} style={COLS[1]}>{p.type}</T>
-              <T size={12} mono faint style={COLS[2]}>{p.default ?? '–'}</T>
-              <T size={13} muted style={COLS[3]}>{p.description ?? (p.required ? 'Required.' : '')}</T>
+              <T role="caption" mono style={COLS[0]}>{`${p.name}${p.required ? '' : '?'}`}</T>
+              <T role="micro" mono color={C.accent} style={COLS[1]}>{p.type}</T>
+              <T role="micro" mono faint style={COLS[2]}>{p.default ?? '–'}</T>
+              <T role="caption" muted style={COLS[3]}>{p.description ?? (p.required ? 'Required.' : '')}</T>
             </View>
           ))}
         </View>
@@ -485,14 +488,14 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
 
       <Block title="Variants" intro="You don't pick these in code: the brand does. Press Remix at the top to see the pick move, or pin one (Use it in your app).">
         <GeneTable id={id} seed={seed} />
-        <T size={14} bold>In three brands</T>
+        <T role="caption" bold>In three brands</T>
         <ScrollView horizontal contentContainerStyle={{ gap: sp.stack }}>
           {brands.map((b) => (
             <View key={b.spec.brand.id} style={{ gap: sp.inline }}>
               <Themed spec={b.spec} width={em * BRAND_EMS} logo={b.logo}>
                 <ComponentPreview id={id} />
               </Themed>
-              <T size={12} faint>{b.spec.brand.name}</T>
+              <T role="micro" faint>{b.spec.brand.name}</T>
             </View>
           ))}
         </ScrollView>

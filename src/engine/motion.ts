@@ -159,6 +159,7 @@ export const COMPONENT_MOTION: Readonly<Record<string, readonly MotionRole[]>> =
   badge: ['enter'],
   avatar: ['enter'],
   divider: ['enter'],
+  scrollbar: ['fade'],
   'step-indicator': ['select', 'fill'],
   card: ['press', 'enter'],
   'list-row': ['press', 'enter'],

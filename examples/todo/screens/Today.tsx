@@ -6,6 +6,9 @@ import { useUi } from '../nav';
 import { Screen, TaskGroup } from '../parts';
 import { useTodo } from '../store';
 
+/** The goal text's narrowest, in body-text widths, before it wraps under the ring. */
+const GOAL_TEXT_EMS = 9;
+
 export const TodayScreen = () => {
   const theme = useTheme();
   const { state, dispatch, brand } = useTodo();
@@ -23,9 +26,10 @@ export const TodayScreen = () => {
       <ScreenTitle overline={todayLine()} title={greeting()} />
 
       <Card>
-        <Row gap="inset">
+        {/* Wraps on a narrow screen: the words drop under the ring instead of squeezing beside it. */}
+        <Row gap="inset" style={{ flexWrap: 'wrap' }}>
           <Ring value={Math.min(1, share)} size={theme.ui.ring.md} label={`${finished.length}/${goal}`} sub="done" />
-          <View style={{ flex: 1, gap: theme.ui.space.tight }}>
+          <View style={{ flex: 1, minWidth: (theme.type.body.fontSize ?? 0) * GOAL_TEXT_EMS, gap: theme.ui.space.tight }}>
             <Txt variant="headline">{share >= 1 ? 'Goal reached' : left === 0 ? 'All clear' : `${left} to go today`}</Txt>
             <Txt variant="caption">
               {share >= 1 ? 'Anything else today is a bonus.' : `Your goal is ${goal} a day. Change it in You.`}

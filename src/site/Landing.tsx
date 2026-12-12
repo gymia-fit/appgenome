@@ -81,7 +81,7 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
           <View style={{ flex: 1, gap: sp.gutter }}>
             <Eyebrow>Open source · React Native and Expo</Eyebrow>
             <H level={1}>Your logo in.{'\n'}Your app design out.</H>
-            <T size={19} muted style={{ maxWidth: measure }}>
+            <T role="body" muted style={{ maxWidth: measure }}>
               Give App Genome a brand. It designs the whole app for it: colours, type, layout and the look of every component. Same brand, same app, every time.
             </T>
             <View style={{ flexDirection: 'row', gap: sp.stack, flexWrap: 'wrap' }}>
@@ -93,7 +93,7 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
             <Themed spec={hero} width={em * PREVIEW_EMS}>
               <MiniApp />
             </Themed>
-            <T size={12} faint>This site is designed by it too. Press Remix at the top.</T>
+            <T role="micro" faint>This site is designed by it too. Press Remix at the top.</T>
           </View>
         </View>
       </Section>
@@ -119,13 +119,13 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
       <Section eyebrow="Why" title="Not a theme, not a random AI design">
         <Panel style={{ padding: 0, gap: 0 }}>
           <View style={[s.tr, { borderTopWidth: 0 }]}>
-            <T size={13} faint bold style={s.th}> </T>
-            {['Colour swap', 'AI generated', 'App Genome'].map((h) => <T key={h} size={13} bold style={s.td}>{h}</T>)}
+            <T role="caption" faint bold style={s.th}> </T>
+            {['Colour swap', 'AI generated', 'App Genome'].map((h) => <T key={h} role="caption" bold style={s.td}>{h}</T>)}
           </View>
           {COMPARE.map((r) => (
             <View key={r.row} style={s.tr}>
-              <T size={14} muted style={s.th}>{r.row}</T>
-              {([r.swap, r.ai, r.dna] as Mark[]).map((m, i) => <T key={i} size={14} bold color={MARK[m].color(C)} style={s.td}>{MARK[m].text}</T>)}
+              <T role="caption" muted style={s.th}>{r.row}</T>
+              {([r.swap, r.ai, r.dna] as Mark[]).map((m, i) => <T key={i} role="caption" bold color={MARK[m].color(C)} style={s.td}>{MARK[m].text}</T>)}
             </View>
           ))}
         </Panel>

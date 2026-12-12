@@ -82,8 +82,9 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
   const example = exampleById(id);
   const logo = example ? example.logo : NO_IMAGE;
   const edited = texts[id] !== jsonText(id);
-  // Leaves room for the platform marks beside the phone.
-  const phoneW = Math.min(PHONE_W, width - sp.gutter * 2 - theme.ui.hit - sp.stack);
+  // Beside the phone the marks take a column; on a narrow screen they sit above it.
+  const narrow = width - sp.gutter * 2 < PHONE_W + theme.ui.hit + sp.stack;
+  const phoneW = Math.min(PHONE_W, width - sp.gutter * 2 - (narrow ? 0 : theme.ui.hit + sp.stack));
 
   const pick = (next: string) => {
     setId(next);
@@ -106,8 +107,9 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
 
       <View style={[{ gap: sp.gutter, alignItems: 'flex-start' }, wide && { flexDirection: 'row' }]}>
         {/* The phone is its own app: the design check counts its screen apart from the page's. */}
-        <View style={{ flexDirection: 'row', gap: sp.stack }}>
-        <PlatformRail />
+        {/* Narrow screens: the marks go above the phone so the phone keeps the width. */}
+        <View style={{ flexDirection: narrow ? 'column' : 'row', gap: sp.stack, alignSelf: narrow ? 'stretch' : 'auto' }}>
+        <PlatformRail row={narrow} />
         <View {...PHONE_SCOPE} style={[s.phone, { width: phoneW, height: Math.round(phoneW * PHONE_RATIO) }]}>
           <TodoDemo key={`${id}:${spec.fingerprint}:${platform}`} brand={shownBrand} spec={spec} platform={platform} logo={example ? logo : undefined} />
         </View>
@@ -115,17 +117,17 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
 
         <View style={{ flex: 1, gap: sp.inset, minWidth: em * FACTS_EMS }}>
           <Eyebrow>What the engine decided</Eyebrow>
-          <T size={24} bold>{spec.brand.name}</T>
+          <T role="title" bold>{spec.brand.name}</T>
           {spec.brand.tagline ? <T muted>{spec.brand.tagline}</T> : null}
           <View style={{ gap: sp.inline }}>
             {[...facts(spec), ['Shown as', PLATFORM_LABEL[platform]] as [string, string]].map(([k, v]) => (
               <View key={k} style={s.fact}>
-                <T size={14} faint style={{ width: em * FACT_KEY_EMS }}>{k}</T>
-                <T size={14} style={{ flex: 1 }}>{v}</T>
+                <T role="caption" faint style={{ width: em * FACT_KEY_EMS }}>{k}</T>
+                <T role="caption" style={{ flex: 1 }}>{v}</T>
               </View>
             ))}
           </View>
-          <T size={14} muted>None of this is in the app code: it comes from the brand file.</T>
+          <T role="caption" muted>None of this is in the app code: it comes from the brand file.</T>
           <View style={{ flexDirection: 'row', gap: sp.stack, flexWrap: 'wrap' }}>
             <Btn label={editing ? 'Hide the brand file' : 'Edit the brand file'} onPress={() => setEditing((e) => !e)} />
             <Btn kind="ghost" label={network ? 'Hide how it is wired' : 'How it is wired'} onPress={() => setNetwork((n) => !n)} />
@@ -155,11 +157,11 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
           {result.errors.length ? (
             <View style={s.errors}>
               {result.errors.map((e) => (
-                <T key={e} size={12} mono color={C.bad}>{e}</T>
+                <T key={e} role="micro" mono color={C.bad}>{e}</T>
               ))}
             </View>
           ) : (
-            <T size={12} faint>{text.trim() === '' ? 'No brand: neutral grey skeleton, structure and logic only.' : 'Valid. The app is generated from this JSON in your browser.'}</T>
+            <T role="micro" faint>{text.trim() === '' ? 'No brand: neutral grey skeleton, structure and logic only.' : 'Valid. The app is generated from this JSON in your browser.'}</T>
           )}
           <Link label="Get this JSON from an AI model →" onPress={() => onOpenDocs('docs/generate')} />
         </View>
@@ -168,8 +170,8 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
 
       {network ? (
         <Panel>
-          <T size={20} bold>{`How ${spec.brand.name} is wired`}</T>
-          <T size={14} muted>{`Inputs on the left, the tokens they move, then the components that read them: only the ${TODO_COMPONENTS.length} components this app uses. Every link is found by experiment, not drawn by hand.`}</T>
+          <T role="headline" bold>{`How ${spec.brand.name} is wired`}</T>
+          <T role="caption" muted>{`Inputs on the left, the tokens they move, then the components that read them: only the ${TODO_COMPONENTS.length} components this app uses. Every link is found by experiment, not drawn by hand.`}</T>
           <Network spec={spec} onChange={(next) => setTuned((all) => ({ ...all, [id]: next }))} logo={example ? logo : undefined} used={TODO_COMPONENTS} />
         </Panel>
       ) : null}
@@ -196,7 +198,7 @@ const InputCard = ({ name, logo, active, onPress }: { name: string; logo?: Image
       {logo ? <Image source={logo} style={s.logo} accessibilityIgnoresInvertColors aria-hidden /> : <View style={[s.logo, s.blank]} />}
     </View>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp.inline }}>
-      <T size={14} bold>{name}</T>
+      <T role="caption" bold>{name}</T>
       <Pill label={active ? 'Showing' : 'Show app'} active={active} onPress={onPress} />
     </View>
   </View>

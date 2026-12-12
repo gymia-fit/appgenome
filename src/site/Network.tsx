@@ -9,7 +9,8 @@ import type { AppSpec } from '../engine/spec';
 import { FONT_OPTIONS, flattenTokens, KNOB_OPTIONS, KNOBS, PROPORTION_STEPS, systemOf, withKnobs, type Change, type Knob, type TokenValue } from '../library/engine';
 import { buildTokenMap, chainOf, COLUMNS, downstream, ids, tokenGroup, upstream, type Column, type MapNode } from '../library/graph';
 import { Themed } from './Themed';
-import { Pill, useSiteSheet, type SiteColors } from './chrome';
+import { Pill, usePageWidth, useSiteSheet, type SiteColors } from './chrome';
+import { Swatch } from '../archetypes/ui/kit';
 import type { Theme } from '../runtime/theme';
 import { EXAMPLES } from './examples';
 import { rulesOfNode, type AttachedRule } from '../library/rules';
@@ -62,7 +63,7 @@ const Val = ({ v }: { v: TokenValue }) => {
   const sp = theme.ui.space;
   return (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.tight }}>
-    {isHex(v) ? <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: String(v), borderWidth: 1, borderColor: C.border }} /> : null}
+    {isHex(v) ? <Swatch color={String(v)} /> : null}
     <Text style={s.mono}>{String(v)}</Text>
   </View>
   );
@@ -81,6 +82,7 @@ export const Network = ({ spec, onChange, logo, used }: {
   const { C, theme, s } = useSiteSheet(sheet);
   const sp = theme.ui.space;
   const map = useMemo(() => buildTokenMap(spec), [spec]);
+  const { measure } = usePageWidth();
   const { node: NODE_H, row: ROW, col: COL_W, gap: GAP } = useMemo(() => dimsOf(theme), [theme]);
   const [knob, setKnob] = useState<Knob>('density');
   const [hover, setHover] = useState<string | null>(null);
@@ -161,7 +163,7 @@ export const Network = ({ spec, onChange, logo, used }: {
                 ? `${run.label}: already this value, nothing moves.`
                 : `${run.label}: ${run.changes.length} token values in ${groupsMoved} groups changed, reaching ${reached} of the ${inApp.size} components this app uses.`}
             </Text>
-            <View style={{ gap: 1, maxWidth: 640 }}>
+            <View style={{ gap: theme.ui.space.hairline, maxWidth: measure }}>
               {run.changes.slice(0, CHANGES_SHOWN).map((ch) => (
                 <View key={ch.path} style={{ flexDirection: 'row', gap: sp.inline, alignItems: 'center' }}>
                   <Text style={[s.mono, { color: C.muted, flex: 1 }]} numberOfLines={1}>{ch.path}</Text>
@@ -180,7 +182,7 @@ export const Network = ({ spec, onChange, logo, used }: {
 
       <ScrollView horizontal contentContainerStyle={{ paddingBottom: sp.inline }}>
         <View style={{ width: placed.width, height: placed.height + 28 }}>
-          <View style={{ flexDirection: 'row', height: 20 }}>
+          <View style={{ flexDirection: 'row', paddingBottom: theme.ui.space.inline }}>
             {COLUMNS.map((c) => (
               <Text key={c} style={[s.colTitle, { width: COL_W[c], marginRight: GAP }]}>{COLUMN_TITLE[c]}</Text>
             ))}
@@ -321,6 +323,9 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, pinned, onCl
 };
 
 const PINNED_MAX_H = 640;
+/** The rule list's tallest, in body-text lines. */
+const RULES_EMS = 14;
+
 const KIND_LABEL: Readonly<Record<AttachedRule['kind'], string>> = { design: 'Design', motion: 'Motion', proportion: 'Proportion', genome: 'Variants' };
 
 /** The rules attached to the pinned element, own first, each with its source. */
@@ -331,7 +336,7 @@ const RuleList = ({ rules }: { rules: AttachedRule[] }) => {
   <View style={{ gap: sp.inline, borderTopWidth: theme.system.border.width, borderTopColor: C.border, paddingTop: sp.inline }}>
     <Text style={s.label}>{`Rules attached (${rules.length})`}</Text>
     {rules.length === 0 ? <Text style={s.hint}>No rule depends on this element.</Text> : null}
-    <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled>
+    <ScrollView style={{ maxHeight: (theme.type.body.fontSize ?? 0) * RULES_EMS }} nestedScrollEnabled>
       {rules.map((r) => (
         <View key={r.id} style={{ flexDirection: 'row', gap: sp.inline, paddingVertical: sp.tight }}>
           <Text style={{ color: r.message ? C.bad : C.ok, fontSize: theme.type.caption.fontSize }}>{r.message ? '✕' : '✓'}</Text>

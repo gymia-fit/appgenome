@@ -220,6 +220,20 @@ export const Example = () => (
 );`,
     a11y: 'Decorative; hidden from screen readers.',
   },
+  scrollbar: {
+    exports: ['ScrollArea'],
+    summary: 'The scrollbar on the web, in the brand: thin or regular, a muted or accent thumb, a clear or tinted track, round or square ends. AppgenomeProvider styles every scrollbar of its screen; ScrollArea gives one area its brand inside a page in another. iOS and Android draw their own.',
+    usage: `import { ScrollArea, Txt } from 'appgenome';
+
+export const Example = () => (
+  <ScrollArea style={{ maxHeight: 160 }}>
+    {['Inbox', 'Today', 'Upcoming', 'Someday', 'Work', 'Home', 'Shopping', 'Reading'].map((x) => (
+      <Txt key={x}>{x}</Txt>
+    ))}
+  </ScrollArea>
+);`,
+    a11y: 'A normal scroll view: keyboard, wheel and screen readers scroll it as usual. The thumb keeps contrast with its track.',
+  },
   'step-indicator': {
     exports: ['StepIndicator'],
     summary: 'Where you are in a short flow (onboarding, checkout).',

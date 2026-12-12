@@ -190,6 +190,7 @@ export const COMPONENT_TOKENS: Readonly<Record<string, readonly string[]>> = {
   badge: ['ui.icon.md', 'ui.type.micro', 'ui.dot', 'ui.space.tight', 'colors.accent', 'colors.onAccent'],
   avatar: ['ui.avatar', 'ui.type.initials', 'type.body', 'colors.accentSoft', 'colors.accentText'],
   divider: ['border', 'colors.border', 'ui.space'],
+  scrollbar: ['ui.space.inline', 'ui.space.stack', 'border', 'colors.textMuted', 'colors.text', 'colors.accent', 'colors.accentText', 'colors.surfaceAlt'],
   'step-indicator': ['ui.dot', 'ui.track', 'type.label', 'colors.accent', 'ui.motion.roles.select'],
   card: ['inset', 'radius.lg', 'ui.space.stack', 'colors.surface', 'ui.elevation', 'ui.motion.roles.enter', 'ui.motion.roles.press'],
   'list-row': ['size.row', 'size.row2', 'ui.leading', 'type.body', 'type.caption', 'ui.space.inset', 'ui.motion.roles.press'],
