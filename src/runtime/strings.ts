@@ -26,6 +26,18 @@ export type LibraryStrings = {
   was: (price: string, compareAt: string) => string;
   /** The saving next to a deal ("Save 20%"). */
   save: (percent: number) => string;
+  done: string;
+  hour: string;
+  minute: string;
+  previousPage: string;
+  nextPage: string;
+  /** Where a pager stands ("Page 2 of 9"). */
+  page: (page: number, count: number) => string;
+  noMatches: string;
+  /** How many a multiple choice holds ("3 chosen"). */
+  chosen: (count: number) => string;
+  /** The words a swipe action is read out with when it has only a glyph. */
+  actions: string;
 };
 
 export const LIBRARY_STRINGS: LibraryStrings = {
@@ -45,6 +57,15 @@ export const LIBRARY_STRINGS: LibraryStrings = {
   badge: (label, badge) => `${label}, ${badge}`,
   was: (price, compareAt) => `${price}, was ${compareAt}`,
   save: (percent) => `Save ${percent}%`,
+  done: 'Done',
+  hour: 'Hour',
+  minute: 'Minute',
+  previousPage: 'Previous page',
+  nextPage: 'Next page',
+  page: (page, count) => `Page ${page} of ${count}`,
+  noMatches: 'No matches',
+  chosen: (count) => `${count} chosen`,
+  actions: 'Actions',
 };
 
 export const StringsContext = createContext<LibraryStrings>(LIBRARY_STRINGS);

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useApp } from '../runtime/app-context';
 import { Brandmark, TabBar, TopBar } from './nav/shared';
 import { SideNav } from './ui/sidenav';
+import { Breadcrumb, ButtonGroup, Carousel, ChatThread, Combobox, CommandPalette, DataTable, FabMenu, IconToggle, Menu, NavRail, Pagination, RefreshScroll, SwipeRow, TimePicker, Tooltip } from './ui/extras';
 import { Shelf, StatTile, StepIndicator, Timeline, WeekStrip } from './ui/blocks';
 import { Accordion, Avatar, Badge, Banner, Checkbox, Dialog, EmptyState, RadioGroup, SearchField, Segmented, Sheet, Slider, Snackbar, Spinner, Switch, Tabs, TextField } from './ui/controls';
 import { ActionSheet, AvatarGroup, Calendar, ChipGroup, Fab, Link, NumberStepper, NumberTicker, OtpInput, Rating, Select } from './ui/extended';
@@ -188,6 +189,87 @@ const DialogDemo = () => {
     </>
   );
 };
+const TimePickerDemo = () => {
+  const [time, setTime] = useState<string | null>('18:30');
+  return <TimePicker label="Class time" value={time} onChange={setTime} slots={['07:00', '12:15', '18:30', '20:00']} />;
+};
+const RefreshDemo = () => {
+  const theme = useTheme();
+  const [busy, setBusy] = useState(false);
+  return (
+    <View style={{ height: theme.ui.chart.md }}>
+      <RefreshScroll refreshing={busy} onRefresh={() => setBusy(false)}>
+        <Txt>Pull down to refresh today’s classes.</Txt>
+      </RefreshScroll>
+    </View>
+  );
+};
+const CommandDemo = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button label="Open command palette" kind="secondary" onPress={() => setOpen(true)} />
+      <CommandPalette
+        visible={open}
+        onClose={() => setOpen(false)}
+        label="Go to"
+        commands={[
+          { id: 'members', label: 'Members', group: 'Pages', onRun: noop },
+          { id: 'classes', label: 'Classes', group: 'Pages', onRun: noop },
+          { id: 'new-class', label: 'New class', group: 'Actions', icon: 'plus', onRun: noop },
+        ]}
+      />
+    </>
+  );
+};
+const NavRailDemo = () => {
+  const [tab, setTab] = useState('home');
+  return (
+    <NavRail
+      label="Main"
+      value={tab}
+      onChange={setTab}
+      action={<Fab icon="plus" label="New" onPress={noop} />}
+      items={[
+        { id: 'home', label: 'Home', icon: 'home' },
+        { id: 'classes', label: 'Classes', icon: 'classes' },
+        { id: 'progress', label: 'Progress', icon: 'progress' },
+      ]}
+    />
+  );
+};
+const ToggleDemo = () => {
+  const [on, setOn] = useState(true);
+  return <IconToggle icon="heart" label="Save class" value={on} onChange={setOn} />;
+};
+const PaginationDemo = () => {
+  const [page, setPage] = useState(4);
+  return <Pagination label="Members pages" page={page} count={12} onChange={setPage} />;
+};
+const ComboboxDemo = () => {
+  const [picked, setPicked] = useState<string[]>(['deadlift']);
+  return (
+    <Combobox
+      label="Exercises"
+      multiple
+      value={picked}
+      onChange={setPicked}
+      options={[
+        { value: 'squat', label: 'Back squat' },
+        { value: 'deadlift', label: 'Deadlift' },
+        { value: 'row', label: 'Barbell row' },
+        { value: 'press', label: 'Overhead press' },
+      ]}
+    />
+  );
+};
+type DemoMember = { id: string; name: string; visits: number };
+const MEMBERS: DemoMember[] = [
+  { id: '1', name: 'Alex Moreno', visits: 12 },
+  { id: '2', name: 'Sam Lee', visits: 7 },
+  { id: '3', name: 'Priya Nair', visits: 21 },
+];
+
 const SideNavDemo = () => {
   const [page, setPage] = useState('install');
   return (
@@ -388,6 +470,82 @@ const PREVIEWS: Readonly<Record<string, () => ReactNode>> = {
   dialog: () => <DialogDemo />,
   'tab-bar': () => <TabBarDemo />,
   'side-nav': () => <SideNavDemo />,
+  menu: () => (
+    <Row style={{ justifyContent: 'flex-end' }}>
+      <Menu
+        label="Class options"
+        items={[
+          { label: 'Share', icon: 'share', onPress: noop },
+          { label: 'Add to calendar', icon: 'calendar', onPress: noop },
+          { label: 'Cancel booking', icon: 'delete', destructive: true, onPress: noop },
+        ]}
+      />
+    </Row>
+  ),
+  'fab-menu': () => (
+    <FabMenu
+      icon="plus"
+      label="Log"
+      actions={[
+        { label: 'Workout', icon: 'train', onPress: noop },
+        { label: 'Meal', icon: 'nutrition', onPress: noop },
+      ]}
+    />
+  ),
+  'time-picker': () => <TimePickerDemo />,
+  refresh: () => <RefreshDemo />,
+  'swipe-row': () => (
+    <SwipeRow actions={[{ label: 'Move', icon: 'calendar', onPress: noop }, { label: 'Cancel', icon: 'delete', destructive: true, onPress: noop }]}>
+      <ListRow title="Vinyasa 60" subtitle="Today, 18:30 · swipe left" />
+    </SwipeRow>
+  ),
+  chat: () => (
+    <ChatThread
+      label="Coach Sam"
+      messages={[
+        { id: '1', from: 'them', name: 'Sam', text: 'How did the deadlifts feel?' },
+        { id: '2', from: 'them', name: 'Sam', text: 'Same weight next week?' },
+        { id: '3', from: 'me', text: 'Heavy, but clean. Add 2.5 kg.' },
+      ]}
+    />
+  ),
+  carousel: () => (
+    <Carousel
+      label="Coaches"
+      items={['Sam', 'Priya', 'Jo']}
+      keyOf={(n) => n}
+      renderItem={(n) => (
+        <Card>
+          <Txt variant="headline">{n}</Txt>
+          <Txt muted>Strength and mobility</Txt>
+        </Card>
+      )}
+    />
+  ),
+  table: () => (
+    <DataTable<DemoMember>
+      label="Members"
+      keyOf={(m) => m.id}
+      rows={MEMBERS}
+      columns={[
+        { key: 'name', label: 'Name', value: (m) => m.name },
+        { key: 'visits', label: 'Visits', numeric: true, value: (m) => String(m.visits) },
+      ]}
+    />
+  ),
+  command: () => <CommandDemo />,
+  'nav-rail': () => <NavRailDemo />,
+  tooltip: () => (
+    <Tooltip label="Export as CSV">
+      <IconButton icon="share" label="Export" onPress={noop} />
+    </Tooltip>
+  ),
+  toggle: () => <ToggleDemo />,
+  breadcrumb: () => <Breadcrumb label="You are here" items={[{ label: 'Docs', onPress: noop }, { label: 'Components', onPress: noop }, { label: 'Menu' }]} />,
+  pagination: () => <PaginationDemo />,
+  'button-group': () => <ButtonGroup label="Timer" buttons={[{ label: 'Pause', onPress: noop }, { label: 'Skip', onPress: noop }]} />,
+  combobox: () => <ComboboxDemo />,
+
   'top-bar': () => <TopBar leading={<Brandmark />} trailing={<IconButton icon="profile" label="Profile" tone="filled" onPress={noop} />} />,
 };
 

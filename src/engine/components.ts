@@ -119,6 +119,64 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'link', code: 'LK', label: 'Link', level: 'atom', uses: [], genes: { underline: ['always', 'pressed'] } },
   { id: 'rating', code: 'RT', label: 'Rating', level: 'atom', uses: [], genes: { glyph: ['star', 'heart'], empty: ['outline', 'muted'] } },
   { id: 'number-ticker', code: 'NT', label: 'Number ticker', level: 'atom', uses: [], genes: { change: ['count', 'fade'] } },
+  // Added from docs/research/component-gaps.md: what Flutter (Material 3, Cupertino), Apple HIG
+  // and shadcn/ui ship that a gym app, its dashboard and its docs need.
+  { id: 'tooltip', code: 'TT', label: 'Tooltip', level: 'atom', uses: ['snackbar'], genes: { tone: ['inverse', 'surface'] } },
+  { id: 'toggle', code: 'TG', label: 'Icon toggle', level: 'atom', uses: [], genes: { on: ['tonal', 'solid'] } },
+  { id: 'breadcrumb', code: 'BC', label: 'Breadcrumb', level: 'atom', uses: ['text'], genes: { separator: ['chevron', 'slash', 'dot'] } },
+  { id: 'refresh', code: 'RF', label: 'Pull to refresh', level: 'atom', uses: ['spinner'], genes: { tint: ['accent', 'muted'] } },
+  { id: 'button-group', code: 'BG', label: 'Button group', level: 'molecule', uses: ['button'], genes: { join: ['spaced', 'connected'] } },
+  { id: 'pagination', code: 'PG', label: 'Pagination', level: 'molecule', uses: ['tabs', 'button'], genes: { style: ['numbers', 'prev-next'] } },
+  {
+    id: 'time-picker',
+    code: 'TM',
+    label: 'Time picker',
+    level: 'molecule',
+    uses: ['text-field', 'chip-group', 'sheet'],
+    genes: {
+      /** Spinning wheels (iOS, M3 scroll fields), a typed field, or chips of the times on offer. */
+      style: ['wheel', 'field', 'slots'],
+      /** In the page, or in a sheet opened from a field. */
+      present: ['inline', 'sheet'],
+    },
+  },
+  {
+    id: 'swipe-row',
+    code: 'SR',
+    label: 'Swipe actions',
+    level: 'molecule',
+    uses: ['list-row'],
+    genes: {
+      /** What a revealed action shows: its glyph and word, the glyph, or the word. */
+      reveal: ['icon-label', 'icon', 'label'],
+      /** Full-colour actions (iOS), or tinted ones. */
+      fill: ['solid', 'tonal'],
+    },
+  },
+  {
+    id: 'combobox',
+    code: 'CO',
+    label: 'Combobox',
+    level: 'molecule',
+    uses: ['search', 'chip', 'list-row', 'sheet'],
+    genes: {
+      /** Matches listed under the field, or in a sheet. */
+      results: ['inline', 'sheet'],
+      /** Several picked: each as a chip, or a count. */
+      multi: ['chips', 'count'],
+    },
+  },
+  {
+    id: 'fab-menu',
+    code: 'FM',
+    label: 'FAB menu',
+    level: 'molecule',
+    uses: ['fab', 'list-row'],
+    genes: {
+      /** Each action as a labelled pill (M3 FAB menu), or a small round icon with the label beside it. */
+      items: ['pills', 'icons'],
+    },
+  },
   // Molecules: atoms put together.
   { id: 'card', code: 'CD', label: 'Card', level: 'molecule', uses: ['surface', 'text'], genes: { header: ['inline', 'stacked'] } },
   {
@@ -254,6 +312,90 @@ export const COMPONENTS: readonly ComponentDef[] = [
     },
   },
   {
+    id: 'menu',
+    code: 'MN',
+    label: 'Menu',
+    level: 'organism',
+    uses: ['surface', 'list-row', 'divider', 'sheet'],
+    genes: {
+      /** A popover under its trigger (M3 menu, iOS pull-down, web dropdown), or a bottom sheet. */
+      surface: ['popover', 'sheet'],
+      /** Icons before the items, after them (iOS), or none. */
+      icons: ['leading', 'trailing', 'none'],
+      /** A destructive item in its own group after a divider, or only in red, last. */
+      destructive: ['grouped', 'red'],
+    },
+  },
+  {
+    id: 'chat',
+    code: 'CT',
+    label: 'Chat',
+    level: 'organism',
+    uses: ['surface', 'avatar'],
+    genes: {
+      /** Bubbles: rounded, rounded with a tail on the speaker's side, or squared cards. */
+      bubble: ['rounded', 'tail', 'square'],
+      /** The member's own messages: accent filled, or tinted. */
+      mine: ['tonal', 'solid'],
+      /** The other side (coach, bot): a surface bubble, or plain text (as AI chat apps do). */
+      theirs: ['surface', 'plain'],
+      /** Who speaks: an avatar at each turn, a name over it, or nothing (one-to-one). */
+      sender: ['avatar', 'name', 'none'],
+    },
+  },
+  {
+    id: 'carousel',
+    code: 'CR',
+    label: 'Carousel',
+    level: 'organism',
+    uses: ['card', 'step-indicator'],
+    genes: {
+      /** Pages that show part of the next one, or one full-width page at a time. */
+      layout: ['peek', 'full'],
+      /** The step indicator under it, or none. */
+      pager: ['steps', 'none'],
+    },
+  },
+  {
+    id: 'table',
+    code: 'TA',
+    label: 'Data table',
+    level: 'organism',
+    uses: ['surface', 'divider', 'text'],
+    genes: {
+      /** Rows divided by lines, by alternating tone, or by space alone. */
+      rows: ['lines', 'striped', 'plain'],
+      /** The column titles stay on screen while rows scroll, or scroll away. */
+      header: ['sticky', 'plain'],
+    },
+  },
+  {
+    id: 'command',
+    code: 'CM',
+    label: 'Command palette',
+    level: 'organism',
+    uses: ['dialog', 'search', 'list-row', 'side-nav'],
+    genes: {
+      /** Opens near the top of the window (Spotlight, VS Code), or in its middle. */
+      place: ['top', 'center'],
+      /** Results under group titles (styled like the side menu's), or one list. */
+      groups: ['headers', 'none'],
+    },
+  },
+  {
+    id: 'nav-rail',
+    code: 'NR',
+    label: 'Navigation rail',
+    level: 'organism',
+    uses: ['tab-bar', 'side-nav'],
+    genes: {
+      /** Labels under each icon, or under the current one only. */
+      labels: ['always', 'active'],
+      /** A floating action at its top (M3), or none. */
+      action: ['none', 'fab'],
+    },
+  },
+  {
     id: 'top-bar',
     code: 'TP',
     label: 'Top bar',
@@ -312,7 +454,7 @@ const CORNERS_FOR: Record<DesignIntent['shape'], readonly string[]> = {
 /** Components filled with the accent colour, beyond the one primary button. */
 const ACCENT_FILLS = (g: Genome, intent?: DesignIntent): number =>
   // The M3 navigation bar's pill is the quiet secondary container, not the accent: on Android it is not counted.
-  [g['icon-tile']?.fill === 'solid', g['date-tile']?.layout === 'badge', g['tab-bar']?.indicator === 'pill' && intent?.platform !== 'android', g['tab-bar']?.indicator === 'solid', g.badge?.fill === 'solid', g.tabs?.indicator === 'pill' || g.segmented?.style === 'solid', g['week-strip']?.today === 'fill'].filter(Boolean).length;
+  [g['icon-tile']?.fill === 'solid', g['date-tile']?.layout === 'badge', g['tab-bar']?.indicator === 'pill' && intent?.platform !== 'android', g['tab-bar']?.indicator === 'solid', g.badge?.fill === 'solid', g.tabs?.indicator === 'pill' || g.segmented?.style === 'solid', g['week-strip']?.today === 'fill', g.chat?.mine === 'solid'].filter(Boolean).length;
 
 /**
  * How a control marks its selected item, as a family: a filled shape behind it,
@@ -701,6 +843,82 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     source: 'https://www.edwardtufte.com/ (data-ink ratio)',
     check: (g) => (g.chart?.grid === 'lines' && g.chart.fill === 'area' && g.chart.dots === 'all' ? 'grid, area and every dot together' : null),
   },
+  {
+    id: 'menu-sheet-leads-with-icons',
+    title: 'A menu in a sheet lists its icons first, like an action sheet; trailing icons belong to popover menus',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/menus; https://m3.material.io/components/menus/specs',
+    check: (g) => (g.menu?.surface === 'sheet' && g.menu.icons === 'trailing' ? 'trailing icons in a sheet menu' : null),
+  },
+  {
+    id: 'menu-popover-lifts',
+    title: 'A popover menu lifts off the page: never on flat, unlined surfaces',
+    source: 'https://m3.material.io/styles/elevation/applying-elevation',
+    check: (g) => (g.menu?.surface === 'popover' && g.surface?.fill === 'flat' ? 'a popover menu on a flat surface' : null),
+  },
+  {
+    id: 'typed-time-inline',
+    title: 'A typed time is typed in place: no sheet just to hold a field',
+    source: 'https://m3.material.io/components/time-pickers/guidelines',
+    check: (g) => (g['time-picker']?.style === 'field' && g['time-picker'].present === 'sheet' ? 'a sheet holding one time field' : null),
+  },
+  {
+    id: 'bubble-shape-family',
+    title: 'Chat bubbles keep the brand shape: no squared bubbles on round brands, no tails on sharp ones',
+    source: 'https://m3.material.io/styles/shape/overview-principles',
+    check: (g, intent) => {
+      const b = g.chat?.bubble;
+      if (b === 'square' && intent.shape === 'round') return 'squared bubbles on a round brand';
+      return b === 'tail' && intent.shape === 'sharp' ? 'tailed bubbles on a sharp brand' : null;
+    },
+  },
+  {
+    id: 'chat-plain-needs-sender',
+    title: 'Plain replies without a bubble need an avatar or name, so turns stay apart',
+    source: 'https://www.nngroup.com/articles/gestalt-proximity/',
+    check: (g) => (g.chat?.theirs === 'plain' && g.chat.sender === 'none' ? 'plain replies with no sender' : null),
+  },
+  {
+    id: 'carousel-full-needs-pager',
+    title: 'One page at a time needs a pager, or nothing says there is more',
+    source: 'https://www.nngroup.com/articles/mobile-carousels/',
+    check: (g) => (g.carousel?.layout === 'full' && g.carousel.pager === 'none' ? 'full pages with no pager' : null),
+  },
+  {
+    id: 'tooltip-tone-agrees',
+    title: 'Tooltips and messages float the same way: one tone for floating text',
+    source: 'https://m3.material.io/components/tooltips/specs',
+    check: (g) => (g.tooltip?.tone && g.snackbar?.tone && g.tooltip.tone !== g.snackbar.tone ? `${g.tooltip.tone} tooltips beside ${g.snackbar.tone} messages` : null),
+  },
+  {
+    id: 'table-stripes-dense',
+    title: 'Stripes are for dense tables: airy brands divide rows with lines or space',
+    source: 'https://www.nngroup.com/articles/zebra-striping-tables/',
+    check: (g, intent) => (g.table?.rows === 'striped' && intent.density === 'airy' ? 'striped rows on an airy brand' : null),
+  },
+  {
+    id: 'table-lines-fit-divider',
+    title: 'Table rows are divided like the rest of the app: no row lines among dividers made of space',
+    source: 'https://www.nngroup.com/articles/gestalt-proximity/',
+    check: (g) => (g.table?.rows === 'lines' && g.divider?.style === 'space' ? 'row lines among space dividers' : null),
+  },
+  {
+    id: 'separator-fits-shape',
+    title: 'Breadcrumb dots only on brands that use round marks: never on sharp ones',
+    source: 'https://m3.material.io/styles/shape/overview-principles',
+    check: (g, intent) => (g.breadcrumb?.separator === 'dot' && intent.shape === 'sharp' ? 'dot separators on a sharp brand' : null),
+  },
+  {
+    id: 'rail-labels-like-tab-bar',
+    title: 'The rail labels its icons the way the tab bar does: one navigation language at every width',
+    source: 'https://m3.material.io/components/navigation-rail/guidelines',
+    check: (g) => (g['nav-rail']?.labels && g['tab-bar']?.labels && g['nav-rail'].labels !== g['tab-bar'].labels ? `${g['nav-rail'].labels} rail labels beside ${g['tab-bar'].labels} tab bar labels` : null),
+  },
+  {
+    id: 'connected-group-fits-shape',
+    title: 'Connected button groups square their inner corners: only on brands whose buttons are not pills',
+    source: 'https://m3.material.io/components/button-groups/guidelines',
+    check: (g) => (g['button-group']?.join === 'connected' && g.button?.shape === 'pill' ? 'a connected group of pill buttons' : null),
+  },
   ...BEHAVIOUR_RULES,
   ...PLATFORM_GENOME_RULES,
 ];
@@ -850,6 +1068,22 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
     icon: (i) => (i.motion === 'gentle' && i.shape !== 'sharp' ? 'fill-active' : 'outline'),
   },
   'photo-hero': { align: byShape('bottom', 'bottom', 'center'), scrim: byShape('gradient', 'gradient', 'band'), aspect: byDensity('wide', 'wide', 'tall') },
+  tooltip: { tone: byElevation('surface', 'inverse', 'surface') },
+  toggle: { on: byMotion('solid', 'tonal', 'tonal') },
+  breadcrumb: { separator: byShape('slash', 'chevron', 'dot') },
+  refresh: { tint: byMotion('accent', 'accent', 'muted') },
+  'button-group': { join: byShape('connected', 'spaced', 'spaced') },
+  pagination: { style: byDensity('numbers', 'numbers', 'prev-next') },
+  'time-picker': { style: byDensity('field', 'wheel', 'slots'), present: byDensity('inline', 'sheet', 'sheet') },
+  'swipe-row': { reveal: byDensity('icon', 'icon-label', 'icon-label'), fill: byElevation('tonal', 'solid', 'solid') },
+  combobox: { results: byDensity('inline', 'inline', 'sheet'), multi: byDensity('count', 'chips', 'chips') },
+  'fab-menu': { items: byShape('icons', 'pills', 'pills') },
+  menu: { surface: byDensity('popover', 'popover', 'sheet'), icons: byDensity('none', 'leading', 'leading'), destructive: byElevation('red', 'grouped', 'grouped') },
+  chat: { bubble: byShape('square', 'tail', 'rounded'), mine: byMotion('solid', 'tonal', 'tonal'), theirs: byDensity('plain', 'surface', 'surface'), sender: byDensity('name', 'avatar', 'avatar') },
+  carousel: { layout: byShape('full', 'peek', 'peek'), pager: byDensity('steps', 'none', 'steps') },
+  table: { rows: byDensity('striped', 'lines', 'plain'), header: byDensity('sticky', 'sticky', 'plain') },
+  command: { place: byDensity('top', 'top', 'center'), groups: byDensity('headers', 'headers', 'none') },
+  'nav-rail': { labels: byDensity('active', 'always', 'always'), action: byMotion('fab', 'none', 'none') },
   ...BEHAVIOUR_FIT,
 };
 

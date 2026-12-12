@@ -2247,6 +2247,389 @@
     "description": "A small line without dots (a trend in a stat tile). Decoration unless it has an `accessibilityLabel`.",
     "source": "src/archetypes/ui/charts.tsx"
   },
+  "Breadcrumb": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "items",
+        "type": "readonly { label: string; onPress?: () => void }[]",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "description": "Where a page sits in the docs or a dashboard. The separator is a chevron, a slash or a dot, by the brand.",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "ButtonGroup": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "buttons",
+        "type": "readonly { label: string; onPress: () => void }[]",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "description": "Buttons that belong together (workout player controls, a toolbar). Spaced\napart, or connected in one outline with square inner corners (M3 button\ngroups; rule connected-group-fits-shape keeps pills out of it).",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "Carousel": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "items",
+        "type": "readonly T[]",
+        "required": true
+      },
+      {
+        "name": "keyOf",
+        "type": "(item: T) => string",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "renderItem",
+        "type": "(item: T, index: number) => ReactNode",
+        "required": true
+      }
+    ],
+    "description": "Pages that snap one at a time (class gallery, coach photos, a hero). Genes:\nlayout (pages that show part of the next one, or one full width) and pager\n(the step indicator under it, or none).",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "ChatThread": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "messages",
+        "type": "readonly ChatMessage[]",
+        "required": true
+      }
+    ],
+    "description": "A conversation (coach messages, the gym's assistant). Genes: bubble\n(rounded, with a tail on the speaker's side, or squared), mine (accent filled\nor tinted), theirs (a surface bubble or plain text) and sender (an avatar or\na name at each turn, or nothing).",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "Combobox": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(value: T[]) => void",
+        "required": true
+      },
+      {
+        "name": "options",
+        "type": "readonly { value: T; label: string }[]",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "readonly T[]",
+        "required": true
+      },
+      {
+        "name": "multiple",
+        "type": "boolean",
+        "required": false
+      }
+    ],
+    "description": "Combobox: pick one or several from a long list by typing (an exercise from a\nthousand, a member in the dashboard). Genes: results (listed under the field,\nor in a sheet) and multi (picked values as chips, or a count).",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "CommandPalette": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "commands",
+        "type": "readonly Command[]",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onClose",
+        "type": "() => void",
+        "required": true
+      },
+      {
+        "name": "visible",
+        "type": "boolean",
+        "required": true
+      }
+    ],
+    "description": "Command palette (⌘K): find any page or action by typing. Genes: place (near\nthe top of the window, or in its middle) and groups (results under titles\ndrawn like the side menu's, or one list). Enter runs the first match.",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "DataTable": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "columns",
+        "type": "readonly TableColumn<T>[]",
+        "required": true
+      },
+      {
+        "name": "keyOf",
+        "type": "(row: T) => string",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "rows",
+        "type": "readonly T[]",
+        "required": true
+      },
+      {
+        "name": "maxHeight",
+        "type": "number",
+        "required": false
+      }
+    ],
+    "description": "Data table (members, payments, attendance). Genes: rows (divided by lines,\nstriped, or plain space) and header (sticky inside `maxHeight`, or plain).\nNumbers line up at the end in tabular figures. On a phone, prefer list rows.",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "FabMenu": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "actions",
+        "type": "readonly { label: string; icon: IconSource; onPress: () => void }[]",
+        "required": true
+      },
+      {
+        "name": "icon",
+        "type": "IconSource",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "description": "Floating action with a menu: the main action opens two to six related ones above it (M3 FAB menu).",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "IconToggle": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "icon",
+        "type": "IconSource",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(on: boolean) => void",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "boolean",
+        "required": true
+      }
+    ],
+    "description": "An on/off icon button (save, follow, mute). On is tinted or accent-filled, by the brand's gene.",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "Menu": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "items",
+        "type": "readonly MenuItem[]",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "icon",
+        "type": "IconSource",
+        "required": false,
+        "default": "'more'"
+      }
+    ],
+    "description": "Menu: what you can do with one thing, behind a \"…\" button. Genes: surface (a\npopover under the trigger, or a bottom sheet), icons (before the label, after\nit as on iOS, or none) and destructive (red and in a group of its own after a\ndivider, or red and last). The popover closes when an item runs or the\ntrigger is pressed again.",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "NavRail": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "items",
+        "type": "readonly NavRailItem[]",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(id: string) => void",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "action",
+        "type": "ReactNode",
+        "required": false
+      }
+    ],
+    "description": "Navigation rail: the tab bar turned on its side for tablets and narrow\nwindows (M3). Labels under every icon or the current one only (they follow\nthe tab bar: rule rail-labels-like-tab-bar), an optional floating action at\nthe top, and the tab bar's indicator around the current icon.",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "Pagination": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "count",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(page: number) => void",
+        "required": true
+      },
+      {
+        "name": "page",
+        "type": "number",
+        "required": true
+      }
+    ],
+    "description": "Pages of a long list (admin tables, docs search). Genes: style (page numbers,\nor \"Page 2 of 9\" with previous and next). The current number is marked the\nway the tabs mark theirs: a pill, a line under it, or a dot.",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "RefreshScroll": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "onRefresh",
+        "type": "() => void",
+        "required": true
+      },
+      {
+        "name": "refreshing",
+        "type": "boolean",
+        "required": true
+      }
+    ],
+    "description": "A scroll view that refreshes when pulled down (iOS, Android). The spinner takes the brand's tint gene.",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "SwipeRow": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "actions",
+        "type": "readonly SwipeAction[]",
+        "required": true
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      }
+    ],
+    "description": "A row with actions behind it, revealed by swiping it to the left (iOS swipe\nactions, M3 swipe to reveal). Genes: reveal (glyph and word, glyph, or word)\nand fill (solid or tinted). Swiping is hidden, so the same actions are\noffered to screen readers as the row's actions; give them a visible twin in a\nMenu too.",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "TimePicker": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(time: string) => void",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "string | null",
+        "required": true
+      },
+      {
+        "name": "slots",
+        "type": "readonly string[]",
+        "required": false
+      }
+    ],
+    "description": "Time picker. Genes: style (wheels as on iOS and M3 scroll fields, a typed\nfield, or chips of the times on offer when `slots` are given) and present\n(in the page, or in a sheet opened from a field). Without `slots`, a slots\nbrand shows wheels.",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
+  "Tooltip": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "description": "Tooltip: a short hint on hover or keyboard focus (web), or on a long press\n(touch). Never the only place information lives. Its tone matches the\nbrand's floating messages (rule tooltip-tone-agrees).",
+    "source": "src/archetypes/ui/extras.tsx"
+  },
   "Enter": {
     "kind": "component",
     "props": [

@@ -39,6 +39,31 @@ export { BackButton, Brandmark, TabBar, TopBar, type TabBarItem } from './archet
 // Charts
 export { ActionSheet, AvatarGroup, Calendar, ChipGroup, Fab, formatPrice, Link, NumberStepper, NumberTicker, OtpInput, Price, Rating, Select, type SheetAction } from './archetypes/ui/extended';
 export { LineChart, Ring, Sparkline } from './archetypes/ui/charts';
+// From the component-gaps survey (Flutter, Apple HIG, shadcn/ui)
+export {
+  Breadcrumb,
+  ButtonGroup,
+  Carousel,
+  ChatThread,
+  Combobox,
+  CommandPalette,
+  DataTable,
+  FabMenu,
+  IconToggle,
+  Menu,
+  NavRail,
+  Pagination,
+  RefreshScroll,
+  SwipeRow,
+  TimePicker,
+  Tooltip,
+  type ChatMessage,
+  type Command,
+  type MenuItem,
+  type NavRailItem,
+  type SwipeAction,
+  type TableColumn,
+} from './archetypes/ui/extras';
 // Motion
 export { Enter, Exit, Selectable, Staggered } from './archetypes/ui/motion';
 export { Field, useFieldControl, type FieldProps, type Option } from './archetypes/ui/field';
