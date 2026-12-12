@@ -98,6 +98,7 @@ const SiteBody = ({ page, seed, go, push, scroller }: { page: string; seed: numb
             <Link label="Docs" active={guide} onPress={() => go('docs/introduction')} />
             <Link label="Components" active={docs !== null && !guide} onPress={() => go('docs/button')} />
             <Link label="Showcase" onPress={() => go('#showcase')} />
+            <Link label="Examples" onPress={() => go('#examples')} />
             <Link label="GitHub ↗" onPress={() => openUrl(SOURCE_URL)} />
           </View>
         </View>

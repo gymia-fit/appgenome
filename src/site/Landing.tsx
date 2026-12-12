@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Dices, Dna, Palette, RefreshCw } from 'lucide-react-native';
 import { APPS } from '../apps';
 import { Badge, Switch } from '../archetypes/ui/controls';
@@ -15,6 +15,16 @@ import { siteSpecFor } from './chrome';
 import { COMPONENT_DOCS, SETUP } from '../docs/content';
 import deps from '../docs/deps.json';
 import { Btn, Code, Eyebrow, H, Link, Panel, Section, T, useSiteSheet, type SiteColors } from './chrome';
+
+const EXAMPLES = [
+  { id: 'todo', kind: 'Todo app', short: 'todo app', title: 'Your logo, your app', blurb: 'Starts plain grey. Drop your logo, send it to Claude with the prompt, paste the reply: the whole app takes your brand. Lists, due dates, priorities, tags, steps, Today, Upcoming and stats.' },
+  { id: 'shop', kind: 'Shop', short: 'shop', title: 'A store in three brands', blurb: 'Drawn products with galleries, filters, bag, promo code, a demo checkout, orders with tracking and a wishlist. Switch the store brand and everything restyles live.' },
+] as const;
+
+/** Opens an example app full screen on this site. */
+const openApp = (id: string) => {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.search = `?app=${id}`;
+};
 import type { Theme } from '../runtime/theme';
 import { SHOWCASE, Showcase } from './Showcase';
 import { Variants } from './Variants';
@@ -159,6 +169,21 @@ export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; see
       <Section eyebrow="Showcase" title="Brand JSON in, app out" intro="Each brand is one JSON object an AI model wrote from a logo and a photo. The engine turns it into the app in your browser: edit the JSON and the app is decided again. Empty JSON gives the grey skeleton. The business logic underneath is the same for all of them.">
         <View nativeID="showcase" />
         <Showcase onOpenDocs={go} />
+      </Section>
+
+      {/* Example apps built on the public API */}
+      <Section eyebrow="Examples" title="Two full apps on the library" intro="Built only on the public API, to find where it falls short. Open one and give it your own logo.">
+        <View nativeID="examples" />
+        <Row gap="stack" style={{ flexWrap: 'wrap', alignItems: 'stretch' }}>
+          {EXAMPLES.map((x) => (
+            <Panel key={x.id} style={{ flex: 1, minWidth: 280 }}>
+              <Eyebrow>{x.kind}</Eyebrow>
+              <H level={3}>{x.title}</H>
+              <T muted>{x.blurb}</T>
+              <Btn label={`Open the ${x.short}`} onPress={() => openApp(x.id)} />
+            </Panel>
+          ))}
+        </Row>
       </Section>
 
       {/* Generated controls and motion */}
