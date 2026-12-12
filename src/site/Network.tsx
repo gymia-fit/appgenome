@@ -68,7 +68,7 @@ const Val = ({ v }: { v: TokenValue }) => (
 );
 
 const Pill = ({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!active }} style={[s.pill, active && s.pillOn]}>
+  <Pressable onPress={onPress} accessibilityRole="button" aria-selected={!!active} style={[s.pill, active && s.pillOn]}>
     <Text style={[s.pillText, active && { color: '#0b0d12', fontWeight: '700' }]}>{label}</Text>
   </Pressable>
 );

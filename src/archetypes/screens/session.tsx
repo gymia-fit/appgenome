@@ -5,7 +5,7 @@ import { loadIn } from '../../domain/fitness/insights';
 import { Ring } from '../ui/charts';
 import { StatTile, haptic } from '../ui/blocks';
 import { useApp } from '../../runtime/app-context';
-import { useNav } from '../../runtime/router';
+import { useNav, useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Page, ProgressLine, Row, Tap, Txt } from '../ui/primitives';
 import { Badge, Banner, Dialog, Slider, TextField } from '../ui/controls';
@@ -41,7 +41,7 @@ const Chooser = ({ styles }: { styles: string[] }) => {
 const Finish = ({ withNote }: { withNote: boolean }) => {
   const s = useSessionModel();
   const units = useProfileModel().settings?.units ?? 'kg';
-  const nav = useNav();
+  const nav = useNavActions();
   const { copy } = useApp();
   const [note, setNote] = useState('');
   const [effort, setEffort] = useState(EFFORT_DEFAULT);
@@ -74,7 +74,7 @@ const EFFORT_WORDS: Record<number, string> = { 1: 'Very easy', 2: 'Easy', 3: 'Mo
 /** Ending a workout drops the sets logged so far: confirm, and say so. */
 const EndConfirm = ({ visible, onCancel }: { visible: boolean; onCancel: () => void }) => {
   const s = useSessionModel();
-  const nav = useNav();
+  const nav = useNavActions();
   return (
     <Dialog
       visible={visible}
@@ -185,7 +185,7 @@ export const SessionHud = () => {
 export const SessionFlow = () => {
   const s = useSessionModel();
   const theme = useTheme();
-  const nav = useNav();
+  const nav = useNavActions();
   const { copy } = useApp();
   const [held, setHeld] = useState(0);
   const [ending, setEnding] = useState(false);

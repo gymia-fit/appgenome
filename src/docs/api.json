@@ -54,7 +54,7 @@
         "required": false
       }
     ],
-    "description": "Puts a brand's design under every appgenome component below it: theme,\nfonts (loaded before first paint, with a timeout) and the logo and photo\nthe brandmark and hero use. Without a brand it shows the skeleton: neutral\ngrey, so it is clear no design has been chosen yet.",
+    "description": "Puts a brand's design under every appgenome component below it: theme,\nfonts (loaded before first paint, with a timeout) and the logo and photo\nthe brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral\ngrey, so it is clear no design has been chosen yet.",
     "source": "src/runtime/AppgenomeProvider.tsx"
   },
   "useTheme": {
@@ -160,6 +160,51 @@
     "description": "Divider gene: a full hairline, a hairline inset from the leading edge, or plain space.",
     "source": "src/archetypes/ui/primitives.tsx"
   },
+  "List": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "data",
+        "type": "readonly T[]",
+        "required": true
+      },
+      {
+        "name": "keyOf",
+        "type": "(item: T) => string",
+        "required": true
+      },
+      {
+        "name": "renderItem",
+        "type": "(item: T, index: number) => ReactElement",
+        "required": true
+      },
+      {
+        "name": "empty",
+        "type": "ReactElement",
+        "required": false,
+        "description": "Shown when `data` is empty."
+      },
+      {
+        "name": "header",
+        "type": "ReactElement",
+        "required": false
+      },
+      {
+        "name": "onEndReached",
+        "type": "() => void",
+        "required": false,
+        "description": "Load the next page."
+      },
+      {
+        "name": "padded",
+        "type": "boolean",
+        "required": false,
+        "default": "true"
+      }
+    ],
+    "description": "A long or growing list (a feed, chat, history): only the rows near the\nscreen are rendered (FlatList), unlike Page, which renders everything.\n`header` scrolls with the rows; spacing and background match Page.",
+    "source": "src/archetypes/ui/primitives.tsx"
+  },
   "Page": {
     "kind": "component",
     "props": [
@@ -236,9 +281,32 @@
         "default": "'center'"
       },
       {
+        "name": "busy",
+        "type": "boolean",
+        "required": false
+      },
+      {
         "name": "checked",
         "type": "boolean",
         "required": false
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "required": false,
+        "description": "Shown but not usable; screen readers say \"dimmed\"."
+      },
+      {
+        "name": "expanded",
+        "type": "boolean",
+        "required": false,
+        "description": "For controls that open and close something (accordion, select)."
+      },
+      {
+        "name": "hint",
+        "type": "string",
+        "required": false,
+        "description": "What happens on activation, when the label alone does not say."
       },
       {
         "name": "label",

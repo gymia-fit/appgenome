@@ -9,7 +9,7 @@ export { useTheme, type Theme } from './runtime/theme';
 export type { AppSpec } from './engine/spec';
 
 // Atoms
-export { Button, Card, Chip, Divider, Page, ProgressLine, Row, Tap, Txt } from './archetypes/ui/primitives';
+export { Button, Card, Chip, Divider, List, Page, ProgressLine, Row, Tap, Txt } from './archetypes/ui/primitives';
 export { Avatar, Badge, Checkbox, RadioGroup, Slider, Spinner, Switch, TextField } from './archetypes/ui/controls';
 export { Icon, IconButton, IconTile, Skeleton } from './archetypes/ui/kit';
 export { StepIndicator } from './archetypes/ui/blocks';

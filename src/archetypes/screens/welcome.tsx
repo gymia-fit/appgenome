@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useWelcomeModel } from '../../domain/fitness/models';
 import type { Settings, Workout } from '../../domain/fitness/types';
 import { useApp } from '../../runtime/app-context';
-import { useNav } from '../../runtime/router';
+import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Page, Row, Tap, Txt } from '../ui/primitives';
 import { IconButton } from '../ui/kit';
@@ -99,7 +99,7 @@ const Close = ({ onPress }: { onPress: () => void }) => (
 
 export const WelcomeSteps = () => {
   const { m, a, set } = useAnswers();
-  const nav = useNav();
+  const nav = useNavActions();
   const theme = useTheme();
   const { spec } = useApp();
   const [step, setStep] = useState(0);
@@ -138,7 +138,7 @@ export const WelcomeSteps = () => {
 
 export const WelcomeSingle = () => {
   const { m, a, set } = useAnswers();
-  const nav = useNav();
+  const nav = useNavActions();
   const theme = useTheme();
   const { spec } = useApp();
   const section = (i: number, child: ReactNode) => (

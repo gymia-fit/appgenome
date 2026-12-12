@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, TextInput, View, type LayoutChangeEvent } from 'react-native';
 import { useTheme } from '../../runtime/theme';
 import { haptic } from './blocks';
 import { Avatar, Sheet } from './controls';
 import { Icon, IconTile } from './kit';
-import { Selectable, useTween } from './motion';
+import { NATIVE_DRIVER, Selectable, useTween } from './motion';
 import { Button, Row, Tap, Txt } from './primitives';
+import { announce } from '../../runtime/a11y';
 
 /**
  * Components found in two or more of the libraries we surveyed (shadcn/ui,
@@ -58,7 +59,7 @@ export const Link = ({ children, onPress }: { children: string; onPress: () => v
   const theme = useTheme();
   const always = theme.genes.link?.underline !== 'pressed';
   return (
-    <Pressable accessibilityRole="link" onPress={onPress} style={{ minHeight: theme.ui.hit, justifyContent: 'center', alignSelf: 'flex-start' }}>
+    <Pressable accessibilityRole="link" onPress={onPress} style={{ minHeight: theme.ui.hit, minWidth: theme.ui.hit, justifyContent: 'center', alignSelf: 'flex-start' }}>
       {({ pressed }) => (
         <Txt color={theme.colors.accentText} style={{ textDecorationLine: always || pressed ? 'underline' : 'none', opacity: pressed ? theme.ui.pressedOpacity : 1 }}>
           {children}
@@ -83,11 +84,15 @@ export const Rating = ({ value, max = 5, onChange, label }: { value: number; max
   return (
     <View
       accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={label}
-      accessibilityValue={{ min: 1, max, now: value, text: `${value} of ${max}` }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(e) => set(value + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
+      // Read-only ratings are an image with a value; only an editable one is adjustable.
+      accessibilityRole={onChange ? 'adjustable' : 'image'}
+      accessibilityLabel={onChange ? label : `${label}: ${value} of ${max}`}
+      aria-valuemin={onChange ? 0 : undefined}
+      aria-valuemax={onChange ? max : undefined}
+      aria-valuenow={onChange ? value : undefined}
+      aria-valuetext={onChange ? `${value} of ${max}` : undefined}
+      accessibilityActions={onChange ? [{ name: 'increment' }, { name: 'decrement' }] : undefined}
+      onAccessibilityAction={onChange ? (e) => set(value + (e.nativeEvent.actionName === 'increment' ? 1 : -1)) : undefined}
       style={{ flexDirection: 'row' }}
     >
       {Array.from({ length: max }, (_, i) => {
@@ -138,7 +143,7 @@ export const NumberStepper = ({
   };
   const size = theme.system.size.button;
   const btn = (icon: 'minus' | 'plus', delta: number, disabled: boolean) => (
-    <Tap label={`${icon === 'minus' ? 'Decrease' : 'Increase'} ${label}`} onPress={disabled ? undefined : () => set(value + delta)}>
+    <Tap label={`${icon === 'minus' ? 'Decrease' : 'Increase'} ${label}`} disabled={disabled} onPress={() => set(value + delta)}>
       <View
         style={{
           width: size,
@@ -163,7 +168,10 @@ export const NumberStepper = ({
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel={label}
-        accessibilityValue={{ min, max, now: value, text: unit ? `${value} ${unit}` : `${value}` }}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        aria-valuetext={unit ? `${value} ${unit}` : `${value}`}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => set(value + (e.nativeEvent.actionName === 'increment' ? step : -step))}
         style={{
@@ -202,7 +210,7 @@ export const OtpInput = ({ value, onChange, label, length = 6, error }: { value:
   return (
     <View style={{ gap: theme.ui.space.tight }}>
       <Txt variant="label">{label}</Txt>
-      <Pressable accessibilityLabel={label} onPress={() => input.current?.focus()} style={{ flexDirection: 'row', gap: theme.ui.space.inline, alignSelf: 'flex-start' }}>
+      <Pressable accessible={false} importantForAccessibility="no" onPress={() => input.current?.focus()} style={{ flexDirection: 'row', gap: theme.ui.space.inline, alignSelf: 'flex-start' }}>
         {Array.from({ length }, (_, i) => {
           const active = focused && (i === value.length || (i === length - 1 && value.length === length));
           const color = error ? theme.colors.danger : active ? theme.colors.accent : theme.system.border.strong;
@@ -237,23 +245,30 @@ export const OtpInput = ({ value, onChange, label, length = 6, error }: { value:
           textContentType="oneTimeCode"
           autoComplete="sms-otp"
           maxLength={length}
+          // The one thing a screen reader focuses: the label, what is typed, and any error.
           accessibilityLabel={label}
+          aria-valuetext={value.split('').join(' ')}
+          accessibilityHint={error}
           caretHidden
           style={[StyleSheet.absoluteFill, { opacity: 0, color: 'transparent' }]}
         />
       </Pressable>
-      {error ? <Txt variant="caption" color={theme.colors.danger}>{error}</Txt> : null}
+      {error ? (
+        <View accessibilityLiveRegion="polite">
+          <Txt variant="caption" color={theme.colors.danger}>{error}</Txt>
+        </View>
+      ) : null}
     </View>
   );
 };
 
 /** The option list a Select opens: rows in a sheet with a check or a radio on the chosen one. */
-const OptionRows = <T extends string>({ value, options, onPick }: { value: T | null; options: readonly { value: T; label: string }[]; onPick: (v: T) => void }) => {
+const OptionRows = <T extends string>({ value, options, onPick, label }: { value: T | null; options: readonly { value: T; label: string }[]; onPick: (v: T) => void; label: string }) => {
   const theme = useTheme();
   const radio = theme.genes.select?.mark === 'radio';
   const box = theme.ui.icon.md;
   return (
-    <View accessibilityRole="radiogroup">
+    <View accessibilityRole="radiogroup" accessibilityLabel={label}>
       {options.map((o, i) => {
         const on = o.value === value;
         return (
@@ -339,11 +354,12 @@ export const Select = <T extends string>({
   );
   return (
     <>
-      <Tap label={`${label}: ${current ?? placeholder}`} onPress={() => setOpen(true)} align={chip ? 'flex-start' : 'stretch'}>
+      <Tap label={`${label}: ${current ?? placeholder}`} expanded={open} onPress={() => setOpen(true)} align={chip ? 'flex-start' : 'stretch'}>
         {trigger}
       </Tap>
       <Sheet visible={open} title={label} onClose={() => setOpen(false)}>
         <OptionRows
+          label={label}
           value={value}
           options={options}
           onPick={(v) => {
@@ -392,7 +408,8 @@ export const ChipGroup = <T extends string>({ value, options, onChange, label }:
     );
   });
   return (
-    <View accessibilityLabel={label} style={{ gap: theme.ui.space.tight }}>
+    // The visible label is read before the chips; a label on a plain View is ignored on iOS.
+    <View style={{ gap: theme.ui.space.tight }}>
       <Txt variant="label">{label}</Txt>
       {scroll ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.ui.space.inline }}>
@@ -421,7 +438,7 @@ export const AvatarGroup = ({ names, max = 4, size = 'sm' }: { names: readonly s
   const ring = stack ? theme.ui.track.line : 0;
   const shift = stack ? -theme.ui.space.stack : theme.ui.space.tight;
   return (
-    <View accessibilityLabel={`${names.length} people: ${names.join(', ')}`} style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={`${names.length} people: ${names.join(', ')}`} style={{ flexDirection: 'row', alignItems: 'center' }}>
       {shown.map((n, i) => (
         <View key={`${n}-${i}`} style={{ marginLeft: i === 0 ? 0 : shift, borderRadius: theme.shape.avatar(px + 2 * ring), borderWidth: ring, borderColor: theme.colors.surface }}>
           <Avatar name={n} size={size} />
@@ -461,8 +478,18 @@ export const NumberTicker = ({ value, format = (v) => String(Math.round(v)), var
   const opacity = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     if (fade) return undefined;
-    const id = tween.addListener(({ value: v }) => setShown(v));
+    // Re-render only when the visible text changes, not on every animation frame.
+    let last: string | null = null;
+    const id = tween.addListener(({ value: v }) => {
+      const next = format(v);
+      if (next !== last) {
+        last = next;
+        setShown(v);
+      }
+    });
     return () => tween.removeListener(id);
+    // format is usually an inline arrow; the value it formats is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tween, fade]);
   const d = theme.ui.motion.roles.fade.duration;
   useEffect(() => {
@@ -471,13 +498,13 @@ export const NumberTicker = ({ value, format = (v) => String(Math.round(v)), var
       setShown(value);
       return;
     }
-    Animated.timing(opacity, { toValue: 0, duration: d / 2, useNativeDriver: false }).start(() => {
+    Animated.timing(opacity, { toValue: 0, duration: d / 2, useNativeDriver: NATIVE_DRIVER }).start(() => {
       setShown(value);
-      Animated.timing(opacity, { toValue: 1, duration: d / 2, useNativeDriver: false }).start();
+      Animated.timing(opacity, { toValue: 1, duration: d / 2, useNativeDriver: NATIVE_DRIVER }).start();
     });
   }, [value, fade, d, opacity]);
   return (
-    <Animated.View accessible accessibilityLabel={format(value)} style={{ opacity }}>
+    <Animated.View accessible accessibilityLabel={format(value)} accessibilityLiveRegion="polite" style={{ opacity }}>
       <Txt variant={variant} style={{ fontVariant: ['tabular-nums'] }}>{format(shown)}</Txt>
     </Animated.View>
   );
@@ -507,8 +534,20 @@ export const Calendar = ({ value, onChange, marks = [], month: start }: { value:
   const lead = (month.getDay() + cols - 1) % cols;
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const today = isoDay(new Date());
-  const names = Array.from({ length: cols }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString('en', { weekday: short ? 'short' : 'narrow' }));
-  const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+  // Date formatting is slow on Hermes: format once per month, not per cell per render.
+  const names = useMemo(() => Array.from({ length: cols }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString('en', { weekday: short ? 'short' : 'narrow' })), [short]);
+  const title = useMemo(() => month.toLocaleDateString('en', { month: 'long', year: 'numeric' }), [month]);
+  const dayLabels = useMemo(
+    () => Array.from({ length: days }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })),
+    [month, days],
+  );
+  const shift = (n: number) => {
+    const next = new Date(month.getFullYear(), month.getMonth() + n, 1);
+    setMonth(next);
+    announce(next.toLocaleDateString('en', { month: 'long', year: 'numeric' }));
+  };
+  // Small phones make cells narrower than a finger: the touch area still reaches the minimum.
+  const slop = Math.max(0, Math.ceil((theme.ui.hit - cell) / 2));
   const cells = [...Array.from({ length: lead }, () => null), ...Array.from({ length: days }, (_, i) => i + 1)];
   return (
     <View style={{ gap: theme.ui.space.inline }} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
@@ -516,7 +555,7 @@ export const Calendar = ({ value, onChange, marks = [], month: start }: { value:
         <Tap label="Previous month" onPress={() => shift(-1)}>
           <Icon name="back" size="md" color={theme.colors.text} />
         </Tap>
-        <Txt variant="headline">{month.toLocaleDateString('en', { month: 'long', year: 'numeric' })}</Txt>
+        <Txt variant="headline">{title}</Txt>
         <Tap label="Next month" onPress={() => shift(1)}>
           <Icon name="next" size="md" color={theme.colors.text} />
         </Tap>
@@ -538,8 +577,9 @@ export const Calendar = ({ value, onChange, marks = [], month: start }: { value:
               <Pressable
                 key={iso}
                 accessibilityRole="button"
-                accessibilityLabel={new Date(month.getFullYear(), month.getMonth(), day).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })}
-                accessibilityState={{ selected: on }}
+                accessibilityLabel={dayLabels[day - 1]}
+                aria-selected={on}
+                hitSlop={slop}
                 onPress={() => onChange(iso)}
                 style={{
                   width: cell,

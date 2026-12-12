@@ -95,6 +95,37 @@ The example apps are not written by hand either: `examples/brands/*/brand.json` 
 from what its JSON generates. The website generates them again in the browser from the
 same files.
 
+## Performance and accessibility
+
+Measured, not assumed (an audit found the costs, tests now hold the line):
+
+- **Animations run on the UI thread.** Press, toggle, selection, spinner, skeleton,
+  progress fill, snackbar and enter motion use the native driver and only transform or
+  opacity (the switch thumb slides by `translateX`, the progress fill by a measured
+  `translateX`). A busy JS thread no longer makes them stutter.
+- **No needless re-renders.** The theme and app contexts are stable per brand. Leaf
+  components (`Txt`, `Icon`, `Badge`, `Avatar`, `Divider`, `ProgressLine`, `IconTile`,
+  `DateTile`, `StatTile`) are memoised. Fonts resolve once per type role in the theme, so
+  text never flattens styles while rendering. Navigation has a separate actions context
+  (`useNavActions`): buttons that only navigate do not re-render when the route changes.
+  The number ticker re-renders only when its visible text changes; the calendar formats
+  dates once per month.
+- **Long lists are virtualised** with `List` (FlatList, themed like `Page`).
+- **Accessibility:** controls use the standard `aria-*` props, which iOS, Android and
+  react-native-web all read (react-native-web 0.21 drops `accessibilityState`), so
+  checked, selected, expanded, disabled, busy and values reach every screen reader. The
+  provider follows the system reduce-motion setting. Snackbars are announced and stay
+  three times longer with a screen reader on; field errors are announced; read-only
+  ratings are images, not sliders; touch targets stay at 44 pt (calendar cells too, by
+  hit slop). Every text pair the palette derives keeps 4.5:1 (checked over 16,000 palettes).
+- **Tests:** `tests/render-count.test.tsx` counts renders; `tests/a11y.test.tsx` renders
+  every component preview through react-native-web and fails on an unnamed control, a
+  missing state or value, or an unlabelled image.
+- **Where Rust is used:** at build time only (image measurement in `npm run forge`). At
+  runtime, deriving a whole theme takes about 0.1 ms on V8 (estimated 1–3 ms on Hermes),
+  once per brand, so a native Rust module would add a native build per platform for
+  no visible gain.
+
 ## How the apps are built
 
 Most white-label platforms change colours and a logo. Every tenant still gets the

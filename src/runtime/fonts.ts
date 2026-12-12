@@ -10,8 +10,9 @@ import { FONT_FILES } from './font-files';
  *
  * Web: one @font-face per weight under a single family name, so plain
  * `fontWeight` picks the right file and the browser never fakes bold.
- * Native: one family name per weight ("ag-inter-700"); `fontStyle()` maps
- * family + weight to it, because native ignores fontWeight for custom fonts.
+ * Native: one family name per weight ("ag-inter-700"); the theme resolves
+ * family + weight to it once per type role, because native ignores fontWeight
+ * for custom fonts.
  */
 
 const PREFIX = 'ag-';
@@ -63,14 +64,49 @@ export const useFaces = (faceIds: readonly string[], timeoutMs = 2500): boolean 
   return ready;
 };
 
-/** Native only: swap "ag-inter" + fontWeight 700 for the registered "ag-inter-700". Web: unchanged. */
+const WEIGHTED = /-\d{3}$/;
+const families = new Map<string, string>();
+const numericWeight = (w: TextStyle['fontWeight']): number => (w === 'bold' ? 700 : w === 'normal' || !w ? 400 : Number(w));
+
+/** Native: the registered family for a family and weight ("ag-inter" + 700 → "ag-inter-700"), cached. */
+const nativeFamily = (family: string, weight: TextStyle['fontWeight']): string => {
+  const key = `${family}|${String(weight)}`;
+  const hit = families.get(key);
+  if (hit) return hit;
+  const face = family.startsWith(PREFIX) ? findFace(family.slice(PREFIX.length).replace(WEIGHTED, '')) : undefined;
+  const out = face ? `${PREFIX}${face.id}-${nearestWeight(face, numericWeight(weight))}` : family;
+  families.set(key, out);
+  return out;
+};
+
+/**
+ * A text style with family and weight already resolved. Web: unchanged (one
+ * family, the browser picks the weight file). Native: family per weight, no
+ * fontWeight. The theme runs this once per type role, so text never resolves
+ * fonts while rendering.
+ */
+export const resolveText = <S extends TextStyle>(style: S): S => {
+  if (Platform.OS === 'web' || !style.fontFamily?.startsWith(PREFIX)) return style;
+  return { ...style, fontFamily: nativeFamily(style.fontFamily, style.fontWeight), fontWeight: undefined };
+};
+
+/**
+ * Native: when a caller's style changes the weight (or family) of an already
+ * resolved role, the family that weight needs; null when nothing changes.
+ * Only the caller's own small style is flattened.
+ */
+export const weightFix = (role: TextStyle, override: StyleProp<TextStyle>): TextStyle | null => {
+  if (Platform.OS === 'web' || !override) return null;
+  const flat = StyleSheet.flatten(override);
+  if (!flat || (flat.fontWeight === undefined && flat.fontFamily === undefined)) return null;
+  const family = flat.fontFamily ?? role.fontFamily;
+  if (!family?.startsWith(PREFIX)) return null;
+  return { fontFamily: nativeFamily(family, flat.fontWeight ?? (WEIGHTED.test(family) ? family.slice(-3) as TextStyle['fontWeight'] : undefined)), fontWeight: undefined };
+};
+
+/** Native: swap "ag-inter" + fontWeight 700 for the registered "ag-inter-700". Web: unchanged. Prefer Txt, which does this without flattening. */
 export const fontStyle = (style: StyleProp<TextStyle>): StyleProp<TextStyle> => {
   if (Platform.OS === 'web') return style;
   const flat = StyleSheet.flatten(style) ?? {};
-  const family = flat.fontFamily;
-  if (!family?.startsWith(PREFIX)) return style;
-  const face = findFace(family.slice(PREFIX.length));
-  if (!face) return style;
-  const w = nearestWeight(face, Number(flat.fontWeight === 'bold' ? 700 : flat.fontWeight === 'normal' || !flat.fontWeight ? 400 : flat.fontWeight));
-  return { ...flat, fontFamily: `${PREFIX}${face.id}-${w}`, fontWeight: undefined };
+  return flat.fontFamily?.startsWith(PREFIX) ? resolveText(flat) : style;
 };

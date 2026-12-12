@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useClassModel, useExerciseModel, useLogModel, useProfileModel, useProgramsModel, useTrainModel, useWorkoutModel } from '../../domain/fitness/models';
 import { loadIn } from '../../domain/fitness/insights';
 import { useApp } from '../../runtime/app-context';
-import { useNav } from '../../runtime/router';
+import { useNav, useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Page, ProgressLine, Row, Txt, shortDate, timeOf } from '../ui/primitives';
 import { Icon, IconTile, ListRow, SectionHeader } from '../ui/kit';
@@ -20,7 +20,7 @@ const useId = () => useNav().route.params?.id;
 const useUnits = () => useProfileModel().settings?.units ?? 'kg';
 
 const Missing = ({ what }: { what: string }) => {
-  const nav = useNav();
+  const nav = useNavActions();
   return (
     <Page>
       <EmptyState icon="search" title={`${what} not found`} body="It may have been removed by the gym." action="Go back" onAction={nav.back} />
@@ -32,7 +32,7 @@ const Missing = ({ what }: { what: string }) => {
 
 export const WorkoutPage = () => {
   const m = useWorkoutModel(useId());
-  const nav = useNav();
+  const nav = useNavActions();
   const theme = useTheme();
   const units = useUnits();
   const { copy } = useApp();
@@ -190,7 +190,7 @@ export const ProgramPage = () => {
   const id = useId();
   const m = useProgramsModel();
   const train = useTrainModel();
-  const nav = useNav();
+  const nav = useNavActions();
   const theme = useTheme();
   // No id: the program the member follows, else the first.
   const p = m.programs.find((x) => x.id === (id ?? m.current?.id)) ?? (id === undefined ? m.programs[0] : undefined);

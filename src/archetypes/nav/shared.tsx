@@ -3,7 +3,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { findIntent } from '../../engine/catalog';
 import { fitnessCatalog } from '../../domain/fitness/catalog';
 import { useApp } from '../../runtime/app-context';
-import { useNav } from '../../runtime/router';
+import { useNav, useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Txt } from '../ui/primitives';
 import { Icon, IconButton } from '../ui/kit';
@@ -27,7 +27,7 @@ export const Brandmark = () => {
 };
 
 export const ProfileButton = () => {
-  const nav = useNav();
+  const nav = useNavActions();
   return <IconButton icon="profile" label="Profile" tone="filled" onPress={() => nav.go('profile')} />;
 };
 
@@ -41,7 +41,7 @@ export const useIsFlow = (): boolean => {
 };
 
 export const BackButton = ({ label = 'Back' }: { label?: string }) => {
-  const nav = useNav();
+  const nav = useNavActions();
   const theme = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={nav.back} hitSlop={theme.ui.space.inline} style={{ minHeight: theme.system.size.touch, flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.hairline, paddingRight: theme.ui.space.stack }}>
@@ -79,7 +79,7 @@ export const TabBar = ({ items, center }: { items: { id: string; label: string; 
     <Pressable
       key={it.id}
       accessibilityRole="tab"
-      accessibilityState={{ selected: it.active }}
+      aria-selected={it.active}
       accessibilityLabel={it.label}
       onPress={it.onPress}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.ui.space.tight, minHeight: theme.system.size.tabBar }}

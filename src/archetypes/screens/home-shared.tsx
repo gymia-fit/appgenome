@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import type { useHomeModel } from '../../domain/fitness/models';
-import { useNav } from '../../runtime/router';
+import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Card, ProgressLine, Row, Txt } from '../ui/primitives';
 import type { Achievement } from '../../domain/fitness/insights';
@@ -100,7 +100,7 @@ export const AchievementCard = ({ a, height }: { a: Achievement; height: number 
 
 export const SharedHomeBlock = ({ id, m }: { id: string; m: HomeModel }) => {
   const theme = useTheme();
-  const nav = useNav();
+  const nav = useNavActions();
   switch (id) {
     case 'program-next': {
       const p = m.program;

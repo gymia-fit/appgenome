@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { useProfileModel, useShopModel } from '../../domain/fitness/models';
 import { useApp } from '../../runtime/app-context';
-import { useNav } from '../../runtime/router';
+import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Divider, Page, Row, Tap, Txt } from '../ui/primitives';
 import { Icon, IconTile, ListRow, SectionHeader, Skeleton, ScreenTitle } from '../ui/kit';
@@ -71,7 +71,7 @@ export const ShopGrid = () => {
 export const ProfileSettings = () => {
   const m = useProfileModel();
   const theme = useTheme();
-  const nav = useNav();
+  const nav = useNavActions();
   const { spec, logo } = useApp();
   const [confirming, setConfirming] = useState(false);
   if (!m.member || !m.settings) return <Skeleton blocks={['card', 'card', 'card']} />;

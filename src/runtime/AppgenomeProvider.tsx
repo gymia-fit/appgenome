@@ -3,10 +3,12 @@ import type { ImageSourcePropType } from 'react-native';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { findFont } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
+import { personalise } from '../engine/personalise';
 import { skeletonBrand } from '../library/brand-json';
 import { AppContext } from './app-context';
 import { copyFor } from './copy';
 import { useFaces } from './fonts';
+import { useReduceMotion } from './a11y';
 import { ThemeProvider, themeFrom } from './theme';
 
 const NO_IMAGE: ImageSourcePropType = { uri: '' };
@@ -14,7 +16,7 @@ const NO_IMAGE: ImageSourcePropType = { uri: '' };
 /**
  * Puts a brand's design under every appgenome component below it: theme,
  * fonts (loaded before first paint, with a timeout) and the logo and photo
- * the brandmark and hero use. Without a brand it shows the skeleton: neutral
+ * the brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral
  * grey, so it is clear no design has been chosen yet.
  */
 export const AppgenomeProvider = ({ brand: given, logo, photo, fallback = null, children }: {
@@ -27,7 +29,9 @@ export const AppgenomeProvider = ({ brand: given, logo, photo, fallback = null, 
   children: ReactNode;
 }) => {
   const brand = useMemo(() => given ?? skeletonBrand(), [given]);
-  const theme = useMemo(() => themeFrom(brand, fitnessCatalog), [brand]);
+  // The system's reduce-motion setting wins over the brand's motion.
+  const reduceMotion = useReduceMotion();
+  const theme = useMemo(() => themeFrom(personalise(brand, { reduceMotion }), fitnessCatalog), [brand, reduceMotion]);
   const app = useMemo(() => ({ spec: brand, copy: copyFor(brand.copy.tone, null), logo: logo ?? NO_IMAGE, photo: photo ?? NO_IMAGE }), [brand, logo, photo]);
   const pairing = findFont(fitnessCatalog, brand.tokens.font);
   const ready = useFaces(pairing ? [pairing.display.family, pairing.body.family] : ['inter']);

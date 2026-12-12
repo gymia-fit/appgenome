@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { useCore, useProfileModel, useProgressModel } from '../../domain/fitness/models';
 import { loadIn } from '../../domain/fitness/insights';
 import { useApp } from '../../runtime/app-context';
-import { useNav } from '../../runtime/router';
+import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Bars, Card, Page, Row, Txt, shortDate } from '../ui/primitives';
 import { IconTile, ListRow, ScreenTitle, SectionHeader } from '../ui/kit';
@@ -15,7 +15,7 @@ const MONDAY_FIRST = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 export const ProgressCharts = () => {
   const m = useProgressModel();
-  const nav = useNav();
+  const nav = useNavActions();
   const core = useCore();
   const units = useProfileModel().settings?.units ?? 'kg';
   const theme = useTheme();
@@ -73,7 +73,7 @@ export const ProgressCharts = () => {
 
 export const ProgressJournal = () => {
   const m = useProgressModel();
-  const nav = useNav();
+  const nav = useNavActions();
   const core = useCore();
   const { copy } = useApp();
   return (

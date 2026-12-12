@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useCore, useHomeModel } from '../../domain/fitness/models';
 import { useApp, useBlocks } from '../../runtime/app-context';
-import { useNav } from '../../runtime/router';
+import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { SharedHomeBlock } from './home-shared';
 import { Bars, Card, Page, Row, Txt, timeOf, weekdayLabels } from '../ui/primitives';
@@ -18,7 +18,7 @@ const Loading = () => <Skeleton />;
 
 const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
   const theme = useTheme();
-  const nav = useNav();
+  const nav = useNavActions();
   const { copy, photo, spec } = useApp();
   const core = useCore();
   const start = (workoutId: string) => {
@@ -146,7 +146,7 @@ const Section = ({ title, children, action, onAction }: { title: string; childre
 
 const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
   const theme = useTheme();
-  const nav = useNav();
+  const nav = useNavActions();
   const { copy, photo, spec } = useApp();
   switch (id) {
     case 'greeting-hero':

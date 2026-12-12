@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useBodyModel, useClassesModel, useCoachModel, useNutritionModel } from '../../domain/fitness/models';
-import { useNav } from '../../runtime/router';
+import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { CapacityBar, LineChart, Ring } from '../ui/charts';
 import { Bars, Button, Card, Chip, Divider, Page, Row, Tap, Txt, shortDate, timeOf } from '../ui/primitives';
@@ -17,7 +17,7 @@ export const ClassesTimetable = () => {
   const [day, setDay] = useState<string | null>(null);
   const selected = m.days.find((d) => d.day === day) ?? m.days[0];
   const snack = useSnackbar();
-  const nav = useNav();
+  const nav = useNavActions();
   const [show, setShow] = useState<'all' | 'mine'>('all');
   return (
     <View style={{ flex: 1 }}>

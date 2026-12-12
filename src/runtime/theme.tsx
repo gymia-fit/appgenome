@@ -5,7 +5,7 @@ import { completeGenome, type Genome } from '../engine/components';
 import { CAPS_TRACKING, systemFor, type DesignSystem, type Shadow, type UiTokens } from '../engine/design-rules';
 import { findFont, typeFitFor, type Catalog, type FontPairingDef } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
-import { familyFor } from './fonts';
+import { familyFor, resolveText } from './fonts';
 
 /** Spec tokens -> concrete values the archetypes use. Nothing else picks colours or sizes. */
 
@@ -142,7 +142,8 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
       ensureContrast(shift(colors.accent, { h: base.h + 25, l: Math.min(0.92, base.l + (spec.brand.scheme === 'dark' ? 0.12 : -0.14)), c: base.c * 0.85 }), colors.surface, 3),
       ensureContrast(shift(colors.accent, { h: base.h - 25, l: Math.max(0.3, base.l + (spec.brand.scheme === 'dark' ? -0.14 : 0.1)), c: base.c * 0.7 }), colors.surface, 3),
     ] as [string, string, string],
-    type: {
+    // Family + weight resolved once here (native needs one family per weight), never while rendering.
+    type: resolveRoles({
       display: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.display.size, lineHeight: t.display.lineHeight, letterSpacing: displayTracking(t.display.letterSpacing, t.display.size), textTransform: transform, color: colors.text },
       title: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.title.size, lineHeight: t.title.lineHeight, letterSpacing: displayTracking(t.title.letterSpacing, t.title.size), textTransform: transform, color: colors.text },
       body: { fontFamily: body, fontSize: t.body.size, lineHeight: t.body.lineHeight, color: colors.text },
@@ -153,9 +154,12 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
       caption: { fontFamily: body, fontSize: t.caption.size, lineHeight: t.caption.lineHeight, color: colors.textMuted },
       micro: { fontFamily: body, fontWeight: ui.weight.strong, fontSize: ui.type.micro.size, lineHeight: ui.type.micro.lineHeight, color: colors.textMuted },
       stat: { fontFamily: display, fontWeight: font.display.weight, fontSize: ui.type.stat.size, lineHeight: ui.type.stat.lineHeight, color: colors.text, fontVariant: ['tabular-nums'] },
-    },
+    }),
   };
 };
+
+const resolveRoles = <R extends Record<string, TextStyle>>(roles: R): R =>
+  Object.fromEntries(Object.entries(roles).map(([k, v]) => [k, resolveText(v)])) as R;
 
 const ThemeContext = createContext<Theme | null>(null);
 

@@ -10,33 +10,43 @@ import { useTheme } from '../../runtime/theme';
  * using that role moves differently, together.
  */
 
-const native = Platform.OS !== 'web';
+/** Transform and opacity animations run on the UI thread on iOS and Android (web has no native driver). */
+export const NATIVE_DRIVER = Platform.OS !== 'web';
+const native = NATIVE_DRIVER;
 export const easingOf = (curve: Curve) => {
   const [a, b, c, d] = CURVES[curve];
   return Easing.bezier(a, b, c, d);
 };
 
-/** 0 -> 1 when `on`, back to 0 when not, timed by the role (arriving uses enter timing, leaving the exit). */
+/**
+ * 0 -> 1 when `on`, back to 0 when not, timed by the role (arriving uses enter
+ * timing, leaving the exit). Runs on the UI thread: bind it to transform or
+ * opacity only.
+ */
 export const useMotion = (role: MotionRole, on: boolean, leaving: MotionRole = role): Animated.Value => {
   const { ui } = useTheme();
   const v = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
     const m = ui.motion.roles[on ? role : leaving];
     if (m.duration === 0) v.setValue(on ? 1 : 0);
-    else Animated.timing(v, { toValue: on ? 1 : 0, duration: m.duration, easing: easingOf(m.curve), useNativeDriver: false }).start();
+    else Animated.timing(v, { toValue: on ? 1 : 0, duration: m.duration, easing: easingOf(m.curve), useNativeDriver: native }).start();
   }, [on, role, leaving, v, ui.motion]);
   return v;
 };
 
-/** A value easing toward its target with the role's timing (progress fills, counters). */
-export const useTween = (target: number, role: MotionRole = 'fill'): Animated.Value => {
+/**
+ * A value easing toward its target with the role's timing (progress fills,
+ * counters). `onUiThread` when it only feeds transform or opacity; leave it off
+ * when JS reads the value (a listener).
+ */
+export const useTween = (target: number, role: MotionRole = 'fill', onUiThread = false): Animated.Value => {
   const { ui } = useTheme();
   const v = useRef(new Animated.Value(ui.motion.roles[role].duration === 0 ? target : 0)).current;
   useEffect(() => {
     const m = ui.motion.roles[role];
     if (m.duration === 0) v.setValue(target);
-    else Animated.timing(v, { toValue: target, duration: m.duration, easing: easingOf(m.curve), useNativeDriver: false }).start();
-  }, [target, role, v, ui.motion]);
+    else Animated.timing(v, { toValue: target, duration: m.duration, easing: easingOf(m.curve), useNativeDriver: onUiThread && native }).start();
+  }, [target, role, v, ui.motion, onUiThread]);
   return v;
 };
 
@@ -76,7 +86,7 @@ export const Selectable = ({ on, children, style }: { on: boolean; children: Rea
     const m = ui.motion.roles.select;
     if (on && !was.current && m.duration > 0) {
       v.setValue(0);
-      Animated.spring(v, { toValue: 1, useNativeDriver: false, ...ui.motion.spring }).start();
+      Animated.spring(v, { toValue: 1, useNativeDriver: native, ...ui.motion.spring }).start();
     }
     was.current = on;
   }, [on, v, ui.motion]);

@@ -1,9 +1,10 @@
-import { Enter, Selectable, useMotion } from './motion';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Enter, NATIVE_DRIVER, Selectable, useMotion } from './motion';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, TextInput, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import { useTheme } from '../../runtime/theme';
 import { Icon, IconButton, IconTile } from './kit';
 import { Button, Divider, Row, Tap, Txt } from './primitives';
+import { announce, useScreenReader } from '../../runtime/a11y';
 
 /**
  * Elementary controls: the set every UI kit ships (Material 3, Apple HIG,
@@ -16,6 +17,8 @@ import { Button, Divider, Row, Tap, Txt } from './primitives';
 const SPIN_MS = 900;
 /** How long a snackbar stays (M3: 4–10 s; long enough to reach Undo). */
 const SNACK_MS = 6000;
+/** Screen-reader users need longer to find and reach the action (WCAG 2.2.1). */
+const SNACK_READER_FACTOR = 3;
 
 /** Switches, checks and radios move with the toggle role. */
 const useAnimatedFlag = (on: boolean): Animated.Value => useMotion('toggle', on);
@@ -35,7 +38,8 @@ export const Switch = ({ value, onChange, label, hint }: { value: boolean; onCha
   const knob = h - 2 * pad;
   const x = useAnimatedFlag(value);
   const material = theme.genes.switch?.thumb === 'icon';
-  const left = x.interpolate({ inputRange: [0, 1], outputRange: [pad, w - pad - knob] });
+  // The thumb slides by transform so the move runs on the UI thread.
+  const slide = x.interpolate({ inputRange: [0, 1], outputRange: [0, w - 2 * pad - knob] });
   return (
     <Tap role="switch" checked={value} label={label} onPress={() => onChange(!value)} align="stretch">
       <Row style={{ justifyContent: 'space-between' }}>
@@ -57,7 +61,8 @@ export const Switch = ({ value, onChange, label, hint }: { value: boolean; onCha
           <Animated.View
             style={{
               position: 'absolute',
-              left,
+              left: pad,
+              transform: [{ translateX: slide }],
               width: knob,
               height: knob,
               borderRadius: Math.max(0, theme.shape.switchTrack - pad),
@@ -241,7 +246,10 @@ export const Slider = ({
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel={label}
-        accessibilityValue={{ min, max, now: value, text: format(value) }}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        aria-valuetext={format(value)}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => onChange(snap(value + (e.nativeEvent.actionName === 'increment' ? step : -step)))}
         onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
@@ -345,6 +353,8 @@ export const TextField = ({
             placeholderTextColor={theme.colors.textMuted}
             multiline={multiline}
             accessibilityLabel={label}
+            accessibilityHint={error}
+            maxFontSizeMultiplier={theme.ui.textScale.body}
             onFocus={() => setFocus(true)}
             onBlur={() => setFocus(false)}
             onSubmitEditing={onSubmit}
@@ -353,7 +363,11 @@ export const TextField = ({
         </View>
         {trailing}
       </View>
-      {error ? <Txt variant="caption" color={theme.colors.danger}>{error}</Txt> : null}
+      {error ? (
+        <View accessibilityLiveRegion="polite">
+          <Txt variant="caption" color={theme.colors.danger}>{error}</Txt>
+        </View>
+      ) : null}
     </View>
   );
 };
@@ -390,26 +404,27 @@ export const SearchField = ({ value, onChangeText, label }: { value: string; onC
 /* ---------------------------- Communication ---------------------------- */
 
 /** Badge: a count or a short status. Without content it is a dot. `fill: solid` spends the accent budget. */
-export const Badge = ({ value, tone = 'accent' }: { value?: string | number; tone?: 'accent' | 'neutral' }) => {
+export const Badge = memo(({ value, tone = 'accent' }: { value?: string | number; tone?: 'accent' | 'neutral' }) => {
   const theme = useTheme();
   const solid = theme.genes.badge?.fill === 'solid' && tone === 'accent';
   const bg = tone === 'neutral' ? theme.colors.surfaceAlt : solid ? theme.colors.accent : theme.colors.accentSoft;
   const fg = tone === 'neutral' ? theme.colors.text : solid ? theme.colors.onAccent : theme.colors.accentText;
-  if (value === undefined) return <View accessibilityElementsHidden style={{ width: theme.ui.track.thick, height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: theme.colors.accent }} />;
+  if (value === undefined) return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: theme.ui.track.thick, height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: theme.colors.accent }} />;
   return (
     <View style={{ minWidth: theme.ui.icon.md, height: theme.ui.icon.md, paddingHorizontal: theme.ui.space.tight, borderRadius: theme.shape.badge, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Txt variant="micro" color={fg} style={{ fontVariant: ['tabular-nums'] }}>{value}</Txt>
     </View>
   );
-};
+});
+Badge.displayName = 'Badge';
 
 /** Avatar: a person's initials or a person icon on the brand tint, shaped by its gene (round by default, rule people-not-icons). */
-export const Avatar = ({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) => {
+export const Avatar = memo(({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) => {
   const theme = useTheme();
   const px = theme.ui.avatar[size];
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
   return (
-    <View accessibilityLabel={name} style={{ width: px, height: px, borderRadius: theme.shape.avatar(px), backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={name} style={{ width: px, height: px, borderRadius: theme.shape.avatar(px), backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
       {theme.genes.avatar?.fallback === 'icon' ? (
         <Icon name="profile" size={size === 'lg' ? 'lg' : 'sm'} color={theme.colors.accentText} />
       ) : (
@@ -423,7 +438,8 @@ export const Avatar = ({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
       )}
     </View>
   );
-};
+});
+Avatar.displayName = 'Avatar';
 
 /** Indeterminate progress: a turning ring, or three pulsing dots (rule calm-motion-indicators). */
 export const Spinner = ({ label = 'Loading' }: { label?: string }) => {
@@ -431,14 +447,14 @@ export const Spinner = ({ label = 'Loading' }: { label?: string }) => {
   const t = useRef(new Animated.Value(0)).current;
   const dots = theme.genes.spinner?.style === 'dots';
   useEffect(() => {
-    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: SPIN_MS, easing: Easing.linear, useNativeDriver: false }));
+    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: SPIN_MS, easing: Easing.linear, useNativeDriver: NATIVE_DRIVER }));
     loop.start();
     return () => loop.stop();
   }, [t]);
   const size = theme.ui.icon.lg;
   if (dots) {
     return (
-      <View accessibilityRole="progressbar" accessibilityLabel={label} style={{ flexDirection: 'row', gap: theme.ui.space.tight, alignItems: 'center', height: size }}>
+      <View accessible accessibilityRole="progressbar" accessibilityLabel={label} aria-busy style={{ flexDirection: 'row', gap: theme.ui.space.tight, alignItems: 'center', height: size }}>
         {[0, 1, 2].map((i) => (
           <Animated.View
             key={i}
@@ -456,8 +472,10 @@ export const Spinner = ({ label = 'Loading' }: { label?: string }) => {
   }
   return (
     <Animated.View
+      accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
+      aria-busy
       style={{
         width: size,
         height: size,
@@ -525,7 +543,7 @@ export const Banner = ({ tone = 'info', title, body, action, onAction }: { tone?
         ? { ...theme.surface(1), borderLeftWidth: theme.ui.track.thin, borderLeftColor: color }
         : { borderWidth: theme.ui.track.line / 2, borderColor: color };
   return (
-    <View accessibilityRole="alert" style={[{ flexDirection: 'row', gap: theme.ui.space.stack, padding: theme.ui.space.inset, borderRadius: theme.shape.surface, alignItems: 'flex-start' }, frame]}>
+    <View accessibilityRole={tone === 'danger' ? 'alert' : undefined} style={[{ flexDirection: 'row', gap: theme.ui.space.stack, padding: theme.ui.space.inset, borderRadius: theme.shape.surface, alignItems: 'flex-start' }, frame]}>
       <Icon name={tone} size="md" color={color} />
       <View style={{ flex: 1, gap: theme.ui.space.tight }}>
         <Txt variant="headline">{title}</Txt>
@@ -548,12 +566,15 @@ export const Snackbar = ({ message, action, onAction, onDismiss }: { message: st
   const theme = useTheme();
   const shown = useMotion('overlayIn', message !== null, 'overlayOut');
   const [text, setText] = useState(message);
+  // With a screen reader on, the message is spoken and stays long enough to reach the action.
+  const reader = useScreenReader();
   useEffect(() => {
     if (message === null) return undefined;
     setText(message);
-    const id = setTimeout(onDismiss, SNACK_MS);
+    if (reader) announce(action ? `${message}. ${action} available.` : message);
+    const id = setTimeout(onDismiss, reader ? SNACK_MS * SNACK_READER_FACTOR : SNACK_MS);
     return () => clearTimeout(id);
-  }, [message, onDismiss]);
+  }, [message, onDismiss, reader, action]);
   if (message === null && text === null) return null;
   const inverse = theme.genes.snackbar?.tone !== 'surface';
   const bg = inverse ? theme.colors.text : theme.colors.surface;
@@ -618,7 +639,7 @@ export const Accordion = ({ items }: { items: readonly { title: string; body: st
         return (
           <View key={it.title}>
             {i > 0 ? <Divider /> : null}
-            <Tap role="button" label={it.title} selected={on} onPress={() => toggle(i)} align="stretch">
+            <Tap role="button" label={it.title} expanded={on} onPress={() => toggle(i)} align="stretch">
               <Row style={{ justifyContent: 'space-between', paddingVertical: theme.ui.space.inline }}>
                 <Txt variant="headline" style={{ flex: 1 }}>{it.title}</Txt>
                 <View style={{ transform: [{ rotate: !plus && on ? '180deg' : '0deg' }] }}>

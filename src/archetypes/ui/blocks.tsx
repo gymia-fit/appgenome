@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme, type Theme } from '../../runtime/theme';
@@ -23,7 +23,7 @@ export const haptic = (theme: Theme, kind: 'confirm' | 'select' = 'confirm') => 
  * One number with its label and, by gene, its trend: an arrow with the change,
  * a sparkline, or nothing. Genes: layout (stacked or inline) and trend.
  */
-export const StatTile = ({
+export const StatTile = memo(({
   label,
   value,
   unit,
@@ -91,7 +91,8 @@ export const StatTile = ({
       {trendView}
     </View>
   );
-};
+});
+StatTile.displayName = 'StatTile';
 
 /**
  * Horizontal shelf with snap and a visible peek of the next card (the cue that
@@ -155,7 +156,7 @@ export const StepIndicator = ({ step, count }: { step: number; count: number }) 
   if (style === 'numbers') return <Txt variant="label" style={{ fontVariant: ['tabular-nums'] }}>{label}</Txt>;
   const h = style === 'bar' ? theme.ui.track.thin : theme.ui.dot;
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 1, max: count, now: step + 1 }} style={{ flexDirection: 'row', gap: theme.ui.space.tight, alignItems: 'center' }}>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} aria-valuemin={1} aria-valuemax={count} aria-valuenow={step + 1} style={{ flexDirection: 'row', gap: theme.ui.space.tight, alignItems: 'center' }}>
       {Array.from({ length: count }, (_, i) => (
         <View
           key={i}
@@ -219,7 +220,7 @@ export const WeekStrip = ({
           </View>
         );
         return onSelect ? (
-          <Pressable key={d.key} style={{ flex: 1 }} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${d.weekday} ${d.day}${d.count ? `, ${d.count}` : ''}`} onPress={() => { haptic(theme, 'select'); onSelect(d.key); }}>
+          <Pressable key={d.key} style={{ flex: 1 }} accessibilityRole="tab" aria-selected={on} accessibilityLabel={`${d.weekday} ${d.day}${d.count ? `, ${d.count}` : ''}`} onPress={() => { haptic(theme, 'select'); onSelect(d.key); }}>
             {content}
           </Pressable>
         ) : (

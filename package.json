@@ -46,6 +46,8 @@
   },
   "devDependencies": {
     "@types/react": "~19.1.17",
+    "@types/react-dom": "~19.1.0",
+    "happy-dom": "^17.6.3",
     "playwright": "^1.61.0",
     "tsx": "^4.19.2",
     "typescript": "~5.9.2",

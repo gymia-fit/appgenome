@@ -1,7 +1,8 @@
 import { Selectable, Staggered, useTween } from './motion';
-import { useState, type ReactNode } from 'react';
+import { memo, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import {
   Animated,
+  FlatList,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -14,16 +15,27 @@ import {
 } from 'react-native';
 import { contrastRatio } from '../../engine/color';
 import { useTheme } from '../../runtime/theme';
-import { fontStyle } from '../../runtime/fonts';
+import { weightFix } from '../../runtime/fonts';
 import type { UiTokens } from '../../engine/design-rules';
 
 export type Space = keyof UiTokens['space'];
 
 /** Token-driven primitives. Archetypes compose these; they never hardcode colours. */
 
+/** One style object per colour for the whole app, so text keeps the same style identity between renders. */
+const colorStyles = new Map<string, TextStyle>();
+const colorStyle = (color: string): TextStyle => {
+  let hit = colorStyles.get(color);
+  if (!hit) {
+    hit = { color };
+    colorStyles.set(color, hit);
+  }
+  return hit;
+};
+
 type TxtVariant = 'display' | 'title' | 'body' | 'label' | 'number' | 'headline' | 'caption' | 'micro' | 'stat';
 
-export const Txt = ({
+export const Txt = memo(({
   variant = 'body',
   muted,
   color,
@@ -44,10 +56,63 @@ export const Txt = ({
       numberOfLines={numberOfLines}
       // Dynamic Type: follow the system text size; big display text caps earlier so lines still fit.
       maxFontSizeMultiplier={variant === 'display' || variant === 'number' ? theme.ui.textScale.display : theme.ui.textScale.body}
-      style={fontStyle([theme.type[variant], muted ? { color: theme.colors.textMuted } : null, color ? { color } : null, style])}
+      style={[theme.type[variant], muted ? colorStyle(theme.colors.textMuted) : null, color ? colorStyle(color) : null, style, weightFix(theme.type[variant], style)]}
     >
       {children}
     </Text>
+  );
+});
+Txt.displayName = 'Txt';
+
+/**
+ * A long or growing list (a feed, chat, history): only the rows near the
+ * screen are rendered (FlatList), unlike Page, which renders everything.
+ * `header` scrolls with the rows; spacing and background match Page.
+ */
+export const List = <T,>({
+  data,
+  keyOf,
+  renderItem,
+  header,
+  empty,
+  onEndReached,
+  padded = true,
+}: {
+  data: readonly T[];
+  keyOf: (item: T) => string;
+  renderItem: (item: T, index: number) => ReactElement;
+  header?: ReactElement;
+  /** Shown when `data` is empty. */
+  empty?: ReactElement;
+  /** Load the next page. */
+  onEndReached?: () => void;
+  padded?: boolean;
+}) => {
+  const theme = useTheme();
+  // Styles depend on the theme only, so they keep their identity between renders.
+  const styles = useMemo(
+    () => ({
+      list: { flex: 1, backgroundColor: theme.colors.bg },
+      content: { padding: padded ? theme.ui.space.gutter : 0, paddingBottom: theme.ui.space.pageEnd },
+      header: { gap: theme.ui.space.section, marginBottom: theme.ui.space.section },
+      gap: { height: theme.ui.space.stack },
+    }),
+    [theme, padded],
+  );
+  const Separator = useMemo(() => () => <View style={styles.gap} />, [styles]);
+  return (
+    <FlatList
+      data={data}
+      keyExtractor={keyOf}
+      renderItem={({ item, index }) => renderItem(item, index)}
+      ListHeaderComponent={header ? <View style={styles.header}>{header}</View> : null}
+      ListEmptyComponent={empty ?? null}
+      ItemSeparatorComponent={Separator}
+      onEndReached={onEndReached}
+      style={styles.list}
+      contentContainerStyle={styles.content}
+      removeClippedSubviews
+    />
   );
 };
 
@@ -166,7 +231,7 @@ export const Button = ({
         style,
       ]}
     >
-      <Text style={fontStyle([theme.type.body, { color: fg, fontWeight: theme.ui.weight.bold }])}>{label}</Text>
+      <Txt color={fg} style={{ fontWeight: theme.ui.weight.bold }}>{label}</Txt>
     </Pressable>
   );
 };
@@ -179,19 +244,30 @@ export const Button = ({
 export const Tap = ({
   children,
   label,
+  hint,
   onPress,
   role = 'button',
   selected,
   checked,
+  expanded,
+  disabled,
+  busy,
   align = 'center',
   style,
 }: {
   children: ReactNode;
   label?: string;
+  /** What happens on activation, when the label alone does not say. */
+  hint?: string;
   onPress?: () => void;
   role?: 'button' | 'link' | 'tab' | 'switch' | 'checkbox' | 'radio';
   selected?: boolean;
   checked?: boolean;
+  /** For controls that open and close something (accordion, select). */
+  expanded?: boolean;
+  /** Shown but not usable; screen readers say "dimmed". */
+  disabled?: boolean;
+  busy?: boolean;
   align?: 'center' | 'flex-start' | 'flex-end' | 'stretch';
   style?: StyleProp<ViewStyle>;
 }) => {
@@ -200,7 +276,14 @@ export const Tap = ({
     <Pressable
       accessibilityRole={role}
       accessibilityLabel={label}
-      accessibilityState={selected === undefined && checked === undefined ? undefined : { selected, checked }}
+      accessibilityHint={hint}
+      // aria-* props: one set that iOS, Android and web (react-native-web) all read.
+      aria-selected={selected}
+      aria-checked={checked}
+      aria-expanded={expanded}
+      aria-disabled={disabled}
+      aria-busy={busy}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         { minWidth: theme.ui.hit, minHeight: theme.ui.hit, alignItems: align, justifyContent: 'center', opacity: pressed ? theme.ui.pressedOpacity : 1 },
@@ -228,7 +311,7 @@ export const Chip = ({ label, active, onPress }: { label: string; active?: boole
           justifyContent: 'center',
         }}
       >
-        <Text style={fontStyle([theme.type.label, { color: active ? theme.colors.onAccent : theme.colors.text, textTransform: 'none', letterSpacing: 0 }])}>{label}</Text>
+        <Txt variant="label" color={active ? theme.colors.onAccent : theme.colors.text} style={{ textTransform: 'none', letterSpacing: 0 }}>{label}</Txt>
         </View>
       </Selectable>
     </Tap>
@@ -263,9 +346,9 @@ export const Bars = ({ values, size = 'sm', labels }: { values: number[]; size?:
       {labels ? (
         <View style={{ flexDirection: 'row', gap: theme.ui.space.inline }}>
           {labels.map((l, i) => (
-            <Text key={i} numberOfLines={1} style={fontStyle([theme.type.label, { flex: 1, textAlign: 'center', letterSpacing: 0 }])}>
+            <Txt key={i} variant="label" numberOfLines={1} style={{ flex: 1, textAlign: 'center', letterSpacing: 0 }}>
               {l}
-            </Text>
+            </Txt>
           ))}
         </View>
       ) : null}
@@ -274,36 +357,45 @@ export const Bars = ({ values, size = 'sm', labels }: { values: number[]; size?:
 };
 
 /** Divider gene: a full hairline, a hairline inset from the leading edge, or plain space. */
-export const Divider = () => {
+export const Divider = memo(() => {
   const theme = useTheme();
   const style = theme.genes.divider?.style;
   if (style === 'space') return <View style={{ height: theme.ui.space.inline }} />;
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.border, marginLeft: style === 'inset' ? theme.ui.space.inset : 0 }} />;
-};
+});
+Divider.displayName = 'Divider';
 
 /** Progress gene: thin or thick track (one weight with the slider), round or square ends. */
-export const ProgressLine = ({ value, color }: { value: number; color?: string }) => {
+export const ProgressLine = memo(({ value, color }: { value: number; color?: string }) => {
   const theme = useTheme();
   const h = theme.genes.progress?.track === 'thin' ? theme.ui.track.thin : theme.ui.track.thick;
   const radius = theme.genes.progress?.ends === 'square' ? 0 : h / 2;
-  const fill = useTween(Math.min(1, Math.max(0, value)));
+  const fill = useTween(Math.min(1, Math.max(0, value)), 'fill', true);
+  // A full-width bar slides in from the left by transform (UI thread), so it needs the track's width once.
+  const [track, setTrack] = useState(0);
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(Math.min(1, Math.max(0, value)) * 100) }}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(Math.min(1, Math.max(0, value)) * 100)}
+      onLayout={(e) => setTrack(e.nativeEvent.layout.width)}
       style={{ height: h, backgroundColor: theme.colors.surfaceAlt, borderRadius: radius, overflow: 'hidden' }}
     >
       <Animated.View
         style={{
-          width: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+          width: '100%',
           height: '100%',
           borderRadius: radius,
           backgroundColor: color ?? theme.colors.accent,
+          opacity: track > 0 ? 1 : 0,
+          transform: [{ translateX: fill.interpolate({ inputRange: [0, 1], outputRange: [-track, 0] }) }],
         }}
       />
     </View>
   );
-};
+});
+ProgressLine.displayName = 'ProgressLine';
 
 export const weekdayLabels = (now: number): string[] =>
   Array.from({ length: 7 }, (_, i) => new Date(now - (6 - i) * 86_400_000).toLocaleDateString('en', { weekday: 'narrow' }));

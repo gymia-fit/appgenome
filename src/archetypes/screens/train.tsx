@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useTrainModel } from '../../domain/fitness/models';
 import type { Workout } from '../../domain/fitness/types';
 import { useApp } from '../../runtime/app-context';
-import { useNav } from '../../runtime/router';
+import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Card, Chip, Page, Row, Tap, Txt } from '../ui/primitives';
 import { Icon, IconTile, ScreenTitle } from '../ui/kit';
@@ -15,7 +15,7 @@ const STYLES: (Workout['style'] | 'all')[] = ['all', 'strength', 'conditioning',
 
 export const TrainList = () => {
   const m = useTrainModel();
-  const nav = useNav();
+  const nav = useNavActions();
   const theme = useTheme();
   const [style, setStyle] = useState<(typeof STYLES)[number]>('all');
   const [query, setQuery] = useState('');
@@ -67,7 +67,7 @@ export const TrainList = () => {
 
 export const TrainCollections = () => {
   const m = useTrainModel();
-  const nav = useNav();
+  const nav = useNavActions();
   const theme = useTheme();
   const { copy } = useApp();
   return (

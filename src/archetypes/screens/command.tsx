@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useCommandModel } from '../../domain/fitness/models';
 import { useApp, useBlocks } from '../../runtime/app-context';
-import { useNav } from '../../runtime/router';
+import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Gauge, RingStack, Sparkline } from '../ui/charts';
 import { Bars, Card, Page, Row, Txt, shortDate, timeOf, weekdayLabels } from '../ui/primitives';
@@ -48,7 +48,7 @@ const Vital = ({ label, value, unit, series, good }: { label: string; value: str
 export const HomeCommand = () => {
   const { home, body, nutrition, coach, classes, community } = useCommandModel();
   const blocks = useBlocks('home');
-  const nav = useNav();
+  const nav = useNavActions();
   const theme = useTheme();
   const { copy } = useApp();
   if (!home.ready) return <Skeleton blocks={['hero', 'hero', 'row']} />;

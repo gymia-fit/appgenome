@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { Animated, Image, Pressable, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
@@ -55,6 +55,7 @@ import {
 } from 'lucide-react-native';
 import { useTheme } from '../../runtime/theme';
 import { Tap, Txt } from './primitives';
+import { NATIVE_DRIVER } from './motion';
 
 /**
  * The modern layer on top of the primitives: one line-icon family at one
@@ -124,13 +125,14 @@ export const ICONS: Record<string, LucideIcon> = {
   'product-merch': Shirt,
 };
 
-export const Icon = ({ name, size = 'lg', px, color, strokeWidth }: { name: string; size?: IconSize; px?: number; color?: string; strokeWidth?: number }) => {
+export const Icon = memo(({ name, size = 'lg', px, color, strokeWidth }: { name: string; size?: IconSize; px?: number; color?: string; strokeWidth?: number }) => {
   const theme = useTheme();
   const Glyph = ICONS[name] ?? Sparkles;
   const s = px ?? theme.ui.icon[size];
   // Stroke scales with size so small icons don't look heavier than big ones.
   return <Glyph size={s} color={color ?? theme.colors.text} strokeWidth={strokeWidth ?? (theme.system.iconStroke * theme.ui.icon.lg) / s} />;
-};
+});
+Icon.displayName = 'Icon';
 
 /** Pressable that springs down a little under the finger (scale, never opacity alone). */
 export const Pressy = ({
@@ -155,7 +157,7 @@ export const Pressy = ({
   const scale = useRef(new Animated.Value(1)).current;
   const spring = theme.ui.spring;
   const to = (v: number) =>
-    spring.speed === 0 ? scale.setValue(v) : Animated.spring(scale, { toValue: v, useNativeDriver: false, ...spring }).start();
+    spring.speed === 0 ? scale.setValue(v) : Animated.spring(scale, { toValue: v, useNativeDriver: NATIVE_DRIVER, ...spring }).start();
   return (
     <Pressable
       onPress={onPress}
@@ -163,7 +165,7 @@ export const Pressy = ({
       onPressOut={() => to(1)}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={accessibilityState}
+      aria-selected={accessibilityState?.selected}
       style={outer}
     >
       <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>
@@ -199,7 +201,7 @@ export const IconButton = ({
  * and fill (soft tint, solid accent, outline). `tone` overrides the fill for
  * special cases (an alt tile on a tinted card).
  */
-export const IconTile = ({ icon, large, tone }: { icon: string; large?: boolean; tone?: 'soft' | 'accent' | 'alt' }) => {
+export const IconTile = memo(({ icon, large, tone }: { icon: string; large?: boolean; tone?: 'soft' | 'accent' | 'alt' }) => {
   const theme = useTheme();
   const size = large ? theme.ui.avatar.lg : theme.ui.leading;
   const fill = tone === 'accent' ? 'solid' : tone === 'alt' ? 'alt' : tone === 'soft' ? 'soft' : theme.genes['icon-tile']?.fill ?? 'soft';
@@ -221,7 +223,8 @@ export const IconTile = ({ icon, large, tone }: { icon: string; large?: boolean;
       <Icon name={icon} color={fg} size={large ? 'hero' : 'md'} />
     </View>
   );
-};
+});
+IconTile.displayName = 'IconTile';
 
 /**
  * Section title with an optional way onward. Genes: the label style (text.label:
@@ -308,7 +311,7 @@ export const ListRow = ({
 };
 
 /** A date tile for schedule rows. Genes: stacked (tinted) or badge (accent fill). */
-export const DateTile = ({ iso }: { iso: string }) => {
+export const DateTile = memo(({ iso }: { iso: string }) => {
   const theme = useTheme();
   const d = new Date(iso);
   const badge = theme.genes['date-tile']?.layout === 'badge';
@@ -328,7 +331,8 @@ export const DateTile = ({ iso }: { iso: string }) => {
       <Txt variant="headline" color={fg} style={{ fontWeight: theme.ui.weight.heavy }}>{d.getDate()}</Txt>
     </View>
   );
-};
+});
+DateTile.displayName = 'DateTile';
 
 /** Scrim so on-media text is always readable over any photo: a bottom gradient or a solid band. */
 const Scrim = ({ band }: { band: boolean }) => {
@@ -430,8 +434,8 @@ export const Skeleton = ({ blocks = ['hero', 'row', 'row', 'card'] }: { blocks?:
     if (u.skeleton.pulse === 0) return;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: u.skeleton.max, duration: u.skeleton.pulse, useNativeDriver: false }),
-        Animated.timing(pulse, { toValue: u.skeleton.min, duration: u.skeleton.pulse, useNativeDriver: false }),
+        Animated.timing(pulse, { toValue: u.skeleton.max, duration: u.skeleton.pulse, useNativeDriver: NATIVE_DRIVER }),
+        Animated.timing(pulse, { toValue: u.skeleton.min, duration: u.skeleton.pulse, useNativeDriver: NATIVE_DRIVER }),
       ]),
     );
     loop.start();
@@ -447,7 +451,7 @@ export const Skeleton = ({ blocks = ['hero', 'row', 'row', 'card'] }: { blocks?:
     <View style={{ width: fraction, height: h, borderRadius: h / 2, backgroundColor: theme.colors.surfaceAlt }} />
   );
   return (
-    <View accessibilityLabel="Loading" style={{ flex: 1, backgroundColor: theme.colors.bg, padding: u.space.gutter, gap: u.space.inset }}>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading" aria-busy style={{ flex: 1, backgroundColor: theme.colors.bg, padding: u.space.gutter, gap: u.space.inset }}>
       <Animated.View style={{ opacity: pulse, gap: u.space.inset }}>
         {line('45%', theme.type.caption.lineHeight as number)}
         {line('70%', theme.type.display.lineHeight as number)}

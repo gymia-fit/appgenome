@@ -20,7 +20,11 @@ export type Nav = {
   back: () => void;
 };
 
+export type NavActions = Pick<Nav, 'go' | 'switchTo' | 'back'>;
+
 const NavContext = createContext<Nav | null>(null);
+/** The actions alone never change, so buttons that only navigate do not re-render on every move. */
+const NavActionsContext = createContext<NavActions | null>(null);
 
 export const NavProvider = ({
   initial,
@@ -46,11 +50,23 @@ export const NavProvider = ({
     () => ({ route: stack[stack.length - 1]!, depth: stack.length, canGoBack: stack.length > 1, go, switchTo, back }),
     [stack, go, switchTo, back],
   );
-  return <NavContext.Provider value={value}>{children}</NavContext.Provider>;
+  const actions = useMemo<NavActions>(() => ({ go, switchTo, back }), [go, switchTo, back]);
+  return (
+    <NavActionsContext.Provider value={actions}>
+      <NavContext.Provider value={value}>{children}</NavContext.Provider>
+    </NavActionsContext.Provider>
+  );
 };
 
 export const useNav = (): Nav => {
   const nav = useContext(NavContext);
   if (!nav) throw new Error('useNav must be used inside <NavProvider>');
+  return nav;
+};
+
+/** Navigate without subscribing to the current route: use this where a component only calls go/back. */
+export const useNavActions = (): NavActions => {
+  const nav = useContext(NavActionsContext);
+  if (!nav) throw new Error('useNavActions must be used inside <NavProvider>');
   return nav;
 };

@@ -56,7 +56,7 @@ export const Btn = ({ label, onPress, kind = 'secondary' }: { label: string; onP
 );
 
 export const Pill = ({ label, active, onPress, tone }: { label: string; active?: boolean; onPress: () => void; tone?: 'bad' }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!active }} style={[s.pill, active && s.pillOn, tone === 'bad' && !active && { borderColor: C.bad }]}>
+  <Pressable onPress={onPress} accessibilityRole="button" aria-selected={!!active} style={[s.pill, active && s.pillOn, tone === 'bad' && !active && { borderColor: C.bad }]}>
     <T size={13} color={active ? C.bg : tone === 'bad' ? C.bad : C.text} bold={active}>{label}</T>
   </Pressable>
 );

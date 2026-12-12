@@ -20,6 +20,8 @@ const defaultsOf = (decl: ts.Node | undefined): Record<string, string> => {
   const out: Record<string, string> = {};
   let fn: ts.Node | undefined = decl;
   if (fn && ts.isVariableDeclaration(fn)) fn = fn.initializer;
+  // memo(Component): the defaults live on the wrapped function.
+  if (fn && ts.isCallExpression(fn) && fn.expression.getText() === 'memo') fn = fn.arguments[0];
   if (fn && (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn) || ts.isFunctionDeclaration(fn))) {
     const p = fn.parameters[0];
     if (p && ts.isObjectBindingPattern(p.name))

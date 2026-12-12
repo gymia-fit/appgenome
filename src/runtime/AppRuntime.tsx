@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { AccessibilityInfo, View, type ImageSourcePropType } from 'react-native';
+import { View, type ImageSourcePropType } from 'react-native';
 import { NAV_RENDERERS } from '../archetypes/registry';
 import { Txt } from '../archetypes/ui/primitives';
 import { createMemoryBackend, type FitnessBackend } from '../domain/fitness/backend';
@@ -18,22 +18,9 @@ import { personalise } from '../engine/personalise';
 import { adapt } from '../engine/plastic';
 import { memberContext } from '../domain/fitness/insights';
 
-/** The system's reduce-motion setting, live. */
-const useReduceMotion = (): boolean => {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((v) => alive && setOn(v));
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setOn);
-    return () => {
-      alive = false;
-      sub.remove();
-    };
-  }, []);
-  return on;
-};
 import { findFont } from '../engine/catalog';
 import { useFaces } from './fonts';
+import { useReduceMotion } from './a11y';
 
 /**
  * One runtime renders every generated app. The spec picks the navigation
