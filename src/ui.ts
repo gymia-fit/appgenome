@@ -27,3 +27,5 @@ export { ActionSheet, AvatarGroup, Calendar, ChipGroup, Fab, Link, NumberStepper
 export { LineChart, Ring, Sparkline } from './archetypes/ui/charts';
 // Motion
 export { Enter, Selectable, Staggered } from './archetypes/ui/motion';
+
+export { ambientise, daylightAt, weatherFromCode, DAYLIGHTS, WEATHERS, type Ambient, type Daylight, type Weather } from './engine/ambient';

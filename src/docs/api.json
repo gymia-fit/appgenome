@@ -31,6 +31,12 @@
         "required": true
       },
       {
+        "name": "ambient",
+        "type": "Ambient",
+        "required": false,
+        "description": "Dress the brand for the hour and the weather (see ambientise). Leave out to keep the brand as it is."
+      },
+      {
         "name": "brand",
         "type": "AppSpec",
         "required": false,
@@ -1694,5 +1700,23 @@
     ],
     "description": "Every child arrives in turn (the stagger).",
     "source": "src/archetypes/ui/motion.tsx"
+  },
+  "ambientise": {
+    "kind": "function",
+    "props": [],
+    "description": "The brand dressed for the ambient: palette, scheme and motion; structure, type and components untouched.",
+    "source": "src/engine/ambient.ts"
+  },
+  "daylightAt": {
+    "kind": "function",
+    "props": [],
+    "description": "The daylight at an hour of the day (0..24), given sunrise and sunset hours.",
+    "source": "src/engine/ambient.ts"
+  },
+  "weatherFromCode": {
+    "kind": "function",
+    "props": [],
+    "description": "WMO weather code (as Open-Meteo reports it) to a kind of weather.",
+    "source": "src/engine/ambient.ts"
   }
 }

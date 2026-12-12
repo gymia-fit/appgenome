@@ -4,6 +4,7 @@ import { fitnessCatalog } from '../domain/fitness/catalog';
 import { findFont } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
 import { personalise } from '../engine/personalise';
+import { ambientise, type Ambient } from '../engine/ambient';
 import { skeletonBrand } from '../library/brand-json';
 import { AppContext } from './app-context';
 import { copyFor } from './copy';
@@ -19,9 +20,11 @@ const NO_IMAGE: ImageSourcePropType = { uri: '' };
  * the brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral
  * grey, so it is clear no design has been chosen yet.
  */
-export const AppgenomeProvider = ({ brand: given, logo, photo, fallback = null, children }: {
+export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback = null, children }: {
   /** From createBrand() or brandFromJson(). Leave out for the grey skeleton. */
   brand?: AppSpec;
+  /** Dress the brand for the hour and the weather (see ambientise). Leave out to keep the brand as it is. */
+  ambient?: Ambient;
   logo?: ImageSourcePropType;
   photo?: ImageSourcePropType;
   /** Rendered while the brand's fonts load. */
@@ -31,7 +34,7 @@ export const AppgenomeProvider = ({ brand: given, logo, photo, fallback = null, 
   const brand = useMemo(() => given ?? skeletonBrand(), [given]);
   // The system's reduce-motion setting wins over the brand's motion.
   const reduceMotion = useReduceMotion();
-  const theme = useMemo(() => themeFrom(personalise(brand, { reduceMotion }), fitnessCatalog), [brand, reduceMotion]);
+  const theme = useMemo(() => themeFrom(personalise(ambient ? ambientise(brand, ambient) : brand, { reduceMotion }), fitnessCatalog), [brand, ambient, reduceMotion]);
   const app = useMemo(() => ({ spec: brand, copy: copyFor(brand.copy.tone, null), logo: logo ?? NO_IMAGE, photo: photo ?? NO_IMAGE }), [brand, logo, photo]);
   const pairing = findFont(fitnessCatalog, brand.tokens.font);
   const ready = useFaces(pairing ? [pairing.display.family, pairing.body.family] : ['inter']);

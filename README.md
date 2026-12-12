@@ -103,6 +103,31 @@ colours, type, spacing, radii, buttons, cards and motion come from that brand
 through `AppgenomeProvider`, like the example apps. No colour or size in
 `src/site` is picked by hand (`tests/site.test.ts` fails on a fixed colour).
 Edit the JSON and the whole site restyles.
+"Shuffle the site design" draws a new design for the whole site from a seed
+(shareable as `?seed=`); seed 1 is the site's own brand.
+Each design gets its own logo too: the mark's motif (helix, stack, orbit,
+chevron, grid, petal), part count and angle come from the brand's fingerprint,
+its corner from the brand's shape and its colours from the palette.
+
+## Dressed for the hour and the weather
+
+`ambientise(brand, { daylight, weather })` dresses a brand for the moment:
+daylight picks light or dark (dawn and day light, dusk and night dark), and the
+hour and weather nudge the brand colour's hue and strength (warmer at dawn and
+dusk, bluer at night, cooler and softer in rain, paler in snow and fog) and
+calm the motion in rain, fog, storms and at night. The palette is derived
+again, so every contrast rule still holds (tested for every brand in all 24
+combinations); layout, type and components do not change. Pass
+`ambient={...}` to `AppgenomeProvider` to use it.
+
+The website uses it: by default it follows the visitor's clock. The animated
+sky in the header shows what the site is dressed for (rising or setting sun,
+moon and stars, drifting clouds, rain, snow, lightning, fog) and opens a menu
+to preview any sky or use the real weather. "Use my weather" asks for the
+location once, rounds it to about 10 km and asks
+[Open-Meteo](https://open-meteo.com) for the current weather and today's
+sunrise and sunset; nothing is stored. Every loop runs on the native driver and
+stops when the system asks for less motion.
 
 ## Performance and accessibility
 

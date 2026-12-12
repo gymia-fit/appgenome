@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { Link, openUrl, SITE_SPEC, SiteProvider, T, usePageWidth, useSite } from './chrome';
 import { Docs, GUIDES } from './Docs';
+import { Sky, SkySweep } from './Sky';
+import { SiteLogo } from './Logo';
 import { Landing } from './Landing';
 
 /**
@@ -19,18 +21,11 @@ const read = () => {
   return { page: q.get('p') ?? '', seed: Number.isFinite(seed) && seed > 0 ? Math.floor(seed) : 1 };
 };
 
-/** The site is generated from its own brand JSON (src/site/brand.json), like the apps it shows. */
-export const Site = () => (
-  <SiteProvider>
-    <SiteBody />
-  </SiteProvider>
-);
-
-const GUIDE_IDS: readonly string[] = GUIDES.map((g) => g.id);
-
-const SiteBody = () => {
-  const { theme, C } = useSite();
-  const { page: pageWidth } = usePageWidth();
+/**
+ * The site is generated from its own brand JSON (src/site/brand.json), like
+ * the apps it shows. "Shuffle the brand" redraws the whole site from the seed.
+ */
+export const Site = () => {
   const [{ page, seed }, setState] = useState(read);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
@@ -68,6 +63,20 @@ const SiteBody = () => {
     [page, push, seed],
   );
 
+  return (
+    <SiteProvider seed={seed}>
+      <SiteBody page={page} seed={seed} go={go} push={push} scroller={scroller} />
+    </SiteProvider>
+  );
+};
+
+const GUIDE_IDS: readonly string[] = GUIDES.map((g) => g.id);
+
+type Nav = { page: string; seed: number };
+
+const SiteBody = ({ page, seed, go, push, scroller }: { page: string; seed: number; go: (to: string) => void; push: (next: Nav, replace?: boolean) => void; scroller: RefObject<ComponentRef<typeof ScrollView> | null> }) => {
+  const { theme, C } = useSite();
+  const { page: pageWidth } = usePageWidth();
   const docs = page.startsWith('docs/') ? page.slice(5) : null;
 
   const line = theme.system.border.width;
@@ -76,11 +85,15 @@ const SiteBody = () => {
 
   return (
     <ScrollView ref={scroller} style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ borderBottomWidth: line, borderBottomColor: C.border, backgroundColor: C.bg }}>
+      <View style={{ borderBottomWidth: line, borderBottomColor: C.border, backgroundColor: C.bg, zIndex: 10 }}>
+        <SkySweep />
         <View style={bar}>
-          <Pressable onPress={() => go('')} accessibilityRole="link" accessibilityLabel={`${SITE_SPEC.brand.name}, home`}>
-            <T size={16} bold color={C.accent}>{SITE_SPEC.brand.name}</T>
-          </Pressable>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inset }}>
+            <Pressable onPress={() => go('')} accessibilityRole="link" accessibilityLabel={`${SITE_SPEC.brand.name}, home`}>
+              <SiteLogo name={SITE_SPEC.brand.name} />
+            </Pressable>
+            <Sky />
+          </View>
           <View style={{ flexDirection: 'row', gap: theme.ui.space.inset, alignItems: 'center' }}>
             <Link label="Docs" active={guide} onPress={() => go('docs/introduction')} />
             <Link label="Components" active={docs !== null && !guide} onPress={() => go('docs/button')} />

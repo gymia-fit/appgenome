@@ -5,7 +5,13 @@ import { fitnessCatalog } from '../domain/fitness/catalog';
 import { brandFromJson, BrandJsonSchema } from '../library/brand-json';
 import { AppgenomeProvider } from '../runtime/AppgenomeProvider';
 import { themeFrom, type Theme } from '../runtime/theme';
+import { ambientise } from '../engine/ambient';
+import { personalise } from '../engine/personalise';
+import { useReduceMotion } from '../runtime/a11y';
+import { AmbientProvider, useSiteAmbient } from './ambient';
 import siteBrand from './brand.json';
+import { shuffleLibrary } from '../library/engine';
+import type { AppSpec } from '../engine/spec';
 
 /**
  * The website is an appgenome app too: its look comes from src/site/brand.json
@@ -18,10 +24,27 @@ export const SITE_SPEC = brandFromJson(BrandJsonSchema.parse(siteBrand));
 
 const SiteThemeContext = createContext<Theme | null>(null);
 
-export const SiteProvider = ({ children }: { children: ReactNode }) => {
-  const theme = useMemo(() => themeFrom(SITE_SPEC, fitnessCatalog), []);
+/** The site's brand, dressed for the visitor's hour and weather (see engine/ambient). */
+export const SiteProvider = ({ seed = 1, children }: { seed?: number; children: ReactNode }) => (
+  <AmbientProvider>
+    <SiteThemed seed={seed}>{children}</SiteThemed>
+  </AmbientProvider>
+);
+
+/** Seed 1 is the site's own brand; any other seed draws a whole new design for the site (the name stays). */
+export const siteSpecFor = (seed: number): AppSpec => {
+  if (seed === 1) return SITE_SPEC;
+  const drawn = shuffleLibrary(seed);
+  return { ...drawn, brand: { ...drawn.brand, id: SITE_SPEC.brand.id, name: SITE_SPEC.brand.name, tagline: SITE_SPEC.brand.tagline } };
+};
+
+const SiteThemed = ({ seed, children }: { seed: number; children: ReactNode }) => {
+  const { ambient } = useSiteAmbient();
+  const reduceMotion = useReduceMotion();
+  const spec = useMemo(() => siteSpecFor(seed), [seed]);
+  const theme = useMemo(() => themeFrom(personalise(ambientise(spec, ambient), { reduceMotion }), fitnessCatalog), [spec, ambient, reduceMotion]);
   return (
-    <AppgenomeProvider brand={SITE_SPEC}>
+    <AppgenomeProvider brand={spec} ambient={ambient}>
       <SiteThemeContext.Provider value={theme}>{children}</SiteThemeContext.Provider>
     </AppgenomeProvider>
   );

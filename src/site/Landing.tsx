@@ -7,8 +7,11 @@ import { IconTile, ListRow } from '../archetypes/ui/kit';
 import { Button, Card, Chip, ProgressLine, Row, Txt } from '../archetypes/ui/primitives';
 import { COMPONENTS } from '../engine/components';
 import type { AppSpec } from '../engine/spec';
-import { shuffleLibrary, withKnobs } from '../library/engine';
+import { withKnobs } from '../library/engine';
 import { Themed } from './Themed';
+import { useSiteAmbient } from './ambient';
+import { ambientise } from '../engine/ambient';
+import { siteSpecFor } from './chrome';
 import { COMPONENT_DOCS, SETUP } from '../docs/content';
 import deps from '../docs/deps.json';
 import { Btn, Code, Eyebrow, H, Link, Panel, Section, T, useSiteSheet, type SiteColors } from './chrome';
@@ -63,7 +66,9 @@ export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; see
   const { width } = useWindowDimensions();
   const wide = width >= em * WIDE_EMS;
   const sp = theme.ui.space;
-  const hero = useMemo(() => shuffleLibrary(seed), [seed]);
+  const { ambient } = useSiteAmbient();
+  // The preview shows the site's own design: the same seed and sky as the page around it.
+  const hero = useMemo(() => ambientise(siteSpecFor(seed), ambient), [seed, ambient]);
   const base = APPS['corner-gym']!.spec;
   const swaps = useMemo(() => SWAP_COLOURS.map((primary) => ({ ...withKnobs(base, { primary }), components: base.components })), [base]);
   const dna: AppSpec[] = SHOWCASE.map((id) => APPS[id]!.spec);
@@ -90,7 +95,7 @@ export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; see
               <MiniApp />
             </Themed>
             <View style={{ flexDirection: 'row', gap: sp.stack, alignItems: 'center' }}>
-              <Btn kind="ghost" label="Shuffle the brand" onPress={onShuffle} />
+              <Btn kind="ghost" label="Shuffle the site design" onPress={onShuffle} />
               <T size={12} faint mono>{`seed ${seed}`}</T>
             </View>
           </View>

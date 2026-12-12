@@ -56,3 +56,14 @@ describe('system settings', () => {
     expect(seen.at(-1)).toBe('still');
   });
 });
+
+describe('site sky', () => {
+  it('the header sky is a named button that opens a menu of named choices', async () => {
+    const { Site } = await import('../src/site/Site');
+    const { el, root } = await mount(<Site />);
+    const sky = Array.from(el.querySelectorAll('[role="button"]')).find((n) => (n.getAttribute('aria-label') ?? '').startsWith('Site dressed for'));
+    expect(sky).toBeTruthy();
+    expect(sky!.getAttribute('aria-expanded')).toBe('false');
+    root.unmount();
+  });
+});

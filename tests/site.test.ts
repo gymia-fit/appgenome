@@ -31,3 +31,13 @@ describe('the website is an App Genome app', () => {
     for (const { f, text } of sources) expect(text, f).not.toMatch(/^const s = StyleSheet\.create/m);
   });
 });
+
+describe('site logo', () => {
+  it('a shuffled site gets a different logo; the same brand always the same one', async () => {
+    const { markOf } = await import('../src/site/mark');
+    const { shuffleLibrary } = await import('../src/library/engine');
+    const marks = Array.from({ length: 12 }, (_, i) => JSON.stringify(markOf(shuffleLibrary(i + 2).fingerprint)));
+    expect(new Set(marks).size).toBeGreaterThanOrEqual(8);
+    expect(markOf(shuffleLibrary(5).fingerprint)).toEqual(markOf(shuffleLibrary(5).fingerprint));
+  });
+});

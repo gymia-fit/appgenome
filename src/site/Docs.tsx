@@ -7,8 +7,10 @@ import { COMPONENT_DOCS, SETUP } from '../docs/content';
 import api from '../docs/api.json';
 import deps from '../docs/deps.json';
 import { BRAND_PROMPT, SKELETON_JSON } from '../library/brand-json';
-import { shuffleLibrary } from '../library/engine';
 import { Themed } from './Themed';
+import { useSiteAmbient } from './ambient';
+import { ambientise } from '../engine/ambient';
+import { siteSpecFor } from './chrome';
 import { Code, Eyebrow, H, Link, openUrl, Panel, Pill, T, useSiteSheet, type SiteColors } from './chrome';
 import type { Theme } from '../runtime/theme';
 import { SHOWCASE } from './Showcase';
@@ -220,7 +222,9 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
   const doc = COMPONENT_DOCS[id]!;
   const [tab, setTab] = useState<'preview' | 'code'>('preview');
   const [replay, setReplay] = useState(0);
-  const brand = useMemo(() => shuffleLibrary(seed), [seed]);
+  const { ambient } = useSiteAmbient();
+  // The preview shows the site's own design: the same seed and sky as the page around it.
+  const brand = useMemo(() => ambientise(siteSpecFor(seed), ambient), [seed, ambient]);
   const brands = SHOWCASE.map((x) => APPS[x]!);
   return (
     <>
