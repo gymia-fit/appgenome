@@ -342,7 +342,7 @@ const GeneTable = ({ id, seed }: { id: string; seed: number }) => {
             <View style={{ flex: 3, gap: sp.inline }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.tight }}>
                 {options.map((o) => (
-                  <View key={o} style={[s.option, chosen[gene] === o && { borderColor: C.accent, backgroundColor: C.panelAlt }, never.has(o) && { borderStyle: 'dashed' }]}>
+                  <View key={o} style={[s.option, chosen[gene] === o && (theme.genes.chip?.fill === 'outline' ? { borderColor: C.accent } : { borderColor: 'transparent', backgroundColor: theme.colors.accentSoft }), never.has(o) && { borderStyle: 'dashed' }]}>
                     <T size={13} mono color={chosen[gene] === o ? C.accent : C.muted} style={never.has(o) ? { textDecorationLine: 'line-through' } : undefined}>{chosen[gene] === o ? `✓ ${o}` : o}</T>
                   </View>
                 ))}
