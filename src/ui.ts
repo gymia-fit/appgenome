@@ -12,6 +12,12 @@ export type { Frame } from './archetypes/ui/overlay';
 export { AppgenomeProvider } from './runtime/AppgenomeProvider';
 export { auditDom, DESIGN_RULES, type AuditOptions, type DesignFinding, type DesignRule, type DesignRuleId } from './runtime/design-audit';
 export type { DesignCheckOption } from './runtime/design-check-host';
+export { RULEBOOK } from './rules/registry';
+export { RUNTIME_RULES, type ProtectedRuleId, type RuntimeRuleId } from './rules/catalogue';
+export { defineRules, PRESETS, resolveRules, scopeMayLoosen, type BrandRules, type Preset, type RuleConfig, type RuleSetting, type RulesMap } from './rules/config';
+export type { Category, Level, ParamValue, ResolvedRule, ResolvedRules, RuleMeta, Severity, Where } from './rules/types';
+export { RuleScope } from './runtime/rule-scope';
+export { useRules } from './runtime/rules-context';
 export { useTheme, type Theme } from './runtime/theme';
 export type { AppSpec } from './engine/spec';
 

@@ -91,7 +91,8 @@ const SiteBody = ({ page, seed, go, push, scroller }: { page: string; seed: numb
       <View style={{ borderBottomWidth: line, borderBottomColor: C.border, backgroundColor: C.bg, zIndex: 10 }}>
         <SkySweep />
         <View style={bar}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inset }}>
+          {/* Wraps on a phone, so the chips never run past the screen edge. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.ui.space.inset, flexShrink: 1, maxWidth: '100%' }}>
             <Pressable onPress={() => go('')} accessibilityRole="link" accessibilityLabel={`${SITE_SPEC.brand.name}, home`} style={{ minHeight: theme.ui.hit, justifyContent: 'center' }}>
               <SiteLogo name={SITE_SPEC.brand.name} />
             </Pressable>

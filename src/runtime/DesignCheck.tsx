@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { auditDom, DESIGN_RULES, type DesignFinding, type DesignRuleId } from './design-audit';
+import { RUNTIME_RULES } from '../rules/catalogue';
+import { RULEBOOK } from '../rules/registry';
+import { CATEGORY_LABEL, CATEGORY_ORDER, type ResolvedRules, type Severity } from '../rules/types';
+import { auditDom, DESIGN_RULES, type DesignFinding } from './design-audit';
+import type { TreeFinding } from './design-registry';
 
 /**
  * Development only, web only: runs the design rules (auditDom) on the live screen
- * whenever it settles and shows a pill in a corner when something breaks them.
- * The pill opens a panel: each finding with its rule, what is wrong, how to fix
- * it, and Show, which outlines the element on screen. AppgenomeProvider renders
- * it in development (prop `designCheck`); production bundles never load it.
+ * whenever it settles, adds what the React tree reported (tree rules), and shows a
+ * pill in a corner when something breaks them: red with errors, amber with only
+ * warnings, nothing for advice alone. The pill opens a panel: findings grouped by
+ * category, errors first, each with what is wrong, why it matters, how to fix it,
+ * the params it was checked with, and Show, which outlines the element on screen.
+ * A collapsed Overridden section lists every rule the app or a scope loosened,
+ * with its reason, so no suppression is invisible.
  *
  * Plain DOM with inline styles, marked `data-design-check` so the audit and its
  * own observer ignore it. It does not take the brand's look on purpose: it is a
@@ -19,7 +26,9 @@ const DEV = {
   muted: '#b1bac4',
   panel: '#1f2328',
   line: '#3d444d',
-  issue: '#cf222e',
+  error: '#cf222e',
+  warn: '#d29922',
+  info: '#58a6ff',
   outline: '#ff3b30',
   link: '#79c0ff',
   font: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
@@ -32,7 +41,7 @@ const DEV = {
   radius: 8,
   pill: 999,
   outlineWidth: 2,
-  width: 420,
+  width: 440,
   height: '70vh',
   z: 2147483000,
   shadow: '0 8px 24px rgba(0,0,0,0.35)',
@@ -41,6 +50,9 @@ const DEV = {
   /** …but at least this often while something keeps animating (a spinner). */
   maxWait: 2000,
 } as const;
+
+/** Where a rule's page is in the docs. */
+const DOCS = 'https://gymia-fit.github.io/appgenome/?p=docs/rules';
 
 /** Lets a harness (npm run shots) switch the overlay off: `window.__APPGENOME_DESIGN_CHECK__ = false`. */
 const switchedOff = () => typeof window !== 'undefined' && (window as { __APPGENOME_DESIGN_CHECK__?: boolean }).__APPGENOME_DESIGN_CHECK__ === false;
@@ -60,33 +72,47 @@ const inOverlay = (n: Node | null): boolean => {
   return !!el?.closest('[data-design-check]');
 };
 
-const titleOf = (rule: string) => DESIGN_RULES[rule as DesignRuleId]?.title ?? rule;
+const RANK: Record<Severity, number> = { error: 0, warn: 1, info: 2 };
+const SEVERITY_COLOUR: Record<Severity, string> = { error: DEV.error, warn: DEV.warn, info: DEV.info };
 
+type Finding = (DesignFinding | TreeFinding) & { severity?: Severity };
 type Box = { x: number; y: number; w: number; h: number };
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const severityOf = (f: Finding): Severity => f.severity ?? RULEBOOK[f.rule]?.severity ?? 'warn';
+
+/** "min 44 (ui.hit)": the params a rule was checked with. */
+const paramsLine = (resolved: ResolvedRules, rule: string): string => {
+  const meta = RULEBOOK[rule];
+  const given = resolved.rules[rule]?.params ?? {};
+  return Object.entries(given)
+    .filter(([, v]) => !Array.isArray(v))
+    .map(([k, v]) => `${k} ${String(v)}${meta?.params?.[k]?.token ? ` (${meta.params[k]!.token})` : ''}`)
+    .join(', ');
+};
+
 export const DesignCheck = ({
-  ignore,
-  minText,
+  resolved,
+  tree = [],
   root,
   delay = DEV.settle,
 }: {
-  /** Rules to skip everywhere. */
-  ignore?: readonly string[];
-  /** The smallest text size allowed (px); default 12. */
-  minText?: number;
+  /** The app's resolved rules (resolveRules). */
+  resolved: ResolvedRules;
+  /** Findings the React tree reported (tree rules). */
+  tree?: readonly TreeFinding[];
   /** What to audit; default the whole document. */
   root?: ParentNode;
   /** Quiet time before a re-audit (ms). */
   delay?: number;
 }) => {
-  const [findings, setFindings] = useState<DesignFinding[]>([]);
+  const [dom, setDom] = useState<DesignFinding[]>([]);
   const [open, setOpen] = useState(false);
   const [box, setBox] = useState<Box | null>(null);
   const pill = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const openRef = useRef(open);
   openRef.current = open;
-  const ignoreKey = (ignore ?? []).join(' ');
 
   useEffect(() => {
     if (typeof document === 'undefined' || switchedOff()) return undefined;
@@ -100,8 +126,8 @@ export const DesignCheck = ({
       if (openRef.current) return;
       cancelIdle = idle(() => {
         cancelIdle = null;
-        const found = auditDom(root ?? document, { rules: DESIGN_RULES, ignore: ignoreKey ? ignoreKey.split(' ') : [], minText });
-        setFindings((was) => (JSON.stringify(was) === JSON.stringify(found) ? was : found));
+        const found = auditDom(root ?? document, { rules: DESIGN_RULES, resolved });
+        setDom((was) => (JSON.stringify(was) === JSON.stringify(found) ? was : found));
       });
     };
     const schedule = () => {
@@ -127,7 +153,7 @@ export const DesignCheck = ({
       if (timer) clearTimeout(timer);
       cancelIdle?.();
     };
-  }, [root, ignoreKey, minText, delay]);
+  }, [root, resolved, delay]);
 
   const hide = useCallback(() => {
     setOpen(false);
@@ -149,19 +175,29 @@ export const DesignCheck = ({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [open, hide]);
 
-  const show = (f: DesignFinding) => {
-    const el = f.selector ? document.querySelector(f.selector) : null;
+  const show = (f: Finding) => {
+    const at = 'selector' in f ? f.selector : undefined;
+    const el = at ? document.querySelector(at) : null;
     if (el) {
       el.scrollIntoView?.({ block: 'center', inline: 'nearest' });
       const r = el.getBoundingClientRect();
       setBox({ x: r.left, y: r.top, w: r.width, h: r.height });
-    } else if (f.rect) {
+    } else if ('rect' in f && f.rect) {
       setBox(f.rect);
     }
   };
 
-  if (findings.length === 0) return null;
-  const count = `${findings.length} design issue${findings.length === 1 ? '' : 's'}`;
+  const config: Finding[] = resolved.problems.map((p) => ({ rule: p.rule, message: p.message, fix: RUNTIME_RULES[p.rule as keyof typeof RUNTIME_RULES]?.fix ?? '', severity: RULEBOOK[p.rule]?.severity ?? 'warn' }));
+  const all: Finding[] = [...config, ...dom, ...tree];
+  const live = all.filter((f) => !f.suppressed);
+  const suppressed = all.filter((f) => f.suppressed);
+  const errors = live.filter((f) => severityOf(f) === 'error').length;
+  const warnings = live.filter((f) => severityOf(f) === 'warn').length;
+  const loosened = Object.entries(resolved.rules).filter(([id, r]) => r.by === 'app' && (r.level === 'off' || RANK[r.level] > RANK[RULEBOOK[id]?.severity ?? 'error']));
+
+  if (errors + warnings === 0) return null;
+  const count = [errors ? plural(errors, 'error') : '', warnings ? plural(warnings, 'warning') : ''].filter(Boolean).join(' · ');
+  const groups = CATEGORY_ORDER.map((c) => ({ c, items: live.filter((f) => (RULEBOOK[f.rule]?.category ?? 'system') === c).sort((a, b) => RANK[severityOf(a)] - RANK[severityOf(b)]) })).filter((g) => g.items.length);
   return (
     <div data-design-check="" style={{ fontFamily: DEV.font, fontSize: DEV.text, color: DEV.ink }}>
       {box ? (
@@ -183,26 +219,60 @@ export const DesignCheck = ({
               Close
             </button>
           </div>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {findings.map((f, i) => (
-              <li key={`${f.rule}-${i}`} style={{ padding: DEV.pad, borderBottom: `1px solid ${DEV.line}`, display: 'grid', gap: DEV.pad / 3 }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: DEV.pad }}>
-                  <span style={{ fontWeight: 600 }}>
-                    {titleOf(f.rule)} <code style={{ fontFamily: DEV.mono, fontSize: DEV.small, color: DEV.muted }}>{f.rule}</code>
-                  </span>
-                  {f.selector || f.rect ? (
-                    <button type="button" onClick={() => show(f)} style={buttonStyle} aria-label={`Show: ${f.message}`}>
-                      Show
-                    </button>
-                  ) : null}
-                </div>
-                <div>{f.message}</div>
-                <div style={{ color: DEV.muted }}>Fix: {f.fix || DESIGN_RULES[f.rule as DesignRuleId]?.fix}</div>
-              </li>
-            ))}
-          </ul>
+          {groups.map((g) => (
+            <section key={g.c}>
+              <div style={{ padding: `${DEV.pad / 2}px ${DEV.pad}px`, color: DEV.muted, fontSize: DEV.small, textTransform: 'uppercase', letterSpacing: 1, borderBottom: `1px solid ${DEV.line}` }}>{CATEGORY_LABEL[g.c]}</div>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                {g.items.map((f, i) => {
+                  const meta = RULEBOOK[f.rule];
+                  const sev = severityOf(f);
+                  const params = paramsLine(resolved, f.rule);
+                  return (
+                    <li key={`${f.rule}-${i}`} style={{ padding: DEV.pad, borderBottom: `1px solid ${DEV.line}`, display: 'grid', gap: DEV.pad / 3 }}>
+                      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: DEV.pad }}>
+                        <span style={{ fontWeight: 600 }}>
+                          <span style={{ color: SEVERITY_COLOUR[sev] }}>{sev}</span> {meta?.title ?? f.rule} <code style={{ fontFamily: DEV.mono, fontSize: DEV.small, color: DEV.muted }}>{f.rule}</code>
+                        </span>
+                        {('selector' in f && f.selector) || ('rect' in f && f.rect) ? (
+                          <button type="button" onClick={() => show(f)} style={buttonStyle} aria-label={`Show: ${f.message}`}>
+                            Show
+                          </button>
+                        ) : null}
+                      </div>
+                      <div>{f.message}</div>
+                      {meta?.why ? <div style={{ color: DEV.muted }}>Why: {meta.why}</div> : null}
+                      <div style={{ color: DEV.muted }}>Fix: {f.fix || meta?.fix}</div>
+                      <div style={{ color: DEV.muted, fontSize: DEV.small }}>
+                        {params ? `${params} · ` : ''}
+                        <a href={`${DOCS}#${f.rule}`} target="_blank" rel="noreferrer" style={{ color: DEV.link }}>
+                          About this rule
+                        </a>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+          {loosened.length || suppressed.length ? (
+            <details style={{ padding: DEV.pad, borderBottom: `1px solid ${DEV.line}` }}>
+              <summary style={{ cursor: 'pointer', color: DEV.muted }}>Overridden ({loosened.length + suppressed.length})</summary>
+              <ul style={{ margin: 0, paddingLeft: DEV.pad * 1.5, display: 'grid', gap: DEV.pad / 3, marginTop: DEV.pad / 2 }}>
+                {loosened.map(([id, r]) => (
+                  <li key={id}>
+                    <code style={{ fontFamily: DEV.mono }}>{id}</code> set to {r.level} in the app rules{r.reason ? `: ${r.reason}` : ''}
+                  </li>
+                ))}
+                {suppressed.map((f, i) => (
+                  <li key={`s-${i}`}>
+                    <code style={{ fontFamily: DEV.mono }}>{f.rule}</code> silenced here: {f.suppressed} ({f.message})
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
           <div style={{ padding: DEV.pad, color: DEV.muted, fontSize: DEV.small }}>
-            Silence a rule for a part of the screen with data-design-ignore=&quot;rule&quot; on it, or everywhere with designCheck={'{{ ignore: [...] }}'}.
+            Change a rule for the whole app in appgenome.rules.ts (the rules prop); silence it for a part of the screen with {'<RuleScope rules={{ id: "off" }} reason="…">'}.
           </div>
         </div>
       ) : (
@@ -212,9 +282,9 @@ export const DesignCheck = ({
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
           title="appgenome design check (development only)"
-          style={{ position: 'fixed', left: DEV.edge, bottom: DEV.edge, zIndex: DEV.z, display: 'flex', alignItems: 'center', gap: DEV.pad / 2, padding: `${DEV.pad / 2}px ${DEV.pad}px`, background: DEV.panel, color: DEV.ink, border: `1px solid ${DEV.line}`, borderRadius: DEV.pill, boxShadow: DEV.shadow, fontFamily: DEV.font, fontSize: DEV.text, cursor: 'pointer' }}
+          style={{ position: 'fixed', left: DEV.edge, bottom: DEV.edge, zIndex: DEV.z, display: 'flex', alignItems: 'center', gap: DEV.pad / 2, padding: `${DEV.pad / 2}px ${DEV.pad}px`, background: DEV.panel, color: DEV.ink, border: `1px solid ${errors ? DEV.error : DEV.warn}`, borderRadius: DEV.pill, boxShadow: DEV.shadow, fontFamily: DEV.font, fontSize: DEV.text, cursor: 'pointer' }}
         >
-          <span aria-hidden style={{ width: DEV.pad / 1.5, height: DEV.pad / 1.5, borderRadius: DEV.pill, background: DEV.issue }} />
+          <span aria-hidden style={{ width: DEV.pad / 1.5, height: DEV.pad / 1.5, borderRadius: DEV.pill, background: errors ? DEV.error : DEV.warn }} />
           {count}
         </button>
       )}

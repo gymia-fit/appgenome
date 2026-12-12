@@ -19,6 +19,8 @@ import { weightFix } from '../../runtime/fonts';
 import type { UiTokens } from '../../engine/design-rules';
 import { useMeasuredWidth } from './measure';
 import { DesignScope, useDesignKind } from '../../runtime/design-registry';
+import { useRules } from '../../runtime/rules-context';
+import { paramOf } from '../../rules/config';
 
 export type Space = keyof UiTokens['space'];
 
@@ -37,6 +39,12 @@ const colorStyle = (color: string): TextStyle => {
 
 type TxtVariant = 'display' | 'title' | 'body' | 'label' | 'number' | 'headline' | 'caption' | 'micro' | 'stat';
 
+const NO_CAPS: TextStyle = { textTransform: 'none', letterSpacing: 0 };
+
+/** The words a Txt shows, when its children are plain strings and numbers. */
+const plainText = (children: ReactNode): string =>
+  typeof children === 'string' || typeof children === 'number' ? String(children) : Array.isArray(children) ? children.map(plainText).join('') : '';
+
 export const Txt = memo(({
   variant = 'body',
   muted,
@@ -53,12 +61,15 @@ export const Txt = memo(({
   numberOfLines?: number;
 }) => {
   const theme = useTheme();
+  const capsMax = paramOf<number>(useRules(), 'caps-length', 'maxChars');
+  // Capitals are for short labels (rule caps-length): longer text keeps its own case.
+  const longCaps = theme.type[variant].textTransform === 'uppercase' && plainText(children).length > capsMax;
   return (
     <Text
       numberOfLines={numberOfLines}
       // Dynamic Type: follow the system text size; big display text caps earlier so lines still fit.
       maxFontSizeMultiplier={variant === 'display' || variant === 'number' ? theme.ui.textScale.display : theme.ui.textScale.body}
-      style={[theme.type[variant], muted ? colorStyle(theme.colors.textMuted) : null, color ? colorStyle(color) : null, style, weightFix(theme.type[variant], style)]}
+      style={[theme.type[variant], longCaps ? NO_CAPS : null, muted ? colorStyle(theme.colors.textMuted) : null, color ? colorStyle(color) : null, style, weightFix(theme.type[variant], style)]}
     >
       {children}
     </Text>

@@ -8,6 +8,9 @@ import { Button, Divider, Row, Tap, Txt, useStackedFloat } from './primitives';
 import { announce, useScreenReader } from '../../runtime/a11y';
 import { useStrings } from '../../runtime/strings';
 import { Overlay, SheetContext } from './overlay';
+import { useDesignReport } from '../../runtime/design-registry';
+import { useRules } from '../../runtime/rules-context';
+import { paramOf } from '../../rules/config';
 
 /**
  * Elementary controls: the set every UI kit ships (Material 3, Apple HIG,
@@ -462,8 +465,12 @@ export type BadgeTone = 'accent' | 'neutral' | 'success' | 'danger';
  * colours (delivered, failed): solid when the gene is solid, else the colour
  * as text on the quiet surface, so it still reads on any brand.
  */
-export const Badge = memo(({ value, tone = 'accent' }: { value?: string | number; tone?: BadgeTone }) => {
+export const Badge = memo(({ value: given, tone = 'accent' }: { value?: string | number; tone?: BadgeTone }) => {
   const theme = useTheme();
+  // A count past the badge's max shows as "99+" (rule badge-count); text is reported when too long.
+  const max = paramOf<number>(useRules(), 'badge-count', 'max');
+  const value = typeof given === 'number' && given > max ? `${max}+` : given;
+  useDesignReport('badge-count', { text: typeof given === 'string' ? given : '' });
   const solidGene = theme.genes.badge?.fill === 'solid';
   const solid = solidGene && tone === 'accent';
   const status = tone === 'success' ? theme.colors.success : tone === 'danger' ? theme.colors.danger : null;

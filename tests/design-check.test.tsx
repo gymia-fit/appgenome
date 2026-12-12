@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppgenomeProvider, auditDom, Button, DESIGN_RULES, skeletonBrand, type DesignFinding } from '../src/ui';
 import { DesignCheck } from '../src/runtime/DesignCheck';
 import { createDesignRegistry } from '../src/runtime/design-registry';
+import { resolveRules } from '../src/rules/config';
+
+const noTapTarget = resolveRules({ app: { rules: { 'tap-target': { level: 'off', reason: 'happy-dom has no real sizes' } } } });
 import { mount, settle } from './render';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -94,7 +97,7 @@ describe('auditDom: one primary per screen', () => {
 
   it('every rule it can report is in DESIGN_RULES (one table for the overlay and shots)', () => {
     const source = readFileSync('src/runtime/design-audit.ts', 'utf8');
-    const emitted = new Set([...source.matchAll(/add\('([a-z-]+)'/g)].map((m) => m[1]!));
+    const emitted = new Set([...source.matchAll(/add\('([a-z0-9-]+)'/g)].map((m) => m[1]!));
     expect([...emitted].sort()).toEqual(Object.keys(DESIGN_RULES).sort());
     for (const rule of Object.values(DESIGN_RULES)) expect(rule.fix.length).toBeGreaterThan(10);
   });
@@ -117,10 +120,10 @@ describe('Button marks its kind on the web', () => {
 describe('DesignCheck overlay', () => {
   it('shows a pill, opens a panel with the finding and its fix, outlines the element, closes on Escape', async () => {
     document.body.innerHTML = `<div id="app">${primary('Save', '0 0 200 48')}${primary('Publish', '0 60 200 48')}</div>`;
-    const { el, root } = await mount(<DesignCheck delay={5} ignore={['tap-target']} />);
+    const { el, root } = await mount(<DesignCheck delay={5} resolved={noTapTarget} />);
     await settle(120);
-    const pill = Array.from(el.querySelectorAll('button')).find((b) => /design issue/.test(b.textContent ?? ''));
-    expect(pill?.textContent).toContain('1 design issue');
+    const pill = Array.from(el.querySelectorAll('button')).find((b) => /error/.test(b.textContent ?? ''));
+    expect(pill?.textContent).toContain('1 error');
     await act(async () => pill!.click());
     const panel = el.querySelector('[role="dialog"][aria-label="Design check"]');
     expect(panel).not.toBeNull();
@@ -142,7 +145,7 @@ describe('DesignCheck overlay', () => {
 
   it('shows nothing on a clean screen', async () => {
     document.body.innerHTML = `<div>${primary('Save', '0 0 200 48')}</div>`;
-    const { el, root } = await mount(<DesignCheck delay={5} ignore={['tap-target']} />);
+    const { el, root } = await mount(<DesignCheck delay={5} resolved={noTapTarget} />);
     await settle(120);
     expect(el.querySelector('[data-design-check]')).toBeNull();
     root.unmount();
@@ -163,9 +166,9 @@ describe('DesignCheck overlay', () => {
 });
 
 describe('native: the tree registry', () => {
-  it('warns once per set of labels when one screen has two main buttons', async () => {
+  it('reports once per set of labels when one screen has two main buttons (an error)', async () => {
     const warn = vi.fn();
-    const registry = createDesignRegistry({ warn, delay: 1 });
+    const registry = createDesignRegistry({ error: warn, delay: 1 });
     const screen = {};
     registry.add(screen, 'Save');
     const off = registry.add(screen, 'Publish');
@@ -182,7 +185,7 @@ describe('native: the tree registry', () => {
 
   it('respects ignore', async () => {
     const warn = vi.fn();
-    const registry = createDesignRegistry({ warn, delay: 1, ignore: ['one-primary'] });
+    const registry = createDesignRegistry({ warn, error: warn, delay: 1, ignore: ['one-primary'] });
     registry.add(null, 'A');
     registry.add(null, 'B');
     await new Promise((r) => setTimeout(r, 10));

@@ -90,7 +90,8 @@ export const MONO = Platform.select({ web: 'ui-monospace, SFMono-Regular, Menlo,
 /** Page width, in body-text lines: wide enough for a phone beside a table. */
 const PAGE_EMS = 74;
 /** A readable line for prose, in body-text widths. */
-const MEASURE_EMS = 48;
+/** A readable line: about 70 characters of body text (rule line-length). */
+const MEASURE_EMS = 34;
 
 export const usePageWidth = () => {
   const { theme } = useSite();

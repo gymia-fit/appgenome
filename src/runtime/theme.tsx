@@ -93,7 +93,10 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
     (font.display.uppercase ? CAPS_TRACKING * size : base) + font.display.letterSpacing;
   // Chart series: same lightness and chroma as the accent, hue rotated, so no series dominates.
   const base = hexToOklch(colors.accent);
-  const ui = system.ui;
+  // At most four weights on a screen (rule font-weights): regular, strong, bold and the
+  // brand's display weight. The heaviest emphasis is the display weight itself.
+  const heavy = Number(font.display.weight) > Number(system.ui.weight.bold) ? font.display.weight : system.ui.weight.bold;
+  const ui: UiTokens = { ...system.ui, weight: { ...system.ui.weight, medium: system.ui.weight.regular, heavy } };
   const genes = completeGenome(spec.components, spec.tokens);
   const r = system.radius;
   const shapeRadius = (gene: string | undefined, height: number) =>

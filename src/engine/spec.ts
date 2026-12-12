@@ -62,6 +62,10 @@ export const ScreenSpecSchema = z.object({
   blocks: z.array(z.string()),
 });
 
+const RuleLevelSchema = z.enum(['error', 'warn', 'info', 'off']);
+/** One brand rule setting: a level, or a level and params. */
+export const BrandRuleSettingSchema = z.union([RuleLevelSchema, z.tuple([RuleLevelSchema, z.record(z.string(), z.union([z.number(), z.string(), z.array(z.string())]))])]);
+
 export const AppSpecSchema = z.object({
   specVersion: z.literal(1),
   brand: BrandInputSchema.extend({ seed: z.number().int().nonnegative(), scheme: SchemeSchema }),
@@ -88,6 +92,8 @@ export const AppSpecSchema = z.object({
   components: z.record(z.string(), z.record(z.string(), z.string())).optional(),
   locks: z.array(LockSchema),
   fingerprint: z.string(),
+  /** The brand's design rules (rules/config.ts BrandRules): may only tighten the library's. Absent = none. */
+  rules: z.record(z.string(), BrandRuleSettingSchema).optional(),
 });
 
 export type AppSpec = z.infer<typeof AppSpecSchema>;

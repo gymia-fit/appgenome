@@ -1,6 +1,9 @@
+import { useMemo } from 'react';
 import { View } from 'react-native';
 import { controlFor, type ControlChoice, type FieldAsk } from '../../engine/behaviour';
 import { useTheme } from '../../runtime/theme';
+import { useRules } from '../../runtime/rules-context';
+import { fieldTuning } from '../../rules/config';
 import { Checkbox, RadioGroup, Segmented, Slider, Switch } from './controls';
 import { ChipGroup, NumberStepper, Select } from './extended';
 import { Txt } from './primitives';
@@ -64,13 +67,19 @@ const askOf = <T extends string>(p: FieldProps<T>): FieldAsk => {
 };
 
 /** Which control a field gets with the current brand, and why (for docs and studios). */
-export const useFieldControl = <T extends string>(p: FieldProps<T>): ControlChoice => controlFor(useTheme().genes, askOf(p));
+export const useFieldControl = <T extends string>(p: FieldProps<T>): ControlChoice => controlFor(useTheme().genes, askOf(p), useFieldTuning());
+
+/** The app's field rules (switched off, limits moved), from its resolved rules. */
+const useFieldTuning = () => {
+  const rules = useRules();
+  return useMemo(() => fieldTuning(rules), [rules]);
+};
 
 const Hint = ({ text }: { text?: string }) => (text ? <Txt variant="caption">{text}</Txt> : null);
 
 export const Field = <T extends string = string>(p: FieldProps<T>) => {
   const theme = useTheme();
-  const { control } = controlFor(theme.genes, askOf(p));
+  const { control } = controlFor(theme.genes, askOf(p), useFieldTuning());
   const gap = { gap: theme.ui.space.tight };
   if (p.ask === 'toggle') {
     if (control === 'switch') return <Switch value={p.value} onChange={p.onChange} label={p.label} hint={p.hint} />;

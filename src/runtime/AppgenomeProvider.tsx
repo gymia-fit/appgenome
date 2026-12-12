@@ -14,6 +14,8 @@ import { ThemeProvider, themeFrom } from './theme';
 import { StringsContext, type LibraryStrings } from './strings';
 import { AppFrame, type Frame } from '../archetypes/ui/overlay';
 import { DesignCheckHost, type DesignCheckOption } from './design-check-host';
+import { RulesContext } from './rules-context';
+import { legacyDesignCheck, mergeRuleConfigs, resolveRules, type RuleConfig } from '../rules/config';
 
 /** The hero's stand-in when no photo was given: an empty source draws the hero's own surface colour. */
 const NO_IMAGE: ImageSourcePropType = { uri: '' };
@@ -24,7 +26,7 @@ const NO_IMAGE: ImageSourcePropType = { uri: '' };
  * the brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral
  * grey, so it is clear no design has been chosen yet.
  */
-export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback = null, frame = 'full', catalog = fitnessCatalog, strings, designCheck = true, children }: {
+export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback = null, frame = 'full', catalog = fitnessCatalog, strings, designCheck = true, rules, children }: {
   /** From createBrand() or brandFromJson(). Leave out for the grey skeleton. */
   brand?: AppSpec;
   /** Dress the brand for the hour and the weather (see ambientise). Leave out to keep the brand as it is. */
@@ -52,12 +54,26 @@ export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback
    * the screen with `data-design-ignore="rule"` on it.
    */
   designCheck?: DesignCheckOption;
+  /**
+   * The app's design rules (usually `appgenome.rules.ts`): the highest level, final.
+   * Raise or lower any rule, tune its params within bounds, lock it against scopes.
+   * Loosening an accessibility rule needs a `reason`. Read by the design check, the
+   * tree rules and the screen scripts. A nested provider uses its parent's rules.
+   */
+  rules?: RuleConfig;
   children: ReactNode;
 }) => {
   const brand = useMemo(() => given ?? skeletonBrand(), [given]);
   // The system's reduce-motion setting wins over the brand's motion.
   const reduceMotion = useReduceMotion();
   const theme = useMemo(() => themeFrom(personalise(ambient ? ambientise(brand, ambient) : brand, { reduceMotion }), catalog), [brand, ambient, reduceMotion, catalog]);
+  const parentRules = useContext(RulesContext);
+  const legacy = typeof designCheck === 'object' ? designCheck : undefined;
+  const legacyKey = JSON.stringify(legacy ?? null);
+  const resolved = useMemo(
+    () => parentRules ?? resolveRules({ brand: brand.rules, app: mergeRuleConfigs(legacyDesignCheck(JSON.parse(legacyKey) as typeof legacy), rules) }, theme),
+    [parentRules, brand.rules, legacyKey, rules, theme],
+  );
   const parentStrings = useContext(StringsContext);
   const words = useMemo(() => (strings ? { ...parentStrings, ...strings } : parentStrings), [parentStrings, strings]);
   const app = useMemo(() => ({ spec: brand, copy: copyFor(brand.copy.tone, null), logo, photo: photo ?? NO_IMAGE }), [brand, logo, photo]);
@@ -68,7 +84,11 @@ export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback
     <AppContext.Provider value={app}>
       <StringsContext.Provider value={words}>
         <ThemeProvider theme={theme}>
-          <DesignCheckHost option={designCheck}>{frame === 'phone' ? <AppFrame>{children}</AppFrame> : children}</DesignCheckHost>
+          <RulesContext.Provider value={resolved}>
+            <DesignCheckHost option={designCheck} resolved={resolved}>
+              {frame === 'phone' ? <AppFrame>{children}</AppFrame> : children}
+            </DesignCheckHost>
+          </RulesContext.Provider>
         </ThemeProvider>
       </StringsContext.Provider>
     </AppContext.Provider>

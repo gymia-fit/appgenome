@@ -200,7 +200,7 @@ export const LegalBasic = () => {
           { title: 'Delete your account', body: 'Profile, Delete account removes your data for good. It cannot be undone.' },
         ]}
       />
-      <Txt muted>This is placeholder text for the example app. A real gym publishes its own policy here.</Txt>
+      <Txt muted>This example app has no policy of its own. A real gym publishes its policy here.</Txt>
     </Page>
   );
 };

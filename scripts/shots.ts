@@ -19,13 +19,18 @@
  *   tiny-text   text under 12 px, the floor of every theme's smallest type role
  *   edge-hug    text whose glyphs touch the screen edge (no gutter)
  *
- * The rules live in src/runtime/design-audit.ts (auditDom, DESIGN_RULES); the dev
- * overlay (DesignCheck) runs the same function on the live screen.
+ * …and every other rendered-screen rule in the rulebook (src/rules), at the level
+ * the app's rules give it. The checks live in src/runtime/design-audit.ts (auditDom);
+ * the dev overlay (DesignCheck) runs the same function on the live screen. Each
+ * finding in shots/report.json carries its severity; the run exits 1 on errors
+ * (--strict, --max-warnings N, --json, --deep as in scripts/audit-page.ts).
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Page } from 'playwright';
-import { auditDom, type DesignFinding } from '../src/runtime/design-audit';
+import { RULEBOOK } from '../src/rules/registry';
+import type { ResolvedRules, Severity } from '../src/rules/types';
+import { auditPage, finish, focusFindings, loadRules, OPTIONS, preparePage, type Located } from './audit-page';
 
 const BASE = process.env.BASE ?? 'http://localhost:8099';
 const OUT = 'shots';
@@ -34,10 +39,11 @@ const HEIGHT = 844;
 const PAGES = Number(process.env.PAGES ?? 3);
 const ONLY = process.env.APP;
 
-type Finding = { check: string; detail: string };
+type Finding = { check: string; detail: string; severity: Severity; message: string; suppressed?: string };
 
-/** The page's design findings, in the report's shape. auditDom is self-contained, so Playwright sends it as it is (called with no arguments: the whole document). */
-const audit = async (page: Page): Promise<Finding[]> => (await page.evaluate(auditDom as () => DesignFinding[])).map((f) => ({ check: f.rule, detail: f.detail ?? f.message }));
+/** The page's design findings, in the report's shape. */
+const audit = async (page: Page, rules: ResolvedRules): Promise<Finding[]> =>
+  (await auditPage(page, rules)).map((f) => ({ check: f.rule, detail: f.detail ?? f.message, severity: f.severity ?? 'error', message: f.message, ...(f.suppressed ? { suppressed: f.suppressed } : {}) }));
 
 /** The scroll container holding the screen, if any. */
 const scrollBy = async (page: Page, dy: number): Promise<boolean> =>
@@ -58,12 +64,11 @@ const main = async () => {
     .filter((f) => f.endsWith('.spec.json'))
     .map((f) => JSON.parse(readFileSync(join('src/apps', f), 'utf8')) as { brand: { id: string }; screens: Record<string, unknown>; navigation: { archetype: string } })
     .filter((s) => !ONLY || s.brand.id === ONLY);
+  const rules = await loadRules();
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1 });
-  // tsx keeps function names with a __name helper; functions sent to the page need it too.
-  await page.addInitScript('window.__name = (f) => f;');
-  // The dev overlay (DesignCheck) runs the same audit; keep it out of the screenshots.
-  await page.addInitScript('window.__APPGENOME_DESIGN_CHECK__ = false;');
+  // The __name shim tsx needs, the overlay out of the screenshots, the audit installed.
+  await preparePage(page);
   const report: Record<string, Record<string, Finding[]>> = {};
   for (const spec of specs) {
     const id = spec.brand.id;
@@ -76,10 +81,11 @@ const main = async () => {
       const findings: Finding[] = [];
       for (let n = 1; n <= (screen === 'gallery' ? PAGES * 4 : PAGES); n++) {
         await page.screenshot({ path: join(OUT, id, `${screen}-${n}.png`) });
-        findings.push(...(await audit(page)));
+        findings.push(...(await audit(page, rules)));
         if (!(await scrollBy(page, HEIGHT - 160))) break;
         await page.waitForTimeout(500);
       }
+      if (OPTIONS.deep) findings.push(...(await focusFindings(page, rules)).map((f) => ({ check: f.rule, detail: f.detail ?? f.message, severity: f.severity ?? 'error', message: f.message })));
       const seen = new Set<string>();
       report[id]![screen] = findings.filter((f) => (seen.has(f.check + f.detail) ? false : (seen.add(f.check + f.detail), true)));
       process.stdout.write(`${id}/${screen}: ${report[id]![screen]!.length} findings\n`);
@@ -92,7 +98,7 @@ const main = async () => {
       await opener.first().click();
       await page.waitForTimeout(500);
       await page.screenshot({ path: join(OUT, id, `nav-open-1.png`) });
-      report[id]!['nav-open'] = await audit(page);
+      report[id]!['nav-open'] = await audit(page, rules);
     }
   }
   // One contact sheet per app: every screenshot in a grid, for a quick visual pass.
@@ -108,9 +114,11 @@ const main = async () => {
   }
   await browser.close();
   writeFileSync(join(OUT, 'report.json'), JSON.stringify(report, null, 2));
-  const totals: Record<string, number> = {};
-  for (const app of Object.values(report)) for (const list of Object.values(app)) for (const f of list) totals[f.check] = (totals[f.check] ?? 0) + 1;
-  console.log('\ntotals', totals);
+  const located: Located[] = [];
+  for (const [app, screens] of Object.entries(report))
+    for (const [screen, list] of Object.entries(screens))
+      for (const f of list) located.push({ rule: f.check, message: f.message, fix: '', detail: f.detail, severity: f.severity, where: `${app}/${screen}`, ...(f.suppressed ? { suppressed: f.suppressed } : {}) });
+  finish(located, (rule) => RULEBOOK[rule]?.fix ?? '');
 };
 
 void main();

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import type { Catalog } from '../engine/catalog';
 import { generateSpec } from '../engine/generate';
-import type { AppSpec } from '../engine/spec';
+import { BrandRuleSettingSchema, type AppSpec } from '../engine/spec';
 import { STYLE_DIMS, vec, type StyleVector } from '../engine/vector';
 
 /**
@@ -52,6 +52,8 @@ const designShape = {
   primary: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'a 6-digit hex colour like "#2f6fdb"'),
   scheme: z.enum(['light', 'dark']).nullable().optional(),
   vector: z.object(Object.fromEntries(STYLE_DIMS.map((d) => [d, unit])) as Record<(typeof STYLE_DIMS)[number], typeof unit>).strict(),
+  /** Design rules this brand holds itself to: may only tighten the library's (raise a level, move a param within bounds). */
+  rules: z.record(z.string(), BrandRuleSettingSchema).optional(),
 };
 
 export const DesignBrandSchema = z.object(designShape).strict();
@@ -124,7 +126,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
  * in the same fleet) and the engine keeps this one apart from them.
  */
 export const brandFromJson = (brand: BrandJson, others: readonly AppSpec[] = []): AppSpec =>
-  generateSpec(
+  withRules(brand.rules, generateSpec(
     {
       id: slug(brand.name),
       name: brand.name,
@@ -137,7 +139,7 @@ export const brandFromJson = (brand: BrandJson, others: readonly AppSpec[] = [])
     },
     fitnessCatalog,
     others.length ? { others: [...others], diversityWeight: FLEET_DIVERSITY } : {},
-  );
+  ));
 
 /**
  * The catalogue a design-only brand is generated against: one screen and one
@@ -162,7 +164,7 @@ export const DESIGN_CATALOG: Catalog = {
  * Deterministic: the same JSON always gives the same design.
  */
 export const designFromJson = (brand: DesignBrand): AppSpec =>
-  generateSpec(
+  withRules(brand.rules, generateSpec(
     {
       id: slug(brand.name),
       name: brand.name,
@@ -174,7 +176,10 @@ export const designFromJson = (brand: DesignBrand): AppSpec =>
       profile: null,
     },
     DESIGN_CATALOG,
-  );
+  ));
+
+/** A brand's own rules travel with its spec (AppgenomeProvider reads them as the brand layer). */
+const withRules = (rules: AppSpec['rules'], spec: AppSpec): AppSpec => (rules && Object.keys(rules).length ? { ...spec, rules } : spec);
 
 /** How hard a fleet pushes each new app away from the ones before it (scripts/apps.ts uses the same). */
 export const FLEET_DIVERSITY = 0.6;

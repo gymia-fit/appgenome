@@ -160,7 +160,8 @@ export type UiTokens = {
   pressedScale: number;
   pressedOpacity: number;
   skeleton: { min: number; max: number; pulse: number };
-  weight: { regular: '400'; medium: '500'; strong: '600'; bold: '700'; heavy: '800' };
+  /** The weights a screen uses; the theme may fold them together (at most four, rule font-weights). */
+  weight: Record<'regular' | 'medium' | 'strong' | 'bold' | 'heavy', FontWeight>;
   spring: { speed: number; bounciness: number };
   z: { base: number; bar: number; overlay: number; sheet: number };
   type: { micro: TypeRole; stat: TypeRole; timer: TypeRole; timerSub: TypeRole; initials: TypeRole };
@@ -191,6 +192,7 @@ const withAlpha = (hex: Hex, alpha: number): Hex =>
 
 /** What the type scale needs to know about the brand's display face to size headlines that fit. */
 export type TypeFit = { face: string; uppercase: boolean };
+export type FontWeight = '400' | '500' | '600' | '700' | '800' | '900';
 
 const GRID = 4;
 /** How far a sheet travels in: about half a phone screen. */

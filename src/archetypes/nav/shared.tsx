@@ -9,6 +9,7 @@ import { Txt } from '../ui/primitives';
 import { Icon, IconButton, type IconSource } from '../ui/kit';
 import { Badge } from '../ui/controls';
 import { useStrings } from '../../runtime/strings';
+import { useDesignReport } from '../../runtime/design-registry';
 
 
 export const labelOf = (intent: string): string => findIntent(fitnessCatalog, intent)?.label ?? intent;
@@ -121,6 +122,9 @@ export type TabBarItem = {
  * rules allow that only with the pill). An item's `badge` sits on its icon's
  * corner and is part of the tab's accessible name ("Bag, 2 items").
  */
+/** react-native-web turns dataSet into data-* attributes; native ignores it. */
+const TAB_BAR_DATA = { dataSet: { kind: 'tab-bar' } } as const;
+
 export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactNode }) => {
   const theme = useTheme();
   const strings = useStrings();
@@ -169,8 +173,12 @@ export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactN
       ) : null}
     </Pressable>
   );
+  useDesignReport('tab-count', { count: items.length });
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border, paddingHorizontal: theme.ui.space.tight, paddingBottom: theme.ui.space.inline, paddingTop: theme.ui.space.tight }}>
+    <View
+      // The web marks the tab bar (data-kind) so the design check can count its tabs (rule tab-count).
+      {...TAB_BAR_DATA}
+      style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border, paddingHorizontal: theme.ui.space.tight, paddingBottom: theme.ui.space.inline, paddingTop: theme.ui.space.tight }}>
       {items.slice(0, half).map(tab)}
       {center}
       {items.slice(half).map(tab)}

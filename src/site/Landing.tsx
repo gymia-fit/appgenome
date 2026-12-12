@@ -14,7 +14,7 @@ import { ambientise } from '../engine/ambient';
 import { siteSpecFor } from './chrome';
 import { COMPONENT_DOCS, SETUP } from '../docs/content';
 import deps from '../docs/deps.json';
-import { Btn, Code, Eyebrow, H, Link, Panel, Section, T, useSiteSheet, type SiteColors } from './chrome';
+import { Btn, Code, Eyebrow, H, Link, Panel, Section, T, usePageWidth, useSiteSheet, type SiteColors } from './chrome';
 
 const EXAMPLES = [
   { id: 'todo', kind: 'Todo app', short: 'todo app', title: 'Your logo, your app', blurb: 'Starts plain grey. Drop your logo and the whole app takes its colours at once; let Claude read it for a sharper brand. Lists, due dates, priorities, tags, steps, Today, Upcoming and stats.' },
@@ -77,6 +77,7 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
   const { width } = useWindowDimensions();
   const wide = width >= em * WIDE_EMS;
   const sp = theme.ui.space;
+  const { measure } = usePageWidth();
   const { ambient } = useSiteAmbient();
   // The preview shows the site's own design: the same seed and sky as the page around it.
   const hero = useMemo(() => ambientise(siteSpecFor(seed), ambient), [seed, ambient]);
@@ -90,9 +91,9 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
       <Section>
         <View style={[{ gap: sp.section }, wide && { flexDirection: 'row', alignItems: 'center' }]}>
           <View style={{ flex: 1, gap: sp.gutter }}>
-            <Eyebrow>React Native UI library · open source · MIT</Eyebrow>
+            <Eyebrow>Open source · MIT</Eyebrow>
             <H level={1}>Your brand in.{'\n'}A whole app design out.</H>
-            <T size={19} muted>
+            <T size={19} muted style={{ maxWidth: measure }}>
               {`${COMPONENTS.length} components for React Native and Expo whose tokens, variants and motion are derived from a brand, not picked from a theme. Same brand, same design, every time. Different brands get genuinely different apps.`}
             </T>
             <View style={{ flexDirection: 'row', gap: sp.stack, flexWrap: 'wrap' }}>

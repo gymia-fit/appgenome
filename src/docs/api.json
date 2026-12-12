@@ -124,6 +124,12 @@
         "required": false
       },
       {
+        "name": "rules",
+        "type": "RuleConfig",
+        "required": false,
+        "description": "The app's design rules (usually `appgenome.rules.ts`): the highest level, final.\nRaise or lower any rule, tune its params within bounds, lock it against scopes.\nLoosening an accessibility rule needs a `reason`. Read by the design check, the\ntree rules and the screen scripts. A nested provider uses its parent's rules."
+      },
+      {
         "name": "strings",
         "type": "Partial<LibraryStrings>",
         "required": false,
@@ -136,8 +142,58 @@
   "auditDom": {
     "kind": "function",
     "props": [],
-    "description": "Audits what is rendered under `root` against the layout rules and returns what\nbreaks them. Runs in a browser (or a DOM): it reads real layout, so in a DOM\nwithout layout (happy-dom, jsdom) only the rules you stub rects for can fire.\n\nSilence a rule for a part of the screen with `data-design-ignore=\"rule-a rule-b\"`\n(or `*`) on an ancestor; `data-design-scope` marks a nested screen (a preview\nphone) that counts its own main button. Nodes under `data-design-check` (the\noverlay itself) are never audited.",
+    "description": "Audits what is rendered under `root` against the layout rules and returns what\nbreaks them. Runs in a browser (or a DOM): it reads real layout, so in a DOM\nwithout layout (happy-dom, jsdom) only the rules you stub rects for can fire.\n\nSilence a rule for a part of the screen with `data-design-ignore=\"rule-a rule-b\"`\n(or `*`) on an ancestor, with `data-design-reason=\"…\"` for accessibility rules;\n`data-design-scope` marks a nested screen (a preview phone) that counts its own\nmain button. Nodes under `data-design-check` (the overlay itself) are never audited.",
     "source": "src/runtime/design-audit.ts"
+  },
+  "defineRules": {
+    "kind": "function",
+    "props": [],
+    "description": "Typed identity, so `appgenome.rules.ts` gets ids, params and the protected checks from the editor.",
+    "source": "src/rules/config.ts"
+  },
+  "resolveRules": {
+    "kind": "function",
+    "props": [],
+    "description": "Every rule after the brand and app layers. Plain JSON: the overlay, the native\nregistry and the screen scripts all read it, and `auditDom` takes it as it is.",
+    "source": "src/rules/config.ts"
+  },
+  "scopeMayLoosen": {
+    "kind": "function",
+    "props": [],
+    "description": "May a scope (RuleScope, data-design-ignore) loosen this rule? Not when the app\nlocked it, and a protected rule only with a reason.",
+    "source": "src/rules/config.ts"
+  },
+  "RuleScope": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "reason",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "rules",
+        "type": "Readonly<Record<string, 'off'>>",
+        "required": false
+      },
+      {
+        "name": "screen",
+        "type": "boolean",
+        "required": false
+      }
+    ],
+    "description": "Loosens design rules for one part of the screen, with a reason: a comparison\nthat shows two main buttons on purpose, a dense admin table. It can only\nloosen what the app's rules leave unlocked, and an accessibility rule only\nwith a reason; anything refused is reported in the design check.\n\n`screen` marks the part as a screen of its own (a preview phone): it counts\nits own main button. On the web it renders the data attributes the DOM audit\nreads (data-design-ignore, data-design-reason, data-design-scope); on native\nthe tree rules read it from context.",
+    "source": "src/runtime/rule-scope.tsx"
+  },
+  "useRules": {
+    "kind": "hook",
+    "props": [],
+    "source": "src/runtime/rules-context.ts"
   },
   "useTheme": {
     "kind": "hook",
@@ -1622,7 +1678,6 @@
         "required": false
       }
     ],
-    "description": "Bottom tab bar: line icons with labels, the selected tab marked by shape plus\ncolour (never colour alone). Genes: indicator (tinted pill behind the icon,\nunderline, or dot) and labels (always shown, or only on the active tab — the\nrules allow that only with the pill). An item's `badge` sits on its icon's\ncorner and is part of the tab's accessible name (\"Bag, 2 items\").",
     "source": "src/archetypes/nav/shared.tsx"
   },
   "TopBar": {

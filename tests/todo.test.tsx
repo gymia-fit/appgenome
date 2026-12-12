@@ -82,7 +82,7 @@ describe('todo example: data', () => {
   });
 
   it('no hardcoded design values in the example', async () => {
-    const { literalsIn } = await import('./no-literals.test');
+    const { literalsIn } = await import('../src/rules/static');
     const files = (dir: string): string[] =>
       readdirSync(dir).flatMap((n) => {
         const p = join(dir, n);

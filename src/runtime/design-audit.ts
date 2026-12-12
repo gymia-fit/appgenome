@@ -1,27 +1,22 @@
 /**
- * The rendered-layout design rules, in one place for both of their users:
+ * The rendered-layout design rules, in one place for all of their users:
  *  - the dev overlay (DesignCheck), which runs them on the live screen while you work;
- *  - `npm run shots`, which runs them on every screen of every example app in Playwright.
+ *  - `npm run shots` and `npm run design-check`, which run them in Playwright.
  *
  * `auditDom` is deliberately self-contained (no imports, nothing from module scope in
- * its body) so Playwright can send it to the page as it is: `page.evaluate(auditDom)`.
+ * its body) so Playwright can send it to the page as it is. Its configuration comes in
+ * as plain JSON (`{ resolved }`, from resolveRules), never as functions.
  */
+import { RUNTIME_RULES } from '../rules/catalogue';
+import type { ResolvedRules, Severity } from '../rules/types';
 
-export type DesignRuleId =
-  | 'truncated'
-  | 'split-figure'
-  | 'offscreen'
-  | 'anatomy'
-  | 'tap-target'
-  | 'font-sizes'
-  | 'text-overlap'
-  | 'contrast'
-  | 'one-primary'
-  | 'tiny-text'
-  | 'edge-hug';
+type DomRules = { [K in keyof typeof RUNTIME_RULES]: (typeof RUNTIME_RULES)[K] extends { where: readonly (infer W)[] } ? ('dom' extends W ? ((typeof RUNTIME_RULES)[K] extends { deep: true } ? never : K) : never) : never }[keyof typeof RUNTIME_RULES];
+
+/** The rules auditDom checks on a rendered screen. */
+export type DesignRuleId = DomRules;
 
 export type DesignFinding = {
-  /** A key of DESIGN_RULES. */
+  /** A rule id (RULEBOOK). */
   rule: string;
   /** What is wrong, naming the element: "'Start workout' is cut off". */
   message: string;
@@ -33,32 +28,38 @@ export type DesignFinding = {
   rect?: { x: number; y: number; w: number; h: number };
   /** The short machine-friendly detail the screen QA report prints (label, size, ratio…). */
   detail?: string;
+  /** The rule's level after configuration (present when `resolved` was passed). */
+  severity?: Severity;
+  /** Silenced by a scope (data-design-ignore / RuleScope): the reason. Reported, never counted. */
+  suppressed?: string;
 };
 
 export type DesignRule = { title: string; fix: string };
 
-/** Rule id -> title and the fix. The popup and `npm run shots` both read it. */
-export const DESIGN_RULES: Readonly<Record<DesignRuleId, DesignRule>> = {
-  truncated: { title: 'Text cut off', fix: 'Shorten the text or let it wrap; a box fits its text, not the other way round.' },
-  'split-figure': { title: 'Number split over two lines', fix: 'Keep a short figure on one line: give it room, or move the unit under it.' },
-  offscreen: { title: 'Content wider than the screen', fix: 'Let the row wrap or shrink (flexShrink / minWidth: 0) so it stays inside the screen.' },
-  anatomy: { title: 'Control with the wrong parts', fix: 'A button, chip or tab has one label line and at most one icon (two with a trailing chevron); shorten the label or drop an icon.' },
-  'tap-target': { title: 'Tap target under 44 x 44', fix: 'Wrap the control in Tap (or give it minWidth / minHeight ui.hit) so the touch area is at least 44 x 44.' },
-  'font-sizes': { title: 'More than 6 text sizes on one screen', fix: 'Use the type roles (Txt variants) instead of custom sizes; one screen needs no more than six.' },
-  'text-overlap': { title: 'Text drawn over text', fix: 'Give the two pieces their own space (a row with gap, or stack them); nothing should sit on top of text.' },
-  contrast: { title: 'Text below WCAG AA contrast', fix: 'Use a theme text colour on its own surface (text / textMuted on bg or surface, onAccent on accent).' },
-  'one-primary': { title: 'More than one main button', fix: 'Keep one main action; make the others secondary or ghost.' },
-  'tiny-text': { title: 'Text under 12 px, the smallest any type role gets', fix: 'Use a Txt variant (label, caption or micro is the smallest) instead of a custom font size.' },
-  'edge-hug': { title: 'Text touching the screen edge', fix: 'Put the text inside a Page or give its container the gutter (theme.ui.space.gutter) as horizontal padding.' },
-};
+/** Rule id -> title and fix, for every rule auditDom checks. Derived from the rulebook. */
+export const DESIGN_RULES: Readonly<Record<DesignRuleId, DesignRule>> = Object.fromEntries(
+  Object.entries(RUNTIME_RULES)
+    .filter(([, m]) => (m.where as readonly string[]).includes('dom') && !('deep' in m))
+    .map(([id, m]) => [id, { title: m.title, fix: m.fix }]),
+) as Record<DesignRuleId, DesignRule>;
+
+/** The rules auditDom implements (the rulebook test checks the two lists agree). */
+export const DOM_RULE_IDS = Object.keys(DESIGN_RULES) as DesignRuleId[];
 
 export type AuditOptions = {
   /** Rule id -> fix text; findings take their `fix` from here. Pass DESIGN_RULES. */
   rules?: Readonly<Record<string, DesignRule>>;
-  /** The smallest text size allowed (px). Defaults to 12, the floor every theme's smallest type role keeps (rule min-text). */
+  /** The smallest text size allowed (px), when no `resolved` is given. Defaults to 12. */
   minText?: number;
   /** Rules not to run at all. */
   ignore?: readonly string[];
+  /**
+   * The resolved rule configuration (resolveRules). With it every rule in it runs at
+   * its level and params, findings carry their severity, and scope suppressions are
+   * checked (locked and protected rules) and reported. Without it: the eleven original
+   * layout rules with their library params, as before.
+   */
+  resolved?: ResolvedRules;
 };
 
 /**
@@ -67,25 +68,41 @@ export type AuditOptions = {
  * without layout (happy-dom, jsdom) only the rules you stub rects for can fire.
  *
  * Silence a rule for a part of the screen with `data-design-ignore="rule-a rule-b"`
- * (or `*`) on an ancestor; `data-design-scope` marks a nested screen (a preview
- * phone) that counts its own main button. Nodes under `data-design-check` (the
- * overlay itself) are never audited.
+ * (or `*`) on an ancestor, with `data-design-reason="…"` for accessibility rules;
+ * `data-design-scope` marks a nested screen (a preview phone) that counts its own
+ * main button. Nodes under `data-design-check` (the overlay itself) are never audited.
  */
 export function auditDom(root: ParentNode = document, options: AuditOptions = {}): DesignFinding[] {
   const out: DesignFinding[] = [];
   const rules = options.rules ?? {};
   const skip = new Set(options.ignore ?? []);
-  const minText = options.minText ?? 12;
+  const resolved = options.resolved ?? null;
+  // Without a configuration: the original rules, as they always ran.
+  const LEGACY = ['truncated', 'split-figure', 'offscreen', 'anatomy', 'tap-target', 'font-sizes', 'text-overlap', 'contrast', 'one-primary', 'tiny-text', 'edge-hug'];
+  const on = (rule: string): boolean => !skip.has(rule) && (resolved ? (resolved.rules[rule]?.level ?? 'off') !== 'off' : LEGACY.includes(rule));
+  const P = <T,>(rule: string, name: string, fallback: T): T => (resolved?.rules[rule]?.params[name] as T | undefined) ?? fallback;
+  const minText = resolved ? P('tiny-text', 'min', 12) : (options.minText ?? 12);
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const ignored = (el: Element, rule: string): boolean => {
-    for (let n: Element | null = el; n; n = n.parentElement) {
-      if (n.hasAttribute('data-design-check')) return true;
-      const v = n.getAttribute('data-design-ignore');
-      if (v !== null && v.split(/\s+/).some((r) => r === rule || r === '*')) return true;
-    }
+  const outside = (el: Element): boolean => {
+    if (el.closest('[data-design-check]')) return true;
+    for (const sel of resolved?.ignoreSelectors ?? []) if (el.closest(sel)) return true;
     return false;
   };
+  /** A scope's silencing of a rule at an element: none, honoured (with its reason) or refused (with why). */
+  const silencing = (el: Element, rule: string): { state: 'none' } | { state: 'ok'; reason: string } | { state: 'refused'; why: string; at: Element } => {
+    for (let n: Element | null = el; n; n = n.parentElement) {
+      const v = n.getAttribute('data-design-ignore');
+      if (v === null || !v.split(/\s+/).some((r) => r === rule || r === '*')) continue;
+      const reason = n.getAttribute('data-design-reason') ?? '';
+      const r = resolved?.rules[rule];
+      if (r?.locked) return { state: 'refused', why: `'${rule}' is locked in the app rules`, at: n };
+      if (r?.protected && !reason) return { state: 'refused', why: `'${rule}' is an accessibility rule: add data-design-reason`, at: n };
+      return { state: 'ok', reason: reason || 'data-design-ignore' };
+    }
+    return { state: 'none' };
+  };
+  const silenced = (el: Element, rule: string) => silencing(el, rule).state === 'ok';
   const visible = (el: Element) => {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
@@ -116,11 +133,25 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     return ['body', ...parts].join(' > ');
   };
   const rectOf = (r: DOMRect | null) => (r ? { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } : undefined);
+  const refused = new Set<string>();
   const add = (rule: string, el: Element | null, message: string, detail: string) => {
-    if (skip.has(rule)) return;
-    if (el && ignored(el, rule)) return;
+    if (!on(rule)) return;
+    if (el && outside(el)) return;
     const f: DesignFinding = { rule, message, fix: rules[rule]?.fix ?? '', detail };
+    const level = resolved?.rules[rule]?.level;
+    if (level && level !== 'off') f.severity = level;
     if (el) {
+      const s = silencing(el, rule);
+      if (s.state === 'ok') {
+        if (!resolved) return;
+        f.suppressed = s.reason;
+      } else if (s.state === 'refused') {
+        const key = `${rule}|${selectorOf(s.at)}`;
+        if (!refused.has(key)) {
+          refused.add(key);
+          out.push({ rule: 'refused-override', message: `data-design-ignore refused: ${s.why}`, fix: rules['refused-override']?.fix ?? '', detail: key, severity: 'warn', selector: selectorOf(s.at) });
+        }
+      }
       f.selector = selectorOf(el);
       const r = rectOf(shown(el) ?? el.getBoundingClientRect());
       if (r) f.rect = r;
@@ -128,6 +159,7 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     out.push(f);
   };
   const q = (text: string) => `'${text}'`;
+  const mono = (cs: CSSStyleDeclaration) => /mono|menlo|consolas|courier/i.test(cs.fontFamily);
 
   /** The app's own element at a point: the dev overlay's nodes do not count as covering anything. */
   const hitAt = (x: number, y: number): Element | null => {
@@ -142,8 +174,14 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     const hit = hitAt(r.left + r.width / 2, r.top + r.height / 2);
     return !!hit && (el.contains(hit) || hit.contains(el));
   };
+  const ownText = (el: Element) =>
+    Array.from(el.childNodes)
+      .filter((n) => n.nodeType === 3)
+      .map((n) => n.textContent ?? '')
+      .join('')
+      .trim();
   const texts = Array.from(root.querySelectorAll('div[dir], span, div')).filter(
-    (el) => !el.closest('[data-design-check]') && visible(el) && Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim().length > 0) && onTop(el),
+    (el) => !outside(el) && visible(el) && Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim().length > 0) && onTop(el),
   ) as HTMLElement[];
 
   for (const el of texts) {
@@ -156,13 +194,43 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     const text = (el.innerText || '').trim();
     const fontSize = parseFloat(cs.fontSize);
     const lh = parseFloat(cs.lineHeight) || fontSize * 1.3;
-    if (text.length <= 16 && /\d/.test(text) && el.getBoundingClientRect().height > lh * 1.5) add('split-figure', el, `${q(text)} breaks over two lines`, text);
+    if (text.length <= P('split-figure', 'maxLen', 16) && /\d/.test(text) && el.getBoundingClientRect().height > lh * 1.5) add('split-figure', el, `${q(text)} breaks over two lines`, text);
     const r = shown(el)!;
     if (r.right > vw + 1 || r.left < -1) add('offscreen', el, `${q(label(el))} runs past the edge of the screen`, `${label(el)} spans ${Math.round(r.left)}..${Math.round(r.right)}`);
     if (fontSize > 0 && fontSize < minText) add('tiny-text', el, `${q(label(el))} is ${fontSize}px, under the smallest type role (${minText}px)`, `${label(el)} ${fontSize}px`);
+    if (on('max-text-size') && fontSize > P('max-text-size', 'max', 48)) add('max-text-size', el, `${q(label(el))} is ${fontSize}px, over ${P('max-text-size', 'max', 48)}px`, `${label(el)} ${fontSize}px`);
+    const own = ownText(el);
+    if (on('caps-length') && cs.textTransform === 'uppercase' && own.length > P('caps-length', 'maxChars', 24) && own.toLowerCase() !== own.toUpperCase())
+      add('caps-length', el, `${q(label(el))} is ${own.length} characters in capitals`, label(el));
+    if (!mono(cs)) {
+      if (on('raw-value')) {
+        const words = P<readonly string[]>('raw-value', 'words', []);
+        const hit = words.find((w) => own === w || ((w === 'NaN' || w.includes(' ') || w.startsWith('[')) && new RegExp(`(^|[^A-Za-z])${w.replace(/[[\]]/g, '\\$&')}([^A-Za-z]|$)`).test(own)));
+        if (hit) add('raw-value', el, `${q(label(el))} shows ${q(hit)}`, `${label(el)}: ${hit}`);
+      }
+      if (on('placeholder-copy')) {
+        const words = P<readonly string[]>('placeholder-copy', 'words', []);
+        const hit = words.find((w) => (w === w.toUpperCase() ? new RegExp(`\\b${w}\\b`).test(own) : own.toLowerCase().includes(w.toLowerCase())));
+        if (hit) add('placeholder-copy', el, `${q(label(el))} contains ${q(hit)}`, `${label(el)}: ${hit}`);
+      }
+      // Line length: the widest line, in characters, measured from the text's own line boxes.
+      if (on('line-length') && own.length > P('line-length', 'maxChars', 75)) {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const lines = Array.from(range.getClientRects?.() ?? []).filter((b) => b.width > 0);
+        const total = lines.reduce((s, b) => s + b.width, 0);
+        const rows = new Set(lines.map((b) => Math.round(b.top)));
+        if (rows.size >= 2 && total > 0) {
+          const widest = Math.max(...lines.map((b) => b.width));
+          const perLine = Math.round((widest * text.length) / total);
+          if (perLine > P('line-length', 'maxChars', 75)) add('line-length', el, `${q(label(el))} runs about ${perLine} characters a line`, `${label(el)} ${perLine} chars`);
+        }
+      }
+    }
   }
 
   // Edge hug: the glyphs themselves (not their box) start or end at the screen edge.
+  const hug = P('edge-hug', 'min', 2);
   for (const el of texts) {
     let scrolled = false;
     for (let n = el.parentElement; n; n = n.parentElement) {
@@ -182,41 +250,147 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
       continue;
     }
     // Text that reaches the edge with no gutter.
-    if (g.left < 2 || g.right > vw - 2) add('edge-hug', el, `${q(label(el))} touches the ${g.left < 2 ? 'left' : 'right'} edge of the screen`, label(el));
+    if (g.left < hug || g.right > vw - hug) add('edge-hug', el, `${q(label(el))} touches the ${g.left < hug ? 'left' : 'right'} edge of the screen`, label(el));
   }
 
+  const INTERACTIVE = '[role=button],[role=tab],[role=link],[role=checkbox],[role=switch],[role=radio],[role=menuitem],button,a[href]';
+  const hit = P('tap-target', 'min', 44);
+  const maxIcons = P('anatomy', 'maxIcons', 2);
   for (const el of Array.from(root.querySelectorAll('[role=button],[role=tab],[role=link],button,a'))) {
-    if (el.closest('[data-design-check]') || !visible(el) || !shown(el)) continue;
+    if (outside(el) || !visible(el) || !shown(el)) continue;
     const r = el.getBoundingClientRect();
     // Anatomy: a compact control (button, chip, tab) has one label line and at most one icon.
     // Cards and rows are pressable too; only compact controls are held to this.
     const compact = r.height <= 64 && el.querySelectorAll('[dir=auto]').length <= 1;
     if (compact) {
       const icons = el.querySelectorAll('svg').length;
-      if (icons > 2) add('anatomy', el, `${q(label(el))} shows ${icons} icons`, `${label(el)}: ${icons} icons`);
+      if (icons > maxIcons) add('anatomy', el, `${q(label(el))} shows ${icons} icons`, `${label(el)}: ${icons} icons`);
       for (const t of Array.from(el.querySelectorAll('[dir=auto]'))) {
         const cs = getComputedStyle(t);
         const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
         if ((t.textContent ?? '').trim().length <= 24 && t.getBoundingClientRect().height > lh * 1.5) add('anatomy', el, `${q(label(el))} has its label on two lines`, `${label(el)}: label on two lines`);
       }
     }
-    if ((r.width < 44 || r.height < 44) && r.width * r.height > 0) {
+    if ((r.width < hit || r.height < hit) && r.width * r.height > 0) {
       const name = label(el) || el.getAttribute('role') || el.tagName.toLowerCase();
-      add('tap-target', el, `${q(name)} is ${Math.round(r.width)} x ${Math.round(r.height)}, under 44 x 44`, `${name} ${Math.round(r.width)}x${Math.round(r.height)}`);
+      add('tap-target', el, `${q(name)} is ${Math.round(r.width)} x ${Math.round(r.height)}, under ${hit} x ${hit}`, `${name} ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
   }
 
-  const sized = texts.filter((el) => !ignored(el, 'font-sizes'));
-  const sizes = new Set(sized.map((el) => getComputedStyle(el).fontSize));
-  if (sizes.size > 6) {
+  // Controls: a name, no control inside a control, no positive tab order, nothing focusable hidden.
+  for (const el of Array.from(root.querySelectorAll(INTERACTIVE))) {
+    if (outside(el) || !visible(el)) continue;
+    const name =
+      el.getAttribute('aria-label') ||
+      (el.getAttribute('aria-labelledby') ?? '')
+        .split(/\s+/)
+        .map((id) => (id ? document.getElementById(id)?.textContent ?? '' : ''))
+        .join(' ')
+        .trim() ||
+      ((el as HTMLElement).innerText ?? el.textContent ?? '').trim() ||
+      el.getAttribute('title') ||
+      Array.from(el.querySelectorAll('img[alt]')).map((i) => i.getAttribute('alt')).join(' ').trim();
+    if (!name) add('a11y-name', el, `A ${el.getAttribute('role') ?? el.tagName.toLowerCase()} has no name a screen reader can say`, `${el.getAttribute('role') ?? el.tagName.toLowerCase()} without a name`);
+    const outer = el.parentElement?.closest(INTERACTIVE);
+    if (outer && !outside(outer)) add('nested-pressable', el, `${q(label(el) || 'A control')} sits inside ${q(label(outer) || 'another control')}`, `${label(el)} in ${label(outer)}`);
+  }
+  for (const el of Array.from(root.querySelectorAll('[tabindex]'))) {
+    if (outside(el)) continue;
+    const t = Number(el.getAttribute('tabindex'));
+    if (t > 0) add('tabindex-positive', el, `${q(label(el) || el.tagName.toLowerCase())} has tabIndex ${t}`, `${label(el)} tabindex ${t}`);
+    if (t >= 0 && el.closest('[aria-hidden="true"]') && visible(el)) add('hidden-focusable', el, `${q(label(el) || el.tagName.toLowerCase())} can take focus but is hidden from screen readers`, label(el));
+  }
+
+  // Inputs: a name, and text big enough that iOS does not zoom into it.
+  for (const el of Array.from(root.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select'))) {
+    if (outside(el) || !visible(el)) continue;
+    const id = el.getAttribute('id');
+    const named =
+      el.getAttribute('aria-label') ||
+      el.getAttribute('aria-labelledby') ||
+      el.getAttribute('title') ||
+      el.closest('label') ||
+      (id && document.querySelector(`label[for="${id}"]`));
+    if (!named) add('field-label', el, `An input${el.getAttribute('placeholder') ? ` (placeholder ${q(el.getAttribute('placeholder')!)})` : ''} has no label`, el.getAttribute('placeholder') ?? 'input');
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    if (size > 0 && size < P('input-font-16', 'min', 16)) add('input-font-16', el, `An input's text is ${size}px; iOS zooms the page into it`, `${el.getAttribute('aria-label') ?? 'input'} ${size}px`);
+  }
+
+  // Images: described or decorative, loaded, not stretched. react-native-web draws an
+  // Image as a background on a div, with a hidden <img> beside it for its natural size.
+  const tolerance = P('image-stretch', 'tolerance', 0.02);
+  for (const img of Array.from(root.querySelectorAll('img')) as HTMLImageElement[]) {
+    const holder = img.parentElement;
+    if (!holder || outside(img)) continue;
+    const box = holder.getBoundingClientRect();
+    if (box.width <= 1 || box.height <= 1 || !visible(holder)) continue;
+    const hidden = !!holder.closest('[aria-hidden="true"]') || /^(presentation|none)$/.test(holder.getAttribute('role') ?? '');
+    const described = !!(holder.getAttribute('aria-label') || img.getAttribute('alt'));
+    if (!hidden && !described) add('image-alt', holder, `An image (${(img.getAttribute('src') ?? '').split('/').pop()?.slice(0, 40)}) has no description and is not marked decorative`, img.getAttribute('src')?.slice(-40) ?? 'image');
+    if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) add('image-broken', holder, `An image did not load (${(img.getAttribute('src') ?? '').slice(-40)})`, img.getAttribute('src')?.slice(-40) ?? 'image');
+    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+      const bg = Array.from(holder.children).find((c) => c !== img && getComputedStyle(c).backgroundImage !== 'none');
+      const fill = bg ? getComputedStyle(bg).backgroundSize === '100% 100%' : getComputedStyle(img).objectFit === 'fill' && Number(getComputedStyle(img).opacity) > 0.05;
+      const ratio = box.width / box.height / (img.naturalWidth / img.naturalHeight);
+      if (fill && Math.abs(ratio - 1) > tolerance) add('image-stretch', holder, `An image is stretched ${Math.round(Math.abs(ratio - 1) * 100)}% out of shape`, `${img.getAttribute('src')?.slice(-40)} x${ratio.toFixed(2)}`);
+    }
+  }
+
+  // A scroller inside another that scrolls the same way (a nested screen or a sheet is its own).
+  if (on('nested-scroll')) {
+    const scrolls = (n: Element) => {
+      const cs = getComputedStyle(n);
+      return (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && n.scrollHeight > n.clientHeight + 1;
+    };
+    for (const el of Array.from(root.querySelectorAll('div'))) {
+      if (outside(el) || !scrolls(el) || !visible(el)) continue;
+      for (let n = el.parentElement; n; n = n.parentElement) {
+        if (n.matches('[data-design-scope],[aria-modal="true"],[role=dialog]')) break;
+        if (scrolls(n)) {
+          add('nested-scroll', el, `${q(label(el).slice(0, 30) || 'A list')} scrolls inside another vertical scroller`, label(el).slice(0, 30));
+          break;
+        }
+      }
+    }
+  }
+
+  // Tab bars: three to five tabs.
+  for (const bar of Array.from(root.querySelectorAll('[data-kind="tab-bar"]'))) {
+    if (outside(bar) || !visible(bar)) continue;
+    const n = bar.querySelectorAll('[role=tab]').length;
+    const lo = P('tab-count', 'min', 3);
+    const hi = P('tab-count', 'max', 5);
+    if (n < lo || n > hi) add('tab-count', bar, `The tab bar has ${n} tabs; it holds ${lo} to ${hi}`, `${n} tabs`);
+  }
+
+  const counted = texts.filter((el) => !silenced(el, 'font-sizes'));
+  const sizes = new Set(counted.map((el) => getComputedStyle(el).fontSize));
+  if (sizes.size > P('font-sizes', 'max', 6)) {
     const list = [...sizes].sort((a, b) => parseFloat(a) - parseFloat(b)).join(' ');
     add('font-sizes', null, `This screen uses ${sizes.size} text sizes (${list})`, list);
+  }
+  if (on('font-weights')) {
+    const weights = new Set(texts.filter((el) => !silenced(el, 'font-weights') && !mono(getComputedStyle(el))).map((el) => getComputedStyle(el).fontWeight));
+    if (weights.size > P('font-weights', 'max', 4)) {
+      const list = [...weights].sort().join(' ');
+      add('font-weights', null, `This screen uses ${weights.size} font weights (${list})`, list);
+    }
+  }
+  if (on('font-families')) {
+    // Expo loads each weight as its own family (Inter_700Bold): count faces, not files.
+    const face = (f: string) => (f.split(',')[0] ?? '').replace(/["']/g, '').replace(/_\d+.*$/, '').trim().toLowerCase();
+    const faces = new Set(texts.filter((el) => !silenced(el, 'font-families') && !mono(getComputedStyle(el))).map((el) => face(getComputedStyle(el).fontFamily)));
+    if (faces.size > P('font-families', 'max', 2)) {
+      const list = [...faces].sort().join(', ');
+      add('font-families', null, `This screen uses ${faces.size} typefaces (${list})`, list);
+    }
   }
 
   const rects = texts.flatMap((el) => {
     const r = shown(el);
     return r ? [{ el, r }] : [];
   });
+  const overlap = P('text-overlap', 'minOverlap', 4);
   for (let i = 0; i < rects.length; i++) {
     for (let j = i + 1; j < rects.length; j++) {
       const a = rects[i]!;
@@ -224,7 +398,7 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
       const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
       const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-      if (w > 4 && h > 4 && getComputedStyle(a.el).position !== 'absolute' && getComputedStyle(b.el).position !== 'absolute')
+      if (w > overlap && h > overlap && getComputedStyle(a.el).position !== 'absolute' && getComputedStyle(b.el).position !== 'absolute')
         add('text-overlap', b.el, `${q(label(a.el))} and ${q(label(b.el))} are drawn on top of each other`, `${label(a.el)} / ${label(b.el)}`);
     }
   }
@@ -247,7 +421,9 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     }
     return null;
   };
-  for (const el of texts) {
+  const normal = P('contrast', 'normal', 4.5);
+  const largeMin = P('contrast', 'large', 3);
+  for (const el of on('contrast') ? texts : []) {
     if (!shown(el)) continue;
     const bg = bgOf(el);
     if (!bg || bg === 'media') continue;
@@ -255,25 +431,27 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     const ratio = (Math.max(lum(fg), lum(bg)) + 0.05) / (Math.min(lum(fg), lum(bg)) + 0.05);
     const cs = getComputedStyle(el);
     const large = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.66 && Number(cs.fontWeight) >= 700);
-    if (ratio < (large ? 3 : 4.5)) add('contrast', el, `${q(label(el))} has ${ratio.toFixed(2)}:1 contrast, under ${large ? 3 : 4.5}:1`, `${label(el)} ${ratio.toFixed(2)}:1`);
+    const min = large ? largeMin : normal;
+    if (ratio < min) add('contrast', el, `${q(label(el))} has ${ratio.toFixed(2)}:1 contrast, under ${min}:1`, `${label(el)} ${ratio.toFixed(2)}:1`);
   }
 
   // One main action per screen: the page, or the topmost overlay, or a nested screen (data-design-scope).
   const scopes = new Map<Element | null, Element[]>();
   for (const el of Array.from(root.querySelectorAll('[data-kind="primary"]'))) {
-    if (el.closest('[data-design-check]') || !visible(el)) continue;
+    if (outside(el) || !visible(el)) continue;
     const r = shown(el);
     // On screen: inside the viewport, not under a sheet or a scrim.
     if (!r || r.right <= 0 || r.bottom <= 0 || r.left >= vw || r.top >= vh || !onTop(el)) continue;
     const scope = el.closest('[aria-modal="true"],[role=dialog],[role=alertdialog],[data-design-scope]');
     scopes.set(scope, [...(scopes.get(scope) ?? []), el]);
   }
+  const maxPrimary = P('one-primary', 'max', 1);
   for (const [scope, buttons] of scopes) {
-    const counted = buttons.filter((b) => !ignored(b, 'one-primary'));
-    if (counted.length < 2) continue;
-    const names = counted.map((b) => label(b));
+    const kept = buttons.filter((b) => !silenced(b, 'one-primary'));
+    if (kept.length <= maxPrimary) continue;
+    const names = kept.map((b) => label(b));
     const where = scope ? (scope.getAttribute('aria-label') ? `in ${q(scope.getAttribute('aria-label')!)}` : 'in this panel') : 'on this screen';
-    add('one-primary', counted[1]!, `${counted.length} main buttons ${where}: ${names.map(q).join(', ')}`, names.join(' / '));
+    add('one-primary', kept[maxPrimary]!, `${kept.length} main buttons ${where}: ${names.map(q).join(', ')}`, names.join(' / '));
   }
 
   const seen = new Set<string>();

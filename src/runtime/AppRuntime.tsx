@@ -22,6 +22,8 @@ import { findFont } from '../engine/catalog';
 import { useFaces } from './fonts';
 import { useReduceMotion } from './a11y';
 import { DesignCheckHost } from './design-check-host';
+import { RulesContext } from './rules-context';
+import { resolveRules, type RuleConfig } from '../rules/config';
 
 /**
  * One runtime renders every generated app. The spec picks the navigation
@@ -36,6 +38,7 @@ export const AppRuntime = ({
   initialScreen,
   initialParams,
   view = 'app',
+  rules,
 }: {
   spec: AppSpec;
   logo: ImageSourcePropType;
@@ -47,6 +50,8 @@ export const AppRuntime = ({
   initialParams?: Record<string, string>;
   /** 'gallery' shows every component of the genome instead of the app. */
   view?: 'app' | 'gallery';
+  /** The app's design rules (see AppgenomeProvider `rules`). */
+  rules?: RuleConfig;
 }) => {
   const profile = spec.brand.profile;
   // Example apps show their own kind of gym's content; a real app passes its backend.
@@ -71,6 +76,7 @@ export const AppRuntime = ({
   const lived = useMemo(() => (moment ? adapt(spec, fitnessCatalog, JSON.parse(moment)) : spec), [spec, moment]);
   const shown = useMemo(() => personalise(spec, { appearance, reduceMotion }), [spec, appearance, reduceMotion]);
   const theme = useMemo(() => themeFrom(shown, fitnessCatalog), [shown]);
+  const resolved = useMemo(() => resolveRules({ brand: spec.rules, app: rules }, theme), [spec.rules, rules, theme]);
   const app = useMemo(() => ({ spec: lived, copy: copyFor(spec.copy.tone, spec.brand.profile), logo, photo }), [lived, spec, logo, photo]);
   const Nav = NAV_RENDERERS[spec.navigation.archetype];
   const pairing = findFont(fitnessCatalog, spec.tokens.font);
@@ -82,7 +88,8 @@ export const AppRuntime = ({
       <AppContext.Provider value={app}>
         <ThemeProvider theme={theme}>
           <StatusBar style={shown.brand.scheme === 'dark' ? 'light' : 'dark'} />
-          <DesignCheckHost>
+          <RulesContext.Provider value={resolved}>
+          <DesignCheckHost resolved={resolved}>
             <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
               {!fontsReady ? null : view === 'gallery' ? (
                 <ComponentGallery />
@@ -102,6 +109,7 @@ export const AppRuntime = ({
               )}
             </View>
           </DesignCheckHost>
+          </RulesContext.Provider>
         </ThemeProvider>
       </AppContext.Provider>
     </CoreContext.Provider>

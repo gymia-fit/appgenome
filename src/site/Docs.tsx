@@ -8,10 +8,12 @@ import api from '../docs/api.json';
 import deps from '../docs/deps.json';
 import { BRAND_PROMPT, SKELETON_JSON } from '../library/brand-json';
 import { Themed } from './Themed';
+import { RULEBOOK } from '../rules/registry';
+import { CATEGORY_LABEL, CATEGORY_ORDER } from '../rules/types';
 import { useSiteAmbient } from './ambient';
 import { ambientise } from '../engine/ambient';
 import { siteSpecFor } from './chrome';
-import { Code, Eyebrow, H, Link, openUrl, Panel, Pill, T, useSiteSheet, type SiteColors } from './chrome';
+import { Code, Eyebrow, H, Link, openUrl, Panel, Pill, T, usePageWidth, useSiteSheet, type SiteColors } from './chrome';
 import type { Theme } from '../runtime/theme';
 import { SHOWCASE } from './Showcase';
 
@@ -25,6 +27,7 @@ export const GUIDES = [
   { id: 'generate', label: 'Generate with AI' },
   { id: 'provider', label: 'Provider' },
   { id: 'theming', label: 'Theming and tokens' },
+  { id: 'rules', label: 'Design rules' },
 ] as const;
 
 const SOURCE = 'https://github.com/gymia-fit/appgenome/blob/main/';
@@ -63,6 +66,7 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
         {page === 'generate' ? <Generate go={go} /> : null}
         {page === 'provider' ? <Provider /> : null}
         {page === 'theming' ? <Theming /> : null}
+        {page === 'rules' ? <Rules /> : null}
         {COMPONENT_DOCS[page] ? <ComponentPage id={page} seed={seed} /> : null}
         <View style={s.pager}>
           {prev ? <Link label={`← ${title(prev)}`} onPress={() => go(`docs/${prev}`)} /> : <View />}
@@ -86,11 +90,22 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => {
   );
 };
 
-const Prose = ({ children }: { children: ReactNode }) => <T size={16} muted>{children}</T>;
+/** Body copy, at a readable line length (rule line-length). */
+const Prose = ({ children }: { children: ReactNode }) => {
+  const { measure } = usePageWidth();
+  return (
+    <T size={16} muted style={{ maxWidth: measure }}>
+      {children}
+    </T>
+  );
+};
 
 const Introduction = ({ go }: { go: (to: string) => void }) => {
   const { theme } = useSiteSheet(sheet);
   const sp = theme.ui.space;
+  const { measure } = usePageWidth();
+  // The same number of characters a line at the caption size.
+  const small = (theme.type.caption.fontSize ?? 1) / (theme.type.body.fontSize ?? 1);
   return (
   <>
     <H>Introduction</H>
@@ -98,7 +113,7 @@ const Introduction = ({ go }: { go: (to: string) => void }) => {
     <Prose>Two things make it different from a theme: every value is derived from the brand inside published design rules (contrast, touch targets, proportions, motion), so a design can be new without being broken; and it is deterministic, so the same brand always gets the same design, and a change to one input moves everything related to it, nothing else.</Prose>
     <Panel>
       <T bold>What you get</T>
-      <T size={14} muted>{`${COMPONENTS.length} components (atoms, molecules, organisms) · createBrand() to derive a design · AppgenomeProvider to apply it · useTheme() to read every token in your own components.`}</T>
+      <T size={14} muted style={{ maxWidth: measure * small }}>{`${COMPONENTS.length} components (atoms, molecules, organisms) · createBrand() to derive a design · AppgenomeProvider to apply it · useTheme() to read every token in your own components.`}</T>
     </Panel>
     <View style={{ flexDirection: 'row', gap: sp.inset }}>
       <Link label="Installation →" onPress={() => go('docs/installation')} />
@@ -169,6 +184,62 @@ const Theming = () => {
     <Prose>There is no theme file to edit. A design comes from a few inputs: brand colour, light or dark, a style vector (measured from a logo and photo with the genome tool), and optional overrides for type pairing, density, shape, depth, type scale, motion and spacing scale. Every token is derived from those, and so is which variant each component uses.</Prose>
     <Code title="theme.tsx" code={SETUP.theming} />
     <Prose>Use useTheme() to build your own components from the same tokens: colors, type roles, the spacing ladder, radii, elevation, and a motion role for every kind of movement (press, enter, expand, overlay…) whose duration follows how far it travels.</Prose>
+  </>
+  );
+};
+
+const RULES_FILE = `// appgenome.rules.ts
+import { defineRules } from 'appgenome';
+
+export default defineRules({
+  extends: 'recommended', // or 'strict', 'relaxed'
+  rules: {
+    'one-primary': { level: 'error', lock: true }, // no screen may switch it off
+    'line-length': ['warn', { maxChars: 80 }],
+    // An accessibility rule loosened needs a reason:
+    contrast: { level: 'warn', reason: 'Brand guide signed off, tracked in DS-12' },
+  },
+});
+
+// App.tsx
+<AppgenomeProvider brand={brand} rules={rules}>…</AppgenomeProvider>
+
+// One part of a screen:
+<RuleScope rules={{ 'font-sizes': 'off' }} reason="Type specimen">…</RuleScope>`;
+
+const LEVEL_NAME = { error: 'error', warn: 'warning', info: 'advice' } as const;
+const PLACE_NAME = { dom: 'on screen', tree: 'components', genome: 'when generated', static: 'in the source' } as const;
+
+/** Every rule in the rulebook, by category, with why it exists (the overlay links here by id). */
+const Rules = () => {
+  const { theme } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
+  const { measure } = usePageWidth();
+  // The same number of characters a line at the smaller size.
+  const small = (theme.type.caption.fontSize ?? 1) / (theme.type.body.fontSize ?? 1);
+  const groups = CATEGORY_ORDER.map((c) => ({ c, ids: Object.keys(RULEBOOK).filter((id) => RULEBOOK[id]!.category === c) })).filter((g) => g.ids.length);
+  return (
+  <>
+    <H>Design rules</H>
+    <Prose>{`Every design decision is checked against ${Object.keys(RULEBOOK).length} rules. Some run when a brand is generated, some on the rendered screen, some on your source. In development a pill shows what a screen breaks, with the fix.`}</Prose>
+    <Prose>Rules apply in layers: the library, a preset, the brand JSON (it can only tighten), then your app. Your app is final. A RuleScope or data-design-ignore can loosen only what the app leaves unlocked.</Prose>
+    <Code title="appgenome.rules.ts" code={RULES_FILE} />
+    <Prose>Check a build with npm run design-check (rendered screens) and npm run design-lint (source). Both fail on errors; add --strict to fail on warnings too.</Prose>
+    {groups.map(({ c, ids }) => (
+      <View key={c} style={{ gap: sp.stack }}>
+        <Eyebrow>{CATEGORY_LABEL[c]}</Eyebrow>
+        {ids.map((id) => {
+          const r = RULEBOOK[id]!;
+          return (
+            <View key={id} nativeID={id} style={{ gap: sp.tight, maxWidth: measure }}>
+              <T bold>{r.title}</T>
+              <T size={13} faint mono>{`${id} · ${LEVEL_NAME[r.severity]} · ${r.where.map((w) => PLACE_NAME[w]).join(', ')}${r.protected ? ' · needs a reason to loosen' : ''}`}</T>
+              <T size={14} muted style={{ maxWidth: measure * small }}>{r.why}</T>
+            </View>
+          );
+        })}
+      </View>
+    ))}
   </>
   );
 };

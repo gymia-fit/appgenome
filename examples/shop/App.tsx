@@ -12,6 +12,7 @@ import { ProductScreen } from './screens/Product';
 import { SearchScreen } from './screens/Search';
 import { ShopStateProvider, useShop } from './store';
 import { ToastProvider } from './ui';
+import rules from '../../appgenome.rules';
 
 /**
  * A shop built on appgenome. State and navigation live above the brand, so
@@ -89,7 +90,7 @@ const Branded = () => {
   const spec = useMemo(() => storeSpec(store), [store]);
   return (
     // Phone-first: on a wide browser window the app sits in a phone-width column, and its sheets open inside it.
-    <AppgenomeProvider brand={spec} frame="phone">
+    <AppgenomeProvider brand={spec} frame="phone" rules={rules}>
       <Shell />
     </AppgenomeProvider>
   );

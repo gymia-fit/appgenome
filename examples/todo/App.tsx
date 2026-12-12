@@ -3,6 +3,7 @@ import { AppgenomeProvider, designFromJson, paletteFromImageUrl, skeletonBrand, 
 import { reducer } from './model';
 import { Shell } from './Shell';
 import { loadBrand, loadOnboarded, loadState, saveBrand, saveOnboarded, saveState, TodoContext, type TodoStore } from './store';
+import rules from '../../appgenome.rules';
 
 /**
  * A todo app whose whole design comes from one design brand JSON (a logo's
@@ -49,7 +50,7 @@ export const TodoApp = ({ readPalette = paletteFromImageUrl }: { readPalette?: (
 
   return (
     <TodoContext.Provider value={store}>
-      <AppgenomeProvider brand={spec} logo={logoSource} frame="phone">
+      <AppgenomeProvider brand={spec} logo={logoSource} frame="phone" rules={rules}>
         <Shell />
       </AppgenomeProvider>
     </TodoContext.Provider>

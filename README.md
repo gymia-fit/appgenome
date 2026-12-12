@@ -678,7 +678,81 @@ flows (the workout) own the whole screen in every navigation model; header actio
 are short verbs. All four apps now audit at zero.
 
 `npm run design-check` runs the same rules over the website and the two example
-apps (every tab, phone and desktop width).
+apps (every tab, phone and desktop width). These are the original eleven; the
+rulebook below adds the rest.
+
+## The rulebook: every rule, one place, overridable from the top
+
+All rules — the token and generation rules (contrast, scale, motion, proportions,
+genome, field), the rendered-screen rules above and the new ones (names for controls
+and images, labels for fields, no control inside a control, no `undefined` or `NaN`
+on screen, three to five tabs, readable line length, at most four weights and two
+typefaces) — live in one registry, `RULEBOOK` (`src/rules`). Each rule has a
+category, a title, why it exists, how to fix it, a default level (error, warning or
+advice), where it can run (generation, component tree, rendered screen, source) and
+its limits with hard bounds. The docs site lists them all at `?p=docs/rules`.
+
+| Category | Examples |
+|---|---|
+| Accessibility | a11y-name, image-alt, focus-visible, tabindex-positive, hidden-focusable |
+| Touch | tap-target, nested-pressable |
+| Colour | contrast, and the token contrast rules |
+| Type | tiny-text, font-sizes, font-weights, font-families, caps-length, max-text-size |
+| Layout | offscreen, text-overlap, edge-hug, line-length, nested-scroll |
+| Hierarchy | one-primary |
+| Forms | field-label, input-font-16, and the field-control rules |
+| Navigation | tab-count |
+| Components | anatomy, badge-count |
+| Images | image-broken, image-stretch |
+| Words | raw-value, placeholder-copy |
+| Configuration | unknown-rule, missing-reason, refused-override, no-literals |
+
+Settings apply in layers, lowest first: the library, a preset (`recommended`,
+`strict`, `relaxed`), the brand JSON's `rules` (it may only tighten: raise a level
+or a limit, never switch a rule off), then the app root. The app root is final.
+Accessibility rules (contrast, tap-target, tiny-text, field-label, a11y-name,
+image-alt, focus-visible and the other focus rules) are protected: loosening one
+needs a `reason`, checked by the types and again at runtime. Limits stay inside
+their bounds even at the root (a tap target never under 24). A `<RuleScope>` or
+`data-design-ignore` may loosen only what the root left unlocked; a refused
+suppression is reported as `refused-override`.
+
+```ts
+// appgenome.rules.ts
+import { defineRules } from 'appgenome';
+
+export default defineRules({
+  extends: 'recommended',
+  rules: {
+    'one-primary': { level: 'error', lock: true },        // no scope may switch it off
+    'line-length': ['warn', { maxChars: 80 }],
+    contrast: { level: 'warn', reason: 'Brand guide signed off, DS-12' },
+  },
+});
+```
+
+```tsx
+<AppgenomeProvider brand={brand} rules={rules}>…</AppgenomeProvider>
+<RuleScope rules={{ 'font-sizes': 'off' }} reason="Type specimen">…</RuleScope>
+```
+
+The field rules read their limits from the app's rules too (`maxSegments: 6` lets a
+six-size picker stay segmented). The overlay pill shows "2 errors · 1 warning",
+red for errors, amber for warnings only, nothing for advice; findings are grouped by
+category with why, fix, limits and a link to the rule's docs, and what the app
+loosened is listed, with its reason, under "Overridden". On iOS and Android,
+component-tree rules (one-primary, tab-count, badge-count) log `console.error` or
+`console.warn`, once each. `designCheck={{ ignore, minText }}` still works: it is read
+as app rules.
+
+```bash
+npm run design-check -- --strict          # warnings fail too
+npm run design-check -- --max-warnings 0  # or set a budget
+npm run design-check -- --json --deep     # JSON lines; also tab through for focus rings
+npm run design-lint                       # source rules: no-literals, font-scale lock, placeholder copy
+```
+
+All of them exit 1 on errors only; `RULES=path.ts` points them at another rules file.
 
 ## Design check in development
 

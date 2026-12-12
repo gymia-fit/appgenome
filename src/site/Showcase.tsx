@@ -216,8 +216,9 @@ const InputCard = ({ name, logo, photo, active, onPress }: { name: string; logo?
   return (
   <View style={[s.input, active && s.inputOn]}>
     <View style={{ flexDirection: 'row', gap: sp.stack }}>
-      {logo ? <Image source={logo} style={s.logo} accessibilityIgnoresInvertColors /> : <View style={[s.logo, s.blank]} />}
-      {photo ? <Image source={photo} style={[s.logo, { width: LOGO * PHOTO_ASPECT }]} accessibilityIgnoresInvertColors /> : <View style={[s.logo, s.blank, { width: LOGO * PHOTO_ASPECT }]} />}
+      {/* Thumbnails beside the brand's name: decoration, hidden from screen readers (rule image-alt). */}
+      {logo ? <Image source={logo} style={s.logo} accessibilityIgnoresInvertColors aria-hidden /> : <View style={[s.logo, s.blank]} />}
+      {photo ? <Image source={photo} style={[s.logo, { width: LOGO * PHOTO_ASPECT }]} accessibilityIgnoresInvertColors aria-hidden /> : <View style={[s.logo, s.blank, { width: LOGO * PHOTO_ASPECT }]} />}
     </View>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp.inline }}>
       <T size={14} bold>{name}</T>
@@ -235,7 +236,8 @@ const sheet = (C: SiteColors, t: Theme) =>
   inputOn: { borderColor: C.accent },
   logo: { width: LOGO, height: LOGO, borderRadius: t.shape.surface, backgroundColor: C.panelAlt },
   blank: { borderWidth: t.system.border.width, borderStyle: 'dashed', borderColor: C.faint },
-  editor: { fontFamily: MONO, fontSize: t.type.caption.fontSize, color: C.text, backgroundColor: C.panel, borderWidth: t.system.border.width, borderColor: C.border, borderRadius: t.shape.surface, padding: t.ui.space.stack, textAlignVertical: 'top' },
+  // Body size, not caption: iOS zooms into any input under 16 px (rule input-font-16).
+  editor: { fontFamily: MONO, fontSize: t.type.body.fontSize, color: C.text, backgroundColor: C.panel, borderWidth: t.system.border.width, borderColor: C.border, borderRadius: t.shape.surface, padding: t.ui.space.stack, textAlignVertical: 'top' },
   errors: { gap: t.ui.space.tight, padding: t.ui.space.stack, borderRadius: t.shape.field, backgroundColor: C.panelAlt, borderWidth: t.system.border.width, borderColor: C.bad },
   step: { backgroundColor: C.panel, borderRadius: t.shape.surface, borderWidth: t.system.border.width, borderColor: C.border, padding: t.ui.space.inset, gap: t.ui.space.inline },
 });

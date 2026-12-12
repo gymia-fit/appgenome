@@ -4,17 +4,23 @@
  * width, scrolling through each page. Same rules as the overlay and shots (auditDom).
  *
  *   npm run web                 # or any server on BASE
- *   npm run design-check        # prints each finding with its fix; exit 1 if any
+ *   npm run design-check        # prints each finding with its fix; exit 1 on errors
+ *   npm run design-check -- --strict | --max-warnings 0 | --json | --deep
+ *
+ * Rules come from the page's own provider (its brand, theme and app rules), else
+ * appgenome.rules.ts (RULES=… for another file). See scripts/audit-page.ts.
  */
 import { chromium, type Page } from 'playwright';
-import { auditDom, DESIGN_RULES, type DesignFinding, type DesignRuleId } from '../src/runtime/design-audit';
+import { RULEBOOK } from '../src/rules/registry';
+import type { ResolvedRules } from '../src/rules/types';
+import { auditPage as auditScreen, finish, focusFindings, loadRules, OPTIONS, preparePage, type Located } from './audit-page';
 
 const BASE = process.env.BASE ?? 'http://localhost:8099';
 const SIZES = [
   { name: 'phone', width: 390, height: 844 },
   { name: 'desktop', width: 1280, height: 900 },
 ] as const;
-const ROUTES = ['/', '/?p=docs/introduction', '/?app=todo', '/?app=shop', ...(process.env.ROUTES?.split(',') ?? [])];
+const ROUTES = ['/', '/?p=docs/introduction', '/?p=docs/rules', '/?app=todo', '/?app=shop', ...(process.env.ROUTES?.split(',') ?? [])];
 const PAGES = Number(process.env.PAGES ?? 12);
 
 const scrollBy = async (page: Page, dy: number): Promise<boolean> =>
@@ -31,9 +37,9 @@ const scrollBy = async (page: Page, dy: number): Promise<boolean> =>
     return main.scrollTop > before;
   }, dy);
 
-const auditPage = async (page: Page, height: number, into: Map<string, DesignFinding & { where: string }>, where: string) => {
+const auditPage = async (page: Page, height: number, into: Map<string, Located>, where: string, rules: ResolvedRules) => {
   for (let n = 1; n <= PAGES; n++) {
-    const found = await page.evaluate(auditDom as () => DesignFinding[]);
+    const found = await auditScreen(page, rules);
     for (const f of found) {
       const key = `${f.rule}|${f.detail ?? f.message}`;
       if (!into.has(key)) into.set(key, { ...f, where });
@@ -44,15 +50,21 @@ const auditPage = async (page: Page, height: number, into: Map<string, DesignFin
 };
 
 const main = async () => {
+  const rules = await loadRules();
   const browser = await chromium.launch();
-  const all = new Map<string, DesignFinding & { where: string }>();
+  const all = new Map<string, Located>();
+  const keep = (where: string) => (f: Located | Omit<Located, 'where'>) => {
+    const key = `${f.rule}|${f.detail ?? f.message}`;
+    if (!all.has(key)) all.set(key, { ...f, where });
+  };
   for (const size of SIZES) {
     const page = await browser.newPage({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 1 });
-    await page.addInitScript('window.__name = (f) => f; window.__APPGENOME_DESIGN_CHECK__ = false;');
+    await preparePage(page);
     for (const route of ROUTES) {
       await page.goto(`${BASE}${route}`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1500);
-      await auditPage(page, size.height, all, `${size.name} ${route}`);
+      await auditPage(page, size.height, all, `${size.name} ${route}`, rules);
+      if (OPTIONS.deep) (await focusFindings(page, rules)).forEach(keep(`${size.name} ${route}`));
       // Example apps: every tab of the tab bar.
       if (route.includes('app=')) {
         const tabs = await page.getByRole('tab').all();
@@ -61,21 +73,14 @@ const main = async () => {
           const name = (await tab.getAttribute('aria-label')) ?? (await tab.innerText()).trim();
           await tab.click();
           await page.waitForTimeout(800);
-          await auditPage(page, size.height, all, `${size.name} ${route} tab ${name}`);
+          await auditPage(page, size.height, all, `${size.name} ${route} tab ${name}`, rules);
         }
       }
     }
     await page.close();
   }
   await browser.close();
-  const findings = [...all.values()];
-  for (const f of findings) {
-    console.log(`[${f.rule}] ${f.where}: ${f.message}\n    fix: ${DESIGN_RULES[f.rule as DesignRuleId]?.fix ?? ''}${f.selector ? `\n    at ${f.selector}` : ''}`);
-  }
-  const totals: Record<string, number> = {};
-  for (const f of findings) totals[f.rule] = (totals[f.rule] ?? 0) + 1;
-  console.log('\ntotals', totals);
-  process.exitCode = findings.length ? 1 : 0;
+  finish([...all.values()], (rule) => RULEBOOK[rule]?.fix ?? '');
 };
 
 void main();

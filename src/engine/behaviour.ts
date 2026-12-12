@@ -80,8 +80,19 @@ export type FieldRule = {
   id: string;
   title: string;
   source: string;
-  /** Why this control is wrong for this question, or null when it is fine. */
-  rejects: (ask: FieldAsk, control: string) => string | null;
+  /** Why this control is wrong for this question, or null when it is fine. `tuning`: the app's limits. */
+  rejects: (ask: FieldAsk, control: string, tuning?: FieldTuning) => string | null;
+};
+
+/**
+ * An app's field rules (from its resolved rules, rules/config.ts fieldTuning):
+ * rules switched off, and limits moved within their bounds. Absent: the library's.
+ */
+export type FieldTuning = { off?: ReadonlySet<string>; params?: Readonly<Record<string, Readonly<Record<string, unknown>>>> };
+
+const lim = (t: FieldTuning | undefined, id: string, name: string, fallback: number): number => {
+  const v = t?.params?.[id]?.[name];
+  return typeof v === 'number' ? v : fallback;
 };
 
 const stepsOf = (a: { min: number; max: number; step: number }) => Math.round((a.max - a.min) / a.step);
@@ -99,50 +110,50 @@ export const FIELD_RULES: readonly FieldRule[] = [
     id: 'segments-few-and-short',
     title: 'A segmented control holds at most five short options',
     source: 'https://developer.apple.com/design/human-interface-guidelines/segmented-controls',
-    rejects: (ask, c) => {
+    rejects: (ask, c, t) => {
       if (ask.kind !== 'pick' || c !== 'segmented') return null;
-      if (ask.options.length > MAX_SEGMENTS) return `${ask.options.length} options, too many segments`;
-      return ask.options.some((o) => o.length > MAX_SEGMENT_LABEL) ? 'labels too long for segments' : null;
+      if (ask.options.length > lim(t, 'segments-few-and-short', 'maxSegments', MAX_SEGMENTS)) return `${ask.options.length} options, too many segments`;
+      return ask.options.some((o) => o.length > lim(t, 'segments-few-and-short', 'maxLabel', MAX_SEGMENT_LABEL)) ? 'labels too long for segments' : null;
     },
   },
   {
     id: 'short-labels-chip',
     title: 'Many short options (sizes, times) sit side by side as chips, not a tall list of rows',
     source: 'https://m3.material.io/components/chips/guidelines',
-    rejects: (ask, c) => {
-      if (ask.kind !== 'pick' || c !== 'radio' || ask.options.length <= MAX_SEGMENTS) return null;
-      return ask.options.every((o) => o.length <= MAX_CHIP_LABEL) ? `${ask.options.length} short options, chips fit` : null;
+    rejects: (ask, c, t) => {
+      if (ask.kind !== 'pick' || c !== 'radio' || ask.options.length <= lim(t, 'segments-few-and-short', 'maxSegments', MAX_SEGMENTS)) return null;
+      return ask.options.every((o) => o.length <= lim(t, 'short-labels-chip', 'maxLabel', MAX_CHIP_LABEL)) ? `${ask.options.length} short options, chips fit` : null;
     },
   },
   {
     id: 'many-options-menu',
     title: 'More than seven options go in a menu',
     source: 'https://www.nngroup.com/articles/drop-down-menus/',
-    rejects: (ask, c) => (ask.kind === 'pick' && (c === 'radio' || c === 'chips') && ask.options.length > MAX_INLINE_OPTIONS ? `${ask.options.length} options, too many to show` : null),
+    rejects: (ask, c, t) => (ask.kind === 'pick' && (c === 'radio' || c === 'chips') && ask.options.length > lim(t, 'many-options-menu', 'maxInline', MAX_INLINE_OPTIONS) ? `${ask.options.length} options, too many to show` : null),
   },
   {
     id: 'few-options-visible',
     title: 'Two or three options stay visible, not behind a menu',
     source: 'https://www.nngroup.com/articles/drop-down-menus/',
-    rejects: (ask, c) => (ask.kind === 'pick' && c === 'select' && ask.options.length < MIN_MENU_OPTIONS ? `only ${ask.options.length} options, show them` : null),
+    rejects: (ask, c, t) => (ask.kind === 'pick' && c === 'select' && ask.options.length < lim(t, 'few-options-visible', 'minMenu', MIN_MENU_OPTIONS) ? `only ${ask.options.length} options, show them` : null),
   },
   {
     id: 'chip-wall',
     title: 'More than eight choices are a list of checks, not a wall of chips',
     source: 'https://m3.material.io/components/chips/guidelines',
-    rejects: (ask, c) => (ask.kind === 'multi' && c === 'chips' && ask.options.length > MAX_CHIPS ? `${ask.options.length} choices, too many chips` : null),
+    rejects: (ask, c, t) => (ask.kind === 'multi' && c === 'chips' && ask.options.length > lim(t, 'chip-wall', 'maxChips', MAX_CHIPS) ? `${ask.options.length} choices, too many chips` : null),
   },
   {
     id: 'wide-range-slides',
     title: 'Wide ranges slide: nobody taps + twenty times',
     source: 'https://www.nngroup.com/articles/gui-slider-controls/',
-    rejects: (ask, c) => (ask.kind === 'amount' && !isCount(ask) && c === 'stepper' && stepsOf(ask) > MAX_STEPPER_TAPS ? `${stepsOf(ask)} steps, too many taps` : null),
+    rejects: (ask, c, t) => (ask.kind === 'amount' && !isCount(ask) && c === 'stepper' && stepsOf(ask) > lim(t, 'wide-range-slides', 'maxTaps', MAX_STEPPER_TAPS) ? `${stepsOf(ask)} steps, too many taps` : null),
   },
   {
     id: 'small-counts-step',
     title: 'Small exact counts are stepped, not dragged',
     source: 'https://www.nngroup.com/articles/gui-slider-controls/',
-    rejects: (ask, c) => (ask.kind === 'amount' && c === 'slider' && stepsOf(ask) < MIN_SLIDER_STEPS ? `only ${stepsOf(ask) + 1} values, step them` : null),
+    rejects: (ask, c, t) => (ask.kind === 'amount' && c === 'slider' && stepsOf(ask) < lim(t, 'small-counts-step', 'minSteps', MIN_SLIDER_STEPS) ? `only ${stepsOf(ask) + 1} values, step them` : null),
   },
   {
     id: 'counts-step',
@@ -169,18 +180,21 @@ export type ControlChoice = {
   because: readonly string[];
 };
 
-const rejections = (ask: FieldAsk, control: string): string[] => FIELD_RULES.map((r) => r.rejects(ask, control)).filter((m): m is string => m !== null);
+const rejections = (ask: FieldAsk, control: string, tuning?: FieldTuning): string[] =>
+  FIELD_RULES.filter((r) => !tuning?.off?.has(r.id))
+    .map((r) => r.rejects(ask, control, tuning))
+    .filter((m): m is string => m !== null);
 
 /**
  * The control for one field: the genome's preference when the question allows
  * it, otherwise the first control that the question allows. Every question
  * allows at least one control, so this always answers.
  */
-export const controlFor = (genome: Genome, ask: FieldAsk): ControlChoice => {
+export const controlFor = (genome: Genome, ask: FieldAsk, tuning?: FieldTuning): ControlChoice => {
   const options: readonly string[] = FIELD_CONTROLS[ask.kind];
   const preferred = genome.field?.[ask.kind] ?? options[0]!;
-  const allowed = options.filter((c) => rejections(ask, c).length === 0);
-  const because = rejections(ask, preferred);
+  const allowed = options.filter((c) => rejections(ask, c, tuning).length === 0);
+  const because = rejections(ask, preferred, tuning);
   const control = because.length === 0 ? preferred : (allowed[0] ?? preferred);
   return { control, preferred, allowed, because };
 };

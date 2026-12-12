@@ -527,7 +527,8 @@ export const PhotoHero = ({
         backgroundColor: theme.colors.surfaceAlt,
       }}
     >
-      <Image source={photo} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
+      {/* The backdrop of the hero's own words (its label says what it is): decoration (rule image-alt). */}
+      <Image source={photo} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors aria-hidden />
       <Scrim band={g.scrim === 'band'} />
       <View style={{ flex: 1, justifyContent: centre ? 'center' : 'flex-end', alignItems: centre ? 'center' : 'stretch', padding: theme.ui.space.section, gap: theme.ui.space.inline }}>
         {eyebrow ? (
