@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
-import { Linking, Platform, Pressable, ScrollView, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, useWindowDimensions, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Button, Card, Tap, Txt } from '../archetypes/ui/primitives';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { brandFromJson, BrandJsonSchema } from '../library/brand-json';
@@ -258,6 +258,78 @@ export const Section = ({ eyebrow, title, intro, children, onLayout }: { eyebrow
         </View>
       ) : null}
       {children}
+    </View>
+  );
+};
+
+/**
+ * Numbered steps: one short title and one or two sentences each, side by side
+ * when the page is wide and stacked on a phone. Optional content (code, a
+ * preview) sits under the text.
+ */
+export const Steps = ({ steps, stacked }: { steps: readonly { title: string; body: string; children?: ReactNode }[]; /** One under another even when wide (steps that hold code). */ stacked?: boolean }) => {
+  const { theme, C } = useSite();
+  const { width } = useWindowDimensions();
+  const sp = theme.ui.space;
+  const row = !stacked && width >= (theme.type.body.fontSize ?? 0) * STEPS_ROW_EMS;
+  const dot = theme.ui.avatar.sm;
+  return (
+    <View style={[{ gap: sp.stack }, row && { flexDirection: 'row', alignItems: 'stretch' }]}>
+      {steps.map((st, i) => (
+        <Card key={st.title} style={row ? { flex: 1 } : undefined}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.stack }}>
+            <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <T size={14} bold color={theme.colors.onAccent}>{String(i + 1)}</T>
+            </View>
+            <T size={17} bold style={{ flex: 1 }}>{st.title}</T>
+          </View>
+          <T size={14} muted>{st.body}</T>
+          {st.children}
+        </Card>
+      ))}
+    </View>
+  );
+};
+const STEPS_ROW_EMS = 56;
+
+/** The top of a docs page: where it sits, its title and one sentence on what it is for. */
+export const PageTitle = ({ trail, title, summary }: { trail: string; title: string; summary: string }) => {
+  const { theme } = useSite();
+  const { measure } = usePageWidth();
+  return (
+    <View style={{ gap: theme.ui.space.inline, maxWidth: measure }}>
+      <T size={13} faint>{trail}</T>
+      <H level={1}>{title}</H>
+      <T size={18} muted>{summary}</T>
+    </View>
+  );
+};
+
+/** A titled block on a docs page. */
+export const Block = ({ title, intro, children }: { title: string; intro?: string; children?: ReactNode }) => {
+  const { theme } = useSite();
+  const { measure } = usePageWidth();
+  return (
+    <View style={{ gap: theme.ui.space.stack }}>
+      <H level={2}>{title}</H>
+      {intro ? <T size={16} muted style={{ maxWidth: measure }}>{intro}</T> : null}
+      {children}
+    </View>
+  );
+};
+
+/** A short list with a bullet per line. */
+export const Bullets = ({ items }: { items: readonly string[] }) => {
+  const { theme, C } = useSite();
+  const { measure } = usePageWidth();
+  return (
+    <View style={{ gap: theme.ui.space.inline, maxWidth: measure }}>
+      {items.map((x) => (
+        <View key={x} style={{ flexDirection: 'row', gap: theme.ui.space.stack }}>
+          <T size={16} color={C.accent}>•</T>
+          <T size={16} muted style={{ flex: 1 }}>{x}</T>
+        </View>
+      ))}
     </View>
   );
 };

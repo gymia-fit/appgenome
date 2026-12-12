@@ -1,5 +1,5 @@
 import { fitnessCatalog } from '../domain/fitness/catalog';
-import { canaliseGenome } from '../engine/components';
+import { canaliseGenome, checkGenome, completeGenome, type Genome } from '../engine/components';
 import type { DesignIntent } from '../engine/design-rules';
 import { generateSpec } from '../engine/generate';
 import type { AppSpec } from '../engine/spec';
@@ -30,6 +30,31 @@ export type BrandOptions = {
   motion?: DesignIntent['motion'];
   /** Spacing scale, 0.9 to 1.12. */
   proportion?: number;
+  /**
+   * Pin any variant the engine would otherwise pick, by component and part:
+   * `{ 'step-indicator': { marker: 'sub' }, glyph: { chat: 'pair' } }`. What you
+   * pin is kept as given; every part you leave out is still chosen by the
+   * engine around it, so the rest of the design agrees with your choice.
+   */
+  components?: Genome;
+};
+
+/**
+ * Pinned variants laid over a genome. The brand's other choices stay; only
+ * those that now clash with a pin are chosen again, one component at a time,
+ * until every rule holds.
+ */
+const pin = (spec: AppSpec, pins: Genome | undefined): AppSpec => {
+  if (!pins || Object.keys(pins).length === 0) return spec;
+  const kept: Genome = { ...(spec.components ?? {}) };
+  for (const [id, genes] of Object.entries(pins)) kept[id] = { ...(kept[id] ?? {}), ...genes };
+  let genome = completeGenome(kept, spec.tokens);
+  for (const id of Object.keys(kept).filter((x) => !(x in pins))) {
+    if (checkGenome(genome, spec.tokens).length === 0) break;
+    delete kept[id];
+    genome = completeGenome(kept, spec.tokens);
+  }
+  return { ...spec, components: genome };
 };
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'brand';
@@ -48,7 +73,7 @@ export const createBrand = (options: BrandOptions): AppSpec => {
   const overrides = Object.fromEntries(
     (['font', 'density', 'shape', 'elevation', 'typeRatio', 'motion', 'proportion'] as const).filter((k) => options[k] !== undefined).map((k) => [k, options[k]!]),
   ) as Partial<Record<Knob, string | number>>;
-  if (Object.keys(overrides).length === 0) return base;
+  if (Object.keys(overrides).length === 0) return pin(base, options.components);
   const next = withKnobs(base, overrides);
-  return { ...next, components: canaliseGenome(base.components ?? {}, next.tokens) };
+  return pin({ ...next, components: canaliseGenome(base.components ?? {}, next.tokens) }, options.components);
 };
