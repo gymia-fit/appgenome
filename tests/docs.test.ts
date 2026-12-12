@@ -52,8 +52,8 @@ describe('docs', () => {
     for (const f of files) expect(f, f).not.toMatch(/src\/(apps|site|studio|skeleton)\/|archetypes\/screens|domain\/fitness\/(demo|backend|session)/);
   });
 
-  it('the folders the install deletes (site, apps, skeleton) are imported by nothing that stays', () => {
-    const removed = /^src\/(site|apps|skeleton)\//;
+  it('the folders the install deletes (site, skeleton) are imported by nothing that stays', () => {
+    const removed = /^src\/(site|skeleton)\//;
     const kept = (readdirSync(join(ROOT, 'src'), { recursive: true }) as string[])
       .map((f) => `src/${f.replace(/\\/g, '/')}`)
       .filter((f) => /\.tsx?$/.test(f) && !removed.test(f));
@@ -70,7 +70,7 @@ describe('docs', () => {
   });
 
   it('the install steps delete exactly those folders', () => {
-    expect(SETUP.install({})).toContain('npx rimraf src/appgenome/site src/appgenome/apps src/appgenome/skeleton');
+    expect(SETUP.install({})).toContain('npx rimraf src/appgenome/site src/appgenome/skeleton');
   });
 
   it('every card that holds list rows is a list card, so rows keep the side inset', () => {
