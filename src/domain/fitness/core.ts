@@ -1,6 +1,6 @@
 import type { FitnessBackend, Snapshot } from './backend';
 import { sessionReducer, startSession, toLog, type SessionEvent, type SessionState } from './session';
-import type { CartLine, Macros, Settings } from './types';
+import type { CartLine, Macros, Member, Settings } from './types';
 
 /**
  * The headless app core: state + actions, no UI. One instance per running
@@ -118,6 +118,18 @@ export const createFitnessCore = (backend: FitnessBackend, clock: () => number =
       const settings = { ...current, ...patch };
       patchData(() => ({ settings }));
       await backend.updateSettings(settings);
+    },
+    updateMember: async (patch: Partial<Omit<Member, 'id'>>) => {
+      const current = state.data?.member;
+      if (!current) return;
+      patchData(() => ({ member: { ...current, ...patch } }));
+      await backend.updateMember(patch);
+    },
+    /** Follow a program from today; null leaves it. */
+    enroll: async (programId: string | null) => {
+      const patch = { programId, programStartedAt: programId ? new Date(clock()).toISOString() : null };
+      patchData((d) => ({ member: { ...d.member, ...patch } }));
+      await backend.updateMember(patch);
     },
     deleteAccount: async () => {
       await backend.deleteAccount();

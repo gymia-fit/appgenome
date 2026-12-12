@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { View, type ImageSourcePropType } from 'react-native';
+import { AccessibilityInfo, View, type ImageSourcePropType } from 'react-native';
 import { NAV_RENDERERS } from '../archetypes/registry';
 import { Txt } from '../archetypes/ui/primitives';
 import { createMemoryBackend, type FitnessBackend } from '../domain/fitness/backend';
@@ -14,6 +14,22 @@ import { copyFor } from './copy';
 import { NavProvider } from './router';
 import { ComponentGallery } from '../archetypes/gallery';
 import { ThemeProvider, themeFrom } from './theme';
+import { personalise } from '../engine/personalise';
+
+/** The system's reduce-motion setting, live. */
+const useReduceMotion = (): boolean => {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((v) => alive && setOn(v));
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setOn);
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
+  return on;
+};
 import { findFont } from '../engine/catalog';
 import { useFaces } from './fonts';
 
@@ -28,6 +44,7 @@ export const AppRuntime = ({
   photo,
   backend,
   initialScreen,
+  initialParams,
   view = 'app',
 }: {
   spec: AppSpec;
@@ -36,6 +53,8 @@ export const AppRuntime = ({
   backend?: FitnessBackend;
   /** Open on this screen (deep link). A destination opens as its tab; anything else is pushed over home. */
   initialScreen?: string;
+  /** Route params for the deep link, e.g. { id } for a detail page. */
+  initialParams?: Record<string, string>;
   /** 'gallery' shows every component of the genome instead of the app. */
   view?: 'app' | 'gallery';
 }) => {
@@ -46,7 +65,12 @@ export const AppRuntime = ({
     void core.actions.load();
   }, [core]);
 
-  const theme = useMemo(() => themeFrom(spec, fitnessCatalog), [spec]);
+  // The member's choices: appearance from their settings, less motion from the system.
+  const appearance = useSyncExternalStore(core.subscribe, () => core.getState().data?.settings.appearance ?? 'brand', () => 'brand' as const);
+  const onboarded = useSyncExternalStore(core.subscribe, () => core.getState().data?.member.onboarded ?? true, () => true);
+  const reduceMotion = useReduceMotion();
+  const shown = useMemo(() => personalise(spec, { appearance, reduceMotion }), [spec, appearance, reduceMotion]);
+  const theme = useMemo(() => themeFrom(shown, fitnessCatalog), [shown]);
   const app = useMemo(() => ({ spec, copy: copyFor(spec.copy.tone, spec.brand.profile), logo, photo }), [spec, logo, photo]);
   const Nav = NAV_RENDERERS[spec.navigation.archetype];
   const pairing = findFont(fitnessCatalog, spec.tokens.font);
@@ -57,12 +81,19 @@ export const AppRuntime = ({
     <CoreContext.Provider value={core}>
       <AppContext.Provider value={app}>
         <ThemeProvider theme={theme}>
-          <StatusBar style={spec.brand.scheme === 'dark' ? 'light' : 'dark'} />
+          <StatusBar style={shown.brand.scheme === 'dark' ? 'light' : 'dark'} />
           <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
             {!fontsReady ? null : view === 'gallery' ? (
               <ComponentGallery />
             ) : Nav ? (
-              <NavProvider initial={spec.navigation.destinations[0] ?? fitnessCatalog.homeIntent} open={initialScreen && spec.screens[initialScreen] ? initialScreen : undefined} roots={spec.navigation.destinations}>
+              <NavProvider
+                // First run opens the welcome flow; a deep link wins.
+                key={onboarded ? 'app' : 'welcome'}
+                initial={spec.navigation.destinations[0] ?? fitnessCatalog.homeIntent}
+                open={initialScreen && spec.screens[initialScreen] ? initialScreen : !onboarded && spec.screens.welcome ? 'welcome' : undefined}
+                openParams={initialParams}
+                roots={spec.navigation.destinations}
+              >
                 <Nav />
               </NavProvider>
             ) : (

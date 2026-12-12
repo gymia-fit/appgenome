@@ -8,6 +8,8 @@ import { LegalBasic, ProfileSettings, ShopGrid } from './screens/account';
 import { ProgressCharts, ProgressJournal } from './screens/progress';
 import { SessionFlow, SessionHud } from './screens/session';
 import { TrainCollections, TrainList } from './screens/train';
+import { ClassPage, ExercisePage, LogPage, ProgramPage, WorkoutPage } from './screens/detail';
+import { WelcomeSingle, WelcomeSteps } from './screens/welcome';
 import { HubHome } from './nav/hub-home';
 import { RailTop } from './nav/rail-top';
 import { TabsBottom } from './nav/tabs-bottom';
@@ -37,6 +39,13 @@ export const SCREEN_RENDERERS: Record<string, ComponentType> = {
   'nutrition.macros': NutritionMacros,
   'body.metrics': BodyMetrics,
   'coach.inbox': CoachInbox,
+  'workout.page': WorkoutPage,
+  'exercise.page': ExercisePage,
+  'log.page': LogPage,
+  'program.page': ProgramPage,
+  'class.page': ClassPage,
+  'welcome.steps': WelcomeSteps,
+  'welcome.single': WelcomeSingle,
 };
 
 export const NAV_RENDERERS: Record<string, ComponentType> = {

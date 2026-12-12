@@ -15,9 +15,11 @@ import type {
   Settings,
   Workout,
   Announcement,
+  BookingPolicy,
   Challenge,
+  Trainer,
 } from './types';
-import { demoFor, type ClassTemplate, type DemoGym } from './demo';
+import { demoFor, MUSCLE_CUES, type ClassTemplate, type DemoGym } from './demo';
 
 /**
  * The port every app talks to. A real deployment implements it against its
@@ -36,6 +38,8 @@ export type Snapshot = {
   body: BodyEntry[];
   recovery: Recovery[];
   coach: Coach;
+  trainers: Trainer[];
+  policy: BookingPolicy;
   messages: CoachMessage[];
   announcements: Announcement[];
   challenge: Challenge | null;
@@ -56,11 +60,16 @@ export type FitnessBackend = {
   logBody(entry: BodyEntry): Promise<void>;
   /** Returns the member's message and, when the coach answers, the reply. */
   sendMessage(body: string): Promise<CoachMessage[]>;
+  updateMember(patch: Partial<Member>): Promise<void>;
 };
 
 const DAY = 86_400_000;
 
+/** Form cues by muscle group: what a coach says first. A gym's own library would carry per-exercise cues. */
+export const CUES = MUSCLE_CUES;
+
 const ex = (id: string, name: string, muscle: Workout['exercises'][number]['muscle'], sets: number, target: number, timed = false, restSeconds = 60) => ({
+  cues: CUES[muscle],
   id, name, muscle, sets, target, timed, restSeconds,
 });
 
@@ -109,6 +118,25 @@ const seedHistory = (now: number, workouts: readonly Workout[]): SessionLog[] =>
 
 const CLASS_HOURS = [7, 12.5, 18, 19.5];
 
+const INTENSITY_WORDS = { 1: 'Gentle', 2: 'Steady', 3: 'Hard' } as const;
+
+/** A plain description from the template; a real gym writes its own. */
+const describeClass = (t: ClassTemplate): string =>
+  `${INTENSITY_WORDS[t.intensity]} ${t.durationMin}-minute class in ${t.room}, led by ${t.coach}. ${t.capacity === 1 ? 'Just you and the coach.' : `Up to ${t.capacity} people, all levels welcome.`}`;
+
+/** Everyone who leads a class, with the head coach's own role. */
+const seedTrainers = (demo: DemoGym): Trainer[] => {
+  const names = [...new Set([demo.coach.name, ...demo.classes.map((c) => c.coach)])];
+  return names.map((name) => {
+    const teaches = [...new Set(demo.classes.filter((c) => c.coach === name).map((c) => c.title))];
+    return {
+      name,
+      role: name === demo.coach.name ? demo.coach.role : 'Coach',
+      bio: teaches.length > 0 ? `Teaches ${teaches.slice(0, 3).join(', ')}.` : 'Works with members one to one.',
+    };
+  });
+};
+
 /** Seven days of timetable; some classes full so the waitlist path is visible. */
 const seedClasses = (now: number, templates: readonly ClassTemplate[]): GymClass[] => {
   const midnight = now - (now % DAY);
@@ -132,6 +160,8 @@ const seedClasses = (now: number, templates: readonly ClassTemplate[]): GymClass
         spotsLeft: t.capacity - booked,
         bookedByMe: d === 1 && slot === 0,
         waitlistedByMe: false,
+        description: describeClass(t),
+        waitlistPosition: null,
       });
     });
   }
@@ -189,6 +219,8 @@ export type MemoryBackendOptions = {
   latencyMs?: number;
   /** Demo content for a kind of gym (see demo.ts); defaults to a mixed gym. */
   demo?: DemoGym;
+  /** False starts the member at the welcome flow. */
+  onboarded?: boolean;
 };
 
 /** The demo's workouts in its order, and programs that only reference them (or one starter plan). */
@@ -213,7 +245,16 @@ export const createMemoryBackend = (options: MemoryBackendOptions = {}): Fitness
   const demo = options.demo ?? demoFor(null);
   const library = demoLibrary(demo);
   const state: Snapshot = {
-    member: { id: 'm-1', name: 'Alex', joinedAt: new Date(t - 120 * DAY).toISOString(), goalPerWeek: 4 },
+    member: {
+      id: 'm-1',
+      name: 'Alex',
+      joinedAt: new Date(t - 120 * DAY).toISOString(),
+      goalPerWeek: 4,
+      onboarded: options.onboarded ?? true,
+      styles: [],
+      programId: library.programs[0]?.id ?? null,
+      programStartedAt: new Date(t - 10 * DAY).toISOString(),
+    },
     workouts: library.workouts,
     programs: library.programs,
     classes: seedClasses(t, demo.classes),
@@ -221,11 +262,13 @@ export const createMemoryBackend = (options: MemoryBackendOptions = {}): Fitness
     history: seedHistory(t, library.workouts.length > 1 ? library.workouts.slice(1) : library.workouts),
     posts: demo.posts.map((p, i) => ({ id: `post-${i + 1}`, author: p.author, body: p.body, cheers: p.cheers, cheeredByMe: i === 1, createdAt: new Date(t - [2, 9, 24, 48][i % 4]! * 3_600_000).toISOString() })),
     products: demo.products.map((p, i) => ({ id: `pr-${i + 1}`, ...p })),
-    settings: { reminders: true, units: 'kg', shareActivity: true, reminderTime: 'evening', notify: { classes: true, coach: true, challenges: false } },
+    settings: { reminders: true, units: 'kg', shareActivity: true, reminderTime: 'evening', notify: { classes: true, coach: true, challenges: false }, appearance: 'brand' },
     nutrition: seedNutrition(t),
     body: seedBody(t),
     recovery: seedRecovery(t),
     coach: { ...demo.coach },
+    trainers: seedTrainers(demo),
+    policy: { cancelHours: 12 },
     announcements: demo.announcements.map((x, i) => ({ id: `ann-${i + 1}`, ...x, at: new Date(t - [5, 72][i % 2]! * 3_600_000).toISOString() })),
     challenge: {
       id: 'ch-1',
@@ -276,14 +319,18 @@ export const createMemoryBackend = (options: MemoryBackendOptions = {}): Fitness
       if (on && !current.bookedByMe && !current.waitlistedByMe) {
         next = current.spotsLeft > 0
           ? { ...current, bookedByMe: true, booked: current.booked + 1, spotsLeft: current.spotsLeft - 1 }
-          : { ...current, waitlistedByMe: true };
+          : { ...current, waitlistedByMe: true, waitlistPosition: 1 + (current.capacity % 3) };
       } else if (!on && current.bookedByMe) {
         next = { ...current, bookedByMe: false, booked: current.booked - 1, spotsLeft: current.spotsLeft + 1 };
       } else if (!on && current.waitlistedByMe) {
-        next = { ...current, waitlistedByMe: false };
+        next = { ...current, waitlistedByMe: false, waitlistPosition: null };
       }
       state.classes = state.classes.map((c) => (c.id === classId ? next : c));
       return wait(next);
+    },
+    updateMember: async (patch) => {
+      state.member = { ...state.member, ...patch };
+      await wait(undefined);
     },
     logMeal: async (meal) => {
       state.nutrition = { ...state.nutrition, meals: [...state.nutrition.meals, meal] };

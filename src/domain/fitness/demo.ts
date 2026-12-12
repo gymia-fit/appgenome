@@ -1,4 +1,15 @@
-import type { Workout } from './types';
+import type { Muscle, Workout } from './types';
+
+/** Kept here (not imported from backend.ts) so demo.ts stays free of a cycle; backend re-uses the same words. */
+const MUSCLE_CUES: Record<Muscle, readonly string[]> = {
+  chest: ['Shoulder blades back and down', 'Lower under control', 'Press through the whole hand'],
+  back: ['Brace before you pull', 'Lead with the elbows', 'Keep the ribs down'],
+  legs: ['Knees track over the toes', 'Push the floor away', 'Stay tall through the chest'],
+  shoulders: ['Squeeze the glutes', 'Head through at the top', 'No arching to finish'],
+  arms: ['Elbows stay still', 'Full range, no swing', 'Slow on the way down'],
+  core: ['Exhale as you brace', 'Lower back stays heavy', 'Move slowly, keep the shape'],
+  full: ['Breathe steadily', 'Quality over speed', 'Rest before form breaks'],
+};
 
 /**
  * Demo content per gym type, so each example app shows what that kind of gym
@@ -22,6 +33,7 @@ export type DemoGym = {
 };
 
 const ex = (id: string, name: string, muscle: Workout['exercises'][number]['muscle'], sets: number, target: number, timed = false, restSeconds = 60) => ({
+  cues: MUSCLE_CUES[muscle],
   id, name, muscle, sets, target, timed, restSeconds,
 });
 
@@ -199,5 +211,7 @@ export const DEMO: Record<string, DemoGym> = {
     ],
   },
 };
+
+export { MUSCLE_CUES };
 
 export const demoFor = (profile: string | null | undefined): DemoGym => (profile ? DEMO[profile] : undefined) ?? DEFAULT;

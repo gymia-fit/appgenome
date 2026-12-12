@@ -84,7 +84,9 @@
         "stats-row",
         "week-bars",
         "programs-strip",
-        "announcement"
+        "program-next",
+        "announcement",
+        "badge-shelf"
       ]
     },
     "train": {
@@ -130,11 +132,35 @@
     "legal": {
       "archetype": "legal.basic",
       "blocks": []
+    },
+    "workout": {
+      "archetype": "workout.page",
+      "blocks": []
+    },
+    "exercise": {
+      "archetype": "exercise.page",
+      "blocks": []
+    },
+    "log": {
+      "archetype": "log.page",
+      "blocks": []
+    },
+    "program": {
+      "archetype": "program.page",
+      "blocks": []
+    },
+    "class": {
+      "archetype": "class.page",
+      "blocks": []
+    },
+    "welcome": {
+      "archetype": "welcome.single",
+      "blocks": []
     }
   },
   "copy": {
     "tone": "coach"
   },
   "locks": [],
-  "fingerprint": "3137bbe4"
+  "fingerprint": "5962dced"
 }

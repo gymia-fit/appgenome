@@ -11,6 +11,8 @@ export type Route = { intent: string; params?: Record<string, string> };
 
 export type Nav = {
   route: Route;
+  /** Stack depth (1 = a top-level destination); transitions push deeper and fade across. */
+  depth: number;
   canGoBack: boolean;
   go: (intent: string, params?: Record<string, string>) => void;
   /** Switch to a top-level destination, clearing the stack. */
@@ -23,23 +25,25 @@ const NavContext = createContext<Nav | null>(null);
 export const NavProvider = ({
   initial,
   open,
+  openParams,
   roots = [],
   children,
 }: {
   initial: string;
   /** Deep link: a root opens as its own tab, any other screen is pushed over `initial`. */
   open?: string;
+  openParams?: Record<string, string>;
   roots?: readonly string[];
   children: ReactNode;
 }) => {
   const [stack, setStack] = useState<Route[]>(() =>
-    !open || open === initial ? [{ intent: initial }] : roots.includes(open) ? [{ intent: open }] : [{ intent: initial }, { intent: open }],
+    !open || open === initial ? [{ intent: initial }] : roots.includes(open) ? [{ intent: open }] : [{ intent: initial }, { intent: open, params: openParams }],
   );
   const go = useCallback((intent: string, params?: Record<string, string>) => setStack((s) => [...s, { intent, params }]), []);
   const switchTo = useCallback((intent: string) => setStack([{ intent }]), []);
   const back = useCallback(() => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)), []);
   const value = useMemo<Nav>(
-    () => ({ route: stack[stack.length - 1]!, canGoBack: stack.length > 1, go, switchTo, back }),
+    () => ({ route: stack[stack.length - 1]!, depth: stack.length, canGoBack: stack.length > 1, go, switchTo, back }),
     [stack, go, switchTo, back],
   );
   return <NavContext.Provider value={value}>{children}</NavContext.Provider>;

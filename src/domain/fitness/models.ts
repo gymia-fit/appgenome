@@ -13,9 +13,19 @@ import {
   sessionsThisWeek,
   streakDays,
   weeklyVolume,
+  achievements,
+  bestLoad,
+  exerciseHistory,
+  exerciseNames,
+  lastSetsFor,
+  monthGrid,
+  programProgress,
+  sessionRecords,
 } from './insights';
 import { restRemaining, sessionProgress } from './session';
-import type { Workout } from './types';
+import type { SessionLog, Settings, Workout } from './types';
+
+const EMPTY_HISTORY: SessionLog[] = [];
 
 /**
  * One model hook per screen intent. Archetypes render these and nothing else:
@@ -54,7 +64,7 @@ export const useHomeModel = (preferredStyles: readonly Workout['style'][] = []) 
       week: lastSevenDays(data.history, now),
       weekCount: sessionsThisWeek(data.history, now),
       goalPerWeek: data.member.goalPerWeek,
-      suggested: recommendWorkout(data.history, data.workouts, preferredStyles),
+      suggested: recommendWorkout(data.history, data.workouts, data.member.styles.length > 0 ? data.member.styles : preferredStyles),
       nextClass: data.classes[0] ?? null,
       classes: data.classes,
       lastSession: data.history[0] ?? null,
@@ -64,6 +74,8 @@ export const useHomeModel = (preferredStyles: readonly Workout['style'][] = []) 
       challenge: data.challenge ? { ...data.challenge, ...challengeProgress(data.challenge, data.history, now) } : null,
       pass: { code: passCode(data.member.id, now), name: data.member.name },
       start: core.actions.startSession,
+      achievements: achievements(data.history, data.workouts, now, data.member.goalPerWeek),
+      program: programOf(data, now),
     };
     // preferredStyles is a static archetype constant.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -100,7 +112,18 @@ export const useSessionModel = () => {
   }, [core, session?.phase]);
 
   const exercise = session ? session.workout.exercises[session.exerciseIndex] ?? null : null;
+  const history = useCoreState((s) => s.data?.history ?? EMPTY_HISTORY);
+  // "Last time" for this exercise and set: the first thing Strong and Hevy show.
+  const lastSets = exercise ? lastSetsFor(history, exercise.id) : [];
+  const previous = session && lastSets.length > 0 ? lastSets[Math.min(session.setIndex, lastSets.length - 1)] ?? null : null;
+  const names = session ? new Map(session.workout.exercises.map((e) => [e.id, e.name] as const)) : new Map<string, string>();
   return {
+    previous,
+    best: exercise ? bestLoad(history, exercise.id) : null,
+    /** Records this session has set so far (against everything before it). */
+    records: session ? sessionRecords({ id: 'current', sets: session.sets }, history, names) : [],
+    minutes: session ? Math.max(1, Math.round((core.now() - session.startedAt) / 60_000)) : 0,
+    volume: session ? session.sets.reduce((sum, s) => sum + (s.load ?? 0) * s.value, 0) : 0,
     active: session !== null,
     session,
     exercise,
@@ -128,6 +151,8 @@ export const useProgressModel = () => {
       records: personalRecords(history, data?.workouts ?? []),
       totalSessions: history.length,
       totalMinutes: history.reduce((sum, h) => sum + h.minutes, 0),
+      calendar: monthGrid(history, now),
+      achievements: achievements(history, data?.workouts ?? [], now, data?.member.goalPerWeek ?? 3),
     };
   }, [core, data]);
 };
@@ -183,6 +208,109 @@ export const useProfileModel = () => {
     update: core.actions.updateSettings,
     deleteAccount: core.actions.deleteAccount,
   };
+};
+
+/** One workout, its exercises with the member's best and last result for each. */
+export const useWorkoutModel = (id: string | undefined) => {
+  const core = useCore();
+  const data = useData();
+  return useMemo(() => {
+    // No id (a bare deep link): the workout Home would suggest.
+    const workout = data?.workouts.find((w) => w.id === id) ?? (id === undefined && data ? recommendWorkout(data.history, data.workouts, data.member.styles) : null);
+    const history = data?.history ?? [];
+    return {
+      workout,
+      exercises: (workout?.exercises ?? []).map((e) => ({ exercise: e, best: bestLoad(history, e.id), last: lastSetsFor(history, e.id)[0] ?? null })),
+      timesDone: history.filter((h) => h.workoutId === workout?.id).length,
+      inProgram: data ? programsWith(data.programs, workout?.id) : [],
+      start: core.actions.startSession,
+    };
+  }, [core, data, id]);
+};
+
+const programsWith = (programs: readonly { id: string; title: string; workoutIds: string[] }[], workoutId: string | undefined) =>
+  programs.filter((p) => workoutId !== undefined && p.workoutIds.includes(workoutId)).map((p) => p.title);
+
+/** One exercise: cues, best load, and its history across sessions. */
+export const useExerciseModel = (id: string | undefined) => {
+  const data = useData();
+  return useMemo(() => {
+    // No id: the exercise of the member's latest set.
+    const fallback = id === undefined ? data?.history[0]?.sets[0]?.exerciseId : undefined;
+    const exId = id ?? fallback;
+    const exercise = data?.workouts.flatMap((w) => w.exercises).find((e) => e.id === exId) ?? null;
+    const history = data?.history ?? [];
+    const points = exId ? exerciseHistory(history, exId) : [];
+    return { exercise, best: exId ? bestLoad(history, exId) : null, points, recent: [...points].reverse().slice(0, 5) };
+  }, [data, id]);
+};
+
+/** One finished session with the records it set. */
+export const useLogModel = (id: string | undefined) => {
+  const data = useData();
+  return useMemo(() => {
+    const history = data?.history ?? [];
+    // No id: the latest session.
+    const log = history.find((h) => h.id === id) ?? (id === undefined ? history[0] ?? null : null);
+    const names = exerciseNames(data?.workouts ?? []);
+    const older = log ? history.slice(history.indexOf(log) + 1) : [];
+    const byExercise = log
+      ? [...new Set(log.sets.map((s) => s.exerciseId))].map((exerciseId) => ({ exerciseId, name: names.get(exerciseId) ?? exerciseId, sets: log.sets.filter((s) => s.exerciseId === exerciseId) }))
+      : [];
+    return { log, records: log ? sessionRecords(log, older, names) : [], byExercise };
+  }, [data, id]);
+};
+
+/** One class: who leads it, the policy, and booking. */
+export const useClassModel = (id: string | undefined) => {
+  const core = useCore();
+  const data = useData();
+  return useMemo(() => {
+    // No id: the next class.
+    const gymClass = data?.classes.find((c) => c.id === id) ?? (id === undefined ? data?.classes[0] ?? null : null);
+    const trainer = gymClass ? data?.trainers.find((t) => t.name === gymClass.coach) ?? null : null;
+    const now = core.now();
+    const hoursToStart = gymClass ? (Date.parse(gymClass.startsAt) - now) / 3_600_000 : 0;
+    const cancelHours = data?.policy.cancelHours ?? 0;
+    return {
+      gymClass,
+      trainer,
+      cancelHours,
+      /** Cancelling now would fall inside the late-cancel window. */
+      lateCancel: !!gymClass?.bookedByMe && hoursToStart < cancelHours,
+      toggleBooking: core.actions.toggleBooking,
+    };
+  }, [core, data, id]);
+};
+
+/** First-run setup: weekly goal, styles, reminder time and units. */
+export const useWelcomeModel = () => {
+  const core = useCore();
+  const data = useData();
+  return {
+    member: data?.member ?? null,
+    settings: data?.settings ?? null,
+    finish: async (answers: { goalPerWeek: number; styles: Workout['style'][]; reminderTime: Settings['reminderTime']; units: Settings['units'] }) => {
+      await core.actions.updateSettings({ reminderTime: answers.reminderTime, units: answers.units, reminders: true });
+      await core.actions.updateMember({ goalPerWeek: answers.goalPerWeek, styles: answers.styles, onboarded: true });
+    },
+  };
+};
+
+const programOf = (data: NonNullable<CoreState['data']>, now: number) => {
+  const program = data.programs.find((p) => p.id === data.member.programId);
+  if (!program || !data.member.programStartedAt) return null;
+  const progress = programProgress(program, data.history, data.member.programStartedAt, now);
+  return { ...program, ...progress, next: data.workouts.find((w) => w.id === progress.nextWorkoutId) ?? null };
+};
+
+export const useProgramsModel = () => {
+  const core = useCore();
+  const data = useData();
+  return useMemo(
+    () => ({ programs: data?.programs ?? [], current: data ? programOf(data, core.now()) : null, enroll: core.actions.enroll }),
+    [core, data],
+  );
 };
 
 export const useClassesModel = () => {

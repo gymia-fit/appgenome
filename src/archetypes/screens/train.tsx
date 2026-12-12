@@ -5,7 +5,7 @@ import type { Workout } from '../../domain/fitness/types';
 import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
-import { Button, Card, Chip, Page, Row, Txt } from '../ui/primitives';
+import { Card, Chip, Page, Row, Tap, Txt } from '../ui/primitives';
 import { Icon, IconTile, ScreenTitle } from '../ui/kit';
 import { EmptyState, SearchField } from '../ui/controls';
 
@@ -17,9 +17,7 @@ export const TrainList = () => {
   const m = useTrainModel();
   const nav = useNav();
   const theme = useTheme();
-  const { copy } = useApp();
   const [style, setStyle] = useState<(typeof STYLES)[number]>('all');
-  const [open, setOpen] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
   const list = m.workouts.filter((w) => (style === 'all' || w.style === style) && (!q || `${w.title} ${w.focus}`.toLowerCase().includes(q)));
@@ -44,7 +42,7 @@ export const TrainList = () => {
       <View style={{ gap: theme.ui.space.inline }}>
         {list.map((w) => (
           <View key={w.id}>
-            <Card onPress={() => setOpen(open === w.id ? null : w.id)} accessibilityLabel={w.title}>
+            <Card onPress={() => nav.go('workout', { id: w.id })} accessibilityLabel={w.title}>
               <Row gap="stack">
                 <IconTile icon={w.style} />
                 <View style={{ flex: 1, gap: theme.ui.space.hairline }}>
@@ -57,17 +55,6 @@ export const TrainList = () => {
                 </View>
                 <Icon name="next" size="md" color={theme.colors.textMuted} />
               </Row>
-              {open === w.id ? (
-                <View style={{ gap: theme.ui.space.inline, marginTop: theme.ui.space.inline }}>
-                  {w.exercises.map((e) => (
-                    <Row key={e.id} style={{ justifyContent: 'space-between' }}>
-                      <Txt>{e.name}</Txt>
-                      <Txt muted>{e.sets} × {e.target}{e.timed ? 's' : ''}</Txt>
-                    </Row>
-                  ))}
-                  <Button label={copy.start} onPress={() => { m.start(w.id); nav.go('session'); }} />
-                </View>
-              ) : null}
             </Card>
           </View>
         ))}
@@ -89,20 +76,25 @@ export const TrainCollections = () => {
       {m.programs.map((p) => (
         <Card key={p.id} tone="soft" style={{ gap: theme.ui.space.stack }}>
           <Txt variant="label">{p.weeks} weeks</Txt>
-          <Txt variant="title">{p.title}</Txt>
+          <Tap label={`${p.title}, program details`} onPress={() => nav.go('program', { id: p.id })} align="flex-start">
+            <Row gap="inline">
+              <Txt variant="title">{p.title}</Txt>
+              <Icon name="next" size="md" color={theme.colors.accentText} />
+            </Row>
+          </Tap>
           <Txt muted>{p.blurb}</Txt>
           {p.workoutIds.map((id) => {
             const w = m.workoutById(id);
             if (!w) return null;
             return (
-              <Card key={id} onPress={() => { m.start(w.id); nav.go('session'); }} accessibilityLabel={`${copy.start}: ${w.title}`}>
+              <Card key={id} onPress={() => nav.go('workout', { id: w.id })} accessibilityLabel={w.title}>
                 <Row gap="stack">
                   <IconTile icon={w.style} />
                   <View style={{ flex: 1 }}>
                     <Txt variant="headline">{w.title}</Txt>
                     <Txt variant="caption">{w.minutes} min</Txt>
                   </View>
-                  <Icon name="session" size="md" color={theme.colors.accentText} />
+                  <Icon name="next" size="md" color={theme.colors.textMuted} />
                 </Row>
               </Card>
             );

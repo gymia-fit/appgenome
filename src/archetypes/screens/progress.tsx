@@ -1,55 +1,70 @@
 import { View } from 'react-native';
-import { useProgressModel } from '../../domain/fitness/models';
+import { useCore, useProfileModel, useProgressModel } from '../../domain/fitness/models';
+import { loadIn } from '../../domain/fitness/insights';
 import { useApp } from '../../runtime/app-context';
+import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
-import { Bars, Card, Divider, Page, Row, Txt, shortDate } from '../ui/primitives';
-import { ScreenTitle } from '../ui/kit';
+import { Bars, Card, Page, Row, Txt, shortDate } from '../ui/primitives';
+import { IconTile, ListRow, ScreenTitle, SectionHeader } from '../ui/kit';
+import { MonthGrid, Shelf, StatTile, Timeline } from '../ui/blocks';
+import { AchievementCard } from './home-shared';
+
+const MONDAY_FIRST = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 /* ---------- progress.charts: volume, records, tables ---------- */
 
 export const ProgressCharts = () => {
   const m = useProgressModel();
+  const nav = useNav();
+  const core = useCore();
+  const units = useProfileModel().settings?.units ?? 'kg';
   const theme = useTheme();
   return (
-    <Page>
+    <Page onRefresh={core.actions.load}>
       <ScreenTitle title="Progress" />
       <Row gap="inline">
-        {[
-          ['Sessions', m.totalSessions],
-          ['Hours', Math.round(m.totalMinutes / 60)],
-          ['Streak', m.streak],
-        ].map(([label, value]) => (
-          <Card key={label} style={{ flex: 1 }}>
-            <Txt variant="label">{label}</Txt>
-            <Txt variant="stat">{value}</Txt>
-          </Card>
-        ))}
+        <StatTile label="Sessions" value={m.totalSessions} series={m.volume.map((v) => (v > 0 ? 1 : 0))} />
+        <StatTile label="Hours" value={Math.round(m.totalMinutes / 60)} />
+        <StatTile label="Streak" value={m.streak} unit="d" />
       </Row>
       <Card>
-        <Txt variant="label">Weekly volume (kg × reps)</Txt>
-        <Bars values={m.volume} size="md" labels={m.volume.map((_, i) => `W${i + 1}`)} />
+        <Txt variant="label">Last 5 weeks</Txt>
+        <MonthGrid days={m.calendar} labels={MONDAY_FIRST} />
       </Card>
       <Card>
-        <Txt variant="label">Personal records</Txt>
-        {m.records.map((r, i) => (
-          <View key={r.exerciseId} style={{ gap: theme.ui.space.inline }}>
-            {i > 0 ? <Divider /> : null}
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Txt>{r.name}</Txt>
-              <Txt variant="title" color={theme.colors.accentText}>{r.load} kg × {r.reps}</Txt>
-            </Row>
-          </View>
-        ))}
+        <Txt variant="label">Weekly volume ({units} × reps)</Txt>
+        <Bars values={m.volume.map((v) => loadIn(v, units))} size="md" labels={m.volume.map((_, i) => `W${i + 1}`)} />
       </Card>
-      <Card>
-        <Txt variant="label">Recent</Txt>
-        {m.history.slice(0, 6).map((h) => (
-          <Row key={h.id} style={{ justifyContent: 'space-between' }}>
-            <Txt numberOfLines={1} style={{ flex: 1 }}>{h.workoutTitle}</Txt>
-            <Txt muted>{shortDate(h.finishedAt)} · {h.minutes}m{h.effort ? ` · RPE ${h.effort}` : ''}</Txt>
-          </Row>
-        ))}
-      </Card>
+      <View style={{ gap: theme.ui.space.inline }}>
+        <SectionHeader title="Personal records" />
+        <Card style={{ paddingVertical: theme.ui.space.tight }}>
+          {m.records.map((r, i) => (
+            <ListRow
+              key={r.exerciseId}
+              leading={<IconTile icon="record" />}
+              title={r.name}
+              subtitle={`${loadIn(r.load, units)} ${units} × ${r.reps}`}
+              onPress={() => nav.go('exercise', { id: r.exerciseId })}
+              last={i === m.records.length - 1}
+            />
+          ))}
+        </Card>
+      </View>
+      <Shelf title="Achievements" items={m.achievements} keyOf={(a) => a.id} render={(a, size) => <AchievementCard a={a} height={size.height} />} />
+      <View style={{ gap: theme.ui.space.inline }}>
+        <SectionHeader title="Recent" />
+        <Card style={{ paddingVertical: theme.ui.space.tight }}>
+          {m.history.slice(0, 6).map((h, i, all) => (
+            <ListRow
+              key={h.id}
+              title={h.workoutTitle}
+              subtitle={`${shortDate(h.finishedAt)} · ${h.minutes} min${h.effort ? ` · effort ${h.effort}/10` : ''}`}
+              onPress={() => nav.go('log', { id: h.id })}
+              last={i === all.length - 1}
+            />
+          ))}
+        </Card>
+      </View>
     </Page>
   );
 };
@@ -58,25 +73,26 @@ export const ProgressCharts = () => {
 
 export const ProgressJournal = () => {
   const m = useProgressModel();
-  const theme = useTheme();
+  const nav = useNav();
+  const core = useCore();
   const { copy } = useApp();
   return (
-    <Page>
+    <Page onRefresh={core.actions.load}>
       <ScreenTitle title="Journal" />
       <Txt muted>{copy.streak(m.streak)} {copy.totals(m.totalSessions, Math.round(m.totalMinutes / 60))}</Txt>
-      {m.history.slice(0, 12).map((h) => (
-        <Row key={h.id} gap="stack" style={{ alignItems: 'flex-start' }}>
-          <View style={{ alignItems: 'center', width: theme.ui.icon.md, paddingTop: theme.ui.space.tight }}>
-            <View style={{ width: theme.ui.dot, height: theme.ui.dot, borderRadius: theme.ui.dot / 2, backgroundColor: theme.colors.accent }} />
-            <View style={{ width: theme.ui.track.line, flex: 1, minHeight: theme.ui.leading, backgroundColor: theme.colors.border }} />
-          </View>
-          <View style={{ flex: 1, gap: theme.ui.space.tight }}>
-            <Txt variant="label">{shortDate(h.finishedAt)}</Txt>
-            <Txt variant="title">{h.workoutTitle}</Txt>
-            <Txt muted>{h.note || copy.sessionNote(h.minutes)}{h.effort ? ` Effort ${h.effort}/10.` : ''}</Txt>
-          </View>
-        </Row>
-      ))}
+      <Card>
+        <MonthGrid days={m.calendar} labels={MONDAY_FIRST} />
+      </Card>
+      <Timeline
+        items={m.history.slice(0, 12).map((h) => ({
+          key: h.id,
+          time: shortDate(h.finishedAt),
+          title: h.workoutTitle,
+          detail: `${h.note || copy.sessionNote(h.minutes)}${h.effort ? ` Effort ${h.effort}/10.` : ''}`,
+          done: true,
+          onPress: () => nav.go('log', { id: h.id }),
+        }))}
+      />
     </Page>
   );
 };

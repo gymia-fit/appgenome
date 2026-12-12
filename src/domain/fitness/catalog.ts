@@ -23,6 +23,15 @@ export const fitnessCatalog: Catalog = {
     { id: 'coach', label: 'Coach', kind: 'destination', priority: 5, requiresFeature: 'coach', vector: vec({ premium: 0.8, community: 0.6 }), aliases: ['coach', 'messages', 'chat', 'inbox'] },
     { id: 'session', label: 'Workout session', kind: 'flow', reachableVia: ['home', 'train'], priority: 0, vector: vec({}), aliases: ['session', 'player', 'workout screen'] },
     { id: 'legal', label: 'Privacy & terms', kind: 'detail', required: true, reachableVia: ['profile'], priority: 0, vector: vec({}) },
+    // Detail pages carry an id in the route (nav.go('workout', { id })). Every real fitness app has them:
+    // the workout before you start, the exercise and its history, the session after, the class before you book.
+    { id: 'workout', label: 'Workout', kind: 'detail', required: true, reachableVia: ['train', 'home'], priority: 0, vector: vec({}) },
+    { id: 'exercise', label: 'Exercise', kind: 'detail', required: true, reachableVia: ['workout'], priority: 0, vector: vec({}) },
+    { id: 'log', label: 'Session', kind: 'detail', required: true, reachableVia: ['progress'], priority: 0, vector: vec({}) },
+    { id: 'program', label: 'Program', kind: 'detail', required: true, reachableVia: ['train', 'home'], priority: 0, vector: vec({}) },
+    { id: 'class', label: 'Class', kind: 'detail', requiresFeature: 'classes', reachableVia: ['classes', 'home'], priority: 0, vector: vec({}) },
+    // First run: goal, styles, reminder time, units. Shown once, then from Profile.
+    { id: 'welcome', label: 'Welcome', kind: 'flow', required: true, reachableVia: ['profile'], priority: 0, vector: vec({}), aliases: ['welcome', 'onboarding', 'setup'] },
   ],
   navs: [
     {
@@ -89,6 +98,8 @@ export const fitnessCatalog: Catalog = {
         { id: 'checkin-pass', label: 'Entry pass', requiresFeature: 'checkin', vector: vec({ density: 0.6, energy: 0.5 }), aliases: ['pass', 'check-in', 'checkin', 'barcode', 'qr'] },
         { id: 'announcement', label: 'Gym news', vector: vec({ community: 0.6, warmth: 0.5 }), aliases: ['news', 'announcement', 'announcements'] },
         { id: 'challenge-card', label: 'Gym challenge', requiresFeature: 'community', vector: vec({ energy: 0.85, community: 0.8, playfulness: 0.6 }), aliases: ['challenge', 'challenges'] },
+        { id: 'program-next', label: 'Program: next session', vector: vec({ density: 0.6, premium: 0.6, energy: 0.6 }), aliases: ['program', 'plan'] },
+        { id: 'badge-shelf', label: 'Achievements', vector: vec({ playfulness: 0.8, energy: 0.7, community: 0.5 }), aliases: ['achievements', 'badges', 'awards'] },
       ],
     },
     {
@@ -107,6 +118,7 @@ export const fitnessCatalog: Catalog = {
         { id: 'circle-note', label: 'From the circle', requiresFeature: 'community', vector: vec({ community: 0.85, warmth: 0.8 }), aliases: ['post', 'highlight', 'community', 'circle'] },
         { id: 'checkin-pass', label: 'Entry pass', requiresFeature: 'checkin', vector: vec({ calm: 0.6, minimalism: 0.6 }), aliases: ['pass', 'check-in', 'checkin', 'barcode', 'qr'] },
         { id: 'announcement', label: 'Studio news', vector: vec({ warmth: 0.8, calm: 0.6, community: 0.6 }), aliases: ['news', 'announcement', 'announcements'] },
+        { id: 'program-next', label: 'Your program', vector: vec({ calm: 0.6, warmth: 0.6 }), aliases: ['program', 'plan'] },
       ],
     },
     {
@@ -159,6 +171,14 @@ export const fitnessCatalog: Catalog = {
     { id: 'coach.inbox', intent: 'coach', label: 'Coach inbox', vector: vec({}) },
     { id: 'profile.settings', intent: 'profile', label: 'Profile & settings', vector: vec({}) },
     { id: 'legal.basic', intent: 'legal', label: 'Legal', vector: vec({}) },
+    { id: 'workout.page', intent: 'workout', label: 'Workout page', vector: vec({}) },
+    { id: 'exercise.page', intent: 'exercise', label: 'Exercise page', vector: vec({}) },
+    { id: 'log.page', intent: 'log', label: 'Session summary', vector: vec({}) },
+    { id: 'program.page', intent: 'program', label: 'Program page', vector: vec({}) },
+    { id: 'class.page', intent: 'class', label: 'Class page', vector: vec({}) },
+    // One question per screen for energetic brands; one calm page for minimal ones.
+    { id: 'welcome.steps', intent: 'welcome', label: 'Step by step', vector: vec({ energy: 0.7, playfulness: 0.7, density: 0.5 }), aliases: ['steps'] },
+    { id: 'welcome.single', intent: 'welcome', label: 'One page', vector: vec({ minimalism: 0.85, calm: 0.8, density: 0.3 }), aliases: ['single'] },
   ],
   fonts: [
     // Real bundled faces (SIL OFL, see engine/fonts.ts). Body text stays a workhorse sans except for the rounded pairing.

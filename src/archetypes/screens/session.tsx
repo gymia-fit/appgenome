@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { useSessionModel, useTrainModel } from '../../domain/fitness/models';
+import { useProfileModel, useSessionModel, useTrainModel } from '../../domain/fitness/models';
+import { loadIn } from '../../domain/fitness/insights';
+import { Ring } from '../ui/charts';
+import { StatTile, haptic } from '../ui/blocks';
 import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Page, ProgressLine, Row, Tap, Txt } from '../ui/primitives';
-import { Dialog, Slider, TextField } from '../ui/controls';
+import { Badge, Banner, Dialog, Slider, TextField } from '../ui/controls';
+
+const LB_PER_KG = 2.20462;
 import { IconButton } from '../ui/kit';
 
 /** Shown by both session archetypes when nothing is running yet. */
@@ -35,6 +40,7 @@ const Chooser = ({ styles }: { styles: string[] }) => {
 
 const Finish = ({ withNote }: { withNote: boolean }) => {
   const s = useSessionModel();
+  const units = useProfileModel().settings?.units ?? 'kg';
   const nav = useNav();
   const { copy } = useApp();
   const [note, setNote] = useState('');
@@ -43,10 +49,15 @@ const Finish = ({ withNote }: { withNote: boolean }) => {
     <Page>
       <Txt variant="display">{copy.doneTitle}</Txt>
       <Txt muted>{copy.doneBody}</Txt>
-      <Card>
-        <Txt variant="label">Sets logged</Txt>
-        <Txt variant="number">{s.session?.sets.length ?? 0}</Txt>
-      </Card>
+      {/* The summary first (what you did), then the one question (how hard): Strava and Hevy end this way. */}
+      <Row gap="inline">
+        <StatTile label="Minutes" value={s.minutes} />
+        <StatTile label="Sets" value={s.session?.sets.length ?? 0} />
+        {s.volume > 0 ? <StatTile label="Volume" value={loadIn(s.volume, units)} /> : null}
+      </Row>
+      {s.records.length > 0 ? (
+        <Banner tone="success" title={s.records.length === 1 ? 'New record' : `${s.records.length} new records`} body={s.records.map((r) => `${r.name} ${loadIn(r.load, units)} ${units}`).join(' · ')} />
+      ) : null}
       {/* Session RPE (Foster's 1-10 scale): one tap-free number coaches already use to plan load. */}
       <Card>
         <Slider label="How hard was it?" value={effort} min={1} max={10} onChange={setEffort} format={(v) => `${v} · ${EFFORT_WORDS[v] ?? ''}`} />
@@ -108,12 +119,20 @@ export const SessionHud = () => {
   const s = useSessionModel();
   const theme = useTheme();
   const { copy } = useApp();
-  const [load, setLoad] = useState(40);
+  const units = useProfileModel().settings?.units ?? 'kg';
+  const [load, setLoad] = useState(0);
   const [ending, setEnding] = useState(false);
   const [reps, setReps] = useState(5);
+  // Start each set from what the member did last time (Strong, Hevy): no retyping, and a nudge to match it.
+  const prevLoad = s.previous?.load ?? null;
+  const prevValue = s.previous?.value ?? null;
   useEffect(() => {
-    if (s.exercise) setReps(s.exercise.target);
-  }, [s.exercise]);
+    if (!s.exercise) return;
+    setReps(prevValue ?? s.exercise.target);
+    setLoad(prevLoad !== null ? loadIn(prevLoad, units) : 0);
+  }, [s.exercise, s.session?.setIndex, prevLoad, prevValue, units]);
+  const toKg = (v: number) => (units === 'lb' ? v / LB_PER_KG : v);
+  const isRecord = s.best !== null && toKg(load) > s.best;
 
   if (!s.active || !s.session) return <Chooser styles={['strength', 'conditioning']} />;
   if (s.session.phase === 'done') return <Finish withNote={false} />;
@@ -130,8 +149,7 @@ export const SessionHud = () => {
       <ProgressLine value={s.progress} />
       {s.session.phase === 'rest' ? (
         <Card tone="alt" style={{ alignItems: 'center', paddingVertical: theme.ui.space.section }}>
-          <Txt variant="label">{copy.rest}</Txt>
-          <Txt variant="number" style={{ fontSize: theme.ui.type.timer.size, lineHeight: theme.ui.type.timer.lineHeight }}>{s.restLeft}</Txt>
+          <Ring value={e.restSeconds > 0 ? s.restLeft / e.restSeconds : 0} size={theme.ui.ring.lg} label={String(s.restLeft)} sub={copy.rest} />
           <Button label={copy.skip} kind="secondary" onPress={s.skipRest} />
         </Card>
       ) : (
@@ -140,12 +158,18 @@ export const SessionHud = () => {
             <Txt variant="label">Set {s.session.setIndex + 1} of {e.sets}</Txt>
             <Txt variant="display" style={{ fontSize: theme.ui.type.timerSub.size, lineHeight: theme.ui.type.timerSub.lineHeight }}>{e.name}</Txt>
             <Txt muted>Target {e.target}{e.timed ? ' s' : ' reps'} · rest {e.restSeconds}s</Txt>
+            {s.previous ? (
+              <Row gap="inline" style={{ marginTop: theme.ui.space.tight }}>
+                <Txt variant="caption">Last time: {s.previous.load !== null ? `${loadIn(s.previous.load, units)} ${units} × ` : ''}{s.previous.value}</Txt>
+                {isRecord ? <Badge value="Record" /> : null}
+              </Row>
+            ) : null}
           </View>
           <Row gap="inline">
-            {e.timed ? null : <Stepper label="Load" value={load} step={2.5} onChange={setLoad} suffix="kg" />}
+            {e.timed ? null : <Stepper label="Load" value={load} step={units === 'lb' ? 5 : 2.5} onChange={setLoad} suffix={units} />}
             <Stepper label={e.timed ? 'Seconds' : 'Reps'} value={reps} step={1} onChange={setReps} suffix="" />
           </Row>
-          <Button label={copy.logSet} onPress={() => s.completeSet(reps, e.timed ? null : load)} />
+          <Button label={copy.logSet} onPress={() => { haptic(theme); s.completeSet(reps, e.timed ? null : toKg(load)); }} />
         </>
       )}
       {s.nextExercise ? <Txt muted>Next: {s.nextExercise.name}</Txt> : null}
@@ -199,31 +223,13 @@ export const SessionFlow = () => {
       </Row>
       <EndConfirm visible={ending} onCancel={() => setEnding(false)} />
       <View style={{ alignItems: 'center', gap: theme.ui.space.section, paddingVertical: theme.ui.space.section }}>
-        <View
-          style={{
-            width: size,
-            height: size,
-            borderRadius: size / 2,
-            borderWidth: theme.ui.ring.stroke,
-            borderColor: s.session.phase === 'rest' ? theme.colors.border : theme.colors.accent,
-            backgroundColor: theme.colors.accentSoft,
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: theme.ui.space.inset,
-          }}
-        >
-          {s.session.phase === 'rest' ? (
-            <>
-              <Txt variant="title">{copy.rest}</Txt>
-              <Txt variant="number">{s.restLeft}</Txt>
-            </>
-          ) : (
-            <>
-              <Txt variant="number">{e?.timed ? Math.max(0, (e.target ?? 0) - held) : e?.target}</Txt>
-              <Txt muted>{e?.timed ? 'seconds' : 'reps'}</Txt>
-            </>
-          )}
-        </View>
+        {/* The ring empties as the hold or the rest runs down: the time left at a glance. */}
+        <Ring
+          size={size}
+          value={s.session.phase === 'rest' ? (s.exercise && s.exercise.restSeconds > 0 ? s.restLeft / s.exercise.restSeconds : 0) : e?.timed ? Math.max(0, (e.target - held) / e.target) : 1}
+          label={String(s.session.phase === 'rest' ? s.restLeft : e?.timed ? Math.max(0, (e.target ?? 0) - held) : e?.target ?? '')}
+          sub={s.session.phase === 'rest' ? copy.rest : e?.timed ? 'seconds' : 'reps'}
+        />
         <Txt variant="display" style={{ textAlign: 'center' }}>{s.session.phase === 'rest' ? s.exercise?.name ?? '' : e?.name}</Txt>
         <Txt muted>Round {s.session.setIndex + 1} of {e?.sets}</Txt>
       </View>

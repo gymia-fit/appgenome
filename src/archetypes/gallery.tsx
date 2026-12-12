@@ -6,6 +6,7 @@ import { useTheme } from '../runtime/theme';
 import { Accordion, Avatar, Badge, Banner, Checkbox, Dialog, EmptyState, RadioGroup, SearchField, Segmented, Sheet, Slider, Snackbar, Spinner, Switch, Tabs, TextField } from './ui/controls';
 import { DateTile, IconButton, IconTile, ListRow, PhotoHero, SectionHeader } from './ui/kit';
 import { Button, Card, Chip, Divider, Page, ProgressLine, Row, Txt } from './ui/primitives';
+import { Shelf, StatTile, StepIndicator, Timeline, WeekStrip } from './ui/blocks';
 
 /**
  * Every component of the app's genome on one page, in this brand. The heading
@@ -31,6 +32,8 @@ const Spec = ({ id, children }: { id: string; children: ReactNode }) => {
     </View>
   );
 };
+
+const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((weekday, i) => ({ key: String(i), weekday, day: String(8 + i), count: [1, 0, 2, 0, 1, 0, 0][i]!, today: i === 3 }));
 
 const Level = ({ title, children }: { title: string; children: ReactNode }) => {
   const theme = useTheme();
@@ -142,6 +145,9 @@ export const ComponentGallery = () => {
               <Txt>Below</Txt>
             </Card>
           </Spec>
+          <Spec id="step-indicator">
+            <StepIndicator step={1} count={4} />
+          </Spec>
           <Spec id="text">
             <SectionHeader title="Section label" />
           </Spec>
@@ -194,6 +200,18 @@ export const ComponentGallery = () => {
           <Spec id="accordion">
             <Accordion items={[{ title: 'What we store', body: 'Workouts, posts and settings, only to run the app.' }, { title: 'Who can see it', body: 'Your coach, and members if you share.' }]} />
           </Spec>
+          <Spec id="stat-tile">
+            <Row gap="inline">
+              <StatTile label="Sessions" value={42} delta={3} series={[2, 3, 2, 4, 3, 5]} />
+              <StatTile label="Weight" value={81.4} unit="kg" delta={-0.6} better="down" series={[83, 82.6, 82.1, 81.4]} />
+            </Row>
+          </Spec>
+          <Spec id="week-strip">
+            <WeekStrip days={WEEK} />
+          </Spec>
+          <Spec id="timeline">
+            <Timeline items={[{ key: 'a', time: '07:00', title: 'Mobility', detail: '20 min', done: true }, { key: 'b', time: '12:30', title: 'Lunch', detail: '55 g protein', done: true }, { key: 'c', time: '18:00', title: 'Heavy Pull', detail: '50 min' }]} />
+          </Spec>
           <Spec id="empty-state">
             <Card>
               <EmptyState icon="search" title="No workouts match" body="Try another word or filter." action="Show all" onAction={() => undefined} />
@@ -204,6 +222,14 @@ export const ComponentGallery = () => {
         <Level title="Organisms">
           <Spec id="photo-hero">
             <PhotoHero photo={photo} eyebrow="Today" title="Upper body" meta="45 min" cta="Start" onPress={() => undefined} />
+          </Spec>
+          <Spec id="shelf">
+            <Shelf items={['Iron Cycle', 'Soft Strength', 'Engine Builder']} keyOf={(x) => x} render={(x, size) => (
+              <Card tone="alt" style={{ minHeight: size.height, justifyContent: 'space-between' }}>
+                <IconTile icon="program" />
+                <Txt variant="headline">{x}</Txt>
+              </Card>
+            )} />
           </Spec>
           <Spec id="sheet">
             <Button label="Open sheet" kind="secondary" onPress={() => setSheet(true)} />

@@ -165,3 +165,4 @@ export const useTheme = (): Theme => {
   if (!theme) throw new Error('useTheme must be used inside <ThemeProvider>');
   return theme;
 };
+

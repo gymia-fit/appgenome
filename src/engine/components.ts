@@ -51,6 +51,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'badge', code: 'BD', label: 'Badge', level: 'atom', uses: [], genes: { fill: ['soft', 'solid'], shape: ['pill', 'rounded', 'square'] } },
   { id: 'avatar', code: 'AV', label: 'Avatar', level: 'atom', uses: [], genes: { shape: ['circle', 'squircle', 'square'], fallback: ['initials', 'icon'] } },
   { id: 'divider', code: 'DV', label: 'Divider', level: 'atom', uses: [], genes: { style: ['hairline', 'inset', 'space'] } },
+  { id: 'step-indicator', code: 'SI', label: 'Step indicator', level: 'atom', uses: [], genes: { style: ['dots', 'bar', 'numbers'] } },
   // Molecules: atoms put together.
   { id: 'card', code: 'CD', label: 'Card', level: 'molecule', uses: ['surface', 'text'], genes: { header: ['inline', 'stacked'] } },
   { id: 'list-row', code: 'LR', label: 'List row', level: 'molecule', uses: ['icon-tile', 'surface'], genes: { divider: ['inset', 'full', 'none'], trailing: ['chevron', 'none'] } },
@@ -62,11 +63,15 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'banner', code: 'BN', label: 'Banner', level: 'molecule', uses: ['surface', 'icon-tile', 'button'], genes: { style: ['tonal', 'bar', 'outlined'] } },
   { id: 'snackbar', code: 'SN', label: 'Snackbar', level: 'molecule', uses: ['surface', 'button'], genes: { tone: ['inverse', 'surface'], action: ['text', 'button'] } },
   { id: 'accordion', code: 'AC', label: 'Accordion', level: 'molecule', uses: ['list-row', 'divider'], genes: { icon: ['chevron', 'plus'], open: ['one', 'many'] } },
+  { id: 'stat-tile', code: 'ST', label: 'Stat tile', level: 'molecule', uses: ['surface', 'text'], genes: { layout: ['stacked', 'inline'], trend: ['arrow', 'spark', 'none'] } },
+  { id: 'week-strip', code: 'WS', label: 'Week strip', level: 'molecule', uses: ['surface', 'text'], genes: { today: ['fill', 'ring'], marks: ['dot', 'count'] } },
+  { id: 'timeline', code: 'TL', label: 'Timeline', level: 'molecule', uses: ['text', 'divider'], genes: { rail: ['line', 'dots'], time: ['leading', 'above'] } },
   { id: 'empty-state', code: 'ES', label: 'Empty state', level: 'molecule', uses: ['icon-tile', 'button', 'text'], genes: { align: ['center', 'start'] } },
   // Organisms: whole regions of a screen.
   { id: 'photo-hero', code: 'PH', label: 'Photo hero', level: 'organism', uses: ['button', 'chip', 'surface'], genes: { align: ['bottom', 'center'], scrim: ['gradient', 'band'], aspect: ['wide', 'tall'] } },
   { id: 'tab-bar', code: 'TB', label: 'Tab bar', level: 'organism', uses: ['icon-tile', 'button'], genes: { indicator: ['pill', 'underline', 'dot'], labels: ['always', 'active'] } },
   { id: 'top-bar', code: 'TP', label: 'Top bar', level: 'organism', uses: ['icon-tile', 'text'], genes: { brand: ['logo-name', 'name'] } },
+  { id: 'shelf', code: 'SV', label: 'Shelf', level: 'organism', uses: ['card', 'section-header'], genes: { peek: ['edge', 'inset'], card: ['wide', 'tall'] } },
   { id: 'sheet', code: 'BS', label: 'Bottom sheet', level: 'organism', uses: ['surface', 'button', 'text'], genes: { handle: ['bar', 'none'], header: ['title', 'title-close'] } },
   { id: 'dialog', code: 'DG', label: 'Dialog', level: 'organism', uses: ['surface', 'button', 'text'], genes: { actions: ['inline', 'stacked'], align: ['start', 'center'] } },
 ];
@@ -107,7 +112,7 @@ const CORNERS_FOR: Record<DesignIntent['shape'], readonly string[]> = {
 
 /** Components filled with the accent colour, beyond the one primary button. */
 const ACCENT_FILLS = (g: Genome): number =>
-  [g['icon-tile']?.fill === 'solid', g['date-tile']?.layout === 'badge', g['tab-bar']?.indicator === 'pill', g.badge?.fill === 'solid', g.tabs?.indicator === 'pill'].filter(Boolean).length;
+  [g['icon-tile']?.fill === 'solid', g['date-tile']?.layout === 'badge', g['tab-bar']?.indicator === 'pill', g.badge?.fill === 'solid', g.tabs?.indicator === 'pill', g['week-strip']?.today === 'fill'].filter(Boolean).length;
 
 /** Text field styles that suit how a brand separates surfaces (M3: filled on tonal UIs, outlined on bordered ones). */
 const FIELDS_FOR: Record<DesignIntent['elevation'], readonly string[]> = {
@@ -185,6 +190,8 @@ export const GENOME_RULES: readonly GenomeRule[] = [
       if (seg === 'outlined' && g.chip?.fill === 'tonal') return 'outlined segments next to tonal chips';
       const bar = g['tab-bar']?.indicator;
       if (g.tabs?.indicator && bar && bar !== 'dot' && g.tabs.indicator !== bar) return `${g.tabs.indicator} tabs under a ${bar} tab bar`;
+      // Today in the week strip is marked like the selected tab: filled with a pill, outlined otherwise.
+      if (g['week-strip']?.today === 'fill' && bar && bar !== 'pill') return `filled today under a ${bar} tab bar`;
       return null;
     },
   },
@@ -239,6 +246,37 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     title: 'Still brands show a steady ring, not bouncing dots',
     source: 'https://developer.apple.com/design/human-interface-guidelines/motion',
     check: (g, intent) => (intent.motion === 'still' && g.spinner?.style === 'dots' ? 'dots spinner on a still brand' : null),
+  },
+  {
+    id: 'one-progress-language',
+    title: 'Step indicators and progress bars agree: a bar of steps only where progress bars are thin',
+    source: 'https://m3.material.io/components/progress-indicators/guidelines',
+    check: (g) => (g['step-indicator']?.style === 'bar' && g.progress?.track === 'thick' ? 'step bar beside thick progress bars' : null),
+  },
+  {
+    id: 'shelf-shows-more',
+    title: 'A shelf always shows part of the next card, so it reads as scrollable; tall cards need the edge peek',
+    source: 'https://www.nngroup.com/articles/mobile-carousels/',
+    check: (g) => (g.shelf?.card === 'tall' && g.shelf.peek === 'inset' ? 'tall shelf cards with an inset peek' : null),
+  },
+  {
+    id: 'timeline-continuity',
+    title: 'Without line dividers, timeline entries are joined by a line (continuity)',
+    source: 'https://www.nngroup.com/articles/principle-closure/',
+    check: (g) => (g.divider?.style === 'space' && g.timeline?.rail === 'dots' ? 'dotted timeline among space dividers' : null),
+  },
+  {
+    id: 'dense-numbers-inline',
+    title: 'Compact brands put a stat beside its label; airy brands stack it',
+    source: 'https://www.nngroup.com/articles/dashboards-preattentive/',
+    check: (g, intent) =>
+      g['stat-tile']?.layout === 'inline' && intent.density === 'airy' ? 'inline stat tiles on an airy brand' : g['stat-tile']?.layout === 'stacked' && g['stat-tile'].trend === 'spark' && intent.density === 'compact' ? 'sparklines under stacked stats on a compact brand' : null,
+  },
+  {
+    id: 'calm-motion-steps',
+    title: 'Still brands count steps in words, not animated dots',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/motion',
+    check: (g, intent) => (intent.motion === 'still' && g['step-indicator']?.style === 'dots' ? 'animated step dots on a still brand' : null),
   },
   {
     id: 'centered-hero-band',
@@ -340,6 +378,11 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
   badge: { fill: byMotion('solid', 'soft', 'soft'), shape: byShape('square', 'rounded', 'pill') },
   avatar: { shape: byShape('square', 'circle', 'circle'), fallback: byDensity('initials', 'initials', 'icon') },
   divider: { style: byDensity('hairline', 'inset', 'space') },
+  'step-indicator': { style: byMotion('dots', 'bar', 'numbers') },
+  'stat-tile': { layout: byDensity('inline', 'stacked', 'stacked'), trend: byDensity('spark', 'arrow', 'none') },
+  'week-strip': { today: byShape('ring', 'fill', 'fill'), marks: byDensity('count', 'dot', 'dot') },
+  timeline: { rail: byShape('line', 'line', 'dots'), time: byDensity('leading', 'leading', 'above') },
+  shelf: { peek: byDensity('inset', 'edge', 'edge'), card: byShape('wide', 'wide', 'tall') },
   'list-row': { divider: byDensity('full', 'inset', 'none'), trailing: byDensity('chevron', 'chevron', 'none') },
   segmented: { style: byElevation('outlined', 'underline', 'sliding') },
   search: { shape: byShape('field', 'field', 'pill'), clear: byMotion('icon', 'icon', 'text') },

@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -39,6 +40,8 @@ export const Txt = ({
   return (
     <Text
       numberOfLines={numberOfLines}
+      // Dynamic Type: follow the system text size; big display text caps earlier so lines still fit.
+      maxFontSizeMultiplier={variant === 'display' || variant === 'number' ? theme.ui.textScale.display : theme.ui.textScale.body}
       style={fontStyle([theme.type[variant], muted ? { color: theme.colors.textMuted } : null, color ? { color } : null, style])}
     >
       {children}
@@ -46,10 +49,24 @@ export const Txt = ({
   );
 };
 
-export const Page = ({ children, padded = true }: { children: ReactNode; padded?: boolean }) => {
+export const Page = ({ children, padded = true, onRefresh }: { children: ReactNode; padded?: boolean; onRefresh?: () => Promise<unknown> }) => {
   const theme = useTheme();
+  const [refreshing, setRefreshing] = useState(false);
   return (
     <ScrollView
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={theme.colors.accent}
+            colors={[theme.colors.accent]}
+            onRefresh={() => {
+              setRefreshing(true);
+              void onRefresh().finally(() => setRefreshing(false));
+            }}
+          />
+        ) : undefined
+      }
       style={{ flex: 1, backgroundColor: theme.colors.bg }}
       contentContainerStyle={{ padding: padded ? theme.ui.space.gutter : 0, gap: theme.ui.space.section, paddingBottom: theme.ui.space.pageEnd }}
     >

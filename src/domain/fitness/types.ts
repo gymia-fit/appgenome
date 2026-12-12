@@ -11,6 +11,8 @@ export type Exercise = {
   sets: number;
   timed: boolean;
   restSeconds: number;
+  /** Two or three form cues, shown on the exercise page. */
+  cues?: readonly string[];
 };
 
 export type Workout = {
@@ -38,7 +40,17 @@ export type GymClass = {
   spotsLeft: number;
   bookedByMe: boolean;
   waitlistedByMe: boolean;
+  /** What to expect, in the gym's words. */
+  description: string;
+  /** The member's place on the waitlist, when on it. */
+  waitlistPosition: number | null;
 };
+
+/** A coach or teacher who leads classes. */
+export type Trainer = { name: string; role: string; bio: string };
+
+/** House rules the class pages must state before the member books. */
+export type BookingPolicy = { cancelHours: number };
 
 export type CompletedSet = { exerciseId: string; value: number; load: number | null };
 
@@ -55,7 +67,19 @@ export type SessionLog = {
   effort?: number;
 };
 
-export type Member = { id: string; name: string; joinedAt: string; goalPerWeek: number };
+export type Member = {
+  id: string;
+  name: string;
+  joinedAt: string;
+  goalPerWeek: number;
+  /** Set by the welcome flow; until then the app asks first. */
+  onboarded: boolean;
+  /** Styles the member picked, used to suggest workouts. Empty = no preference. */
+  styles: Workout['style'][];
+  /** The program the member follows, and when they started it. */
+  programId: string | null;
+  programStartedAt: string | null;
+};
 
 export type Post = {
   id: string;
@@ -80,7 +104,11 @@ export type Settings = {
   reminderTime: ReminderTime;
   /** Which kinds of news the member is notified about. */
   notify: Record<NotifyTopic, boolean>;
+  /** Follow the brand's scheme, or the member's own choice. */
+  appearance: Appearance;
 };
+
+export type Appearance = 'brand' | 'light' | 'dark';
 
 export type Macros = { kcal: number; protein: number; carbs: number; fat: number };
 

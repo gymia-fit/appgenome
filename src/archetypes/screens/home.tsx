@@ -8,6 +8,7 @@ import { SharedHomeBlock } from './home-shared';
 import { Bars, Card, Page, Row, Txt, timeOf, weekdayLabels } from '../ui/primitives';
 import { DateTile, Icon, IconTile, ListRow, PhotoHero, ScreenTitle, SectionHeader, Skeleton, todayLine } from '../ui/kit';
 import { Avatar } from '../ui/controls';
+import { Shelf, StatTile } from '../ui/blocks';
 
 type HomeModel = Extract<ReturnType<typeof useHomeModel>, { ready: true }>;
 
@@ -18,7 +19,7 @@ const Loading = () => <Skeleton />;
 const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
   const theme = useTheme();
   const nav = useNav();
-  const { copy, photo } = useApp();
+  const { copy, photo, spec } = useApp();
   const core = useCore();
   const start = (workoutId: string) => {
     m.start(workoutId);
@@ -59,17 +60,9 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
     case 'stats-row':
       return (
         <Row gap="inline">
-          {[
-            ['streak', 'Streak', `${m.streak}d`],
-            ['progress', 'This week', `${m.weekCount}`],
-            ['clock', 'Last', m.lastSession ? `${m.lastSession.minutes}m` : '–'],
-          ].map(([icon, label, value]) => (
-            <Card key={label} style={{ flex: 1 }}>
-              <Icon name={icon!} size="md" color={theme.colors.accentText} />
-              <Txt variant="title" style={{ fontVariant: ['tabular-nums'] }}>{value}</Txt>
-              <Txt variant="caption">{label}</Txt>
-            </Card>
-          ))}
+          <StatTile label="Streak" value={m.streak} unit="d" />
+          <StatTile label="This week" value={`${m.weekCount}/${m.goalPerWeek}`} series={m.week} />
+          <StatTile label="Last" value={m.lastSession ? m.lastSession.minutes : '–'} unit={m.lastSession ? 'min' : undefined} />
         </Row>
       );
     case 'next-class':
@@ -81,6 +74,7 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
               leading={<DateTile iso={m.nextClass.startsAt} />}
               title={m.nextClass.title}
               subtitle={`${timeOf(m.nextClass.startsAt)} · ${m.nextClass.coach} · ${m.nextClass.spotsLeft} spots left`}
+              onPress={spec.screens.class ? () => nav.go('class', { id: m.nextClass!.id }) : undefined}
               last
             />
           </Card>
@@ -101,18 +95,22 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       ) : null;
     case 'programs-strip':
       return (
-        <View style={{ gap: theme.ui.space.inline }}>
-          <SectionHeader title="Programs" action="See all" onAction={() => nav.go('train')} />
-          <Row gap="inline">
-            {m.programs.slice(0, 2).map((p) => (
-              <Card key={p.id} tone="alt" style={{ flex: 1 }} onPress={() => nav.go('train')}>
-                <IconTile icon="train" />
+        <Shelf
+          title="Programs"
+          action="See all"
+          onAction={() => nav.go('train')}
+          items={m.programs}
+          keyOf={(p) => p.id}
+          render={(p, size) => (
+            <Card tone="alt" style={{ minHeight: size.height, justifyContent: 'space-between' }} onPress={() => nav.go('program', { id: p.id })} accessibilityLabel={`${p.title}, ${p.weeks} weeks`}>
+              <IconTile icon="program" />
+              <View style={{ gap: theme.ui.space.hairline }}>
                 <Txt variant="headline" numberOfLines={2}>{p.title}</Txt>
-                <Txt variant="caption">{p.weeks} weeks</Txt>
-              </Card>
-            ))}
-          </Row>
-        </View>
+                <Txt variant="caption" numberOfLines={2}>{p.weeks} weeks · {p.blurb}</Txt>
+              </View>
+            </Card>
+          )}
+        />
       );
     default:
       return <SharedHomeBlock id={id} m={m} />;
@@ -195,7 +193,7 @@ const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
           {/* A glance, not the timetable: the next few, then a way to the rest. */}
           <Card style={{ paddingVertical: theme.ui.space.tight }}>
             {m.classes.slice(0, 4).map((c, i, all) => (
-              <ListRow key={c.id} leading={<DateTile iso={c.startsAt} />} title={c.title} subtitle={`${timeOf(c.startsAt)} · ${c.coach}`} last={i === all.length - 1} />
+              <ListRow key={c.id} leading={<DateTile iso={c.startsAt} />} title={c.title} subtitle={`${timeOf(c.startsAt)} · ${c.coach}`} onPress={spec.screens.class ? () => nav.go('class', { id: c.id }) : undefined} last={i === all.length - 1} />
             ))}
           </Card>
         </Section>

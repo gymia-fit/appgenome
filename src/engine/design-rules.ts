@@ -155,6 +155,16 @@ export type UiTokens = {
   spring: { speed: number; bounciness: number };
   z: { base: number; bar: number; overlay: number; sheet: number };
   type: { micro: TypeRole; stat: TypeRole; timer: TypeRole; timerSub: TypeRole };
+  /** Horizontal shelves: how much of the next card shows, and card shapes (width / height). */
+  shelf: { peek: number; wideAspect: number; tallAspect: number };
+  /** One day in a month calendar (square, gap between). */
+  calendar: { gap: number };
+  /** Largest Dynamic Type multiplier per text role: body text scales fully, big display text less (it already is big). */
+  textScale: { body: number; display: number };
+  /** Screen transitions: duration comes from motion; how far a pushed screen slides in. */
+  transition: { push: number; fade: number; distance: number };
+  /** Haptic strength for confirmations (set logged, booking); none for still brands. */
+  haptic: 'none' | 'light' | 'medium';
 };
 
 /** Concentric corners: a child inside padding keeps the parent's curve (outer radius minus the gap). */
@@ -278,6 +288,17 @@ const uiTokens = (
     z: { base: 0, bar: 20, overlay: 30, sheet: 40 },
     // Micro shares the label size (never under MIN_TEXT); it differs by weight and case, not by another size.
     type: { micro: role(labelSize(base.step), 0), stat: role(Math.min(base.step(3), 32)), timer: role(pick(72, 88, 96), 0), timerSub: role(pick(36, 44, 48), 0) },
+    // NN/g carousels: a visible slice of the next item is what tells people a row scrolls.
+    shelf: { peek: pick(32, 40, 48), wideAspect: 16 / 10, tallAspect: 3 / 4 },
+    calendar: { gap: pick(2, 4, 4) },
+    // Apple HIG typography: support the largest sizes; very large titles may cap earlier so lines still fit.
+    textScale: { body: 2, display: 1.3 },
+    transition: {
+      push: intent.motion === 'still' ? 0 : intent.motion === 'gentle' ? 320 : 240,
+      fade: intent.motion === 'still' ? 0 : intent.motion === 'gentle' ? 200 : 150,
+      distance: gutter * 2,
+    },
+    haptic: intent.motion === 'still' ? 'none' : intent.motion === 'gentle' ? 'light' : 'medium',
   };
 };
 
@@ -591,6 +612,28 @@ export const RULES: readonly DesignRule[] = [
     title: 'Pressed controls shrink 2–5%',
     source: 'https://m3.material.io/foundations/interaction/states/applying-states',
     check: (s) => (s.ui.pressedScale >= 0.95 && s.ui.pressedScale <= 0.98 ? null : `scale ${s.ui.pressedScale}`),
+  },
+  {
+    id: 'shelf-peek',
+    title: 'A shelf shows at least 24 px of the next card, and never more than a third of a 320 pt screen',
+    source: 'https://www.nngroup.com/articles/mobile-carousels/',
+    check: (s) => (s.ui.shelf.peek >= 24 && s.ui.shelf.peek <= 320 / 3 ? null : `peek ${s.ui.shelf.peek}`),
+  },
+  {
+    id: 'transition-by-depth',
+    title: 'Pushing a screen takes 200–400 ms and a fade is shorter; still brands cut',
+    source: 'https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration',
+    check: (s) => {
+      const t = s.ui.transition;
+      if (t.push === 0) return t.fade === 0 ? null : 'still brand fades';
+      return t.push >= 200 && t.push <= 400 && t.fade < t.push ? null : `push ${t.push} ms, fade ${t.fade} ms`;
+    },
+  },
+  {
+    id: 'text-scales',
+    title: 'Body text follows the system text size up to 200%; display text at least 130%',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/typography#Supporting-Dynamic-Type; https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html',
+    check: (s) => (s.ui.textScale.body >= 2 && s.ui.textScale.display >= 1.3 ? null : `scale ${s.ui.textScale.body} / ${s.ui.textScale.display}`),
   },
   {
     id: 'type-role-count',

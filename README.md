@@ -277,6 +277,26 @@ new genome atoms-first through the link rules. Colours, fonts, voice and design
 intents stay locked, and the result must pass the validator or another seed is
 tried.
 
+## What real gym apps have (gap review)
+
+A review against Strong, Hevy, Nike Training Club, Peloton, Strava, ClassPass,
+Mindbody and white-label gym apps listed what this system could not do yet. Built:
+
+| Gap | Now |
+|---|---|
+| No detail pages | `workout`, `exercise`, `log`, `program`, `class` detail intents with route ids (`nav.go('workout', { id })`, or `?screen=workout&id=…`) |
+| No "last time" while lifting | the session HUD starts each set from the previous result, shows "Last time", flags a record, ends with a summary (minutes, sets, volume, new records) before the effort slider |
+| No first-run setup | `welcome` flow (step by step, or one page by brand) asks goal, styles, reminder time and units; Home suggestions use the styles |
+| Classes were a list of buttons | class page with description, coach profile, capacity, waitlist position and cancellation policy (late cancel confirms); timetable gets a week strip and a My bookings tab |
+| No habit loop beyond a streak | achievements shelf, program enrolment with week progress and "next session", five-week calendar |
+| Hand-built stat cards and strips | five new genome components: stat tile, shelf, step indicator, week strip, timeline (with brand-fit defaults and five link rules) |
+| Members could not choose | light or dark per member (palette derived from the same brand colour; tests run every design rule on both), units everywhere |
+| No motion between screens, no haptics | pushed screens slide, tab switches fade (durations from the brand's motion, `transition-by-depth` rule), haptics on confirmations; system reduce-motion and still brands get cuts |
+| Text did not scale | Dynamic Type with per-role caps (`text-scales` rule), pull-to-refresh on Progress |
+
+Deferred: memberships and payments (needs a real billing port), translations,
+per-gym imagery, a notifications inbox.
+
 ## Screen QA
 
 Token rules check the design system; they cannot see a label cut off by a long

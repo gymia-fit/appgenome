@@ -5,7 +5,7 @@ import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Divider, Page, Row, Tap, Txt } from '../ui/primitives';
-import { Icon, SectionHeader, Skeleton, ScreenTitle } from '../ui/kit';
+import { Icon, IconTile, ListRow, SectionHeader, Skeleton, ScreenTitle } from '../ui/kit';
 import { Accordion, Avatar, Badge, Banner, Checkbox, Dialog, RadioGroup, Segmented, Spinner, Switch } from '../ui/controls';
 
 /* ---------- shop.grid ---------- */
@@ -136,8 +136,22 @@ export const ProfileSettings = () => {
           ]}
         />
       </Card>
-      <Card onPress={() => nav.go('legal')} accessibilityLabel="Privacy and terms">
-        <Txt>Privacy & terms</Txt>
+      <SectionHeader title="Display" />
+      <Card>
+        <Segmented
+          label="Appearance"
+          value={st.appearance}
+          onChange={(v) => void m.update({ appearance: v })}
+          options={[
+            { value: 'brand', label: 'Default' },
+            { value: 'light', label: 'Light' },
+            { value: 'dark', label: 'Dark' },
+          ]}
+        />
+      </Card>
+      <Card style={{ paddingVertical: theme.ui.space.tight }}>
+        <ListRow leading={<IconTile icon="program" />} title="Goal and preferences" subtitle="Weekly goal, styles, reminders" onPress={() => nav.go('welcome')} />
+        <ListRow leading={<IconTile icon="info" />} title="Privacy & terms" onPress={() => nav.go('legal')} last />
       </Card>
       <Button label="Delete account" kind="ghost" onPress={() => setConfirming(true)} />
       {/* Irreversible: a dialog names the consequence, Cancel is the quiet default, the confirm says the verb. */}

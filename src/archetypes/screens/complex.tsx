@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useBodyModel, useClassesModel, useCoachModel, useNutritionModel } from '../../domain/fitness/models';
+import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { CapacityBar, LineChart, Ring } from '../ui/charts';
-import { Bars, Button, Card, Chip, Divider, Page, Row, Txt, shortDate, timeOf } from '../ui/primitives';
-import { Avatar, Badge, Snackbar, Tabs, TextField, useSnackbar } from '../ui/controls';
+import { Bars, Button, Card, Chip, Divider, Page, Row, Tap, Txt, shortDate, timeOf } from '../ui/primitives';
+import { Avatar, Badge, EmptyState, Snackbar, Tabs, TextField, useSnackbar } from '../ui/controls';
+import { WeekStrip, haptic } from '../ui/blocks';
 import { Skeleton, ScreenTitle } from '../ui/kit';
 
 /* ---------- classes.timetable: day strip, capacity, book / waitlist ---------- */
@@ -15,6 +17,8 @@ export const ClassesTimetable = () => {
   const [day, setDay] = useState<string | null>(null);
   const selected = m.days.find((d) => d.day === day) ?? m.days[0];
   const snack = useSnackbar();
+  const nav = useNav();
+  const [show, setShow] = useState<'all' | 'mine'>('all');
   return (
     <View style={{ flex: 1 }}>
     <Page>
@@ -25,28 +29,17 @@ export const ClassesTimetable = () => {
           <Badge value={m.mine.filter((c) => c.bookedByMe).length} />
         </Row>
       </Row>
-      {/* A week fills the row: tiles share the width, never narrower than a touch area. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, gap: theme.ui.space.tight }}>
-        {m.days.map((d) => {
+      <WeekStrip
+        selected={selected?.day}
+        onSelect={setDay}
+        days={m.days.map((d) => {
           const date = new Date(`${d.day}T12:00:00Z`);
-          const active = d.day === selected?.day;
-          const mineToday = d.classes.some((c) => c.bookedByMe || c.waitlistedByMe);
-          return (
-            <Pressable
-              key={d.day}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              onPress={() => setDay(d.day)}
-              style={{ flex: 1, minWidth: theme.ui.hit, paddingVertical: theme.ui.space.stack, borderRadius: theme.shape.tile, alignItems: 'center', backgroundColor: active ? theme.colors.accent : theme.colors.surface, borderWidth: theme.borderWidth, borderColor: theme.colors.border }}
-            >
-              <Txt variant="label" color={active ? theme.colors.onAccent : undefined}>{date.toLocaleDateString('en', { weekday: 'short' })}</Txt>
-              <Txt variant="title" color={active ? theme.colors.onAccent : undefined}>{date.getUTCDate()}</Txt>
-              <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: mineToday ? (active ? theme.colors.onAccent : theme.colors.accent) : 'transparent' }} />
-            </Pressable>
-          );
+          return { key: d.day, weekday: date.toLocaleDateString('en', { weekday: 'short', timeZone: 'UTC' }), day: String(date.getUTCDate()), count: d.classes.filter((c) => c.bookedByMe || c.waitlistedByMe).length };
         })}
-      </ScrollView>
-      {selected?.classes.map((c) => {
+      />
+      <Tabs label="Show" value={show} onChange={setShow} options={[{ value: 'all', label: 'All classes' }, { value: 'mine', label: 'My bookings', count: m.mine.length }]} />
+      {show === 'mine' && m.mine.length === 0 ? <EmptyState icon="classes" title="No bookings yet" body="Book a class and it shows up here." action="See all classes" onAction={() => setShow('all')} /> : null}
+      {(show === 'mine' ? m.mine : selected?.classes ?? []).map((c) => {
         const full = c.spotsLeft === 0;
         const label = c.bookedByMe ? 'Cancel' : c.waitlistedByMe ? 'Leave waitlist' : full ? 'Join waitlist' : 'Book';
         return (
@@ -56,10 +49,12 @@ export const ClassesTimetable = () => {
                 <Txt variant="headline" numberOfLines={1}>{timeOf(c.startsAt)}</Txt>
                 <Txt variant="label">{c.durationMin} min</Txt>
               </View>
-              <View style={{ flex: 1, gap: theme.ui.space.hairline }}>
-                <Txt variant="headline">{c.title}</Txt>
-                <Txt muted>{c.coach} · {c.room} · {'●'.repeat(c.intensity)}{'○'.repeat(3 - c.intensity)}</Txt>
-              </View>
+              <Tap label={`${c.title}, details`} onPress={() => nav.go('class', { id: c.id })} align="flex-start" style={{ flex: 1 }}>
+                <View style={{ gap: theme.ui.space.hairline }}>
+                  <Txt variant="headline">{c.title}</Txt>
+                  <Txt muted>{show === 'mine' ? `${shortDate(c.startsAt)} · ` : ''}{c.coach} · {c.room} · {'●'.repeat(c.intensity)}{'○'.repeat(3 - c.intensity)}</Txt>
+                </View>
+              </Tap>
               {c.bookedByMe ? <Txt variant="label" color={theme.colors.success}>Booked</Txt> : c.waitlistedByMe ? <Txt variant="label" color={theme.colors.accentText}>Waitlist</Txt> : null}
             </Row>
             <CapacityBar used={c.booked} total={c.capacity} />
@@ -70,6 +65,7 @@ export const ClassesTimetable = () => {
                 label={label}
                 kind={c.bookedByMe || c.waitlistedByMe ? 'ghost' : 'secondary'}
                 onPress={() => {
+                  haptic(theme);
                   void m.toggleBooking(c.id);
                   const verb = c.bookedByMe ? 'Cancelled' : c.waitlistedByMe ? 'Left the waitlist for' : full ? 'On the waitlist for' : 'Booked';
                   snack.show(`${verb} ${c.title}, ${timeOf(c.startsAt)}`, () => void m.toggleBooking(c.id));

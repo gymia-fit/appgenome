@@ -19,6 +19,13 @@ const selectedApp = (): string | null => {
   return process.env.EXPO_PUBLIC_APP ?? APP_IDS[0] ?? null;
 };
 
+/** ?id=<id> opens a detail page on that item (with ?screen=workout etc.). */
+const selectedId = (): Record<string, string> | undefined => {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
+  const id = new URLSearchParams(window.location.search).get('id');
+  return id ? { id } : undefined;
+};
+
 const selectedScreen = (): string | undefined =>
   Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('screen') ?? undefined : undefined;
 
@@ -29,7 +36,7 @@ export const App = () => {
   if (!entry) return <Studio />;
   return (
     <View style={{ flex: 1 }}>
-      <AppRuntime spec={entry.spec} logo={entry.logo} photo={entry.photo} initialScreen={selectedScreen()} view={selectedScreen() === 'gallery' ? 'gallery' : 'app'} />
+      <AppRuntime spec={entry.spec} logo={entry.logo} photo={entry.photo} initialScreen={selectedScreen()} initialParams={selectedId()} view={selectedScreen() === 'gallery' ? 'gallery' : 'app'} />
     </View>
   );
 };

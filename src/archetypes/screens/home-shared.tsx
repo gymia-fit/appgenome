@@ -4,7 +4,9 @@ import Svg, { Rect } from 'react-native-svg';
 import type { useHomeModel } from '../../domain/fitness/models';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
-import { Card, Row, Txt } from '../ui/primitives';
+import { Card, ProgressLine, Row, Txt } from '../ui/primitives';
+import type { Achievement } from '../../domain/fitness/insights';
+import { Shelf } from '../ui/blocks';
 import { Icon, IconTile } from '../ui/kit';
 
 /**
@@ -77,10 +79,48 @@ const CheckinPass = ({ m }: { m: HomeModel }) => {
   );
 };
 
+/** One milestone: earned ones in the accent, the rest with their progress. */
+export const AchievementCard = ({ a, height }: { a: Achievement; height: number }) => {
+  const theme = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${a.title}, ${a.earned ? 'earned' : a.detail}`}
+      style={[theme.surface(1), { borderRadius: theme.shape.surface, padding: theme.ui.space.inset, gap: theme.ui.space.inline, minHeight: height, justifyContent: 'space-between' }]}
+    >
+      <IconTile icon={a.earned ? 'award' : 'challenge'} tone={a.earned ? 'accent' : 'alt'} />
+      <View style={{ gap: theme.ui.space.tight }}>
+        <Txt variant="headline" numberOfLines={2}>{a.title}</Txt>
+        <Txt variant="caption" numberOfLines={1}>{a.earned ? 'Earned' : a.detail}</Txt>
+        {a.earned ? null : <ProgressLine value={a.progress} />}
+      </View>
+    </View>
+  );
+};
+
 export const SharedHomeBlock = ({ id, m }: { id: string; m: HomeModel }) => {
   const theme = useTheme();
   const nav = useNav();
   switch (id) {
+    case 'program-next': {
+      const p = m.program;
+      if (!p) return null;
+      return (
+        <Card onPress={() => nav.go('program', { id: p.id })} accessibilityLabel={`${p.title}, week ${p.week} of ${p.weeks}`}>
+          <Row gap="stack">
+            <IconTile icon="program" />
+            <View style={{ flex: 1, gap: theme.ui.space.hairline }}>
+              <Txt variant="caption">{p.title} · week {p.week} of {p.weeks}</Txt>
+              <Txt variant="headline" numberOfLines={1}>{p.next ? `Next: ${p.next.title}` : 'Week done'}</Txt>
+            </View>
+            <Txt variant="caption">{p.doneThisWeek}/{p.perWeek}</Txt>
+          </Row>
+          <ProgressLine value={p.progress} />
+        </Card>
+      );
+    }
+    case 'badge-shelf':
+      return <Shelf title="Achievements" action="Progress" onAction={() => nav.go('progress')} items={m.achievements} keyOf={(a) => a.id} render={(a, size) => <AchievementCard a={a} height={size.height} />} />;
     case 'checkin-pass':
       return <CheckinPass m={m} />;
     case 'announcement':

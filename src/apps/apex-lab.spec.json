@@ -130,11 +130,35 @@
     "legal": {
       "archetype": "legal.basic",
       "blocks": []
+    },
+    "workout": {
+      "archetype": "workout.page",
+      "blocks": []
+    },
+    "exercise": {
+      "archetype": "exercise.page",
+      "blocks": []
+    },
+    "log": {
+      "archetype": "log.page",
+      "blocks": []
+    },
+    "program": {
+      "archetype": "program.page",
+      "blocks": []
+    },
+    "class": {
+      "archetype": "class.page",
+      "blocks": []
+    },
+    "welcome": {
+      "archetype": "welcome.steps",
+      "blocks": []
     }
   },
   "copy": {
     "tone": "hype"
   },
   "locks": [],
-  "fingerprint": "2dd00a63"
+  "fingerprint": "b3484d4f"
 }
