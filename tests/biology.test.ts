@@ -55,7 +55,8 @@ describe('body plan: same organs, lethal when broken', () => {
       const spec = generateSpec({ id: `g${i}`, name: 'Gym', primary: '#3366cc', vector: randomVector(random), features, profile: PROFILES[i % PROFILES.length] }, fitnessCatalog);
       expect(checkViability(spec, fitnessCatalog), `g${i}`).toEqual([]);
     }
-  });
+    // About a second alone; more when every test file runs at once.
+  }, 30_000);
 });
 
 describe('developmental noise and canalisation', () => {

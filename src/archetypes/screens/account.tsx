@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { useProfileModel, useShopModel } from '../../domain/fitness/models';
+import type { NotifyTopic } from '../../domain/fitness/types';
 import { useApp } from '../../runtime/app-context';
 import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Divider, Page, Row, Tap, Txt } from '../ui/primitives';
 import { Icon, IconTile, ListRow, SectionHeader, Skeleton, ScreenTitle } from '../ui/kit';
-import { Accordion, Avatar, Badge, Banner, Checkbox, Dialog, RadioGroup, Segmented, Spinner, Switch } from '../ui/controls';
+import { Accordion, Avatar, Badge, Banner, Dialog, Spinner } from '../ui/controls';
+import { Field } from '../ui/field';
 
 /* ---------- shop.grid ---------- */
 
@@ -68,6 +70,13 @@ export const ShopGrid = () => {
 
 /* ---------- profile.settings (required: account deletion + legal) ---------- */
 
+/** Notification topics: any of several, asked as one question. */
+const NOTIFY: readonly { value: NotifyTopic; label: string }[] = [
+  { value: 'classes', label: 'Class changes and waitlist spots' },
+  { value: 'coach', label: 'Messages from my coach' },
+  { value: 'challenges', label: 'New challenges' },
+];
+
 export const ProfileSettings = () => {
   const m = useProfileModel();
   const theme = useTheme();
@@ -98,12 +107,13 @@ export const ProfileSettings = () => {
       </Row>
       <SectionHeader title="Reminders" />
       <Card>
-        <Switch label="Workout reminders" hint="A nudge on the days you usually train" value={st.reminders} onChange={(v) => void m.update({ reminders: v })} />
+        <Field ask="toggle" applies="now" label="Workout reminders" hint="A nudge on the days you usually train" value={st.reminders} onChange={(v) => void m.update({ reminders: v })} />
         {/* Progressive disclosure: the time only matters while reminders are on. */}
         {st.reminders ? (
           <>
             <Divider />
-            <RadioGroup
+            <Field
+              ask="pick"
               label="Reminder time"
               value={st.reminderTime}
               onChange={(v) => void m.update({ reminderTime: v })}
@@ -118,15 +128,21 @@ export const ProfileSettings = () => {
       </Card>
       <SectionHeader title="Notify me about" />
       <Card>
-        <Checkbox label="Class changes and waitlist spots" checked={st.notify.classes} onChange={(v) => void m.update({ notify: { ...st.notify, classes: v } })} />
-        <Checkbox label="Messages from my coach" checked={st.notify.coach} onChange={(v) => void m.update({ notify: { ...st.notify, coach: v } })} />
-        <Checkbox label="New challenges" checked={st.notify.challenges} onChange={(v) => void m.update({ notify: { ...st.notify, challenges: v } })} />
+        <Field
+          ask="multi"
+          label="Notify me about"
+          labelHidden
+          options={NOTIFY}
+          value={NOTIFY.filter((o) => st.notify[o.value]).map((o) => o.value)}
+          onChange={(on) => void m.update({ notify: { classes: on.includes('classes'), coach: on.includes('coach'), challenges: on.includes('challenges') } })}
+        />
       </Card>
       <SectionHeader title="Privacy and units" />
       <Card>
-        <Switch label="Share activity with members" value={st.shareActivity} onChange={(v) => void m.update({ shareActivity: v })} />
+        <Field ask="toggle" applies="now" label="Share activity with members" value={st.shareActivity} onChange={(v) => void m.update({ shareActivity: v })} />
         <Divider />
-        <Segmented
+        <Field
+          ask="pick"
           label="Units"
           value={st.units}
           onChange={(v) => void m.update({ units: v })}
@@ -138,7 +154,8 @@ export const ProfileSettings = () => {
       </Card>
       <SectionHeader title="Display" />
       <Card>
-        <Segmented
+        <Field
+          ask="pick"
           label="Appearance"
           value={st.appearance}
           onChange={(v) => void m.update({ appearance: v })}

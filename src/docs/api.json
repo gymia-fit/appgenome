@@ -1742,6 +1742,12 @@
         "name": "hint",
         "type": "string",
         "required": false
+      },
+      {
+        "name": "labelHidden",
+        "type": "boolean",
+        "required": false,
+        "description": "A heading above already asks the question: the label is only read out (pick and multi)."
       }
     ],
     "source": "src/archetypes/ui/field.tsx"

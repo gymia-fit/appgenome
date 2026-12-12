@@ -8,7 +8,8 @@ import { useApp } from '../../runtime/app-context';
 import { useNav, useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Page, ProgressLine, Row, Tap, Txt } from '../ui/primitives';
-import { Badge, Banner, Dialog, Slider, TextField } from '../ui/controls';
+import { Badge, Banner, Dialog, TextField } from '../ui/controls';
+import { Field } from '../ui/field';
 
 const LB_PER_KG = 2.20462;
 import { IconButton } from '../ui/kit';
@@ -60,7 +61,7 @@ const Finish = ({ withNote }: { withNote: boolean }) => {
       ) : null}
       {/* Session RPE (Foster's 1-10 scale): one tap-free number coaches already use to plan load. */}
       <Card>
-        <Slider label="How hard was it?" value={effort} min={1} max={10} onChange={setEffort} format={(v) => `${v} · ${EFFORT_WORDS[v] ?? ''}`} />
+        <Field ask="amount" label="How hard was it?" value={effort} min={1} max={10} onChange={setEffort} format={(v) => `${v} · ${EFFORT_WORDS[v] ?? ''}`} />
       </Card>
       {withNote ? <TextField label="Note" value={note} onChangeText={setNote} placeholder="How did it feel?" multiline /> : null}
       <Button label={copy.finish} onPress={() => { void s.finish(note, effort); nav.switchTo('home'); }} />

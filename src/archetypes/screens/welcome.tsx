@@ -7,7 +7,7 @@ import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Page, Row, Tap, Txt } from '../ui/primitives';
 import { IconButton } from '../ui/kit';
-import { Checkbox, RadioGroup, Segmented } from '../ui/controls';
+import { Field } from '../ui/field';
 import { StepIndicator, haptic } from '../ui/blocks';
 
 /**
@@ -41,7 +41,9 @@ const Question = ({ id, a, set }: { id: number; a: Answers; set: (p: Partial<Ans
   switch (id) {
     case 0:
       return (
-        <Segmented
+        <Field
+          ask="pick"
+          labelHidden
           label="Sessions a week"
           value={String(a.goalPerWeek)}
           onChange={(v) => set({ goalPerWeek: Number(v) })}
@@ -51,25 +53,27 @@ const Question = ({ id, a, set }: { id: number; a: Answers; set: (p: Partial<Ans
     case 1:
       return (
         <Card>
-          {(Object.keys(STYLE_LABELS) as Workout['style'][]).map((s) => (
-            <Checkbox
-              key={s}
-              label={STYLE_LABELS[s]}
-              checked={a.styles.includes(s)}
-              onChange={(on) => set({ styles: on ? [...a.styles, s] : a.styles.filter((x) => x !== s) })}
-            />
-          ))}
+          <Field
+            ask="multi"
+            labelHidden
+            label="Styles you enjoy"
+            options={(Object.keys(STYLE_LABELS) as Workout['style'][]).map((s) => ({ value: s, label: STYLE_LABELS[s] }))}
+            value={a.styles}
+            onChange={(styles) => set({ styles })}
+          />
         </Card>
       );
     case 2:
       return (
         <Card>
-          <RadioGroup label="Reminder time" value={a.reminderTime} onChange={(v) => set({ reminderTime: v })} options={TIMES} />
+          <Field ask="pick" labelHidden label="Reminder time" value={a.reminderTime} onChange={(v) => set({ reminderTime: v })} options={TIMES} />
         </Card>
       );
     default:
       return (
-        <Segmented
+        <Field
+          ask="pick"
+          labelHidden
           label="Units"
           value={a.units}
           onChange={(v) => set({ units: v })}
