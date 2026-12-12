@@ -1,7 +1,7 @@
 import type { DesignIntent } from './design-rules';
 import { BEHAVIOURS, BEHAVIOUR_FIT, BEHAVIOUR_RULES } from './behaviour';
 import { hashString } from './vector';
-import { nativeOptions, PLATFORM_GENOME_RULES, type DesignPlatform } from './platform';
+import { nativeOptions, PLATFORM_GENOME_RULES, platformRuleFor, type DesignPlatform } from './platform';
 
 /**
  * The component genome.
@@ -1225,20 +1225,33 @@ export const genomeCode = (g: Genome): string => {
  * brand fit always wins. Deterministic: same genome and platform, same result.
  */
 const PLATFORM_RESTARTS = 40;
+/** How often a brand keeps its own pick where the platform only leans to other options. */
+const PLATFORM_KEEP = 0.5;
 
 export const platformGenome = (base: Genome, intent: DesignIntent, platform: DesignPlatform, pins?: Genome): Genome => {
   const pi: DesignIntent = { ...intent, platform };
+  const brandKey = `${platform}:${genomeCode(base)}`;
   const pass = (draw: (() => number) | null): Genome => {
     const g: Genome = {};
+    // Seeded by the brand, so each brand settles on its own native options instead of every brand on the first one.
+    const brand = seeded(hashString(brandKey));
+    const shuffle = (xs: readonly string[]) => xs.map((o) => [brand(), o] as const).sort((a, b) => a[0] - b[0]).map(([, o]) => o);
     for (const def of ORDER) {
       g[def.id] = {};
       for (const [gene, options] of Object.entries(def.genes)) {
         const own = base[def.id]?.[gene];
         const native = nativeOptions(def.id, gene, platform);
+        const strict = platformRuleFor(def.id, gene)?.only?.includes(platform) ?? false;
+        const ownNative = own !== undefined && native.includes(own);
+        // A strict rule allows only native options; a lenient one leans to them, and the brand often keeps its own.
+        // A redraw rolls this again, so a brand whose own picks clash on this platform still finds a way.
+        const leanNative = native.length > 0 && !ownNative && (strict || (draw ?? brand)() >= PLATFORM_KEEP);
         // A redraw sometimes lets go of the brand's own pick, and tries the rest in a seeded order.
-        const keepOwn = !draw || draw() < FIT_KEEP;
+        const keepOwn = (!draw || draw() < FIT_KEEP) && !leanNative;
         const rest = draw ? options.map((o) => [draw(), o] as const).sort((a, b) => a[0] - b[0]).map(([, o]) => o) : options;
-        const order = [pins?.[def.id]?.[gene], keepOwn && own !== undefined && native.includes(own) ? own : undefined, ...native, keepOwn ? own : undefined, BRAND_FIT[def.id]?.[gene]?.(pi), ...rest].filter(
+        const fit = BRAND_FIT[def.id]?.[gene]?.(pi);
+        const natives = shuffle(native);
+        const order = [pins?.[def.id]?.[gene], keepOwn ? own : undefined, ...(leanNative ? [fit !== undefined && native.includes(fit) ? fit : undefined, ...natives] : []), own, ...natives, fit, ...rest].filter(
           (o, i, all): o is string => o !== undefined && options.includes(o) && all.indexOf(o) === i,
         );
         // Rules already broken by earlier genes say nothing about this one.
