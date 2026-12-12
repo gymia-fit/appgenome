@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { controlFor, FIELD_CONTROLS, MOTION_STYLES, motionFrames, type FieldAsk, type MotionPart } from '../src/engine/behaviour';
+import { controlFor, FIELD_CONTROLS, ICON_STROKE_RANGE, ICON_STYLES, iconStrokeOf, MOTION_STYLES, motionFrames, type FieldAsk, type MotionPart } from '../src/engine/behaviour';
 import { checkGenome, defaultGenome, developGenome, sampleGenome, type Genome } from '../src/engine/components';
 import { TYPE_RATIOS, type DesignIntent } from '../src/engine/design-rules';
 import { seededRandom } from '../src/engine/vector';
@@ -43,13 +43,33 @@ describe('behaviour genes', () => {
     const seen = new Map<string, Set<string>>();
     for (const intent of INTENTS)
       for (const g of shuffles(intent, 4))
-        for (const group of ['field', 'motion'])
+        for (const group of ['field', 'motion', 'icon'])
           for (const [gene, v] of Object.entries(g[group]!)) {
             const key = `${group}.${gene}`;
             seen.set(key, (seen.get(key) ?? new Set()).add(v));
           }
     for (const [gene, options] of Object.entries(FIELD_CONTROLS)) expect([...seen.get(`field.${gene}`)!].sort(), gene).toEqual([...options].sort());
     for (const [gene, options] of Object.entries(MOTION_STYLES)) expect([...seen.get(`motion.${gene}`)!].sort(), gene).toEqual([...options].sort());
+    for (const [gene, options] of Object.entries(ICON_STYLES)) expect([...seen.get(`icon.${gene}`)!].sort(), gene).toEqual([...options].sort());
+  });
+
+  it('icons follow the brand: square ends only when sharp, framed glyphs match the avatars, weights stay readable', () => {
+    for (const intent of INTENTS)
+      for (const g of shuffles(intent, 4)) {
+        const i = g.icon!;
+        if (intent.shape !== 'sharp') expect(i.ends).toBe('round');
+        if (i.family === 'round') expect(g.avatar!.shape).not.toBe('square');
+        if (i.family === 'square') expect(g.avatar!.shape).not.toBe('circle');
+        if (intent.density === 'compact') expect(i.weight).not.toBe('light');
+      }
+    for (const base of [1.75, 2, 2.25])
+      for (const w of ICON_STYLES.weight) {
+        const stroke = iconStrokeOf(base, w);
+        expect(stroke).toBeGreaterThanOrEqual(ICON_STROKE_RANGE[0]);
+        expect(stroke).toBeLessThanOrEqual(ICON_STROKE_RANGE[1]);
+      }
+    expect(iconStrokeOf(2, 'light')).toBeLessThan(iconStrokeOf(2, 'regular'));
+    expect(iconStrokeOf(2, 'bold')).toBeGreaterThan(iconStrokeOf(2, 'regular'));
   });
 
   it('motion styles follow the brand: bounce only when round, no growing when sharp, sinking only with shadows', () => {

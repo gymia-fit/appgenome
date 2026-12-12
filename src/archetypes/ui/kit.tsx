@@ -4,6 +4,12 @@ import { Animated, Image, Pressable, StyleSheet, View, type ImageSourcePropType,
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
   Activity,
+  CircleEllipsis,
+  CircleUser,
+  Grid2x2,
+  MessageSquare,
+  SquareUser,
+  UsersRound,
   Heart,
   Star,
   Trash2,
@@ -53,6 +59,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react-native';
+import { iconStrokeOf } from '../../engine/behaviour';
 import { useTheme } from '../../runtime/theme';
 import { Tap, Txt } from './primitives';
 import { framesOf, framesStyle, NATIVE_DRIVER } from './motion';
@@ -125,12 +132,33 @@ export const ICONS: Record<string, LucideIcon> = {
   'product-merch': Shirt,
 };
 
+/**
+ * The framed forms of the few glyphs that have one (the icon `family` gene).
+ * Every other meaning keeps its one glyph in every brand: only these change,
+ * and they agree with the avatars' shape (rule icon-family-fits-avatar).
+ */
+export const ICON_FAMILIES: Readonly<Record<'round' | 'square', Readonly<Record<string, LucideIcon>>>> = {
+  round: { profile: CircleUser, community: UsersRound, coach: MessageCircle, more: CircleEllipsis },
+  square: { profile: SquareUser, community: Users, coach: MessageSquare, more: Grid2x2 },
+};
+
 export const Icon = memo(({ name, size = 'lg', px, color, strokeWidth }: { name: string; size?: IconSize; px?: number; color?: string; strokeWidth?: number }) => {
   const theme = useTheme();
-  const Glyph = ICONS[name] ?? Sparkles;
+  const style = theme.genes.icon;
+  const family = style?.family === 'round' || style?.family === 'square' ? ICON_FAMILIES[style.family] : undefined;
+  const Glyph = family?.[name] ?? ICONS[name] ?? Sparkles;
   const s = px ?? theme.ui.icon[size];
-  // Stroke scales with size so small icons don't look heavier than big ones.
-  return <Glyph size={s} color={color ?? theme.colors.text} strokeWidth={strokeWidth ?? (theme.system.iconStroke * theme.ui.icon.lg) / s} />;
+  const square = style?.ends === 'square';
+  // Stroke scales with size so small icons don't look heavier than big ones; the weight gene sets its base.
+  return (
+    <Glyph
+      size={s}
+      color={color ?? theme.colors.text}
+      strokeWidth={strokeWidth ?? (iconStrokeOf(theme.system.iconStroke, style?.weight) * theme.ui.icon.lg) / s}
+      strokeLinecap={square ? 'square' : 'round'}
+      strokeLinejoin={square ? 'miter' : 'round'}
+    />
+  );
 });
 Icon.displayName = 'Icon';
 

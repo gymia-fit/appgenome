@@ -147,6 +147,15 @@ and overlays move on one axis, compact lists arrive together. Every style is
 transform and opacity only, so it runs on the UI thread, and none zooms past a
 tenth of full size.
 
+Icons too, without becoming a different icon set: every meaning keeps its
+glyph (home is a house everywhere), and the `icon` gene sets how it is drawn.
+Weight is light, regular or bold (kept inside the 1.5 to 2.5 px stroke rule);
+line ends are round or square; the few glyphs with a framed form (profile,
+people, messages, more) are plain, in a circle or in a square. Rules: square
+ends only on sharp brands, no circles on sharp brands or squares on round
+ones, the profile glyph has the avatars' shape, no light icons on dense
+screens and no bold ones on calm brands.
+
 ## Dressed for the hour and the weather
 
 `ambientise(brand, { daylight, weather })` dresses a brand for the moment:

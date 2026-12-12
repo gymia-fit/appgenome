@@ -351,8 +351,13 @@
       "expand": "fade",
       "overlay": "fade",
       "stagger": "together"
+    },
+    "icon": {
+      "weight": "bold",
+      "ends": "square",
+      "family": "square"
     }
   },
   "locks": [],
-  "fingerprint": "873c22c5"
+  "fingerprint": "87a5a067"
 }

@@ -344,8 +344,13 @@
       "expand": "fade",
       "overlay": "scale",
       "stagger": "cascade"
+    },
+    "icon": {
+      "weight": "light",
+      "ends": "round",
+      "family": "round"
     }
   },
   "locks": [],
-  "fingerprint": "74a7a92d"
+  "fingerprint": "fdd60d06"
 }

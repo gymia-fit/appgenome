@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { APPS } from '../apps';
 import { Field } from '../archetypes/ui/field';
+import { Icon } from '../archetypes/ui/kit';
 import { Staggered } from '../archetypes/ui/motion';
-import { controlFor, MOTION_STYLES, type FieldAsk } from '../engine/behaviour';
+import { Row } from '../archetypes/ui/primitives';
+import { controlFor, ICON_STYLES, MOTION_STYLES, type FieldAsk } from '../engine/behaviour';
 import { completeGenome } from '../engine/components';
 import type { AppSpec } from '../engine/spec';
 import { Btn, T, useSite } from './chrome';
@@ -21,6 +23,9 @@ const FOCUS = [
   { value: 'core', label: 'Core' },
 ];
 
+/** Icons whose drawing shows the icon gene: the framed ones change form, all change weight and ends. */
+const ICON_ROW = ['home', 'profile', 'community', 'coach', 'classes', 'more'] as const;
+
 /** The questions the booking form asks, for the captions under each preview. */
 const ASKS: { name: string; ask: FieldAsk }[] = [
   { name: 'Reminder', ask: { kind: 'toggle', applies: 'now' } },
@@ -37,6 +42,9 @@ const BookingForm = () => {
   const [minutes, setMinutes] = useState(45);
   return (
     <Staggered>
+      <Row gap="stack">
+        {ICON_ROW.map((name) => <Icon key={name} name={name} size="md" />)}
+      </Row>
       <Field ask="toggle" applies="now" label="Remind me an hour before" value={remind} onChange={setRemind} />
       <Field ask="pick" label="Level" options={LEVELS} value={level} onChange={setLevel} />
       <Field ask="multi" label="Focus" options={FOCUS} value={focus} onChange={setFocus} />
@@ -49,6 +57,7 @@ const Column = ({ title, spec, run }: { title: string; spec: AppSpec; run: numbe
   const { theme } = useSite();
   const genome = useMemo(() => completeGenome(spec.components, spec.tokens), [spec]);
   const controls = ASKS.map(({ name, ask }) => `${name}: ${controlFor(genome, ask).control}`).join(' · ');
+  const icons = (Object.keys(ICON_STYLES) as (keyof typeof ICON_STYLES)[]).map((k) => genome.icon?.[k] ?? ICON_STYLES[k][0]).join(' · ');
   const motion = (['enter', 'press', 'select'] as const).map((p) => `${p} ${genome.motion?.[p] ?? MOTION_STYLES[p][0]}`).join(' · ');
   return (
     <View style={{ width: PREVIEW_WIDTH, maxWidth: '100%', gap: theme.ui.space.inline }}>
@@ -58,6 +67,7 @@ const Column = ({ title, spec, run }: { title: string; spec: AppSpec; run: numbe
       </Themed>
       <T size={12} muted>{controls}</T>
       <T size={12} faint>{`Moves: ${motion}`}</T>
+      <T size={12} faint>{`Icons: ${icons}`}</T>
     </View>
   );
 };

@@ -17,6 +17,11 @@ import type { ComponentDef, Genome, GenomeRule } from './components';
  * brand allows: bounce only on round brands, straight lines on sharp ones, no
  * sinking without shadows, one axis for everything that arrives. The genome
  * then picks among what is left, like any other gene.
+ *
+ * Icons. The set of meanings stays (a house is home in every app), but how
+ * it is drawn is the brand's: stroke weight, round or square line ends, and
+ * for the few glyphs with a framed form (profile, people, messages, more) a
+ * plain, round or square family that agrees with the avatars.
  */
 
 /* -------------------------------- Fields -------------------------------- */
@@ -163,6 +168,25 @@ export const MOTION_STYLES = {
 
 export type MotionPart = Exclude<keyof typeof MOTION_STYLES, 'stagger'>;
 
+/* -------------------------------- Icons --------------------------------- */
+
+export const ICON_STYLES = {
+  /** Stroke weight, around the design system's icon stroke. */
+  weight: ['regular', 'light', 'bold'],
+  /** Line ends and corners. */
+  ends: ['round', 'square'],
+  /** Which form the framed glyphs take: plain, in a circle, in a square. */
+  family: ['plain', 'round', 'square'],
+} as const;
+
+const WEIGHT_SHARE: Readonly<Record<string, number>> = { light: 0.8, regular: 1, bold: 1.2 };
+/** The icon-stroke design rule's range: thinner disappears, thicker clogs small glyphs. */
+export const ICON_STROKE_RANGE = [1.5, 2.5] as const;
+
+/** The stroke an icon draws with: the system stroke scaled by the weight gene, kept inside the rule's range. */
+export const iconStrokeOf = (base: number, weight: string | undefined): number =>
+  Math.min(ICON_STROKE_RANGE[1], Math.max(ICON_STROKE_RANGE[0], base * (WEIGHT_SHARE[weight ?? 'regular'] ?? 1)));
+
 /** Which way a style moves, for the one-axis rule. */
 const AXIS: Readonly<Record<string, 'up' | 'down' | 'scale' | 'none'>> = {
   rise: 'up',
@@ -182,6 +206,7 @@ export const BEHAVIOURS: readonly ComponentDef[] = [
     genes: FIELD_CONTROLS,
   },
   { id: 'motion', code: 'MO', label: 'Motion styles', level: 'atom', uses: [], genes: MOTION_STYLES },
+  { id: 'icon', code: 'IC', label: 'Icon style', level: 'atom', uses: [], genes: ICON_STYLES },
 ];
 
 const m = (g: Genome) => g.motion ?? {};
@@ -242,6 +267,43 @@ export const BEHAVIOUR_RULES: readonly GenomeRule[] = [
     check: (g, intent) => (intent.density === 'compact' && m(g).stagger === 'cascade' ? 'cascade on a compact brand' : null),
   },
   {
+    id: 'icon-ends-fit-shape',
+    title: 'Square line ends only on sharp brands',
+    source: 'https://m3.material.io/styles/icons/designing-icons',
+    check: (g, intent) => (g.icon?.ends === 'square' && intent.shape !== 'sharp' ? `square ends on a ${intent.shape} brand` : null),
+  },
+  {
+    id: 'icon-family-fits-shape',
+    title: 'Framed icons follow the brand shape: no circles on sharp brands, no squares on round ones',
+    source: 'https://m3.material.io/styles/shape/overview-principles',
+    check: (g, intent) => {
+      const f = g.icon?.family;
+      if (f === 'round' && intent.shape === 'sharp') return 'round icons on a sharp brand';
+      return f === 'square' && intent.shape === 'round' ? 'square icons on a round brand' : null;
+    },
+  },
+  {
+    id: 'icon-family-fits-avatar',
+    title: 'The profile icon has the avatars’ shape',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/consistency',
+    check: (g) => {
+      const f = g.icon?.family;
+      const a = g.avatar?.shape;
+      if (f === 'round' && a === 'square') return 'round profile icon, square avatars';
+      return f === 'square' && a === 'circle' ? 'square profile icon, round avatars' : null;
+    },
+  },
+  {
+    id: 'icon-weight-fits-brand',
+    title: 'Dense screens keep icons sturdy; calm brands never draw them heavy',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/sf-symbols',
+    check: (g, intent) => {
+      const w = g.icon?.weight;
+      if (w === 'light' && intent.density === 'compact') return 'light icons on a compact brand';
+      return w === 'bold' && intent.motion === 'gentle' ? 'bold icons on a gentle brand' : null;
+    },
+  },
+  {
     id: 'field-one-language',
     title: 'One way of choosing: chips with chips, rows with rows',
     source: 'https://developer.apple.com/design/human-interface-guidelines/consistency',
@@ -274,6 +336,11 @@ export const BEHAVIOUR_FIT: Readonly<Record<string, Readonly<Record<string, Fit>
     expand: byShape('fade', 'rise', 'unfold'),
     overlay: byShape('rise', 'rise', 'scale'),
     stagger: byDensity('together', 'cascade', 'cascade'),
+  },
+  icon: {
+    weight: byDensity('bold', 'regular', 'light'),
+    ends: byShape('square', 'round', 'round'),
+    family: byShape('square', 'plain', 'round'),
   },
 };
 
