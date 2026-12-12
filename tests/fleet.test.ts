@@ -39,7 +39,7 @@ describe('apps come from brand JSON', () => {
     const colors = skeletonBrand().tokens.colors as Record<string, string>;
     for (const [k, v] of Object.entries(colors)) {
       if (k === 'success' || k === 'danger') continue;
-      expect(hexToOklch(v).c, k).toBeLessThan(0.03);
+      expect(hexToOklch(v as `#${string}`).c, k).toBeLessThan(0.03);
     }
   });
 
