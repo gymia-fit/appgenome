@@ -3,7 +3,8 @@ import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Icon, Pressy } from '../ui/kit';
-import { BackButton, Brandmark, CurrentScreen, labelOf, ProfileButton, TabBar, TopBar, useIsFlow } from './shared';
+import { BackButton, Brandmark, labelOf, ProfileButton, TabBar, TopBar, useIsFlow } from './shared';
+import { CurrentScreen } from './current';
 
 /**
  * Bottom tab bar with a raised centre action. Destinations are tabs; flows

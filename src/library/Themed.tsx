@@ -5,6 +5,8 @@ import { fitnessCatalog } from '../domain/fitness/catalog';
 import type { AppSpec } from '../engine/spec';
 import { AppContext } from '../runtime/app-context';
 import { copyFor } from '../runtime/copy';
+import { useFaces } from '../runtime/fonts';
+import { findFont } from '../engine/catalog';
 import { ThemeProvider, themeFrom } from '../runtime/theme';
 
 const example = APPS[APP_IDS[0] ?? ''];
@@ -13,6 +15,9 @@ export const PREVIEW_WIDTH = 390;
 /** Real components in a generated theme, outside an app: theme + app context (logo and photo default to an example gym). */
 export const Themed = ({ spec, children, width = PREVIEW_WIDTH, logo, photo }: { spec: AppSpec; children: ReactNode; width?: number; logo?: ImageSourcePropType; photo?: ImageSourcePropType }) => {
   const theme = useMemo(() => themeFrom(spec, fitnessCatalog), [spec]);
+  const pairing = findFont(fitnessCatalog, spec.tokens.font);
+  // Load this brand's faces; render meanwhile with fallbacks (they swap in).
+  useFaces(pairing ? [pairing.display.family, pairing.body.family] : ['inter']);
   const app = useMemo(() => ({ spec, copy: copyFor(spec.copy.tone, null), logo: logo ?? example!.logo, photo: photo ?? example!.photo }), [spec, logo, photo]);
   return (
     <AppContext.Provider value={app}>

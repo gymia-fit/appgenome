@@ -1,0 +1,54 @@
+import { fitnessCatalog } from '../domain/fitness/catalog';
+import { canaliseGenome } from '../engine/components';
+import type { DesignIntent } from '../engine/design-rules';
+import { generateSpec } from '../engine/generate';
+import type { AppSpec } from '../engine/spec';
+import { hashString, seededRandom, STYLE_DIMS, type StyleVector } from '../engine/vector';
+import { withKnobs, type Knob } from './engine';
+
+export type BrandOptions = {
+  /** Shown by the brandmark and used to name the theme. */
+  name?: string;
+  /** Your brand colour. Every other colour is derived from it and checked for contrast. */
+  primary: `#${string}`;
+  /** Leave out to let the brand decide. */
+  scheme?: 'light' | 'dark';
+  /** Same seed, same design. Defaults to the name + colour, so a brand always gets the same result. */
+  seed?: string | number;
+  /**
+   * The brand's style, 0..1 per dimension (energy, calm, warmth, minimalism,
+   * density, community, premium, playful). Measure it from a logo and photo
+   * with the `genome` tool, or set the ones you know; the rest come from the seed.
+   */
+  vector?: Partial<StyleVector>;
+  /** Optional overrides. Anything left out is chosen from the brand. */
+  font?: string;
+  density?: DesignIntent['density'];
+  shape?: DesignIntent['shape'];
+  elevation?: DesignIntent['elevation'];
+  typeRatio?: DesignIntent['typeRatio'];
+  motion?: DesignIntent['motion'];
+  /** Spacing scale, 0.9 to 1.12. */
+  proportion?: number;
+};
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'brand';
+
+/**
+ * A brand's whole design from a colour (and, ideally, a measured style
+ * vector): tokens, component variants, motion. Deterministic: the same
+ * options always give the same design. Pass the result to AppgenomeProvider.
+ */
+export const createBrand = (options: BrandOptions): AppSpec => {
+  const name = options.name ?? 'App';
+  const seed = typeof options.seed === 'number' ? options.seed >>> 0 : hashString(String(options.seed ?? `${name}:${options.primary}`));
+  const random = seededRandom(seed);
+  const vector = Object.fromEntries(STYLE_DIMS.map((d) => [d, options.vector?.[d] ?? random()])) as StyleVector;
+  const base = generateSpec({ id: slug(name), name, primary: options.primary, scheme: options.scheme ?? null, vector, seed }, fitnessCatalog);
+  const overrides = Object.fromEntries(
+    (['font', 'density', 'shape', 'elevation', 'typeRatio', 'motion', 'proportion'] as const).filter((k) => options[k] !== undefined).map((k) => [k, options[k]!]),
+  ) as Partial<Record<Knob, string | number>>;
+  if (Object.keys(overrides).length === 0) return base;
+  const next = withKnobs(base, overrides);
+  return { ...next, components: canaliseGenome(base.components ?? {}, next.tokens) };
+};

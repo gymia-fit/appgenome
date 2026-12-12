@@ -5,7 +5,8 @@ import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Txt } from '../ui/primitives';
 import { IconTile, Pressy } from '../ui/kit';
-import { BackButton, Brandmark, CurrentScreen, labelOf, ProfileButton, TabBar, TopBar, useIsFlow } from './shared';
+import { BackButton, Brandmark, labelOf, ProfileButton, TabBar, TopBar, useIsFlow } from './shared';
+import { CurrentScreen } from './current';
 
 /**
  * For feature-rich apps: four fixed tabs, and a "More" sheet holding every

@@ -3,7 +3,8 @@ import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Chip } from '../ui/primitives';
-import { BackButton, Brandmark, CurrentScreen, labelOf, ProfileButton, TopBar, useIsFlow } from './shared';
+import { BackButton, Brandmark, labelOf, ProfileButton, TopBar, useIsFlow } from './shared';
+import { CurrentScreen } from './current';
 
 /** A scrolling chip rail under the header: playful, social, everything one tap away. */
 export const RailTop = () => {

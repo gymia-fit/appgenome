@@ -1,13 +1,59 @@
-# appgenome
+# appgenome UI
 
-**Generate structurally different apps from one business-logic core.**
+**A React Native UI library that takes its whole design from a brand.**
 
-**Live demo: https://gymia-fit.github.io/appgenome/** — four generated apps side by side,
-editable by chat, running entirely in your browser. Open one full screen:
+**Site and docs: https://gymia-fit.github.io/appgenome/** — landing, a showcase of
+three apps generated from three logos (with their network of tokens and rules on
+request), and documentation for every component. Open a generated app full screen:
 [Corner Gym](https://gymia-fit.github.io/appgenome/?app=corner-gym) ·
+[Bloom Studio](https://gymia-fit.github.io/appgenome/?app=bloom-studio) ·
 [Apex Lab](https://gymia-fit.github.io/appgenome/?app=apex-lab) ·
-[Iron Forge](https://gymia-fit.github.io/appgenome/?app=iron-forge) ·
-[Bloom Studio](https://gymia-fit.github.io/appgenome/?app=bloom-studio)
+[Iron Forge](https://gymia-fit.github.io/appgenome/?app=iron-forge)
+
+Two ways exist today to give every customer their own app. Swap the colour (white
+label): predictable, but everyone gets the same app. Generate it with AI: every
+customer gets something different, but every run is a new sample, you retry until it
+looks right, and nothing ties it to the brand. appgenome grows the design from the
+brand instead: deterministic (same brand, same design), different per brand, and
+inside published rules (contrast, touch targets, proportions, motion) by construction.
+
+## Use it in your app
+
+Not on npm yet: copy the source, install what it imports, alias it.
+
+```bash
+npx degit gymia-fit/appgenome/src src/appgenome
+npx expo install $(node -p "Object.keys(require('./src/appgenome/docs/deps.json')).join(' ')")
+```
+
+```jsonc
+// tsconfig.json (Expo reads paths for Metro too)
+{ "compilerOptions": { "paths": { "appgenome": ["./src/appgenome/ui.ts"] } } }
+```
+
+```tsx
+import { AppgenomeProvider, Button, Page, Txt, createBrand } from 'appgenome';
+
+const brand = createBrand({ name: 'Corner Gym', primary: '#e4572e' });
+
+export default function App() {
+  return (
+    <AppgenomeProvider brand={brand}>
+      <Page>
+        <Txt variant="display">Welcome back</Txt>
+        <Button label="Start workout" onPress={() => {}} />
+      </Page>
+    </AppgenomeProvider>
+  );
+}
+```
+
+`src/ui.ts` is the whole public API; a test walks its import graph and fails if it
+reaches the demo apps or the website. The docs' prop tables and dependency list are
+generated from the code (`npm run docs`), and every usage example on the site is
+compiled against the real API in the tests.
+
+## How the apps are built
 
 Most white-label platforms change colours and a logo. Every tenant still gets the
 same app. appgenome changes the *structure* instead: navigation model, screen
@@ -66,7 +112,7 @@ Kiosk Kids
 
 ```bash
 npm install
-npm run web            # UI library at /, studio (all apps, editable by chat) at /?view=studio
+npm run web            # the site: landing, showcase, docs (?p=docs/<page>)
                        # http://localhost:8081/?app=apex-lab for one app full screen
 ```
 
@@ -267,11 +313,10 @@ The screens use them for real: settings (switches, reminder time radio, notify
 checkboxes, kg/lb segmented, delete with a destructive dialog), search with an empty
 state on Train, a snackbar with Undo after booking, tabs on Body, text fields in
 coach chat and community, a session effort slider (RPE 1 to 10) and a confirm
-before discarding a workout. **Components** above the phone in the studio (or
-`/?app=<id>&screen=gallery`) shows every component of that app's genome with its
-code and genes; shuffle and watch them all change.
+before discarding a workout. `/?app=<id>&screen=gallery` shows every component of
+that app's genome with its code and genes.
 
-**Shuffle** in the studio asks for another layout the rules allow: a new seed lets
+**Shuffle** (`generateSpec(..., { explore })`) asks for another layout the rules allow: a new seed lets
 every structural pick land on any candidate close to the best score, and samples a
 new genome atoms-first through the link rules. Colours, fonts, voice and design
 intents stay locked, and the result must pass the validator or another seed is
@@ -303,46 +348,26 @@ The four example apps' closest pair is now 0.47 apart (genome alone 0.11 to
 `tests/biology.test.ts` (lethal probes, 600 random gyms viable, children
 viable, plasticity viable in 54 member contexts).
 
-## The UI library page
+## The website
 
-The site now opens on a UI library (`src/library`); the four gym apps moved
-to `?view=studio`. One library is an app spec seen only through its tokens and
-components.
+`src/site` (landing, showcase, docs). The showcase shows three of the four apps,
+the three that differ most (pairwise phenotype distance ≥ 0.48), each next to the
+logo and photo it came from. Tokens and rules stay out of the apps: they appear only
+in the **network**, opened on request under the app (`src/site/Network.tsx`,
+`src/library/graph.ts`): inputs → token groups → atoms → molecules → organisms, every
+link found by experiment. Change an input and the change plays down the chain while
+the app updates; hover a block to see its values and the components it reaches; click
+it to pin it and list **every rule attached** (`src/library/rules.ts`): for a token,
+the rules whose verdict changes when its values are nudged; for a component, the rules
+its variants take part in, its own proportions, and the rules on the tokens it reads.
+Nine token groups (touch-target minimum, z-order, text-scale caps…) are constants no
+input moves; a test proves they do not vary.
 
-- **Shuffle** draws a new brand vector, colour, scheme, type pairing, every
-  design intent and every component gene from the seed, rejects any draw that
-  breaks a rule, and keeps the candidate furthest from the library on screen.
-  The seed is in the URL, so a library can be shared.
-- **Inputs** (brand colour, light/dark, type pairing, density, shape, depth,
-  type scale, motion, spacing scale) are the only things you set; all 237
-  tokens are derived from them. Each input shows how many of the 36
-  components it reaches, found by trying every option.
-- **Components**: every component with its live demo, its genes (pick a
-  variant; ones that would break a rule with the rest of the genome are
-  marked), its measured proportions, its motion roles, the rules its genes
-  take part in (found by trying every variant), and every token it reads.
-- **Foundations**: palette with contrast pairs, type specimen, spacing
-  ladder, radii, and every motion role with its duration, curve and travel.
-- **Rules**: all 77 rules (design system, proportions, motion, genome) with
-  their sources. Switch one off and shuffle to see what it was preventing.
-- **Experiment**: turn one input and list every token that moved, with
-  before/after renders of the components it reached; and six shuffles drawn
-  away from each other, with their pairwise difference.
-
-## The token map
-
-Under the four apps in the studio (`?view=studio`), each app's wiring is drawn
-as a map: inputs → token groups → atoms → molecules → organisms
-(`src/library/graph.ts`, `src/studio/TokenMap.tsx`). No edge is drawn by hand:
-input → token edges come from turning each input through its options and
-seeing which groups move, token → component edges from the tokens each
-component reads, and component → component edges from what each is built
-from. Pick a new value for an input and the change plays down the chain link
-by link (every token value before → after, the app above updates with it);
-hover any block to light what it is made from and what it feeds, with its
-values and the components it reaches rendered in that app's theme. Nine
-token groups (touch-target minimum, z-order, text-scale caps and a few more)
-are constants no input moves; the map says so and a test proves they do not vary.
+Docs follow the common shape of React Native UI library docs (gluestack, Tamagui,
+shadcn): getting started (introduction, installation, provider, theming), then one
+page per component with a live preview and code tab, import, usage, the same code in
+three brands, generated prop tables (prop, type, default, description) and
+accessibility notes.
 
 ## Motion and reach, derived
 
@@ -476,7 +501,10 @@ src/domain/fitness/     business logic: types, backend port, core store, session
                         engine, insights, model hooks, catalog (archetype vectors)
 src/archetypes/         renderers: 4 navigation models, 19 screen archetypes, SVG charts, primitives
 src/runtime/            AppRuntime, theme from tokens, intent router, tone copy
-src/studio/             owner studio (side-by-side apps + chat)
+src/ui.ts               the public API of the UI library
+src/library/            createBrand, shuffle, token graph, attached rules
+src/docs/               docs content + generated api.json / deps.json
+src/site/               the website: landing, showcase + network, docs
 src/apps/               generated AppSpecs (committed so the app runs without Rust)
 examples/brands/        brand inputs: brand.json + logo.png + photo.png
 examples/minimal/       engine-only walkthrough with a non-fitness catalog

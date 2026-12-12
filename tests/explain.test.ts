@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { fitnessCatalog } from '../src/domain/fitness/catalog';
 import type { AppSpec } from '../src/engine/spec';
 import { vec } from '../src/engine/vector';
-import { explainSpec, sharedTraits } from '../src/studio/explain';
+import { explainSpec, sharedTraits } from '../src/engine/explain';
 
 const loadSpec = (id: string): AppSpec => JSON.parse(readFileSync(join(__dirname, '..', 'src', 'apps', `${id}.spec.json`), 'utf8')) as AppSpec;
 

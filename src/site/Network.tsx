@@ -9,6 +9,7 @@ import type { AppSpec } from '../engine/spec';
 import { FONT_OPTIONS, flattenTokens, KNOB_OPTIONS, KNOBS, PROPORTION_STEPS, systemOf, withKnobs, type Change, type Knob, type TokenValue } from '../library/engine';
 import { buildTokenMap, chainOf, COLUMNS, downstream, tokenGroup, upstream, type Column, type MapNode } from '../library/graph';
 import { Themed } from '../library/Themed';
+import { rulesOfNode, type AttachedRule } from '../library/rules';
 
 /**
  * The token map of one app: every input, the token groups they move, and the
@@ -74,10 +75,11 @@ const Pill = ({ label, active, onPress }: { label: string; active?: boolean; onP
 
 type Placed = MapNode & { x: number; y: number; w: number };
 
-export const TokenMap = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChange: (next: AppSpec) => void; logo?: ImageSourcePropType; photo?: ImageSourcePropType }) => {
+export const Network = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChange: (next: AppSpec) => void; logo?: ImageSourcePropType; photo?: ImageSourcePropType }) => {
   const map = useMemo(() => buildTokenMap(spec), [spec]);
   const [knob, setKnob] = useState<Knob>('density');
   const [hover, setHover] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
   const [run, setRun] = useState<{ before: AppSpec; label: string; changes: Change[]; step: Map<string, number> } | null>(null);
   const [tick, setTick] = useState(0);
 
@@ -112,14 +114,15 @@ export const TokenMap = ({ spec, onChange, logo, photo }: { spec: AppSpec; onCha
     return { nodes: out, width: x - GAP, height: tallest * ROW };
   }, [map]);
 
-  const focus = useMemo(() => (hover ? new Set([...upstream(map, [hover]), ...downstream(map, [hover])]) : null), [map, hover]);
+  const lens = hover ?? pinned;
+  const focus = useMemo(() => (lens ? new Set([...upstream(map, [lens]), ...downstream(map, [lens])]) : null), [map, lens]);
   const litByRun = (id: string) => !!run && (run.step.get(id) ?? Infinity) <= tick;
   const on = (id: string) => (focus ? focus.has(id) : run ? litByRun(id) : true);
 
   const flat = useMemo(() => flattenTokens(systemOf(spec)), [spec]);
   const reached = run ? [...run.step.keys()].filter((k) => k.startsWith('c:')).length : 0;
   const groupsMoved = run ? new Set(run.changes.map((c) => tokenGroup(c.path))).size : 0;
-  const hovered = hover ? placed.nodes.get(hover) : undefined;
+  const hovered = lens ? placed.nodes.get(lens) : undefined;
 
   return (
     <View style={{ gap: 14 }}>
@@ -155,7 +158,7 @@ export const TokenMap = ({ spec, onChange, logo, photo }: { spec: AppSpec; onCha
             </View>
           </View>
         ) : (
-          <Text style={s.hint}>Pick a value: the change plays through the map link by link and the app above updates. Hover any block to see what it is made from, what it feeds, and the components it reaches.</Text>
+          <Text style={s.hint}>Pick a value: the change plays through the network link by link and the app updates. Hover a block to see what it is made from, what it feeds and the components it reaches; click it to pin it and see every rule attached.</Text>
         )}
       </View>
 
@@ -200,14 +203,14 @@ export const TokenMap = ({ spec, onChange, logo, photo }: { spec: AppSpec; onCha
                   key={n.id}
                   onHoverIn={() => setHover(n.id)}
                   onHoverOut={() => setHover((h) => (h === n.id ? null : h))}
-                  onPress={() => setHover((h) => (h === n.id ? null : n.id))}
+                  onPress={() => setPinned((p) => (p === n.id ? null : n.id))}
                   accessibilityRole="button"
                   accessibilityLabel={`${COLUMN_TITLE[n.column]}: ${n.label}`}
                   style={[
                     s.node,
                     { left: n.x, top: n.y, width: n.w, opacity: active ? 1 : 0.3 },
                     moved && { borderColor: C.moved, backgroundColor: '#2a2110' },
-                    hover === n.id && { borderColor: C.lit, backgroundColor: '#14213a' },
+                    lens === n.id && { borderColor: C.lit, backgroundColor: '#14213a' },
                   ]}
                 >
                   <Text style={[s.nodeText, n.column === 'token' && { fontFamily: mono }]} numberOfLines={1}>{n.column === 'input' ? KNOB_LABEL[n.label as Knob] : n.label}</Text>
@@ -225,6 +228,8 @@ export const TokenMap = ({ spec, onChange, logo, photo }: { spec: AppSpec; onCha
                 map={map}
                 logo={logo}
                 photo={photo}
+                pinned={pinned === hovered.id}
+                onClose={() => setPinned(null)}
               />
             ) : null}
           </View>
@@ -237,7 +242,7 @@ export const TokenMap = ({ spec, onChange, logo, photo }: { spec: AppSpec; onCha
 const INSPECT_W = 320;
 
 /** The panel next to a hovered block: its values, and the components it reaches rendered in this app's theme. */
-const Inspect = ({ node, left, top, spec, flat, changes, map, logo, photo }: {
+const Inspect = ({ node, left, top, spec, flat, changes, map, logo, photo, pinned, onClose }: {
   node: Placed;
   left: number;
   top: number;
@@ -247,7 +252,10 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, photo }: {
   map: ReturnType<typeof buildTokenMap>;
   logo?: ImageSourcePropType;
   photo?: ImageSourcePropType;
+  pinned: boolean;
+  onClose: () => void;
 }) => {
+  const rules = useMemo(() => (pinned ? rulesOfNode(map, spec, node.id) : []), [pinned, map, spec, node.id]);
   const reach = [...downstream(map, [node.id])].filter((id) => id.startsWith('c:')).map((id) => id.slice(2));
   const direct = map.edges.filter((e) => e.from === node.id && e.to.startsWith('c:')).map((e) => e.to.slice(2));
   const previews = (node.id.startsWith('c:') ? [node.id.slice(2)] : direct.length > 0 ? direct : reach).filter(hasPreview).slice(0, PREVIEWS_SHOWN);
@@ -257,8 +265,16 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, photo }: {
   const genes = node.id.startsWith('c:') ? completeGenome(spec.components, spec.tokens)[node.id.slice(2)] ?? {} : {};
   const made = [...upstream(map, [node.id])].filter((id) => id.startsWith('in:')).map((id) => KNOB_LABEL[id.slice(3) as Knob]);
   return (
-    <View style={[s.inspect, { left, top }]} pointerEvents="none">
-      <Text style={s.inspectTitle}>{node.column === 'input' ? KNOB_LABEL[node.label as Knob] : node.label}</Text>
+    <View style={[s.inspect, { left, top }, pinned && { maxHeight: PINNED_MAX_H }]} pointerEvents={pinned ? 'auto' : 'none'}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={s.inspectTitle}>{node.column === 'input' ? KNOB_LABEL[node.label as Knob] : node.label}</Text>
+        {pinned ? (
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close">
+            <Text style={[s.hint, { color: C.text }]}>Close</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {!pinned ? <Text style={[s.hint, { color: C.lit }]}>Click to pin and see its rules</Text> : null}
       <Text style={s.hint}>
         {node.column === 'input'
           ? `Reaches ${reach.length} components.`
@@ -275,6 +291,7 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, photo }: {
         );
       })}
       {Object.keys(genes).length > 0 ? <Text style={s.mono}>{Object.entries(genes).map(([g, v]) => `${g} ${v}`).join(' · ')}</Text> : null}
+      {pinned ? <RuleList rules={rules} /> : null}
       {previews.map((id) => (
         <View key={id} style={{ gap: 4 }}>
           <Text style={[s.mono, { color: C.faint }]}>{COMPONENTS.find((c) => c.id === id)?.label}</Text>
@@ -286,6 +303,28 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, photo }: {
     </View>
   );
 };
+
+const PINNED_MAX_H = 640;
+const KIND_LABEL: Readonly<Record<AttachedRule['kind'], string>> = { design: 'Design', motion: 'Motion', proportion: 'Proportion', genome: 'Variants' };
+
+/** The rules attached to the pinned element, own first, each with its source. */
+const RuleList = ({ rules }: { rules: AttachedRule[] }) => (
+  <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 8 }}>
+    <Text style={s.label}>{`Rules attached (${rules.length})`}</Text>
+    {rules.length === 0 ? <Text style={s.hint}>No rule depends on this element.</Text> : null}
+    <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled>
+      {rules.map((r) => (
+        <View key={r.id} style={{ flexDirection: 'row', gap: 6, paddingVertical: 3 }}>
+          <Text style={{ color: r.message ? '#ff7a7a' : '#4cc38a', fontSize: 12 }}>{r.message ? '✕' : '✓'}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: C.text, fontSize: 12 }}>{r.title}</Text>
+            <Text style={[s.mono, { color: C.faint }]}>{`${KIND_LABEL[r.kind]} · ${r.via === 'own' ? 'its own' : 'through a token'}${r.message ? ` · ${r.message}` : ''}`}</Text>
+          </View>
+        </View>
+      ))}
+    </ScrollView>
+  </View>
+);
 
 const s = StyleSheet.create({
   toolbar: { backgroundColor: C.panel, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 16, gap: 10 },

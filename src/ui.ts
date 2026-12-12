@@ -1,0 +1,27 @@
+/**
+ * appgenome UI: the public entry. Everything a React Native app imports
+ * comes from here; nothing here reaches the demo apps or the website.
+ */
+export { createBrand, type BrandOptions } from './library/brand';
+export { AppgenomeProvider } from './runtime/AppgenomeProvider';
+export { useTheme, type Theme } from './runtime/theme';
+export type { AppSpec } from './engine/spec';
+
+// Atoms
+export { Button, Card, Chip, Divider, Page, ProgressLine, Row, Tap, Txt } from './archetypes/ui/primitives';
+export { Avatar, Badge, Checkbox, RadioGroup, Slider, Spinner, Switch, TextField } from './archetypes/ui/controls';
+export { Icon, IconButton, IconTile, Skeleton } from './archetypes/ui/kit';
+export { StepIndicator } from './archetypes/ui/blocks';
+// Molecules
+export { Accordion, Banner, EmptyState, SearchField, Segmented, Snackbar, Tabs } from './archetypes/ui/controls';
+export { DateTile, ListRow, SectionHeader } from './archetypes/ui/kit';
+export { StatTile, Timeline, WeekStrip } from './archetypes/ui/blocks';
+// Organisms
+export { Dialog, Sheet } from './archetypes/ui/controls';
+export { PhotoHero } from './archetypes/ui/kit';
+export { Shelf } from './archetypes/ui/blocks';
+export { Brandmark, TabBar, TopBar } from './archetypes/nav/shared';
+// Charts
+export { LineChart, Ring, Sparkline } from './archetypes/ui/charts';
+// Motion
+export { Enter, Selectable, Staggered } from './archetypes/ui/motion';

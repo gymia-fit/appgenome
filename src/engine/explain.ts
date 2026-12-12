@@ -1,6 +1,6 @@
-import { findFont, findIntent, findNav, findScreen, type Catalog, findProfile } from '../engine/catalog';
-import type { AppSpec } from '../engine/spec';
-import { STYLE_DIMS, type StyleDim, type StyleVector } from '../engine/vector';
+import { findFont, findIntent, findNav, findScreen, type Catalog, findProfile } from './catalog';
+import type { AppSpec } from './spec';
+import { STYLE_DIMS, type StyleDim, type StyleVector } from './vector';
 
 /**
  * Plain-language reasons for what the generator chose. Computed from the same

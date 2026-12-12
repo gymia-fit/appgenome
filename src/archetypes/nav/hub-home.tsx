@@ -5,7 +5,8 @@ import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Txt } from '../ui/primitives';
 import { IconButton, IconTile, Pressy } from '../ui/kit';
-import { BackButton, Brandmark, CurrentScreen, labelOf, ProfileButton, TopBar, useIsFlow } from './shared';
+import { BackButton, Brandmark, labelOf, ProfileButton, TopBar, useIsFlow } from './shared';
+import { CurrentScreen } from './current';
 
 /**
  * No tab bar at all. Home is the hub; every other page opens from a

@@ -1,0 +1,538 @@
+/**
+ * Hand-written part of the docs: what each component is for, how to use it,
+ * and its accessibility. Props tables are NOT here: they are generated from
+ * the TypeScript types into api.json. Every `usage` is a complete module that
+ * a test compiles against the real API, so examples cannot drift.
+ */
+
+export type ComponentDoc = {
+  /** Exports documented on this page (props tables, in this order). */
+  exports: readonly string[];
+  summary: string;
+  usage: string;
+  a11y: string;
+};
+
+export const COMPONENT_DOCS: Readonly<Record<string, ComponentDoc>> = {
+  surface: {
+    exports: ['Card'],
+    summary: 'The base every grouped block sits on. Whether it is outlined, tonal, raised or flat, and its corner, come from the brand.',
+    usage: `import { Card, Txt } from 'appgenome';
+
+export const Example = () => (
+  <Card>
+    <Txt>A card on the page</Txt>
+  </Card>
+);`,
+    a11y: 'A plain container: not announced. Give it onPress and an accessibilityLabel to make the whole card one button.',
+  },
+  button: {
+    exports: ['Button'],
+    summary: 'One primary action per screen; secondary and ghost for the rest; danger for destructive confirms. Shape, icon and press depth come from the brand.',
+    usage: `import { Button, Row } from 'appgenome';
+
+export const Example = () => (
+  <>
+    <Button label="Start workout" onPress={() => undefined} />
+    <Row gap="inline">
+      <Button label="Schedule" kind="secondary" onPress={() => undefined} style={{ flex: 1 }} />
+      <Button label="Skip" kind="ghost" onPress={() => undefined} style={{ flex: 1 }} />
+    </Row>
+  </>
+);`,
+    a11y: 'Role button, label from `label`, disabled state announced. Height never drops below the 44/48 pt touch target.',
+  },
+  'icon-tile': {
+    exports: ['IconTile', 'IconButton', 'Icon'],
+    summary: 'An icon on a tinted tile (lists, shortcuts), an icon-only button, or a bare icon. Icon names are the Lucide names used across the library.',
+    usage: `import { IconButton, IconTile, Row } from 'appgenome';
+
+export const Example = () => (
+  <Row gap="inline">
+    <IconTile icon="train" />
+    <IconTile icon="classes" large />
+    <IconButton icon="menu" label="Menu" tone="filled" onPress={() => undefined} />
+  </Row>
+);`,
+    a11y: 'IconTile is decorative. IconButton requires `label`, read as its name; its hit area is at least 44 pt even when the icon is smaller.',
+  },
+  chip: {
+    exports: ['Chip'],
+    summary: 'Filters and quick choices. The active chip settles with the brand’s select motion.',
+    usage: `import { useState } from 'react';
+import { Chip, Row } from 'appgenome';
+
+export const Example = () => {
+  const [on, setOn] = useState('Strength');
+  return (
+    <Row gap="inline">
+      {['Strength', 'Mobility', 'Cardio'].map((x) => (
+        <Chip key={x} label={x} active={on === x} onPress={() => setOn(x)} />
+      ))}
+    </Row>
+  );
+};`,
+    a11y: 'Role button with a selected state.',
+  },
+  text: {
+    exports: ['Txt'],
+    summary: 'All text. Pick a role (display, title, headline, body, label, caption, number…); size, weight, face and line height come from the brand’s type scale and respect the system text size.',
+    usage: `import { Txt } from 'appgenome';
+
+export const Example = () => (
+  <>
+    <Txt variant="display">Upper body</Txt>
+    <Txt>Body text reads at the size members chose.</Txt>
+    <Txt variant="caption" muted>45 min · 6 moves</Txt>
+  </>
+);`,
+    a11y: 'Scales with Dynamic Type / font scale, capped per role so headlines do not overflow.',
+  },
+  switch: {
+    exports: ['Switch'],
+    summary: 'An on/off setting with its label (and optional hint) in one row.',
+    usage: `import { useState } from 'react';
+import { Card, Switch } from 'appgenome';
+
+export const Example = () => {
+  const [on, setOn] = useState(true);
+  return (
+    <Card>
+      <Switch label="Workout reminders" hint="On the days you usually train" value={on} onChange={setOn} />
+    </Card>
+  );
+};`,
+    a11y: 'Role switch with checked state; the whole row is the target.',
+  },
+  checkbox: {
+    exports: ['Checkbox'],
+    summary: 'Independent yes/no choices in a list.',
+    usage: `import { useState } from 'react';
+import { Card, Checkbox } from 'appgenome';
+
+export const Example = () => {
+  const [on, setOn] = useState(true);
+  return (
+    <Card>
+      <Checkbox label="Class changes" checked={on} onChange={setOn} />
+    </Card>
+  );
+};`,
+    a11y: 'Role checkbox with checked state; the label is part of the target.',
+  },
+  radio: {
+    exports: ['RadioGroup'],
+    summary: 'One choice out of a few, all visible.',
+    usage: `import { useState } from 'react';
+import { RadioGroup } from 'appgenome';
+
+export const Example = () => {
+  const [time, setTime] = useState<'am' | 'pm'>('am');
+  return (
+    <RadioGroup
+      label="Reminder time"
+      value={time}
+      onChange={setTime}
+      options={[{ value: 'am', label: 'Morning' }, { value: 'pm', label: 'Evening' }]}
+    />
+  );
+};`,
+    a11y: 'Radio group with a name from `label`; each option has role radio and checked state.',
+  },
+  slider: {
+    exports: ['Slider'],
+    summary: 'A value on a range, with its current value shown. Stepper buttons keep it usable without dragging.',
+    usage: `import { useState } from 'react';
+import { Slider } from 'appgenome';
+
+export const Example = () => {
+  const [effort, setEffort] = useState(6);
+  return <Slider label="Effort" value={effort} min={1} max={10} onChange={setEffort} format={(v) => \`\${v}/10\`} />;
+};`,
+    a11y: 'Adjustable role with value text from `format`; increment/decrement actions for screen readers.',
+  },
+  progress: {
+    exports: ['ProgressLine'],
+    summary: 'Progress toward a goal. The fill animates with the brand’s fill motion.',
+    usage: `import { ProgressLine } from 'appgenome';
+
+export const Example = () => <ProgressLine value={0.6} />;`,
+    a11y: 'Progress bar role with the value as a percentage.',
+  },
+  spinner: {
+    exports: ['Spinner'],
+    summary: 'Waiting on something short. For whole screens use Skeleton instead.',
+    usage: `import { Spinner } from 'appgenome';
+
+export const Example = () => <Spinner label="Saving" />;`,
+    a11y: 'Announced with `label` (default “Loading”).',
+  },
+  'text-field': {
+    exports: ['TextField'],
+    summary: 'Text input with a visible label, placeholder and an error under the field.',
+    usage: `import { useState } from 'react';
+import { TextField } from 'appgenome';
+
+export const Example = () => {
+  const [email, setEmail] = useState('');
+  return <TextField label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" error={email && !email.includes('@') ? 'Add the part with @' : undefined} />;
+};`,
+    a11y: 'Labelled by `label`; the error is announced and kept next to the field.',
+  },
+  badge: {
+    exports: ['Badge'],
+    summary: 'A count or short status. With no value it is a dot.',
+    usage: `import { Badge, Row } from 'appgenome';
+
+export const Example = () => (
+  <Row gap="inline">
+    <Badge value={3} />
+    <Badge value="New" />
+    <Badge />
+  </Row>
+);`,
+    a11y: 'Read as its value; a dot is decorative, so say what it means in the row it sits on.',
+  },
+  avatar: {
+    exports: ['Avatar'],
+    summary: 'A person, as initials on a tint. Three sizes.',
+    usage: `import { Avatar, Row } from 'appgenome';
+
+export const Example = () => (
+  <Row gap="inline">
+    <Avatar name="Alex Rivera" size="lg" />
+    <Avatar name="Marta" />
+  </Row>
+);`,
+    a11y: 'Labelled with the full name.',
+  },
+  divider: {
+    exports: ['Divider'],
+    summary: 'A hairline between groups. Whether lists use dividers or spacing is a brand gene.',
+    usage: `import { Card, Divider, Txt } from 'appgenome';
+
+export const Example = () => (
+  <Card>
+    <Txt>Above</Txt>
+    <Divider />
+    <Txt>Below</Txt>
+  </Card>
+);`,
+    a11y: 'Decorative; hidden from screen readers.',
+  },
+  'step-indicator': {
+    exports: ['StepIndicator'],
+    summary: 'Where you are in a short flow (onboarding, checkout).',
+    usage: `import { StepIndicator } from 'appgenome';
+
+export const Example = () => <StepIndicator step={1} count={4} />;`,
+    a11y: 'Announced as “Step 2 of 4”.',
+  },
+  card: {
+    exports: ['Card'],
+    summary: 'A tappable or static group with a tone (surface, alt, soft, accent). Cards enter with the brand’s stagger.',
+    usage: `import { Card, Txt } from 'appgenome';
+
+export const Example = () => (
+  <Card onPress={() => undefined} accessibilityLabel="This week, 4 sessions">
+    <Txt variant="label">This week</Txt>
+    <Txt variant="number">4</Txt>
+    <Txt muted>sessions, 2 to go</Txt>
+  </Card>
+);`,
+    a11y: 'With onPress the card is one button; give it an accessibilityLabel that reads the content.',
+  },
+  'list-row': {
+    exports: ['ListRow'],
+    summary: 'A row with leading visual, title, subtitle and trailing element. Height follows the brand density.',
+    usage: `import { Badge, Card, IconTile, ListRow } from 'appgenome';
+
+export const Example = () => (
+  <Card style={{ padding: 0, gap: 0 }}>
+    <ListRow leading={<IconTile icon="classes" />} title="Classes" subtitle="3 this week" onPress={() => undefined} />
+    <ListRow leading={<IconTile icon="coach" />} title="Coach" subtitle="1 new message" trailing={<Badge value={1} />} onPress={() => undefined} last />
+  </Card>
+);`,
+    a11y: 'Role button when pressable; title and subtitle read together.',
+  },
+  'date-tile': {
+    exports: ['DateTile'],
+    summary: 'A date as a compact tile for schedules.',
+    usage: `import { DateTile, Row, Txt } from 'appgenome';
+
+export const Example = () => (
+  <Row gap="inline">
+    <DateTile iso="2027-01-05T18:30:00Z" />
+    <Txt>Vinyasa 60 · 18:30</Txt>
+  </Row>
+);`,
+    a11y: 'Read as the full date.',
+  },
+  'section-header': {
+    exports: ['SectionHeader'],
+    summary: 'Names a section, with an optional “See all”.',
+    usage: `import { SectionHeader } from 'appgenome';
+
+export const Example = () => <SectionHeader title="Upcoming" action="See all" onAction={() => undefined} />;`,
+    a11y: 'Header role; the action is a separate button.',
+  },
+  segmented: {
+    exports: ['Segmented'],
+    summary: 'Switches a view between two to four modes.',
+    usage: `import { useState } from 'react';
+import { Segmented } from 'appgenome';
+
+export const Example = () => {
+  const [range, setRange] = useState<'week' | 'month'>('week');
+  return <Segmented label="Range" value={range} onChange={setRange} options={[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]} />;
+};`,
+    a11y: 'Tab list named by `label`; each segment has selected state.',
+  },
+  search: {
+    exports: ['SearchField'],
+    summary: 'Search input with icon and clear.',
+    usage: `import { useState } from 'react';
+import { SearchField } from 'appgenome';
+
+export const Example = () => {
+  const [q, setQ] = useState('');
+  return <SearchField label="Search workouts" value={q} onChangeText={setQ} />;
+};`,
+    a11y: 'Search role, labelled by `label`.',
+  },
+  tabs: {
+    exports: ['Tabs'],
+    summary: 'In-page tabs with optional counts; the indicator slides with the brand’s select motion.',
+    usage: `import { useState } from 'react';
+import { Tabs } from 'appgenome';
+
+export const Example = () => {
+  const [tab, setTab] = useState<'all' | 'mine'>('all');
+  return <Tabs label="Posts" value={tab} onChange={setTab} options={[{ value: 'all', label: 'All', count: 24 }, { value: 'mine', label: 'Mine', count: 3 }]} />;
+};`,
+    a11y: 'Tab list with selected state; counts are read with the label.',
+  },
+  banner: {
+    exports: ['Banner'],
+    summary: 'A message that stays on the page until handled: info, success or danger.',
+    usage: `import { Banner } from 'appgenome';
+
+export const Example = () => (
+  <Banner title="Check-ins move to Fridays" body="Body check-ins now run Friday mornings." action="Got it" onAction={() => undefined} />
+);`,
+    a11y: 'Danger banners are announced as alerts.',
+  },
+  snackbar: {
+    exports: ['Snackbar'],
+    summary: 'Short feedback after an action, with an optional undo. Slides with the brand’s overlay motion and dismisses itself.',
+    usage: `import { useState } from 'react';
+import { Button, Snackbar } from 'appgenome';
+
+export const Example = () => {
+  const [message, setMessage] = useState<string | null>(null);
+  return (
+    <>
+      <Button label="Book class" onPress={() => setMessage('Booked Vinyasa 60, 18:30')} />
+      <Snackbar message={message} action="Undo" onAction={() => undefined} onDismiss={() => setMessage(null)} />
+    </>
+  );
+};`,
+    a11y: 'Announced politely when it appears.',
+  },
+  accordion: {
+    exports: ['Accordion'],
+    summary: 'Questions and details that open in place.',
+    usage: `import { Accordion } from 'appgenome';
+
+export const Example = () => (
+  <Accordion items={[{ title: 'What we store', body: 'Workouts and settings, only to run the app.' }, { title: 'Who can see it', body: 'Your coach, and members if you share.' }]} />
+);`,
+    a11y: 'Each header is a button with expanded state.',
+  },
+  'stat-tile': {
+    exports: ['StatTile'],
+    summary: 'A number with its label, change and optional trend line. Drops to a smaller role rather than truncate.',
+    usage: `import { Row, StatTile } from 'appgenome';
+
+export const Example = () => (
+  <Row gap="inline">
+    <StatTile label="Sessions" value={42} delta={3} series={[2, 3, 2, 4, 3, 5]} />
+    <StatTile label="Weight" value={81.4} unit="kg" delta={-0.6} better="down" />
+  </Row>
+);`,
+    a11y: 'Read as one sentence: label, value, unit and change.',
+  },
+  'week-strip': {
+    exports: ['WeekStrip'],
+    summary: 'Seven days with activity dots; tap a day to select it.',
+    usage: `import { WeekStrip } from 'appgenome';
+
+const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((weekday, i) => ({ key: String(i), weekday, day: String(8 + i), count: i % 2, today: i === 3 }));
+
+export const Example = () => <WeekStrip days={days} />;`,
+    a11y: 'Each day reads its date and how many sessions it has.',
+  },
+  timeline: {
+    exports: ['Timeline'],
+    summary: 'A day’s plan in time order; done items are marked.',
+    usage: `import { Timeline } from 'appgenome';
+
+export const Example = () => (
+  <Timeline
+    items={[
+      { key: 'a', time: '07:00', title: 'Mobility', detail: '20 min', done: true },
+      { key: 'b', time: '18:00', title: 'Heavy pull', detail: '50 min' },
+    ]}
+  />
+);`,
+    a11y: 'Each item reads time, title, detail and whether it is done.',
+  },
+  'empty-state': {
+    exports: ['EmptyState'],
+    summary: 'What to do when there is nothing to show yet.',
+    usage: `import { Card, EmptyState } from 'appgenome';
+
+export const Example = () => (
+  <Card>
+    <EmptyState icon="search" title="No workouts match" body="Try another word or filter." action="Show all" onAction={() => undefined} />
+  </Card>
+);`,
+    a11y: 'Title is a header; the action is a button.',
+  },
+  'photo-hero': {
+    exports: ['PhotoHero'],
+    summary: 'A photo with title and one call to action; the scrim keeps text readable on any photo.',
+    usage: `import { PhotoHero } from 'appgenome';
+
+export const Example = ({ photo }: { photo: number }) => (
+  <PhotoHero photo={photo} eyebrow="Today" title="Upper body" meta="45 min" cta="Start" onPress={() => undefined} />
+);`,
+    a11y: 'The photo is decorative; the whole hero is one button named by its text.',
+  },
+  shelf: {
+    exports: ['Shelf'],
+    summary: 'A horizontal row of cards, sized from the brand.',
+    usage: `import { Card, Shelf, Txt } from 'appgenome';
+
+export const Example = () => (
+  <Shelf
+    title="Programs"
+    items={['Iron Cycle', 'Soft Strength', 'Engine Builder']}
+    keyOf={(x) => x}
+    render={(x, size) => (
+      <Card tone="alt" style={{ minHeight: size.height }}>
+        <Txt variant="headline">{x}</Txt>
+      </Card>
+    )}
+  />
+);`,
+    a11y: 'Scrolls horizontally; each card keeps its own label.',
+  },
+  sheet: {
+    exports: ['Sheet'],
+    summary: 'A bottom sheet for filters and short tasks.',
+    usage: `import { useState } from 'react';
+import { Button, Sheet, Txt } from 'appgenome';
+
+export const Example = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button label="Filter" kind="secondary" onPress={() => setOpen(true)} />
+      <Sheet visible={open} title="Filter" onClose={() => setOpen(false)}>
+        <Txt>Your filters here</Txt>
+        <Button label="Apply" onPress={() => setOpen(false)} />
+      </Sheet>
+    </>
+  );
+};`,
+    a11y: 'Modal: focus moves into it, the scrim and back gesture close it.',
+  },
+  dialog: {
+    exports: ['Dialog'],
+    summary: 'Confirms a decision. Use destructive for actions that lose data; the confirm button names the action.',
+    usage: `import { useState } from 'react';
+import { Button, Dialog } from 'appgenome';
+
+export const Example = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button label="End workout" kind="secondary" onPress={() => setOpen(true)} />
+      <Dialog visible={open} title="End this workout?" body="3 logged sets will not be saved." confirm="End workout" destructive onConfirm={() => setOpen(false)} onCancel={() => setOpen(false)} />
+    </>
+  );
+};`,
+    a11y: 'Alert dialog; cancel is always present and reachable.',
+  },
+  'tab-bar': {
+    exports: ['TabBar'],
+    summary: 'Bottom navigation. Indicator, labels and an optional centre action come from the brand.',
+    usage: `import { useState } from 'react';
+import { TabBar } from 'appgenome';
+
+export const Example = () => {
+  const [tab, setTab] = useState('home');
+  const items = ['home', 'train', 'progress', 'profile'].map((id) => ({ id, label: id[0]!.toUpperCase() + id.slice(1), icon: id, active: tab === id, onPress: () => setTab(id) }));
+  return <TabBar items={items} />;
+};`,
+    a11y: 'Tab list; the active tab is selected; labels stay readable even when the brand hides them visually.',
+  },
+  'top-bar': {
+    exports: ['TopBar', 'Brandmark'],
+    summary: 'The bar at the top of a screen: brandmark or title, and trailing actions.',
+    usage: `import { Brandmark, IconButton, TopBar } from 'appgenome';
+
+export const Example = () => (
+  <TopBar leading={<Brandmark />} trailing={<IconButton icon="profile" label="Profile" onPress={() => undefined} />} />
+);`,
+    a11y: 'Brandmark reads the app name; trailing actions need labels.',
+  },
+};
+
+/** The getting-started snippets, compiled by the same test. */
+export const SETUP = {
+  install: (deps: Record<string, string>) =>
+    `# 1. Copy the library into your project (no npm package yet)\nnpx degit gymia-fit/appgenome/src src/appgenome\n\n# 2. Install what it uses\nnpx expo install ${Object.keys(deps).join(' ')}`,
+  tsconfig: `{
+  "compilerOptions": {
+    "paths": { "appgenome": ["./src/appgenome/ui.ts"] }
+  }
+}`,
+  provider: `import { AppgenomeProvider, Button, Page, Txt, createBrand } from 'appgenome';
+
+// Same options, same design, every time.
+const brand = createBrand({ name: 'Corner Gym', primary: '#e4572e' });
+
+export default function App() {
+  return (
+    <AppgenomeProvider brand={brand}>
+      <Page>
+        <Txt variant="display">Welcome back</Txt>
+        <Button label="Start workout" onPress={() => undefined} />
+      </Page>
+    </AppgenomeProvider>
+  );
+}`,
+  theming: `import { AppgenomeProvider, createBrand, useTheme, Txt } from 'appgenome';
+
+// Measured style (0..1) from your logo and photo, plus any overrides.
+const brand = createBrand({
+  name: 'Bloom Studio',
+  primary: '#7c3aed',
+  vector: { calm: 0.9, energy: 0.2, premium: 0.7 },
+  shape: 'round',
+  motion: 'gentle',
+});
+
+const Accent = () => {
+  const theme = useTheme(); // every token: colors, type, space, radius, motion…
+  return <Txt color={theme.colors.accentText}>Tokens are yours to read</Txt>;
+};
+
+export const App = () => (
+  <AppgenomeProvider brand={brand}>
+    <Accent />
+  </AppgenomeProvider>
+);`,
+};

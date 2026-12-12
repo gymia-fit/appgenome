@@ -1,0 +1,52 @@
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import ts from 'typescript';
+import { describe, expect, it } from 'vitest';
+import { API_PATH, DEPS_PATH, renderApi, renderDeps } from '../scripts/docs';
+import { importGraph } from '../scripts/deps';
+import { COMPONENTS } from '../src/engine/components';
+import { COMPONENT_DOCS, SETUP } from '../src/docs/content';
+import api from '../src/docs/api.json';
+
+const ROOT = process.cwd();
+const SLOW = 120_000;
+
+describe('docs', () => {
+  it('every component has a page and every documented export exists', () => {
+    for (const c of COMPONENTS) {
+      const doc = COMPONENT_DOCS[c.id];
+      expect(doc, c.id).toBeDefined();
+      for (const e of doc!.exports) expect((api as Record<string, unknown>)[e], `${c.id} ${e}`).toBeDefined();
+    }
+  });
+
+  it('every usage snippet compiles against the public API', () => {
+    const dir = join(ROOT, 'node_modules/.cache/docs-snippets');
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir, { recursive: true });
+    const snippets: Record<string, string> = { ...Object.fromEntries(Object.entries(COMPONENT_DOCS).map(([id, d]) => [id, d.usage])), 'setup-provider': SETUP.provider, 'setup-theming': SETUP.theming };
+    const files = Object.entries(snippets).map(([id, code]) => {
+      const f = join(dir, `${id}.tsx`);
+      writeFileSync(f, code);
+      return f;
+    });
+    const config = ts.readConfigFile(join(ROOT, 'tsconfig.json'), ts.sys.readFile);
+    const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, ROOT);
+    const program = ts.createProgram(files, { ...parsed.options, noEmit: true, baseUrl: ROOT, paths: { appgenome: ['src/ui.ts'] } });
+    const errors = files.flatMap((f) =>
+      ts.getPreEmitDiagnostics(program, program.getSourceFile(f)).map((d) => `${f.split(/[\\/]/).pop()}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`),
+    );
+    expect(errors).toEqual([]);
+  }, SLOW);
+
+  it('props tables and the dependency list are generated from the code and up to date (npm run docs)', () => {
+    const lf = (t: string) => t.replace(/\r\n/g, '\n');
+    expect(lf(readFileSync(API_PATH, 'utf8'))).toBe(renderApi());
+    expect(lf(readFileSync(DEPS_PATH, 'utf8'))).toBe(renderDeps());
+  }, SLOW);
+
+  it('the public entry never reaches the demo apps, the website or fitness demo data', () => {
+    const { files } = importGraph(join(ROOT, 'src/ui.ts'));
+    for (const f of files) expect(f, f).not.toMatch(/src\/(apps|site|studio|skeleton)\/|archetypes\/screens|domain\/fitness\/(demo|backend|session)/);
+  });
+});

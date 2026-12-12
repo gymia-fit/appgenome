@@ -1,0 +1,1293 @@
+{
+  "createBrand": {
+    "kind": "function",
+    "props": [],
+    "description": "A brand's whole design from a colour (and, ideally, a measured style\nvector): tokens, component variants, motion. Deterministic: the same\noptions always give the same design. Pass the result to AppgenomeProvider.",
+    "source": "src/library/brand.ts"
+  },
+  "AppgenomeProvider": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "brand",
+        "type": "AppSpec",
+        "required": true,
+        "description": "From createBrand()."
+      },
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "fallback",
+        "type": "ReactNode",
+        "required": false,
+        "default": "null",
+        "description": "Rendered while the brand's fonts load."
+      },
+      {
+        "name": "logo",
+        "type": "ImageSourcePropType",
+        "required": false
+      },
+      {
+        "name": "photo",
+        "type": "ImageSourcePropType",
+        "required": false
+      }
+    ],
+    "description": "Puts a brand's design under every appgenome component below it: theme,\nfonts (loaded before first paint, with a timeout) and the logo and photo\nthe brandmark and hero use.",
+    "source": "src/runtime/AppgenomeProvider.tsx"
+  },
+  "useTheme": {
+    "kind": "hook",
+    "props": [],
+    "source": "src/runtime/theme.tsx"
+  },
+  "Button": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onPress",
+        "type": "() => void",
+        "required": true
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "kind",
+        "type": "'primary' | 'secondary' | 'ghost' | 'danger'",
+        "required": false,
+        "default": "'primary'",
+        "description": "danger: a destructive confirm, filled with the danger colour and labelled with the verb."
+      },
+      {
+        "name": "style",
+        "type": "StyleProp<ViewStyle>",
+        "required": false
+      }
+    ],
+    "source": "src/archetypes/ui/primitives.tsx"
+  },
+  "Card": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "accessibilityLabel",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "onPress",
+        "type": "() => void",
+        "required": false
+      },
+      {
+        "name": "style",
+        "type": "StyleProp<ViewStyle>",
+        "required": false
+      },
+      {
+        "name": "tone",
+        "type": "'surface' | 'alt' | 'accent' | 'soft'",
+        "required": false,
+        "default": "'surface'"
+      }
+    ],
+    "source": "src/archetypes/ui/primitives.tsx"
+  },
+  "Chip": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "active",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "onPress",
+        "type": "() => void",
+        "required": false
+      }
+    ],
+    "source": "src/archetypes/ui/primitives.tsx"
+  },
+  "Divider": {
+    "kind": "component",
+    "props": [],
+    "description": "Divider gene: a full hairline, a hairline inset from the leading edge, or plain space.",
+    "source": "src/archetypes/ui/primitives.tsx"
+  },
+  "Page": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "onRefresh",
+        "type": "() => Promise<unknown>",
+        "required": false
+      },
+      {
+        "name": "padded",
+        "type": "boolean",
+        "required": false,
+        "default": "true"
+      }
+    ],
+    "source": "src/archetypes/ui/primitives.tsx"
+  },
+  "ProgressLine": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "value",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "color",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "description": "Progress gene: thin or thick track (one weight with the slider), round or square ends.",
+    "source": "src/archetypes/ui/primitives.tsx"
+  },
+  "Row": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "gap",
+        "type": "Space",
+        "required": false,
+        "default": "'stack'"
+      },
+      {
+        "name": "style",
+        "type": "StyleProp<ViewStyle>",
+        "required": false
+      }
+    ],
+    "source": "src/archetypes/ui/primitives.tsx"
+  },
+  "Tap": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "align",
+        "type": "'center' | 'flex-start' | 'flex-end' | 'stretch'",
+        "required": false,
+        "default": "'center'"
+      },
+      {
+        "name": "checked",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "onPress",
+        "type": "() => void",
+        "required": false
+      },
+      {
+        "name": "role",
+        "type": "'button' | 'link' | 'tab' | 'switch' | 'checkbox' | 'radio'",
+        "required": false,
+        "default": "'button'"
+      },
+      {
+        "name": "selected",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "style",
+        "type": "StyleProp<ViewStyle>",
+        "required": false
+      }
+    ],
+    "description": "The touch area of a small control: at least `ui.hit` square, centred on what it\r\nshows (rule hit-area). The visual stays its own size inside; the extra is real\r\nlayout, so it works on the web too and never overlaps a neighbour like a slop.",
+    "source": "src/archetypes/ui/primitives.tsx"
+  },
+  "Txt": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "color",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "muted",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "numberOfLines",
+        "type": "number",
+        "required": false
+      },
+      {
+        "name": "style",
+        "type": "StyleProp<TextStyle>",
+        "required": false
+      },
+      {
+        "name": "variant",
+        "type": "TxtVariant",
+        "required": false,
+        "default": "'body'"
+      }
+    ],
+    "source": "src/archetypes/ui/primitives.tsx"
+  },
+  "Avatar": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "size",
+        "type": "'sm' | 'md' | 'lg'",
+        "required": false,
+        "default": "'md'"
+      }
+    ],
+    "description": "Avatar: a person's initials or a person icon on the brand tint, shaped by its gene (round by default, rule people-not-icons).",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "Badge": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "tone",
+        "type": "'accent' | 'neutral'",
+        "required": false,
+        "default": "'accent'"
+      },
+      {
+        "name": "value",
+        "type": "string | number",
+        "required": false
+      }
+    ],
+    "description": "Badge: a count or a short status. Without content it is a dot. `fill: solid` spends the accent budget.",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "Checkbox": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "checked",
+        "type": "boolean",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(v: boolean) => void",
+        "required": true
+      }
+    ],
+    "description": "Checkbox. `mark: check` fills the box and draws a check; `mark: fill` keeps the outline and fills an inner square.",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "RadioGroup": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(v: T) => void",
+        "required": true
+      },
+      {
+        "name": "options",
+        "type": "readonly { value: T; label: string }[]",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "T",
+        "required": true
+      }
+    ],
+    "description": "One radio group. `style: dot` draws a centre dot; `style: ring` thickens the ring.",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "Slider": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "min",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(v: number) => void",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "format",
+        "type": "(v: number) => string",
+        "required": false,
+        "default": "(v: number) => String(v)"
+      },
+      {
+        "name": "step",
+        "type": "number",
+        "required": false,
+        "default": "1"
+      }
+    ],
+    "description": "Slider for a value on a short scale. Drag or tap the track; screen readers\r\nget an adjustable control with increment/decrement. Thumb `round` (classic)\r\nor `bar` (Material 3 expressive); the track weight follows the progress bar.",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "Spinner": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": false,
+        "default": "'Loading'"
+      }
+    ],
+    "description": "Indeterminate progress: a turning ring, or three pulsing dots (rule calm-motion-indicators).",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "Switch": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(v: boolean) => void",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "boolean",
+        "required": true
+      },
+      {
+        "name": "hint",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "description": "Switch. `thumb: plain` is the iOS look (light thumb on a filled track);\r\n`thumb: icon` the Material 3 look (thumb carries a check or a cross).\r\nOff tracks keep a 3:1 outline so the control is visible without colour.",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "TextField": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChangeText",
+        "type": "(v: string) => void",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "error",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "labelHidden",
+        "type": "boolean",
+        "required": false,
+        "description": "Search only: the magnifier and placeholder say what it is; the label stays for screen readers."
+      },
+      {
+        "name": "leading",
+        "type": "ReactNode",
+        "required": false
+      },
+      {
+        "name": "multiline",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "onSubmit",
+        "type": "() => void",
+        "required": false
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "radius",
+        "type": "number",
+        "required": false,
+        "description": "Override the corner (the search field uses its own shape gene)."
+      },
+      {
+        "name": "trailing",
+        "type": "ReactNode",
+        "required": false
+      }
+    ],
+    "description": "Text field with a visible label (never placeholder-only, NN/g), focus ring in\r\nthe accent, error text under the field. Styles: outlined, filled, underline;\r\nlabel above the field or inside it.",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "Icon": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "color",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "px",
+        "type": "number",
+        "required": false
+      },
+      {
+        "name": "size",
+        "type": "IconSize",
+        "required": false,
+        "default": "'lg'"
+      },
+      {
+        "name": "strokeWidth",
+        "type": "number",
+        "required": false
+      }
+    ],
+    "source": "src/archetypes/ui/kit.tsx"
+  },
+  "IconButton": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "icon",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onPress",
+        "type": "() => void",
+        "required": true
+      },
+      {
+        "name": "tone",
+        "type": "'plain' | 'filled' | 'accent' | 'media'",
+        "required": false,
+        "default": "'plain'"
+      }
+    ],
+    "description": "Round icon-only button; always labelled, always a full touch target.",
+    "source": "src/archetypes/ui/kit.tsx"
+  },
+  "IconTile": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "icon",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "large",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "tone",
+        "type": "'soft' | 'accent' | 'alt'",
+        "required": false
+      }
+    ],
+    "description": "The leading visual of a row or tile. Genes: shape (squircle / circle / square)\nand fill (soft tint, solid accent, outline). `tone` overrides the fill for\nspecial cases (an alt tile on a tinted card).",
+    "source": "src/archetypes/ui/kit.tsx"
+  },
+  "Skeleton": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "blocks",
+        "type": "SkeletonBlock[]",
+        "required": false,
+        "default": "['hero', 'row', 'row', 'card']"
+      }
+    ],
+    "description": "Placeholders shaped like the page, pulsing gently, instead of \"Loading…\".",
+    "source": "src/archetypes/ui/kit.tsx"
+  },
+  "StepIndicator": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "count",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "step",
+        "type": "number",
+        "required": true
+      }
+    ],
+    "description": "Where the member is in a short flow. Genes: dots, a segmented bar, or \"Step 2 of 4\".",
+    "source": "src/archetypes/ui/blocks.tsx"
+  },
+  "Accordion": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "items",
+        "type": "readonly { title: string; body: string }[]",
+        "required": true
+      }
+    ],
+    "description": "Accordion: rows that expand in place. Chevron or plus/minus (rule\r\ndisclosure-vs-navigation keeps it apart from navigating rows); one open at a\r\ntime or many.",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "Banner": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "action",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "body",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "onAction",
+        "type": "() => void",
+        "required": false
+      },
+      {
+        "name": "tone",
+        "type": "'info' | 'success' | 'danger'",
+        "required": false,
+        "default": "'info'"
+      }
+    ],
+    "description": "Banner: an in-flow message that stays until dealt with. Tonal fill, a coloured edge bar, or an outline.",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "EmptyState": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "icon",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "action",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "body",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "onAction",
+        "type": "() => void",
+        "required": false
+      }
+    ],
+    "description": "Empty state: what is missing, why, and the one next step.",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "SearchField": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChangeText",
+        "type": "(v: string) => void",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "description": "Search field: magnifier, query, and a clear control (an icon, or the word \"Clear\").",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "Segmented": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(v: T) => void",
+        "required": true
+      },
+      {
+        "name": "options",
+        "type": "readonly { value: T; label: string }[]",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "T",
+        "required": true
+      }
+    ],
+    "description": "Segmented control: 2–5 mutually exclusive options shown at once.\r\nsliding = iOS (a raised segment on a tinted track), outlined = M3 segmented\r\nbuttons (check on the selected one), underline = text with an indicator.",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "Snackbar": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "message",
+        "type": "string | null",
+        "required": true
+      },
+      {
+        "name": "onDismiss",
+        "type": "() => void",
+        "required": true
+      },
+      {
+        "name": "action",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "onAction",
+        "type": "() => void",
+        "required": false
+      }
+    ],
+    "description": "Snackbar: a brief message about an action just taken, with at most one\r\naction (usually Undo). Sits above the bottom navigation; leaves on its own.",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "Tabs": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(v: T) => void",
+        "required": true
+      },
+      {
+        "name": "options",
+        "type": "readonly { value: T; label: string; count?: number }[]",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "T",
+        "required": true
+      }
+    ],
+    "description": "In-page tabs (Material \"secondary tabs\"): underline or pill indicator, tabs fill the row or hug their labels.",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "DateTile": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "iso",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "description": "A date tile for schedule rows. Genes: stacked (tinted) or badge (accent fill).",
+    "source": "src/archetypes/ui/kit.tsx"
+  },
+  "ListRow": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "last",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "leading",
+        "type": "ReactNode",
+        "required": false
+      },
+      {
+        "name": "onPress",
+        "type": "() => void",
+        "required": false
+      },
+      {
+        "name": "subtitle",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "trailing",
+        "type": "ReactNode",
+        "required": false
+      }
+    ],
+    "description": "One list row: leading visual, title + subtitle, trailing value, chevron when it\ngoes somewhere. Genes: divider (inset under the text, full width, or none) and\ntrailing (chevron or none).",
+    "source": "src/archetypes/ui/kit.tsx"
+  },
+  "SectionHeader": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "action",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "onAction",
+        "type": "() => void",
+        "required": false
+      }
+    ],
+    "description": "Section title with an optional way onward. Genes: the label style (text.label:\ncaps label or title) and the action (link text + chevron, or a lone chevron).",
+    "source": "src/archetypes/ui/kit.tsx"
+  },
+  "StatTile": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "string | number",
+        "required": true
+      },
+      {
+        "name": "better",
+        "type": "'up' | 'down'",
+        "required": false,
+        "default": "'up'",
+        "description": "Which direction is good news (body weight: down)."
+      },
+      {
+        "name": "delta",
+        "type": "number",
+        "required": false,
+        "description": "Change against the previous period, in the value's unit."
+      },
+      {
+        "name": "flex",
+        "type": "boolean",
+        "required": false,
+        "default": "true"
+      },
+      {
+        "name": "series",
+        "type": "number[]",
+        "required": false,
+        "description": "Recent values, oldest first, for the spark trend."
+      },
+      {
+        "name": "unit",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "description": "One number with its label and, by gene, its trend: an arrow with the change,\r\na sparkline, or nothing. Genes: layout (stacked or inline) and trend.",
+    "source": "src/archetypes/ui/blocks.tsx"
+  },
+  "Timeline": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "items",
+        "type": "{ key: string; time: string; title: string; detail?: string; done?: boolean; onPress?: …",
+        "required": true
+      }
+    ],
+    "description": "Events in time order joined by a rail. Genes: rail (line or dots) and time (in a leading column, or above).",
+    "source": "src/archetypes/ui/blocks.tsx"
+  },
+  "WeekStrip": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "days",
+        "type": "{ key: string; weekday: string; day: string; count: number; today?: boolean }[]",
+        "required": true
+      },
+      {
+        "name": "onSelect",
+        "type": "(key: string) => void",
+        "required": false
+      },
+      {
+        "name": "selected",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "description": "Seven days with today marked. Genes: today (filled with the accent, or a\r\nring) and marks (a dot on active days, or the count).",
+    "source": "src/archetypes/ui/blocks.tsx"
+  },
+  "Dialog": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "confirm",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onCancel",
+        "type": "() => void",
+        "required": true
+      },
+      {
+        "name": "onConfirm",
+        "type": "() => void",
+        "required": true
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "visible",
+        "type": "boolean",
+        "required": true
+      },
+      {
+        "name": "body",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "cancel",
+        "type": "string",
+        "required": false,
+        "default": "'Cancel'"
+      },
+      {
+        "name": "destructive",
+        "type": "boolean",
+        "required": false
+      }
+    ],
+    "description": "Dialog: a decision that blocks the task. Cancel is always the quiet option;\r\na destructive confirm is labelled with the verb and drawn in the danger colour.\r\nActions sit inline or stacked (full width, confirm first).",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "Sheet": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "onClose",
+        "type": "() => void",
+        "required": true
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "visible",
+        "type": "boolean",
+        "required": true
+      }
+    ],
+    "description": "Bottom sheet: a grabber, or a title with a close button (rule dismissible-sheet). Tapping outside closes it.",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "PhotoHero": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "photo",
+        "type": "ImageSourcePropType",
+        "required": true
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "cta",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "eyebrow",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "meta",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "onPress",
+        "type": "() => void",
+        "required": false
+      }
+    ],
+    "description": "Full-bleed photo card with text on a scrim and one action. Genes: align\n(bottom-left or centred), scrim (gradient or band), aspect (wide or tall).\nUses the button and chip genes for its action and eyebrow.",
+    "source": "src/archetypes/ui/kit.tsx"
+  },
+  "Shelf": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "items",
+        "type": "readonly T[]",
+        "required": true
+      },
+      {
+        "name": "keyOf",
+        "type": "(item: T) => string",
+        "required": true
+      },
+      {
+        "name": "render",
+        "type": "(item: T, size: { width: number; height: number }) => ReactNode",
+        "required": true,
+        "description": "Renders one card at the width and height the genome chose."
+      },
+      {
+        "name": "action",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "onAction",
+        "type": "() => void",
+        "required": false
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "description": "Horizontal shelf with snap and a visible peek of the next card (the cue that\r\nit scrolls). Genes: peek (cards run to the screen edge, or stop inside the\r\ngutter) and card (wide landscape cards or tall portrait ones, two per view).",
+    "source": "src/archetypes/ui/blocks.tsx"
+  },
+  "Brandmark": {
+    "kind": "component",
+    "props": [],
+    "description": "Logo and name in the top bar. Gene top-bar.brand: logo + name, or the name alone.",
+    "source": "src/archetypes/nav/shared.tsx"
+  },
+  "TabBar": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "items",
+        "type": "{ id: string; label: string; icon: string; active: boolean; onPress: () => void }[]",
+        "required": true
+      },
+      {
+        "name": "center",
+        "type": "ReactNode",
+        "required": false
+      }
+    ],
+    "description": "Bottom tab bar: line icons with labels, the selected tab marked by shape plus\r\ncolour (never colour alone). Genes: indicator (tinted pill behind the icon,\r\nunderline, or dot) and labels (always shown, or only on the active tab — the\r\nrules allow that only with the pill).",
+    "source": "src/archetypes/nav/shared.tsx"
+  },
+  "TopBar": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "leading",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "trailing",
+        "type": "ReactNode",
+        "required": false
+      }
+    ],
+    "description": "Top app bar: leading (brand or back), trailing actions. No border: content scrolls under a quiet bar.",
+    "source": "src/archetypes/nav/shared.tsx"
+  },
+  "LineChart": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "values",
+        "type": "number[]",
+        "required": true
+      },
+      {
+        "name": "height",
+        "type": "number",
+        "required": false
+      },
+      {
+        "name": "showDots",
+        "type": "boolean",
+        "required": false,
+        "default": "true"
+      },
+      {
+        "name": "viewWidth",
+        "type": "number",
+        "required": false,
+        "default": "VIEW_WIDTH"
+      }
+    ],
+    "description": "Line chart with soft area fill.",
+    "source": "src/archetypes/ui/charts.tsx"
+  },
+  "Ring": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "value",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "color",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "size",
+        "type": "number",
+        "required": false
+      },
+      {
+        "name": "stroke",
+        "type": "number",
+        "required": false
+      },
+      {
+        "name": "sub",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "source": "src/archetypes/ui/charts.tsx"
+  },
+  "Sparkline": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "values",
+        "type": "number[]",
+        "required": true
+      }
+    ],
+    "source": "src/archetypes/ui/charts.tsx"
+  },
+  "Enter": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "index",
+        "type": "number",
+        "required": false,
+        "default": "0"
+      },
+      {
+        "name": "role",
+        "type": "MotionRole",
+        "required": false,
+        "default": "'enter'"
+      },
+      {
+        "name": "style",
+        "type": "StyleProp<ViewStyle>",
+        "required": false
+      }
+    ],
+    "description": "One item arriving: fades in and rises by the role's distance (enter, or expand for content opening in place), after its place in the stagger.",
+    "source": "src/archetypes/ui/motion.tsx"
+  },
+  "Selectable": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "on",
+        "type": "boolean",
+        "required": true
+      },
+      {
+        "name": "style",
+        "type": "StyleProp<ViewStyle>",
+        "required": false
+      }
+    ],
+    "description": "The moment something becomes the chosen one it settles in from a press-sized shrink (select role); at rest everything is full size.",
+    "source": "src/archetypes/ui/motion.tsx"
+  },
+  "Staggered": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      }
+    ],
+    "description": "Every child arrives in turn (the stagger).",
+    "source": "src/archetypes/ui/motion.tsx"
+  }
+}

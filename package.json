@@ -17,7 +17,8 @@
     "samples": "npm run native:build && native/genome/target/release/genome samples examples/brands",
     "fleet": "tsx scripts/fleet.ts",
     "example:minimal": "tsx examples/minimal/coffee.ts",
-    "shots": "tsx scripts/shots.ts"
+    "shots": "tsx scripts/shots.ts",
+    "docs": "tsx scripts/docs.ts"
   },
   "dependencies": {
     "@expo-google-fonts/anton": "0.4.2",
