@@ -337,8 +337,22 @@
     "dialog": {
       "actions": "stacked",
       "align": "start"
+    },
+    "field": {
+      "toggle": "checkbox",
+      "pick": "radio",
+      "multi": "checks",
+      "amount": "stepper"
+    },
+    "motion": {
+      "enter": "rise",
+      "press": "dim",
+      "select": "fade",
+      "expand": "fade",
+      "overlay": "fade",
+      "stagger": "together"
     }
   },
   "locks": [],
-  "fingerprint": "78c6c592"
+  "fingerprint": "873c22c5"
 }

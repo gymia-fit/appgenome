@@ -1,0 +1,326 @@
+import type { DesignIntent } from './design-rules';
+import type { ComponentDef, Genome, GenomeRule } from './components';
+
+/**
+ * Behaviour genes: how an app asks things and how it moves.
+ *
+ * Fields. A business asks questions ("remind me before class?", "which
+ * level?", "how many guests?"), not for a switch or a checkbox. The same
+ * question can be asked with several controls; the genome says which one this
+ * brand prefers, and the question's own shape (does it act at once, how many
+ * options, how long are they, how wide is the range) rules out the ones that
+ * would be wrong. So two gyms ask the same thing differently, and neither asks
+ * it badly.
+ *
+ * Motion. Every moving part has a catalogue of animations (rise, drop, scale,
+ * fade, unfold; shrink, dim, sink; settle, pop, lift). Rules pick the ones the
+ * brand allows: bounce only on round brands, straight lines on sharp ones, no
+ * sinking without shadows, one axis for everything that arrives. The genome
+ * then picks among what is left, like any other gene.
+ */
+
+/* -------------------------------- Fields -------------------------------- */
+
+export const FIELD_CONTROLS = {
+  /** A yes or no. */
+  toggle: ['switch', 'checkbox', 'chip'],
+  /** One of several. */
+  pick: ['segmented', 'radio', 'chips', 'select'],
+  /** Any of several. */
+  multi: ['chips', 'checks'],
+  /** A number in a range. */
+  amount: ['stepper', 'slider'],
+} as const;
+
+export type FieldKind = keyof typeof FIELD_CONTROLS;
+export type ControlOf<K extends FieldKind> = (typeof FIELD_CONTROLS)[K][number];
+
+/** What a field asks, as far as choosing its control goes. */
+export type FieldAsk =
+  | { kind: 'toggle'; applies: 'now' | 'on-save' }
+  | { kind: 'pick'; options: readonly string[] }
+  | { kind: 'multi'; options: readonly string[] }
+  | { kind: 'amount'; min: number; max: number; step: number };
+
+/** Apple HIG: a segmented control holds about five segments. */
+export const MAX_SEGMENTS = 5;
+/** Segment labels stay a word or two, or they truncate on a phone. */
+export const MAX_SEGMENT_LABEL = 12;
+/** Past seven options a visible list gets long; a menu holds them. */
+export const MAX_INLINE_OPTIONS = 7;
+/** Up to three options are shown, not hidden in a menu. */
+export const MIN_MENU_OPTIONS = 4;
+/** Past eight chips the wall is hard to scan; a list of checks reads in order. */
+export const MAX_CHIPS = 8;
+/** Nobody taps + more than twenty times. */
+export const MAX_STEPPER_TAPS = 20;
+/** Small exact counts are stepped, not dragged. */
+export const MIN_SLIDER_STEPS = 6;
+
+export type FieldRule = {
+  id: string;
+  title: string;
+  source: string;
+  /** Why this control is wrong for this question, or null when it is fine. */
+  rejects: (ask: FieldAsk, control: string) => string | null;
+};
+
+const stepsOf = (a: { min: number; max: number; step: number }) => Math.round((a.max - a.min) / a.step);
+
+export const FIELD_RULES: readonly FieldRule[] = [
+  {
+    id: 'toggle-acts-now',
+    title: 'A switch acts at once; a checkbox waits for Save',
+    source: 'https://www.nngroup.com/articles/toggle-switch-guidelines/',
+    rejects: (ask, c) =>
+      ask.kind !== 'toggle' ? null : ask.applies === 'now' && c === 'checkbox' ? 'acts at once, so not a checkbox' : ask.applies === 'on-save' && c === 'switch' ? 'waits for Save, so not a switch' : null,
+  },
+  {
+    id: 'segments-few-and-short',
+    title: 'A segmented control holds at most five short options',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/segmented-controls',
+    rejects: (ask, c) => {
+      if (ask.kind !== 'pick' || c !== 'segmented') return null;
+      if (ask.options.length > MAX_SEGMENTS) return `${ask.options.length} options, too many segments`;
+      return ask.options.some((o) => o.length > MAX_SEGMENT_LABEL) ? 'labels too long for segments' : null;
+    },
+  },
+  {
+    id: 'many-options-menu',
+    title: 'More than seven options go in a menu',
+    source: 'https://www.nngroup.com/articles/drop-down-menus/',
+    rejects: (ask, c) => (ask.kind === 'pick' && (c === 'radio' || c === 'chips') && ask.options.length > MAX_INLINE_OPTIONS ? `${ask.options.length} options, too many to show` : null),
+  },
+  {
+    id: 'few-options-visible',
+    title: 'Two or three options stay visible, not behind a menu',
+    source: 'https://www.nngroup.com/articles/drop-down-menus/',
+    rejects: (ask, c) => (ask.kind === 'pick' && c === 'select' && ask.options.length < MIN_MENU_OPTIONS ? `only ${ask.options.length} options, show them` : null),
+  },
+  {
+    id: 'chip-wall',
+    title: 'More than eight choices are a list of checks, not a wall of chips',
+    source: 'https://m3.material.io/components/chips/guidelines',
+    rejects: (ask, c) => (ask.kind === 'multi' && c === 'chips' && ask.options.length > MAX_CHIPS ? `${ask.options.length} choices, too many chips` : null),
+  },
+  {
+    id: 'wide-range-slides',
+    title: 'Wide ranges slide: nobody taps + twenty times',
+    source: 'https://www.nngroup.com/articles/gui-slider-controls/',
+    rejects: (ask, c) => (ask.kind === 'amount' && c === 'stepper' && stepsOf(ask) > MAX_STEPPER_TAPS ? `${stepsOf(ask)} steps, too many taps` : null),
+  },
+  {
+    id: 'small-counts-step',
+    title: 'Small exact counts are stepped, not dragged',
+    source: 'https://www.nngroup.com/articles/gui-slider-controls/',
+    rejects: (ask, c) => (ask.kind === 'amount' && c === 'slider' && stepsOf(ask) < MIN_SLIDER_STEPS ? `only ${stepsOf(ask) + 1} values, step them` : null),
+  },
+];
+
+export type ControlChoice = {
+  /** The control the field is shown with. */
+  control: string;
+  /** The control the brand's genome prefers for this kind of question. */
+  preferred: string;
+  /** Every control this question allows, in the genome's option order. */
+  allowed: readonly string[];
+  /** Why the preferred control was ruled out (empty when it is used). */
+  because: readonly string[];
+};
+
+const rejections = (ask: FieldAsk, control: string): string[] => FIELD_RULES.map((r) => r.rejects(ask, control)).filter((m): m is string => m !== null);
+
+/**
+ * The control for one field: the genome's preference when the question allows
+ * it, otherwise the first control that the question allows. Every question
+ * allows at least one control, so this always answers.
+ */
+export const controlFor = (genome: Genome, ask: FieldAsk): ControlChoice => {
+  const options: readonly string[] = FIELD_CONTROLS[ask.kind];
+  const preferred = genome.field?.[ask.kind] ?? options[0]!;
+  const allowed = options.filter((c) => rejections(ask, c).length === 0);
+  const because = rejections(ask, preferred);
+  const control = because.length === 0 ? preferred : (allowed[0] ?? preferred);
+  return { control, preferred, allowed, because };
+};
+
+/* -------------------------------- Motion -------------------------------- */
+
+export const MOTION_STYLES = {
+  /** Content arriving on a screen. */
+  enter: ['rise', 'fade', 'scale', 'drop'],
+  /** Touch feedback. */
+  press: ['shrink', 'dim', 'sink', 'shrink-dim'],
+  /** Something becoming the chosen one. */
+  select: ['settle', 'pop', 'lift', 'fade'],
+  /** Details opening in place. */
+  expand: ['rise', 'fade', 'unfold'],
+  /** Snackbars and other things that float in. */
+  overlay: ['rise', 'fade', 'scale'],
+  /** A list arriving one item after another, or all at once. */
+  stagger: ['cascade', 'together'],
+} as const;
+
+export type MotionPart = Exclude<keyof typeof MOTION_STYLES, 'stagger'>;
+
+/** Which way a style moves, for the one-axis rule. */
+const AXIS: Readonly<Record<string, 'up' | 'down' | 'scale' | 'none'>> = {
+  rise: 'up',
+  drop: 'down',
+  scale: 'scale',
+  unfold: 'scale',
+  fade: 'none',
+};
+
+export const BEHAVIOURS: readonly ComponentDef[] = [
+  {
+    id: 'field',
+    code: 'FD',
+    label: 'Field controls',
+    level: 'molecule',
+    uses: ['switch', 'checkbox', 'chip-group', 'segmented', 'radio', 'select', 'number-stepper', 'slider'],
+    genes: FIELD_CONTROLS,
+  },
+  { id: 'motion', code: 'MO', label: 'Motion styles', level: 'atom', uses: [], genes: MOTION_STYLES },
+];
+
+const m = (g: Genome) => g.motion ?? {};
+
+export const BEHAVIOUR_RULES: readonly GenomeRule[] = [
+  {
+    id: 'motion-bounce-round',
+    title: 'Only round brands bounce: a pop needs a springy brand',
+    source: 'https://m3.material.io/styles/motion/overview/how-it-works',
+    check: (g, intent) => (m(g).select === 'pop' && intent.shape !== 'round' ? `pop on a ${intent.shape} brand` : null),
+  },
+  {
+    id: 'motion-sharp-straight',
+    title: 'Sharp brands move in straight lines: no growing or unfolding',
+    source: 'https://m3.material.io/styles/motion/overview/how-it-works',
+    check: (g, intent) => {
+      if (intent.shape !== 'sharp') return null;
+      const grows = (['enter', 'expand', 'overlay'] as const).filter((p) => AXIS[m(g)[p] ?? 'fade'] === 'scale');
+      return grows.length > 0 ? `${grows.join(', ')} grow on a sharp brand` : null;
+    },
+  },
+  {
+    id: 'motion-calm-no-drop',
+    title: 'Gentle brands never drop things in from above',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/motion',
+    check: (g, intent) => (intent.motion === 'gentle' && m(g).enter === 'drop' ? 'drop on a gentle brand' : null),
+  },
+  {
+    id: 'motion-one-axis',
+    title: 'Everything that arrives moves on one axis: content and overlays agree',
+    source: 'https://m3.material.io/styles/motion/transitions/transition-patterns',
+    check: (g) => {
+      const a = AXIS[m(g).enter ?? 'fade'];
+      const b = AXIS[m(g).overlay ?? 'fade'];
+      return a === 'none' || b === 'none' || a === b ? null : `content ${m(g).enter}, overlays ${m(g).overlay}`;
+    },
+  },
+  {
+    id: 'motion-expand-like-enter',
+    title: 'Opening in place moves like arriving, or only fades',
+    source: 'https://m3.material.io/styles/motion/transitions/transition-patterns',
+    check: (g) => {
+      const e = AXIS[m(g).expand ?? 'fade'];
+      const a = AXIS[m(g).enter ?? 'fade'];
+      return e === 'none' || a === 'none' || e === a ? null : `expand ${m(g).expand}, enter ${m(g).enter}`;
+    },
+  },
+  {
+    id: 'motion-sink-needs-depth',
+    title: 'Controls sink when pressed only on brands with shadows to sink from',
+    source: 'https://m3.material.io/styles/elevation/applying-elevation',
+    check: (g, intent) => (m(g).press === 'sink' && intent.elevation !== 'shadow' ? `sink on a ${intent.elevation} brand` : null),
+  },
+  {
+    id: 'motion-dense-together',
+    title: 'Dense lists arrive together: a cascade through many rows only makes people wait',
+    source: 'https://www.nngroup.com/articles/animation-duration/',
+    check: (g, intent) => (intent.density === 'compact' && m(g).stagger === 'cascade' ? 'cascade on a compact brand' : null),
+  },
+  {
+    id: 'field-one-language',
+    title: 'One way of choosing: chips with chips, rows with rows',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/consistency',
+    check: (g) => {
+      const f = g.field ?? {};
+      if (f.pick === 'chips' && f.multi === 'checks') return 'chips for one, checks for many';
+      if (f.pick === 'radio' && f.multi === 'chips') return 'radio rows for one, chips for many';
+      return null;
+    },
+  },
+];
+
+type Fit = (i: DesignIntent) => string;
+const byShape = (sharp: string, soft: string, round: string): Fit => (i) => ({ sharp, soft, round })[i.shape];
+const byDensity = (compact: string, regular: string, airy: string): Fit => (i) => ({ compact, regular, airy })[i.density];
+const byElevation = (border: string, tone: string, shadow: string): Fit => (i) => ({ border, tone, shadow })[i.elevation];
+
+/** The option each brand's intents point at; the rules still decide. */
+export const BEHAVIOUR_FIT: Readonly<Record<string, Readonly<Record<string, Fit>>>> = {
+  field: {
+    toggle: byShape('checkbox', 'switch', 'chip'),
+    pick: byElevation('radio', 'segmented', 'chips'),
+    multi: byElevation('checks', 'chips', 'chips'),
+    amount: byDensity('stepper', 'stepper', 'slider'),
+  },
+  motion: {
+    enter: byShape('rise', 'rise', 'scale'),
+    press: byElevation('dim', 'shrink', 'sink'),
+    select: byShape('fade', 'settle', 'pop'),
+    expand: byShape('fade', 'rise', 'unfold'),
+    overlay: byShape('rise', 'rise', 'scale'),
+    stagger: byDensity('together', 'cascade', 'cascade'),
+  },
+};
+
+/** One animated value runs 0 → 1; each property maps it from → to. */
+export type Frames = {
+  opacity?: readonly [number, number];
+  translateY?: readonly [number, number];
+  scale?: readonly [number, number];
+  scaleY?: readonly [number, number];
+};
+
+/** The sizes a style moves by, from the brand's motion system. */
+export type MotionKnobs = {
+  /** How far arriving content travels. */
+  distance: number;
+  /** A small travel for selection and press. */
+  nudge: number;
+  /** How much a pressed control shrinks to. */
+  pressScale: number;
+  /** How faint a pressed control gets. */
+  pressDim: number;
+};
+
+/**
+ * The frames of one style. Arrivals (enter, expand, overlay, select) run from
+ * hidden at 0 to rest at 1; press runs from rest at 0 to pressed at 1. Only
+ * transform and opacity, so every style runs on the UI thread.
+ */
+export const motionFrames = (part: MotionPart, style: string, k: MotionKnobs): Frames => {
+  // Growing starts from twice the press shrink: visible, never a zoom.
+  const grow = 1 - 2 * (1 - k.pressScale);
+  if (part === 'press') {
+    if (style === 'dim') return { opacity: [1, k.pressDim] };
+    if (style === 'sink') return { translateY: [0, k.nudge] };
+    if (style === 'shrink-dim') return { scale: [1, k.pressScale], opacity: [1, k.pressDim] };
+    return { scale: [1, k.pressScale] };
+  }
+  if (part === 'select') {
+    if (style === 'pop') return { scale: [2 - k.pressScale, 1] };
+    if (style === 'lift') return { translateY: [k.nudge, 0] };
+    if (style === 'fade') return { opacity: [k.pressDim, 1] };
+    return { scale: [k.pressScale, 1] };
+  }
+  const shown = [0, 1] as const;
+  if (style === 'fade') return { opacity: shown };
+  if (style === 'drop') return { opacity: shown, translateY: [-k.distance, 0] };
+  if (style === 'scale') return { opacity: shown, scale: [grow, 1] };
+  if (style === 'unfold') return { opacity: shown, scaleY: [grow, 1] };
+  return { opacity: shown, translateY: [k.distance, 0] };
+};

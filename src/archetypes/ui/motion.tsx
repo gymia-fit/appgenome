@@ -1,6 +1,8 @@
 import { Children, useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Platform, type StyleProp, type ViewStyle } from 'react-native';
+import { motionFrames, MOTION_STYLES, type Frames, type MotionPart } from '../../engine/behaviour';
 import { CURVES, type Curve, type MotionRole } from '../../engine/motion';
+import type { Theme } from '../../runtime/theme';
 import { useTheme } from '../../runtime/theme';
 
 /**
@@ -50,17 +52,47 @@ export const useTween = (target: number, role: MotionRole = 'fill', onUiThread =
   return v;
 };
 
-/** One item arriving: fades in and rises by the role's distance (enter, or expand for content opening in place), after its place in the stagger. */
+/** Binds one 0 → 1 value to a style's frames: only transform and opacity, so it runs on the UI thread. */
+export const framesStyle = (v: Animated.Value, f: Frames) => {
+  const map = (range: readonly [number, number]) => v.interpolate({ inputRange: [0, 1], outputRange: [range[0], range[1]] });
+  const transform = [
+    ...(f.translateY ? [{ translateY: map(f.translateY) }] : []),
+    ...(f.scale ? [{ scale: map(f.scale) }] : []),
+    ...(f.scaleY ? [{ scaleY: map(f.scaleY) }] : []),
+  ];
+  return { ...(f.opacity ? { opacity: map(f.opacity) } : {}), ...(transform.length > 0 ? { transform } : {}) };
+};
+
+/** The brand's style for one moving part (its motion genes), as frames. */
+export const framesOf = (theme: Theme, part: MotionPart, distance: number): Frames =>
+  motionFrames(part, theme.genes.motion?.[part] ?? MOTION_STYLES[part][0], {
+    distance,
+    nudge: theme.ui.motion.nudge,
+    pressScale: theme.ui.motion.pressScale,
+    pressDim: theme.ui.motion.pressDim,
+  });
+
+/** A pressed control at rest in its pressed state, for Pressable's static `pressed` styles. */
+export const pressedStyle = (theme: Theme): ViewStyle => {
+  const f = framesOf(theme, 'press', 0);
+  const transform = [...(f.translateY ? [{ translateY: f.translateY[1] }] : []), ...(f.scale ? [{ scale: f.scale[1] }] : [])];
+  return { ...(f.opacity ? { opacity: f.opacity[1] } : {}), ...(transform.length > 0 ? { transform } : {}) };
+};
+
+/** One item arriving in the brand's style (enter, or expand for content opening in place), after its place in the stagger. */
 export const Enter = ({ index = 0, role = 'enter', children, style }: { index?: number; role?: MotionRole; children: ReactNode; style?: StyleProp<ViewStyle> }) => {
-  const { ui } = useTheme();
+  const theme = useTheme();
+  const { ui } = theme;
   const m = ui.motion.roles[role];
+  // The brand's arrival style (rise, drop, scale, fade, unfold), and whether a list cascades or arrives together.
+  const together = theme.genes.motion?.stagger === 'together';
   const v = useRef(new Animated.Value(m.duration === 0 ? 1 : 0)).current;
   useEffect(() => {
     if (m.duration === 0) return;
-    Animated.timing(v, { toValue: 1, duration: m.duration, delay: Math.min(index, 7) * ui.motion.stagger, easing: easingOf(m.curve), useNativeDriver: native }).start();
-  }, [v, m, index, ui.motion.stagger]);
+    Animated.timing(v, { toValue: 1, duration: m.duration, delay: together ? 0 : Math.min(index, 7) * ui.motion.stagger, easing: easingOf(m.curve), useNativeDriver: native }).start();
+  }, [v, m, index, ui.motion.stagger, together]);
   return (
-    <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [Math.min(m.distance, ui.space.stack), 0] }) }] }]}>
+    <Animated.View style={[style, framesStyle(v, framesOf(theme, role === 'expand' ? 'expand' : 'enter', Math.min(m.distance, ui.space.stack)))]}>
       {children}
     </Animated.View>
   );
@@ -77,9 +109,10 @@ export const Staggered = ({ children }: { children: ReactNode }) => (
   </>
 );
 
-/** The moment something becomes the chosen one it settles in from a press-sized shrink (select role); at rest everything is full size. */
+/** The moment something becomes the chosen one it moves in the brand's select style (settle, pop, lift or fade); at rest everything is as drawn. */
 export const Selectable = ({ on, children, style }: { on: boolean; children: ReactNode; style?: StyleProp<ViewStyle> }) => {
-  const { ui } = useTheme();
+  const theme = useTheme();
+  const { ui } = theme;
   const v = useRef(new Animated.Value(1)).current;
   const was = useRef(on);
   useEffect(() => {
@@ -90,5 +123,5 @@ export const Selectable = ({ on, children, style }: { on: boolean; children: Rea
     }
     was.current = on;
   }, [on, v, ui.motion]);
-  return <Animated.View style={[style, { transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [ui.motion.pressScale, 1] }) }] }]}>{children}</Animated.View>;
+  return <Animated.View style={[style, framesStyle(v, framesOf(theme, 'select', 0))]}>{children}</Animated.View>;
 };

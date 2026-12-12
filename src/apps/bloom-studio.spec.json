@@ -330,8 +330,22 @@
     "dialog": {
       "actions": "stacked",
       "align": "center"
+    },
+    "field": {
+      "toggle": "chip",
+      "pick": "chips",
+      "multi": "chips",
+      "amount": "slider"
+    },
+    "motion": {
+      "enter": "fade",
+      "press": "sink",
+      "select": "lift",
+      "expand": "fade",
+      "overlay": "scale",
+      "stagger": "cascade"
     }
   },
   "locks": [],
-  "fingerprint": "aadc1f4a"
+  "fingerprint": "74a7a92d"
 }

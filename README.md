@@ -109,6 +109,44 @@ Each design gets its own logo too: the mark's motif (helix, stack, orbit,
 chevron, grid, petal), part count and angle come from the brand's fingerprint,
 its corner from the brand's shape and its colours from the palette.
 
+## Same question, different control
+
+Apps ask business questions, not for a switch. `Field` takes the question's
+shape and the brand's genome picks the control:
+
+```tsx
+<Field ask="toggle" applies="now" label="Remind me an hour before" value={on} onChange={setOn} />
+<Field ask="pick" label="Level" options={levels} value={level} onChange={setLevel} />
+<Field ask="multi" label="Focus" options={areas} value={focus} onChange={setFocus} />
+<Field ask="amount" label="Length" min={20} max={60} step={5} unit="min" value={min} onChange={setMin} />
+```
+
+| Question | Controls a brand can prefer |
+| --- | --- |
+| `toggle` (yes or no) | switch, checkbox, toggle chip |
+| `pick` (one of several) | segmented control, radio rows, chips, menu |
+| `multi` (any of several) | chips, list of checks |
+| `amount` (a number) | stepper, slider |
+
+The preference is a gene (`field` in the genome), so it is shuffled, bred and
+coded like any other. Field rules then rule out the wrong control for this
+question, whatever the brand prefers: a setting that `applies` `now` is never a
+checkbox and one saved later never a switch (NN/g), more than five or long
+options are never segments (Apple HIG), more than seven go in a menu and three
+or fewer never do, more than eight choices are checks not chips, ranges over
+twenty steps slide and under six step. `controlFor(genome, ask)` returns the
+control and why the preferred one was ruled out.
+
+Motion works the same way. Every moving part has a catalogue (the `motion`
+gene): arrivals rise, drop, scale or fade; details open by rising, fading or
+unfolding; presses shrink, dim, sink or both; selections settle, pop, lift or
+fade; overlays rise, scale or fade; lists cascade or arrive together. Rules pick
+what a brand may use: only round brands pop, sharp brands never grow, controls
+sink only on brands with shadows, gentle brands never drop things in, content
+and overlays move on one axis, compact lists arrive together. Every style is
+transform and opacity only, so it runs on the UI thread, and none zooms past a
+tenth of full size.
+
 ## Dressed for the hour and the weather
 
 `ambientise(brand, { daylight, weather })` dresses a brand for the moment:

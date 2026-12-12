@@ -55,7 +55,7 @@ import {
 } from 'lucide-react-native';
 import { useTheme } from '../../runtime/theme';
 import { Tap, Txt } from './primitives';
-import { NATIVE_DRIVER } from './motion';
+import { framesOf, framesStyle, NATIVE_DRIVER } from './motion';
 
 /**
  * The modern layer on top of the primitives: one line-icon family at one
@@ -154,21 +154,22 @@ export const Pressy = ({
   accessibilityState?: { selected?: boolean };
 }) => {
   const theme = useTheme();
-  const scale = useRef(new Animated.Value(1)).current;
+  // 0 at rest, 1 pressed; the brand's press style (shrink, dim, sink) maps it.
+  const pressed = useRef(new Animated.Value(0)).current;
   const spring = theme.ui.spring;
   const to = (v: number) =>
-    spring.speed === 0 ? scale.setValue(v) : Animated.spring(scale, { toValue: v, useNativeDriver: NATIVE_DRIVER, ...spring }).start();
+    spring.speed === 0 ? pressed.setValue(v) : Animated.spring(pressed, { toValue: v, useNativeDriver: NATIVE_DRIVER, ...spring }).start();
   return (
     <Pressable
       onPress={onPress}
-      onPressIn={() => to(theme.ui.pressedScale)}
-      onPressOut={() => to(1)}
+      onPressIn={() => to(1)}
+      onPressOut={() => to(0)}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       aria-selected={accessibilityState?.selected}
       style={outer}
     >
-      <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>
+      <Animated.View style={[style, framesStyle(pressed, framesOf(theme, 'press', 0))]}>{children}</Animated.View>
     </Pressable>
   );
 };

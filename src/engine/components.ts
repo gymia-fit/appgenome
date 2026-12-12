@@ -1,4 +1,5 @@
 import type { DesignIntent } from './design-rules';
+import { BEHAVIOURS, BEHAVIOUR_FIT, BEHAVIOUR_RULES } from './behaviour';
 import { hashString } from './vector';
 
 /**
@@ -89,7 +90,10 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'dialog', code: 'DG', label: 'Dialog', level: 'organism', uses: ['surface', 'button', 'text'], genes: { actions: ['inline', 'stacked'], align: ['start', 'center'] } },
 ];
 
-const byId = new Map(COMPONENTS.map((c) => [c.id, c]));
+/** Components plus the behaviour genes (field controls, motion styles): everything a genome holds. */
+export const GENE_GROUPS: readonly ComponentDef[] = [...COMPONENTS, ...BEHAVIOURS];
+
+const byId = new Map(GENE_GROUPS.map((c) => [c.id, c]));
 export const componentDef = (id: string): ComponentDef | undefined => byId.get(id);
 
 /** Shapes come in families: every rounded thing in an app agrees with every other. */
@@ -297,11 +301,12 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     source: 'https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell',
     check: (g) => (g['photo-hero']?.align === 'center' && g['photo-hero']?.scrim !== 'band' ? 'centred text over a gradient' : null),
   },
+  ...BEHAVIOUR_RULES,
 ];
 
 export const checkGenome = (g: Genome, intent: DesignIntent): string[] => {
   const out: string[] = [];
-  for (const def of COMPONENTS) {
+  for (const def of GENE_GROUPS) {
     for (const [gene, options] of Object.entries(def.genes)) {
       const v = g[def.id]?.[gene];
       if (v === undefined) out.push(`${def.id}.${gene} missing`);
@@ -325,7 +330,7 @@ const ORDER: readonly ComponentDef[] = (() => {
     c.uses.forEach((u) => visit(byId.get(u)!));
     out.push(c);
   };
-  COMPONENTS.forEach(visit);
+  GENE_GROUPS.forEach(visit);
   return out;
 })();
 
@@ -412,6 +417,7 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
   dialog: { actions: byDensity('inline', 'inline', 'stacked'), align: byShape('start', 'start', 'center') },
   'tab-bar': { indicator: byMotion('pill', 'underline', 'dot'), labels: byDensity('active', 'always', 'always') },
   'photo-hero': { align: byShape('bottom', 'bottom', 'center'), scrim: byShape('gradient', 'gradient', 'band'), aspect: byDensity('wide', 'wide', 'tall') },
+  ...BEHAVIOUR_FIT,
 };
 
 /** How often a brand-fit restart keeps the preferred option when it is allowed. */
@@ -532,5 +538,5 @@ export const componentCode = (g: Genome, id: string, seen = new Map<string, stri
 /** One code for the whole genome, for comparing two apps at a glance. */
 export const genomeCode = (g: Genome): string => {
   const seen = new Map<string, string>();
-  return (hashString(COMPONENTS.map((c) => componentCode(g, c.id, seen)).join(' ')) >>> 0).toString(36).slice(0, 6);
+  return (hashString(GENE_GROUPS.map((c) => componentCode(g, c.id, seen)).join(' ')) >>> 0).toString(36).slice(0, 6);
 };

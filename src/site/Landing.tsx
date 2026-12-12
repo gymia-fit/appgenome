@@ -17,6 +17,7 @@ import deps from '../docs/deps.json';
 import { Btn, Code, Eyebrow, H, Link, Panel, Section, T, useSiteSheet, type SiteColors } from './chrome';
 import type { Theme } from '../runtime/theme';
 import { SHOWCASE, Showcase } from './Showcase';
+import { Variants } from './Variants';
 
 /** The same small screen in any brand, so only the design differs between previews. */
 export const MiniApp = () => {
@@ -158,6 +159,15 @@ export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; see
       <Section eyebrow="Showcase" title="Brand JSON in, app out" intro="Each brand is one JSON object an AI model wrote from a logo and a photo. The engine turns it into the app in your browser: edit the JSON and the app is decided again. Empty JSON gives the grey skeleton. The business logic underneath is the same for all of them.">
         <View nativeID="showcase" />
         <Showcase onOpenDocs={go} />
+      </Section>
+
+      {/* Generated controls and motion */}
+      <Section
+        eyebrow="Controls and motion"
+        title="Same question, different control"
+        intro="Apps ask business questions, not for a switch. Each brand's genome picks how it asks (switch, checkbox or chip; segments, radio rows, chips or a menu; stepper or slider) and how everything moves (rise, drop, scale, fade or unfold; shrink, dim or sink; settle, pop, lift). Rules rule out the wrong ones: a setting that acts at once is never a checkbox, eight options are never segments, sharp brands never bounce."
+      >
+        <Variants site={hero} seed={seed} />
       </Section>
 
       {/* Components index */}

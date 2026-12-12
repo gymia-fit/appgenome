@@ -327,8 +327,22 @@
     "dialog": {
       "actions": "stacked",
       "align": "start"
+    },
+    "field": {
+      "toggle": "checkbox",
+      "pick": "segmented",
+      "multi": "chips",
+      "amount": "slider"
+    },
+    "motion": {
+      "enter": "rise",
+      "press": "shrink",
+      "select": "settle",
+      "expand": "rise",
+      "overlay": "rise",
+      "stagger": "cascade"
     }
   },
   "locks": [],
-  "fingerprint": "36497cf4"
+  "fingerprint": "1c9b1946"
 }

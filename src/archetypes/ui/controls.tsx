@@ -1,4 +1,4 @@
-import { Enter, NATIVE_DRIVER, Selectable, useMotion } from './motion';
+import { Enter, NATIVE_DRIVER, Selectable, useMotion, framesOf, framesStyle } from './motion';
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, TextInput, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import { useTheme } from '../../runtime/theme';
@@ -588,9 +588,8 @@ export const Snackbar = ({ message, action, onAction, onDismiss }: { message: st
         left: theme.ui.space.gutter,
         right: theme.ui.space.gutter,
         bottom: theme.ui.space.gutter,
-        opacity: shown,
-        transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [theme.ui.space.section, 0] }) }],
         zIndex: theme.ui.z.overlay,
+        ...framesStyle(shown, framesOf(theme, 'overlay', theme.ui.space.section)),
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.stack, paddingLeft: theme.ui.space.inset, paddingRight: theme.ui.space.tight, minHeight: theme.ui.hit + theme.ui.space.inline, borderRadius: theme.shape.surface, backgroundColor: bg, ...theme.lift(3), borderWidth: inverse ? 0 : theme.system.border.width, borderColor: theme.colors.border }}>

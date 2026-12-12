@@ -1,4 +1,4 @@
-import { Selectable, Staggered, useTween } from './motion';
+import { pressedStyle, Selectable, Staggered, useTween } from './motion';
 import { memo, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import {
   Animated,
@@ -184,7 +184,7 @@ export const Card = ({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => [base, style, pressed ? { opacity: theme.ui.pressedOpacity, transform: [{ scale: theme.ui.pressedScale }] } : null]}
+      style={({ pressed }) => [base, style, pressed ? pressedStyle(theme) : null]}
     >
       {children}
     </Pressable>

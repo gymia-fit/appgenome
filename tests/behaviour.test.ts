@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import { controlFor, FIELD_CONTROLS, MOTION_STYLES, motionFrames, type FieldAsk, type MotionPart } from '../src/engine/behaviour';
+import { checkGenome, defaultGenome, developGenome, sampleGenome, type Genome } from '../src/engine/components';
+import { TYPE_RATIOS, type DesignIntent } from '../src/engine/design-rules';
+import { seededRandom } from '../src/engine/vector';
+
+const INTENTS: DesignIntent[] = (['compact', 'regular', 'airy'] as const).flatMap((density) =>
+  (['sharp', 'soft', 'round'] as const).flatMap((shape) =>
+    (['border', 'tone', 'shadow'] as const).flatMap((elevation) =>
+      (['snappy', 'gentle', 'still'] as const).map((motion) => ({ density, shape, elevation, motion, typeRatio: TYPE_RATIOS[0] })),
+    ),
+  ),
+);
+
+// Seeds differ per intent too: the same seed draws the same options whatever the brand.
+const shuffles = (intent: DesignIntent, n: number): Genome[] => Array.from({ length: n }, (_, i) => sampleGenome(intent, seededRandom(INTENTS.indexOf(intent) * 97 + i + 1)));
+
+const ASKS: FieldAsk[] = [
+  { kind: 'toggle', applies: 'now' },
+  { kind: 'toggle', applies: 'on-save' },
+  { kind: 'pick', options: ['Yes', 'No'] },
+  { kind: 'pick', options: ['Beginner', 'Intermediate', 'Advanced'] },
+  { kind: 'pick', options: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] },
+  { kind: 'pick', options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'] },
+  { kind: 'multi', options: ['Legs', 'Back', 'Core'] },
+  { kind: 'multi', options: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'] },
+  { kind: 'amount', min: 0, max: 4, step: 1 },
+  { kind: 'amount', min: 15, max: 120, step: 5 },
+  { kind: 'amount', min: 0, max: 10, step: 1 },
+];
+
+describe('behaviour genes', () => {
+  it('every default, developed and shuffled genome keeps every rule, motion and field rules included', () => {
+    for (const intent of INTENTS) {
+      const label = JSON.stringify(intent);
+      expect(checkGenome(defaultGenome(intent), intent), label).toEqual([]);
+      expect(checkGenome(developGenome(intent, seededRandom(7)), intent), label).toEqual([]);
+      for (const g of shuffles(intent, 3)) expect(checkGenome(g, intent), label).toEqual([]);
+    }
+  });
+
+  it('shuffles explore the catalogue: every control and every motion style turns up somewhere', () => {
+    const seen = new Map<string, Set<string>>();
+    for (const intent of INTENTS)
+      for (const g of shuffles(intent, 4))
+        for (const group of ['field', 'motion'])
+          for (const [gene, v] of Object.entries(g[group]!)) {
+            const key = `${group}.${gene}`;
+            seen.set(key, (seen.get(key) ?? new Set()).add(v));
+          }
+    for (const [gene, options] of Object.entries(FIELD_CONTROLS)) expect([...seen.get(`field.${gene}`)!].sort(), gene).toEqual([...options].sort());
+    for (const [gene, options] of Object.entries(MOTION_STYLES)) expect([...seen.get(`motion.${gene}`)!].sort(), gene).toEqual([...options].sort());
+  });
+
+  it('motion styles follow the brand: bounce only when round, no growing when sharp, sinking only with shadows', () => {
+    for (const intent of INTENTS)
+      for (const g of shuffles(intent, 4)) {
+        const m = g.motion!;
+        if (intent.shape !== 'round') expect(m.select).not.toBe('pop');
+        if (intent.shape === 'sharp') expect([m.enter, m.expand, m.overlay]).not.toContain('scale');
+        if (intent.elevation !== 'shadow') expect(m.press).not.toBe('sink');
+        if (intent.density === 'compact') expect(m.stagger).toBe('together');
+      }
+  });
+});
+
+describe('a question picks its control', () => {
+  const brands = INTENTS.flatMap((intent) => shuffles(intent, 2));
+
+  it('every question gets a control with every brand, and only one the question allows', () => {
+    for (const g of brands)
+      for (const ask of ASKS) {
+        const c = controlFor(g, ask);
+        expect(c.allowed.length, JSON.stringify(ask)).toBeGreaterThan(0);
+        expect(c.allowed).toContain(c.control);
+      }
+  });
+
+  it('follows the rules of each control', () => {
+    for (const g of brands) {
+      expect(controlFor(g, { kind: 'toggle', applies: 'now' }).control).not.toBe('checkbox');
+      expect(controlFor(g, { kind: 'toggle', applies: 'on-save' }).control).not.toBe('switch');
+      expect(controlFor(g, ASKS[2]!).control).not.toBe('select');
+      expect(controlFor(g, ASKS[5]!).control).toBe('select');
+      expect(controlFor(g, ASKS[7]!).control).toBe('checks');
+      expect(controlFor(g, ASKS[8]!).control).toBe('stepper');
+      expect(controlFor(g, ASKS[9]!).control).toBe('slider');
+      expect(controlFor(g, { kind: 'pick', options: ['Morning classes', 'Evening classes'] }).control).not.toBe('segmented');
+    }
+  });
+
+  it("uses the brand's preference when the question allows it, and says why when not", () => {
+    const g: Genome = { field: { toggle: 'checkbox', pick: 'segmented', multi: 'chips', amount: 'stepper' } };
+    expect(controlFor(g, { kind: 'toggle', applies: 'on-save' })).toMatchObject({ control: 'checkbox', because: [] });
+    const now = controlFor(g, { kind: 'toggle', applies: 'now' });
+    expect(now.control).toBe('switch');
+    expect(now.because).toEqual(['acts at once, so not a checkbox']);
+    expect(controlFor(g, ASKS[3]!).control).toBe('segmented');
+  });
+
+  it('the same question gets different controls from different brands', () => {
+    for (const ask of [ASKS[0]!, ASKS[3]!, ASKS[6]!, ASKS[10]!]) expect(new Set(brands.map((g) => controlFor(g, ask).control)).size, JSON.stringify(ask)).toBeGreaterThan(1);
+  });
+});
+
+describe('motion frames', () => {
+  const k = { distance: 12, nudge: 4, pressScale: 0.97, pressDim: 0.7 };
+  const parts = Object.keys(MOTION_STYLES).filter((p) => p !== 'stagger') as MotionPart[];
+
+  it('arrivals end exactly at rest, and press starts at rest', () => {
+    for (const part of parts)
+      for (const style of MOTION_STYLES[part]) {
+        const f = motionFrames(part, style, k);
+        const rest = part === 'press' ? 0 : 1;
+        expect(Object.keys(f).length, `${part} ${style}`).toBeGreaterThan(0);
+        if (f.opacity) expect(f.opacity[rest]).toBe(1);
+        if (f.translateY) expect(f.translateY[rest]).toBe(0);
+        if (f.scale) expect(f.scale[rest]).toBe(1);
+        if (f.scaleY) expect(f.scaleY[rest]).toBe(1);
+      }
+  });
+
+  it('never zooms: scales stay within a tenth of full size', () => {
+    for (const part of parts)
+      for (const style of MOTION_STYLES[part]) {
+        const f = motionFrames(part, style, k);
+        for (const s of [f.scale, f.scaleY]) if (s) for (const v of s) expect(Math.abs(v - 1)).toBeLessThanOrEqual(0.1);
+      }
+  });
+
+  it('styles differ: no two styles of one part move the same way', () => {
+    for (const part of parts) {
+      const all = MOTION_STYLES[part].map((s) => JSON.stringify(motionFrames(part, s, k)));
+      expect(new Set(all).size, part).toBe(all.length);
+    }
+  });
+});

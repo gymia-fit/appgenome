@@ -39,5 +39,6 @@ describe('site logo', () => {
     const marks = Array.from({ length: 12 }, (_, i) => JSON.stringify(markOf(shuffleLibrary(i + 2).fingerprint)));
     expect(new Set(marks).size).toBeGreaterThanOrEqual(8);
     expect(markOf(shuffleLibrary(5).fingerprint)).toEqual(markOf(shuffleLibrary(5).fingerprint));
-  });
+    // Twelve whole-library shuffles: seconds alone, longer when every test file runs at once.
+  }, 30_000);
 });

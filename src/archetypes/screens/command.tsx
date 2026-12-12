@@ -6,6 +6,7 @@ import { useApp, useBlocks } from '../../runtime/app-context';
 import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Gauge, RingStack, Sparkline } from '../ui/charts';
+import { pressedStyle } from '../ui/motion';
 import { Bars, Card, Page, Row, Txt, shortDate, timeOf, weekdayLabels } from '../ui/primitives';
 import { Icon, Skeleton } from '../ui/kit';
 
@@ -171,7 +172,7 @@ export const HomeCommand = () => {
           <Txt variant="title">{home.member.name}</Txt>
         </View>
         {home.suggested ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`${copy.start}: ${home.suggested.title}`} onPress={() => { home.start(home.suggested!.id); nav.go('session'); }} style={({ pressed }) => ({ flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inline, backgroundColor: theme.colors.accent, borderRadius: theme.shape.button, paddingHorizontal: theme.ui.space.inset, minHeight: theme.system.size.touch, transform: [{ scale: pressed ? theme.ui.pressedScale : 1 }], ...theme.lift('glow') })}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${copy.start}: ${home.suggested.title}`} onPress={() => { home.start(home.suggested!.id); nav.go('session'); }} style={({ pressed }) => ({ flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inline, backgroundColor: theme.colors.accent, borderRadius: theme.shape.button, paddingHorizontal: theme.ui.space.inset, minHeight: theme.system.size.touch, ...(pressed ? pressedStyle(theme) : null), ...theme.lift('glow') })}>
             <Icon name="session" size="md" color={theme.colors.onAccent} />
             {/* A header action is a short verb; the workout's name is in the label and the timeline below. */}
             <Txt variant="headline" numberOfLines={1} color={theme.colors.onAccent}>{copy.start}</Txt>

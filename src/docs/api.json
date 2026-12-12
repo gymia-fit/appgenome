@@ -1355,6 +1355,20 @@
         "name": "value",
         "type": "readonly T[]",
         "required": true
+      },
+      {
+        "name": "labelHidden",
+        "type": "boolean",
+        "required": false,
+        "default": "false",
+        "description": "The chips say it all (a single toggle chip): the label is only read out."
+      },
+      {
+        "name": "single",
+        "type": "boolean",
+        "required": false,
+        "default": "false",
+        "description": "One choice only: the chips read as radio buttons and a tap replaces the choice."
       }
     ],
     "description": "Chip group: several filters on at once (HeroUI TagGroup, Mantine Chip.Group).\nWraps onto lines or scrolls sideways; a selected chip fills with the tint,\nor keeps its look and gains a check.",
@@ -1664,7 +1678,7 @@
         "required": false
       }
     ],
-    "description": "One item arriving: fades in and rises by the role's distance (enter, or expand for content opening in place), after its place in the stagger.",
+    "description": "One item arriving in the brand's style (enter, or expand for content opening in place), after its place in the stagger.",
     "source": "src/archetypes/ui/motion.tsx"
   },
   "Selectable": {
@@ -1686,7 +1700,7 @@
         "required": false
       }
     ],
-    "description": "The moment something becomes the chosen one it settles in from a press-sized shrink (select role); at rest everything is full size.",
+    "description": "The moment something becomes the chosen one it moves in the brand's select style (settle, pop, lift or fade); at rest everything is as drawn.",
     "source": "src/archetypes/ui/motion.tsx"
   },
   "Staggered": {
@@ -1700,6 +1714,55 @@
     ],
     "description": "Every child arrives in turn (the stagger).",
     "source": "src/archetypes/ui/motion.tsx"
+  },
+  "Field": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "ask",
+        "type": "'toggle'",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(v: boolean) => void",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "boolean",
+        "required": true
+      },
+      {
+        "name": "hint",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "source": "src/archetypes/ui/field.tsx"
+  },
+  "useFieldControl": {
+    "kind": "hook",
+    "props": [],
+    "description": "Which control a field gets with the current brand, and why (for docs and studios).",
+    "source": "src/archetypes/ui/field.tsx"
+  },
+  "controlFor": {
+    "kind": "function",
+    "props": [],
+    "description": "The control for one field: the genome's preference when the question allows\nit, otherwise the first control that the question allows. Every question\nallows at least one control, so this always answers.",
+    "source": "src/engine/behaviour.ts"
+  },
+  "motionFrames": {
+    "kind": "function",
+    "props": [],
+    "description": "The frames of one style. Arrivals (enter, expand, overlay, select) run from\nhidden at 0 to rest at 1; press runs from rest at 0 to pressed at 1. Only\ntransform and opacity, so every style runs on the UI thread.",
+    "source": "src/engine/behaviour.ts"
   },
   "ambientise": {
     "kind": "function",

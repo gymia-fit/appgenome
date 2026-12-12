@@ -6,6 +6,7 @@ import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Page, Txt, shortDate } from '../ui/primitives';
 import { Icon, ScreenTitle, Skeleton, todayLine } from '../ui/kit';
+import { pressedStyle } from '../ui/motion';
 
 /**
  * home.focus: the simplest possible home. One huge button that starts the
@@ -42,7 +43,7 @@ export const HomeFocus = () => {
                       backgroundColor: theme.colors.accent,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      transform: [{ scale: pressed ? theme.ui.pressedScale : 1 }],
+                      ...(pressed ? pressedStyle(theme) : null),
                       gap: theme.ui.space.inline,
                       ...theme.lift('glow'),
                     })}

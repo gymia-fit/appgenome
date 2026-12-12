@@ -47,6 +47,10 @@ export type MotionSystem = {
   pressScale: number;
   /** Spring for press and selection; bounciness only on round brands. */
   spring: { speed: number; bounciness: number };
+  /** A small travel for selection and press styles (lift, sink): a quarter of the gutter. */
+  nudge: number;
+  /** How faint a pressed or not-yet-chosen part gets in the dim and fade styles. */
+  pressDim: number;
 };
 
 /** Sizes the motion reads from the design system: the parts that move. */
@@ -72,6 +76,9 @@ export const STAGGER_ITEMS = 8;
 const EXIT_SHARE = 0.7;
 /** A fade between sections is shorter than a push into depth. */
 const FADE_SHARE = 0.6;
+/** Pressed and dimmed: still readable (iOS system buttons fade about this much). */
+const PRESS_DIM = 0.7;
+const NUDGE_SHARE = 0.25;
 
 /** Base time per role before travel: small feedback starts low, things that cover the screen start higher. */
 const BASE: Readonly<Record<Exclude<MotionRole, 'exit' | 'overlayOut' | 'fade'>, number>> = {
@@ -126,6 +133,8 @@ export const motionSystem = (intent: DesignIntent, g: MotionGeometry): MotionSys
     },
     stagger,
     pressScale,
+    nudge: Math.max(1, Math.round(g.gutter * NUDGE_SHARE)),
+    pressDim: intent.motion === 'still' ? 1 : PRESS_DIM,
     spring:
       intent.motion === 'still'
         ? { speed: 0, bounciness: 0 }

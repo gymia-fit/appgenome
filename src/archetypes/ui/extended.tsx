@@ -4,7 +4,7 @@ import { useTheme } from '../../runtime/theme';
 import { haptic } from './blocks';
 import { Avatar, Sheet } from './controls';
 import { Icon, IconTile } from './kit';
-import { NATIVE_DRIVER, Selectable, useTween } from './motion';
+import { NATIVE_DRIVER, pressedStyle, Selectable, useTween } from './motion';
 import { Button, Row, Tap, Txt } from './primitives';
 import { announce } from '../../runtime/a11y';
 
@@ -45,7 +45,7 @@ export const Fab = ({ icon, label, onPress }: { icon: string; label: string; onP
         alignSelf: 'flex-start',
         gap: theme.ui.space.inline,
         ...theme.lift('glow'),
-        transform: [{ scale: pressed ? theme.ui.pressedScale : 1 }],
+        ...(pressed ? pressedStyle(theme) : null),
       })}
     >
       <Icon name={icon} size="md" color={theme.colors.onAccent} />
@@ -377,7 +377,23 @@ export const Select = <T extends string>({
  * Wraps onto lines or scrolls sideways; a selected chip fills with the tint,
  * or keeps its look and gains a check.
  */
-export const ChipGroup = <T extends string>({ value, options, onChange, label }: { value: readonly T[]; options: readonly { value: T; label: string }[]; onChange: (v: T[]) => void; label: string }) => {
+export const ChipGroup = <T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  single = false,
+  labelHidden = false,
+}: {
+  value: readonly T[];
+  options: readonly { value: T; label: string }[];
+  onChange: (v: T[]) => void;
+  label: string;
+  /** One choice only: the chips read as radio buttons and a tap replaces the choice. */
+  single?: boolean;
+  /** The chips say it all (a single toggle chip): the label is only read out. */
+  labelHidden?: boolean;
+}) => {
   const theme = useTheme();
   const scroll = theme.genes['chip-group']?.layout === 'scroll';
   const check = theme.genes['chip-group']?.selected === 'check';
@@ -385,7 +401,7 @@ export const ChipGroup = <T extends string>({ value, options, onChange, label }:
   const chips = options.map((o) => {
     const on = value.includes(o.value);
     return (
-      <Tap key={o.value} role="checkbox" checked={on} label={o.label} onPress={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}>
+      <Tap key={o.value} role={single ? 'radio' : 'checkbox'} checked={on} label={o.label} onPress={() => onChange(single ? [o.value] : on ? value.filter((v) => v !== o.value) : [...value, o.value])}>
         <Selectable on={on}>
           <View
             style={{
@@ -409,8 +425,8 @@ export const ChipGroup = <T extends string>({ value, options, onChange, label }:
   });
   return (
     // The visible label is read before the chips; a label on a plain View is ignored on iOS.
-    <View style={{ gap: theme.ui.space.tight }}>
-      <Txt variant="label">{label}</Txt>
+    <View style={{ gap: theme.ui.space.tight }} accessibilityLabel={labelHidden ? label : undefined}>
+      {labelHidden ? null : <Txt variant="label">{label}</Txt>}
       {scroll ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.ui.space.inline }}>
           {chips}

@@ -335,8 +335,22 @@
     "dialog": {
       "actions": "inline",
       "align": "start"
+    },
+    "field": {
+      "toggle": "switch",
+      "pick": "radio",
+      "multi": "checks",
+      "amount": "stepper"
+    },
+    "motion": {
+      "enter": "rise",
+      "press": "dim",
+      "select": "settle",
+      "expand": "fade",
+      "overlay": "rise",
+      "stagger": "together"
     }
   },
   "locks": [],
-  "fingerprint": "98cddeb5"
+  "fingerprint": "1e1f66d7"
 }
