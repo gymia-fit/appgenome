@@ -4,8 +4,8 @@ import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Txt } from '../ui/primitives';
-import { IconButton, IconTile, Pressy } from '../ui/kit';
-import { BackButton, Brandmark, labelOf, ProfileButton, TopBar, useIsFlow } from './shared';
+import { IconButton, IconTile, namedIcon, Pressy } from '../ui/kit';
+import { Brandmark, RoutedBackButton, labelOf, ProfileButton, TopBar, useIsFlow } from './shared';
 import { CurrentScreen } from './current';
 
 /**
@@ -31,7 +31,7 @@ export const HubHome = () => {
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       {isFlow ? null : (
         <TopBar
-          leading={atHome ? <Brandmark /> : <BackButton label={labelOf(spec.navigation.destinations[0]!)} />}
+          leading={atHome ? <Brandmark /> : <RoutedBackButton label={labelOf(spec.navigation.destinations[0]!)} />}
           trailing={
             <>
               {atHome ? <ProfileButton /> : null}
@@ -55,7 +55,7 @@ export const HubHome = () => {
                 onPress={() => (i === 0 ? (setMenuOpen(false), nav.switchTo(intent)) : open(intent))}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inset, padding: theme.ui.space.stack, borderRadius: theme.system.radius.lg, backgroundColor: nav.route.intent === intent ? theme.colors.accentSoft : 'transparent' }}
               >
-                <IconTile icon={intent} tone={nav.route.intent === intent ? 'accent' : 'soft'} />
+                <IconTile icon={namedIcon(intent)} tone={nav.route.intent === intent ? 'accent' : 'soft'} />
                 <Txt variant="title">{labelOf(intent)}</Txt>
               </Pressy>
             ))}

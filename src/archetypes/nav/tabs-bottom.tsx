@@ -2,8 +2,8 @@ import { View } from 'react-native';
 import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
-import { Icon, Pressy } from '../ui/kit';
-import { BackButton, Brandmark, labelOf, ProfileButton, TabBar, TopBar, useIsFlow } from './shared';
+import { Icon, namedIcon, Pressy } from '../ui/kit';
+import { Brandmark, RoutedBackButton, labelOf, ProfileButton, TabBar, TopBar, useIsFlow } from './shared';
 import { CurrentScreen } from './current';
 
 /**
@@ -22,7 +22,7 @@ export const TabsBottom = () => {
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       {!isFlow ? (
         <TopBar
-          leading={isTab ? <Brandmark /> : <BackButton />}
+          leading={isTab ? <Brandmark /> : <RoutedBackButton />}
           trailing={!destinations.includes('profile') && nav.route.intent !== 'profile' ? <ProfileButton /> : null}
         />
       ) : null}
@@ -31,7 +31,7 @@ export const TabsBottom = () => {
       </View>
       {isTab ? (
         <TabBar
-          items={destinations.map((id) => ({ id, label: labelOf(id), icon: id, active: nav.route.intent === id && !nav.canGoBack, onPress: () => nav.switchTo(id) }))}
+          items={destinations.map((id) => ({ id, label: labelOf(id), icon: namedIcon(id), active: nav.route.intent === id && !nav.canGoBack, onPress: () => nav.switchTo(id) }))}
           center={
             primaryAction ? (
               <Pressy

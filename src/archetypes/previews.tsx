@@ -179,12 +179,14 @@ const DialogDemo = () => {
 };
 const TabBarDemo = () => {
   const [active, setActive] = useState('home');
-  const items = [
-    { id: 'home', label: 'Home' },
-    { id: 'train', label: 'Train' },
-    { id: 'progress', label: 'Progress' },
-    { id: 'profile', label: 'Profile' },
-  ].map((x) => ({ ...x, icon: x.id, active: active === x.id, onPress: () => setActive(x.id) }));
+  const items = (
+    [
+      { id: 'home', label: 'Home' },
+      { id: 'train', label: 'Train' },
+      { id: 'progress', label: 'Progress' },
+      { id: 'profile', label: 'Profile' },
+    ] as const
+  ).map((x) => ({ ...x, icon: x.id, active: active === x.id, onPress: () => setActive(x.id) }));
   return <TabBar items={items} />;
 };
 const HeroDemo = () => {

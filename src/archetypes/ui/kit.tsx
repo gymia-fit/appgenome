@@ -57,6 +57,19 @@ import {
   Utensils,
   X,
   Zap,
+  Settings,
+  SlidersHorizontal,
+  ShoppingCart,
+  Tag,
+  Truck,
+  CreditCard,
+  List,
+  Inbox,
+  Flag,
+  ImageIcon,
+  Copy,
+  Package,
+  Briefcase,
   type LucideIcon,
 } from 'lucide-react-native';
 import { iconStrokeOf } from '../../engine/behaviour';
@@ -77,7 +90,7 @@ import { framesOf, framesStyle, NATIVE_DRIVER } from './motion';
 
 export type IconSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'hero';
 
-export const ICONS: Record<string, LucideIcon> = {
+export const ICONS = {
   home: House,
   train: Dumbbell,
   progress: TrendingUp,
@@ -130,37 +143,86 @@ export const ICONS: Record<string, LucideIcon> = {
   'product-fuel': CupSoda,
   'product-gear': Backpack,
   'product-merch': Shirt,
-};
+  // Common app glyphs.
+  settings: Settings,
+  filter: SlidersHorizontal,
+  cart: ShoppingCart,
+  bag: ShoppingBag,
+  tag: Tag,
+  truck: Truck,
+  parcel: Package,
+  card: CreditCard,
+  list: List,
+  inbox: Inbox,
+  flag: Flag,
+  image: ImageIcon,
+  copy: Copy,
+  trash: Trash2,
+  calendar: CalendarDays,
+  work: Briefcase,
+} as const satisfies Record<string, LucideIcon>;
+
+/** A built-in glyph's name. A typo fails to compile. */
+export type IconName = keyof typeof ICONS;
+/**
+ * A name that comes from data (a catalogue intent, a product tag), not from code.
+ * It is not checked when compiling; Icon warns in development when it has no glyph.
+ */
+export const namedIcon = (name: string): IconName => name as IconName;
+
+/** A built-in name, or any lucide glyph (drawn with the brand's stroke, ends and size like the built-ins). */
+export type IconSource = IconName | LucideIcon;
 
 /**
  * The framed forms of the few glyphs that have one (the icon `family` gene).
  * Every other meaning keeps its one glyph in every brand: only these change,
  * and they agree with the avatars' shape (rule icon-family-fits-avatar).
  */
-export const ICON_FAMILIES: Readonly<Record<'round' | 'square', Readonly<Record<string, LucideIcon>>>> = {
+export const ICON_FAMILIES: Readonly<Record<'round' | 'square', Readonly<Partial<Record<IconName, LucideIcon>>>>> = {
   round: { profile: CircleUser, community: UsersRound, coach: MessageCircle, more: CircleEllipsis },
   square: { profile: SquareUser, community: Users, coach: MessageSquare, more: Grid2x2 },
 };
 
-export const Icon = memo(({ name, size = 'lg', px, color, strokeWidth }: { name: string; size?: IconSize; px?: number; color?: string; strokeWidth?: number }) => {
-  const theme = useTheme();
-  const style = theme.genes.icon;
-  const family = style?.family === 'round' || style?.family === 'square' ? ICON_FAMILIES[style.family] : undefined;
-  const Glyph = family?.[name] ?? ICONS[name] ?? Sparkles;
-  const s = px ?? theme.ui.icon[size];
-  const square = style?.ends === 'square';
-  // Stroke scales with size so small icons don't look heavier than big ones; the weight gene sets its base.
-  return (
-    <Glyph
-      size={s}
-      color={color ?? theme.colors.text}
-      strokeWidth={strokeWidth ?? (iconStrokeOf(theme.system.iconStroke, style?.weight) * theme.ui.icon.lg) / s}
-      strokeLinecap={square ? 'square' : 'round'}
-      strokeLinejoin={square ? 'miter' : 'round'}
-    />
-  );
-});
+/** The glyph for a source: a passed component as is, a name through the brand's family, then the built-in set. */
+const glyphOf = (source: IconSource, family: Readonly<Partial<Record<IconName, LucideIcon>>> | undefined): LucideIcon => {
+  if (typeof source !== 'string') return source;
+  const glyph = family?.[source] ?? (ICONS as Readonly<Record<string, LucideIcon>>)[source];
+  if (glyph) return glyph;
+  // Only reachable from untyped callers (data, JS): say so in development and still draw something.
+  if (__DEV__) console.warn(`appgenome: no icon named "${String(source)}"; pass an IconName or a lucide icon.`);
+  return Sparkles;
+};
+
+export const Icon = memo(
+  ({ name, size = 'lg', px, color, fill, strokeWidth }: { name: IconSource; size?: IconSize; px?: number; color?: string; /** Fills the glyph's shape (a saved heart, an on star). */ fill?: string; strokeWidth?: number }) => {
+    const theme = useTheme();
+    const style = theme.genes.icon;
+    const family = style?.family === 'round' || style?.family === 'square' ? ICON_FAMILIES[style.family] : undefined;
+    const Glyph = glyphOf(name, family);
+    const s = px ?? theme.ui.icon[size];
+    const square = style?.ends === 'square';
+    // Stroke scales with size so small icons don't look heavier than big ones; the weight gene sets its base.
+    return (
+      <Glyph
+        size={s}
+        color={color ?? theme.colors.text}
+        fill={fill ?? 'none'}
+        strokeWidth={strokeWidth ?? (iconStrokeOf(theme.system.iconStroke, style?.weight) * theme.ui.icon.lg) / s}
+        strokeLinecap={square ? 'square' : 'round'}
+        strokeLinejoin={square ? 'miter' : 'round'}
+      />
+    );
+  },
+);
 Icon.displayName = 'Icon';
+
+/** A colour from the data (a product colourway) as a small dot; a hairline ring keeps pale colours visible. */
+export const Swatch = memo(({ color }: { color: string }) => {
+  const theme = useTheme();
+  const size = theme.ui.icon.xs;
+  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.system.border.strong }} />;
+});
+Swatch.displayName = 'Swatch';
 
 /** Pressable that springs down a little under the finger (scale, never opacity alone). */
 export const Pressy = ({
@@ -209,7 +271,7 @@ export const IconButton = ({
   onPress,
   tone = 'plain',
 }: {
-  icon: string;
+  icon: IconSource;
   label: string;
   onPress: () => void;
   tone?: 'plain' | 'filled' | 'accent' | 'media';
@@ -230,7 +292,7 @@ export const IconButton = ({
  * and fill (soft tint, solid accent, outline). `tone` overrides the fill for
  * special cases (an alt tile on a tinted card).
  */
-export const IconTile = memo(({ icon, large, tone }: { icon: string; large?: boolean; tone?: 'soft' | 'accent' | 'alt' }) => {
+export const IconTile = memo(({ icon, large, tone }: { icon: IconSource; large?: boolean; tone?: 'soft' | 'accent' | 'alt' }) => {
   const theme = useTheme();
   const size = large ? theme.ui.avatar.lg : theme.ui.leading;
   const fill = tone === 'accent' ? 'solid' : tone === 'alt' ? 'alt' : tone === 'soft' ? 'soft' : theme.genes['icon-tile']?.fill ?? 'soft';

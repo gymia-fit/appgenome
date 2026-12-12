@@ -1,4 +1,6 @@
 import { Platform, View } from 'react-native';
+import { ShopApp } from './examples/shop/App';
+import { TodoApp } from './examples/todo/App';
 import { APPS, APP_IDS } from './src/apps';
 import { AppRuntime } from './src/runtime/AppRuntime';
 import { Skeleton } from './src/skeleton/Skeleton';
@@ -10,6 +12,8 @@ import { Site } from './src/site/Site';
  *         /?app=<id>&screen=<intent> -> that app opened on one screen (deep link, screen QA)
  *         /?app=<id>&screen=gallery -> every component of that app's genome
  *         /?app=skeleton -> the unstyled business-logic-only app
+ *         /?app=todo     -> example: a todo app built on the public library API
+ *         /?app=shop     -> example: a shop built on the public library API
  * Native: EXPO_PUBLIC_APP=<id> picks the app a binary ships (one per gym).
  */
 const selectedApp = (): string | null => {
@@ -32,6 +36,8 @@ const selectedScreen = (): string | undefined =>
 export const App = () => {
   const id = selectedApp();
   if (id === 'skeleton') return <Skeleton />;
+  if (id === 'todo') return <TodoApp />;
+  if (id === 'shop') return <ShopApp />;
   const entry = id ? APPS[id] : undefined;
   if (!entry) return <Site />;
   return (

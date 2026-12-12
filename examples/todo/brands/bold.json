@@ -1,0 +1,8 @@
+{
+  "name": "Night Shift",
+  "tagline": "Get it done.",
+  "primary": "#ff4d2e",
+  "scheme": "dark",
+  "vector": { "energy": 0.92, "calm": 0.1, "warmth": 0.35, "minimalism": 0.3, "density": 0.82, "community": 0.3, "premium": 0.45, "playfulness": 0.25 },
+  "profile": null
+}

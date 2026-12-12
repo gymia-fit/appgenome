@@ -1,0 +1,54 @@
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import { AppgenomeProvider, brandFromJson, skeletonBrand, type BrandJson } from '../../src/ui';
+import { reducer } from './model';
+import { Shell } from './Shell';
+import { loadBrand, loadOnboarded, loadState, saveBrand, saveOnboarded, saveState, TodoContext, type TodoStore } from './store';
+
+/**
+ * A todo app whose whole design comes from one brand JSON.
+ *
+ * Until a brand is applied it runs on the library's grey skeleton, so it is
+ * plain that no design has been chosen; "Make it yours" (first run, and again
+ * from You) turns a logo into a brand with Claude and restyles everything.
+ * The tasks and the brand sit above AppgenomeProvider: a new look never
+ * resets the app.
+ */
+export const TodoApp = () => {
+  const [state, dispatch] = useReducer(reducer, undefined, loadState);
+  const [brand, setBrand] = useState<BrandJson | null>(loadBrand);
+  const [logo, setLogoState] = useState<string | null>(null);
+  const [onboarded, setOnboardedState] = useState<boolean>(loadOnboarded);
+
+  useEffect(() => saveState(state), [state]);
+
+  const applyBrand = useCallback((b: BrandJson | null) => {
+    setBrand(b);
+    saveBrand(b);
+  }, []);
+  const setOnboarded = useCallback((v: boolean) => {
+    setOnboardedState(v);
+    saveOnboarded(v);
+  }, []);
+  const setLogo = useCallback((uri: string | null) => {
+    setLogoState((old) => {
+      // The old preview's object URL is no longer needed.
+      if (old && old !== uri && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(old);
+      return uri;
+    });
+  }, []);
+
+  const spec = useMemo(() => (brand ? brandFromJson(brand) : skeletonBrand()), [brand]);
+  const logoSource = useMemo(() => (logo ? { uri: logo } : undefined), [logo]);
+  const store: TodoStore = useMemo(
+    () => ({ state, dispatch, brand, applyBrand, logo, setLogo, onboarded, setOnboarded }),
+    [state, brand, applyBrand, logo, setLogo, onboarded, setOnboarded],
+  );
+
+  return (
+    <TodoContext.Provider value={store}>
+      <AppgenomeProvider brand={spec} logo={logoSource}>
+        <Shell />
+      </AppgenomeProvider>
+    </TodoContext.Provider>
+  );
+};

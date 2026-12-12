@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { brandFromJson, BrandJsonSchema, parseBrandJson, SKELETON_JSON, skeletonBrand } from '../src/library/brand-json';
-import { hexToOklch } from '../src/engine/color';
+import { contrastRatio, hexToOklch } from '../src/engine/color';
 import { BRAND_FILES, generateFleet } from '../src/site/fleet';
 import { buildFleet, renderSpec } from '../scripts/apps';
 
@@ -41,6 +41,11 @@ describe('apps come from brand JSON', () => {
       if (k === 'success' || k === 'danger') continue;
       expect(hexToOklch(v as `#${string}`).c, k).toBeLessThan(0.03);
     }
+  });
+
+  it('the skeleton accent is a dark ink, so a primary button reads as enabled (AA on the background)', () => {
+    const colors = skeletonBrand().tokens.colors as Record<string, `#${string}`>;
+    expect(contrastRatio(colors.accent!, colors.bg!)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('a different brand JSON gives a different app', () => {

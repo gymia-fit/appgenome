@@ -52,7 +52,8 @@
       {
         "name": "logo",
         "type": "ImageSourcePropType",
-        "required": false
+        "required": false,
+        "description": "Leave out to show a monogram (the name's initial on the accent) in the brandmark."
       },
       {
         "name": "photo",
@@ -67,6 +68,29 @@
     "kind": "hook",
     "props": [],
     "source": "src/runtime/theme.tsx"
+  },
+  "Bars": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "values",
+        "type": "number[]",
+        "required": true
+      },
+      {
+        "name": "labels",
+        "type": "string[]",
+        "required": false
+      },
+      {
+        "name": "size",
+        "type": "'sm' | 'md'",
+        "required": false,
+        "default": "'sm'"
+      }
+    ],
+    "description": "Simple bar chart from numbers, no chart library.",
+    "source": "src/archetypes/ui/primitives.tsx"
   },
   "Button": {
     "kind": "component",
@@ -220,6 +244,18 @@
         "required": true
       },
       {
+        "name": "fab",
+        "type": "ReactNode",
+        "required": false,
+        "description": "The screen's floating action (a Fab). Sits above the snackbar."
+      },
+      {
+        "name": "footer",
+        "type": "ReactNode",
+        "required": false,
+        "description": "A bar fixed under the scrolling content (price + Add to bag, Back + Continue)."
+      },
+      {
         "name": "onRefresh",
         "type": "() => Promise<unknown>",
         "required": false
@@ -229,8 +265,15 @@
         "type": "boolean",
         "required": false,
         "default": "true"
+      },
+      {
+        "name": "snackbar",
+        "type": "ReactNode",
+        "required": false,
+        "description": "A Snackbar. Sits above the footer, under the fab."
       }
     ],
+    "description": "A screen's scrolling content. Optional slots, stacked bottom-up with no\noverlap: `footer` (a fixed bar under the content), then `snackbar`, then `fab`.\nThe content gets enough room at the end that its last item clears them.",
     "source": "src/archetypes/ui/primitives.tsx"
   },
   "ProgressLine": {
@@ -454,7 +497,7 @@
       },
       {
         "name": "options",
-        "type": "readonly { value: T; label: string }[]",
+        "type": "readonly { value: T; label: string; swatch?: string }[]",
         "required": true
       },
       {
@@ -499,6 +542,13 @@
         "type": "(v: number) => string",
         "required": false,
         "default": "(v: number) => String(v)"
+      },
+      {
+        "name": "labelHidden",
+        "type": "boolean",
+        "required": false,
+        "default": "false",
+        "description": "The row it sits in already says what it is: the label is only read out."
       },
       {
         "name": "step",
@@ -619,11 +669,16 @@
     "props": [
       {
         "name": "name",
-        "type": "string",
+        "type": "IconSource",
         "required": true
       },
       {
         "name": "color",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "fill",
         "type": "string",
         "required": false
       },
@@ -651,7 +706,7 @@
     "props": [
       {
         "name": "icon",
-        "type": "string",
+        "type": "IconSource",
         "required": true
       },
       {
@@ -679,7 +734,7 @@
     "props": [
       {
         "name": "icon",
-        "type": "string",
+        "type": "IconSource",
         "required": true
       },
       {
@@ -696,6 +751,50 @@
     "description": "The leading visual of a row or tile. Genes: shape (squircle / circle / square)\nand fill (soft tint, solid accent, outline). `tone` overrides the fill for\nspecial cases (an alt tile on a tinted card).",
     "source": "src/archetypes/ui/kit.tsx"
   },
+  "Pressy": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "accessibilityLabel",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "accessibilityRole",
+        "type": "'button' | 'link' | 'tab'",
+        "required": false,
+        "default": "'button'"
+      },
+      {
+        "name": "accessibilityState",
+        "type": "{ selected?: boolean }",
+        "required": false
+      },
+      {
+        "name": "onPress",
+        "type": "() => void",
+        "required": false
+      },
+      {
+        "name": "outer",
+        "type": "StyleProp<ViewStyle>",
+        "required": false,
+        "description": "Layout of the touch area itself (width in a grid, flex in a row)."
+      },
+      {
+        "name": "style",
+        "type": "StyleProp<ViewStyle>",
+        "required": false
+      }
+    ],
+    "description": "Pressable that springs down a little under the finger (scale, never opacity alone).",
+    "source": "src/archetypes/ui/kit.tsx"
+  },
   "Skeleton": {
     "kind": "component",
     "props": [
@@ -708,6 +807,24 @@
     ],
     "description": "Placeholders shaped like the page, pulsing gently, instead of \"Loading…\".",
     "source": "src/archetypes/ui/kit.tsx"
+  },
+  "Swatch": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "color",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "description": "A colour from the data (a product colourway) as a small dot; a hairline ring keeps pale colours visible.",
+    "source": "src/archetypes/ui/kit.tsx"
+  },
+  "haptic": {
+    "kind": "function",
+    "props": [],
+    "description": "A light tap of confirmation (set logged, class booked). Strength from the brand's motion; none for still brands and on web.",
+    "source": "src/archetypes/ui/blocks.tsx"
   },
   "StepIndicator": {
     "kind": "component",
@@ -776,7 +893,7 @@
     "props": [
       {
         "name": "icon",
-        "type": "string",
+        "type": "IconSource",
         "required": true
       },
       {
@@ -840,7 +957,7 @@
       },
       {
         "name": "options",
-        "type": "readonly { value: T; label: string }[]",
+        "type": "readonly { value: T; label: string; swatch?: string }[]",
         "required": true
       },
       {
@@ -871,12 +988,19 @@
         "required": false
       },
       {
+        "name": "offset",
+        "type": "number",
+        "required": false,
+        "default": "0",
+        "description": "Extra room under it when pinned, e.g. the height of a bar it must not cover. Ignored in Page's slot."
+      },
+      {
         "name": "onAction",
         "type": "() => void",
         "required": false
       }
     ],
-    "description": "Snackbar: a brief message about an action just taken, with at most one\naction (usually Undo). Sits above the bottom navigation; leaves on its own.",
+    "description": "Snackbar: a brief message about an action just taken, with at most one\naction (usually Undo). Leaves on its own. On its own it is pinned to the\nbottom gutter of whatever contains it, raised by `offset` (to clear a bar or\na fab). In Page's `snackbar` slot it takes its place in the stack instead:\nabove Page's footer, under its fab.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Tabs": {
@@ -904,6 +1028,12 @@
       }
     ],
     "description": "In-page tabs (Material \"secondary tabs\"): underline or pill indicator, tabs fill the row or hug their labels.",
+    "source": "src/archetypes/ui/controls.tsx"
+  },
+  "useSnackbar": {
+    "kind": "hook",
+    "props": [],
+    "description": "Snackbar state for a screen: show(message, undo?) and the props to spread.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "DateTile": {
@@ -955,6 +1085,28 @@
     "description": "One list row: leading visual, title + subtitle, trailing value, chevron when it\ngoes somewhere. Genes: divider (inset under the text, full width, or none) and\ntrailing (chevron or none).",
     "source": "src/archetypes/ui/kit.tsx"
   },
+  "ScreenTitle": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "overline",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "right",
+        "type": "ReactNode",
+        "required": false
+      }
+    ],
+    "description": "Screen title block: big title, optional muted line above (date / context).",
+    "source": "src/archetypes/ui/kit.tsx"
+  },
   "SectionHeader": {
     "kind": "component",
     "props": [
@@ -975,6 +1127,11 @@
       }
     ],
     "description": "Section title with an optional way onward. Genes: the label style (text.label:\ncaps label or title) and the action (link text + chevron, or a lone chevron).",
+    "source": "src/archetypes/ui/kit.tsx"
+  },
+  "todayLine": {
+    "kind": "function",
+    "props": [],
     "source": "src/archetypes/ui/kit.tsx"
   },
   "StatTile": {
@@ -1208,10 +1365,34 @@
     "description": "Horizontal shelf with snap and a visible peek of the next card (the cue that\nit scrolls). Genes: peek (cards run to the screen edge, or stop inside the\ngutter) and card (wide landscape cards or tall portrait ones, two per view).",
     "source": "src/archetypes/ui/blocks.tsx"
   },
+  "BackButton": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "onPress",
+        "type": "() => void",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": false,
+        "default": "'Back'"
+      }
+    ],
+    "description": "A way back: chevron and label in the accent. Router-free: `onPress` does the going back.",
+    "source": "src/archetypes/nav/shared.tsx"
+  },
   "Brandmark": {
     "kind": "component",
-    "props": [],
-    "description": "Logo and name in the top bar. Gene top-bar.brand: logo + name, or the name alone.",
+    "props": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "description": "Logo and name in the top bar. Gene top-bar.brand: logo + name, or the name\nalone. Without a logo it draws a monogram: the name's initial on the accent,\nat the logo's size. `name` overrides the brand's name.",
     "source": "src/archetypes/nav/shared.tsx"
   },
   "TabBar": {
@@ -1219,7 +1400,7 @@
     "props": [
       {
         "name": "items",
-        "type": "{ id: string; label: string; icon: string; active: boolean; onPress: () => void }[]",
+        "type": "{ id: string; label: string; icon: IconSource; active: boolean; onPress: () => void }[]",
         "required": true
       },
       {
@@ -1237,7 +1418,12 @@
       {
         "name": "leading",
         "type": "ReactNode",
-        "required": true
+        "required": false
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "required": false
       },
       {
         "name": "trailing",
@@ -1245,7 +1431,7 @@
         "required": false
       }
     ],
-    "description": "Top app bar: leading (brand or back), trailing actions. No border: content scrolls under a quiet bar.",
+    "description": "Top app bar: leading (brand or back), an optional screen title, trailing\nactions. No border: content scrolls under a quiet bar.",
     "source": "src/archetypes/nav/shared.tsx"
   },
   "ActionSheet": {
@@ -1348,7 +1534,7 @@
       },
       {
         "name": "options",
-        "type": "readonly { value: T; label: string }[]",
+        "type": "readonly { value: T; label: string; swatch?: string }[]",
         "required": true
       },
       {
@@ -1379,7 +1565,7 @@
     "props": [
       {
         "name": "icon",
-        "type": "string",
+        "type": "IconSource",
         "required": true
       },
       {
@@ -1430,6 +1616,13 @@
         "name": "value",
         "type": "number",
         "required": true
+      },
+      {
+        "name": "labelHidden",
+        "type": "boolean",
+        "required": false,
+        "default": "false",
+        "description": "The row it sits in already says what it counts (a bag line): the label is only read out."
       },
       {
         "name": "max",
@@ -1540,7 +1733,7 @@
         "required": false
       }
     ],
-    "description": "Rating: 1 to `max` stars or hearts. Read-only without `onChange`. Empty\nglyphs are outlined, or filled in a muted tone (`empty: muted`). Screen\nreaders get one adjustable control.",
+    "description": "Rating: 1 to `max` stars or hearts, fractions included (4.6 fills the fifth\nglyph to 60%). Read-only without `onChange`. \"On\" glyphs are filled with the\naccent; empty glyphs are outlined, or filled in a muted tone (`empty: muted`).\nScreen readers get one adjustable control.",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "Select": {
@@ -1558,7 +1751,7 @@
       },
       {
         "name": "options",
-        "type": "readonly { value: T; label: string }[]",
+        "type": "readonly { value: T; label: string; swatch?: string }[]",
         "required": true
       },
       {
@@ -1747,7 +1940,7 @@
         "name": "labelHidden",
         "type": "boolean",
         "required": false,
-        "description": "A heading above already asks the question: the label is only read out (pick and multi)."
+        "description": "A heading above, or the row it sits in, already asks the question: the label is only read out (pick, multi, amount)."
       }
     ],
     "source": "src/archetypes/ui/field.tsx"

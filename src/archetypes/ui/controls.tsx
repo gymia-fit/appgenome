@@ -2,8 +2,8 @@ import { Enter, NATIVE_DRIVER, Selectable, useMotion, framesOf, framesStyle } fr
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, TextInput, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import { useTheme } from '../../runtime/theme';
-import { Icon, IconButton, IconTile } from './kit';
-import { Button, Divider, Row, Tap, Txt } from './primitives';
+import { Icon, IconButton, IconTile, Swatch, type IconSource } from './kit';
+import { Button, Divider, Row, Tap, Txt, useStackedFloat } from './primitives';
 import { announce, useScreenReader } from '../../runtime/a11y';
 
 /**
@@ -113,7 +113,7 @@ export const Checkbox = ({ checked, onChange, label }: { checked: boolean; onCha
 };
 
 /** One radio group. `style: dot` draws a centre dot; `style: ring` thickens the ring. */
-export const RadioGroup = <T extends string>({ value, options, onChange, label }: { value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void; label: string }) => {
+export const RadioGroup = <T extends string>({ value, options, onChange, label }: { value: T; options: readonly { value: T; label: string; swatch?: string }[]; onChange: (v: T) => void; label: string }) => {
   const theme = useTheme();
   const box = theme.ui.icon.md;
   const ring = theme.genes.radio?.style === 'ring';
@@ -137,6 +137,7 @@ export const RadioGroup = <T extends string>({ value, options, onChange, label }
               >
                 {on && !ring ? <View style={{ width: box / 2, height: box / 2, borderRadius: box / 4, backgroundColor: theme.colors.accent }} /> : null}
               </View>
+              {o.swatch ? <Swatch color={o.swatch} /> : null}
               <Txt style={{ flex: 1 }}>{o.label}</Txt>
             </Row>
           </Tap>
@@ -151,7 +152,7 @@ export const RadioGroup = <T extends string>({ value, options, onChange, label }
  * sliding = iOS (a raised segment on a tinted track), outlined = M3 segmented
  * buttons (check on the selected one), underline = text with an indicator.
  */
-export const Segmented = <T extends string>({ value, options, onChange, label }: { value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void; label: string }) => {
+export const Segmented = <T extends string>({ value, options, onChange, label }: { value: T; options: readonly { value: T; label: string; swatch?: string }[]; onChange: (v: T) => void; label: string }) => {
   const theme = useTheme();
   const style = theme.genes.segmented?.style ?? 'sliding';
   const outer = theme.shape.chip;
@@ -193,6 +194,7 @@ export const Segmented = <T extends string>({ value, options, onChange, label }:
                 }}
               >
                 {on && style === 'outlined' ? <Icon name="check" size="sm" color={theme.colors.accentText} /> : null}
+                {o.swatch ? <Swatch color={o.swatch} /> : null}
                 <Txt variant="headline" numberOfLines={1} color={on && style !== 'sliding' ? theme.colors.accentText : on ? theme.colors.text : theme.colors.textMuted}>
                   {o.label}
                 </Txt>
@@ -217,6 +219,7 @@ export const Slider = ({
   step = 1,
   onChange,
   label,
+  labelHidden = false,
   format = (v: number) => String(v),
 }: {
   value: number;
@@ -225,6 +228,8 @@ export const Slider = ({
   step?: number;
   onChange: (v: number) => void;
   label: string;
+  /** The row it sits in already says what it is: the label is only read out. */
+  labelHidden?: boolean;
   format?: (v: number) => string;
 }) => {
   const theme = useTheme();
@@ -239,7 +244,7 @@ export const Slider = ({
   return (
     <View style={{ gap: theme.ui.space.tight }}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Txt variant="label">{label}</Txt>
+        {labelHidden ? <View /> : <Txt variant="label">{label}</Txt>}
         <Txt variant="headline" style={{ fontVariant: ['tabular-nums'] }}>{format(value)}</Txt>
       </Row>
       <View
@@ -560,10 +565,27 @@ export const Banner = ({ tone = 'info', title, body, action, onAction }: { tone?
 
 /**
  * Snackbar: a brief message about an action just taken, with at most one
- * action (usually Undo). Sits above the bottom navigation; leaves on its own.
+ * action (usually Undo). Leaves on its own. On its own it is pinned to the
+ * bottom gutter of whatever contains it, raised by `offset` (to clear a bar or
+ * a fab). In Page's `snackbar` slot it takes its place in the stack instead:
+ * above Page's footer, under its fab.
  */
-export const Snackbar = ({ message, action, onAction, onDismiss }: { message: string | null; action?: string; onAction?: () => void; onDismiss: () => void }) => {
+export const Snackbar = ({
+  message,
+  action,
+  onAction,
+  onDismiss,
+  offset = 0,
+}: {
+  message: string | null;
+  action?: string;
+  onAction?: () => void;
+  onDismiss: () => void;
+  /** Extra room under it when pinned, e.g. the height of a bar it must not cover. Ignored in Page's slot. */
+  offset?: number;
+}) => {
   const theme = useTheme();
+  const stacked = useStackedFloat();
   const shown = useMotion('overlayIn', message !== null, 'overlayOut');
   const [text, setText] = useState(message);
   // With a screen reader on, the message is spoken and stays long enough to reach the action.
@@ -575,6 +597,13 @@ export const Snackbar = ({ message, action, onAction, onDismiss }: { message: st
     const id = setTimeout(onDismiss, reader ? SNACK_MS * SNACK_READER_FACTOR : SNACK_MS);
     return () => clearTimeout(id);
   }, [message, onDismiss, reader, action]);
+  // Once it has left, it gives its place back (in Page's stack the fab steps down again).
+  const leaving = theme.ui.motion.roles.overlayOut.duration;
+  useEffect(() => {
+    if (message !== null) return undefined;
+    const id = setTimeout(() => setText(null), leaving);
+    return () => clearTimeout(id);
+  }, [message, leaving]);
   if (message === null && text === null) return null;
   const inverse = theme.genes.snackbar?.tone !== 'surface';
   const bg = inverse ? theme.colors.text : theme.colors.surface;
@@ -584,11 +613,9 @@ export const Snackbar = ({ message, action, onAction, onDismiss }: { message: st
       accessibilityLiveRegion="polite"
       pointerEvents={message === null ? 'none' : 'auto'}
       style={{
-        position: 'absolute',
-        left: theme.ui.space.gutter,
-        right: theme.ui.space.gutter,
-        bottom: theme.ui.space.gutter,
-        zIndex: theme.ui.z.overlay,
+        ...(stacked
+          ? null
+          : { position: 'absolute', left: theme.ui.space.gutter, right: theme.ui.space.gutter, bottom: theme.ui.space.gutter + offset, zIndex: theme.ui.z.overlay }),
         ...framesStyle(shown, framesOf(theme, 'overlay', theme.ui.space.section)),
       }}
     >
@@ -659,7 +686,7 @@ export const Accordion = ({ items }: { items: readonly { title: string; body: st
 };
 
 /** Empty state: what is missing, why, and the one next step. */
-export const EmptyState = ({ icon, title, body, action, onAction }: { icon: string; title: string; body?: string; action?: string; onAction?: () => void }) => {
+export const EmptyState = ({ icon, title, body, action, onAction }: { icon: IconSource; title: string; body?: string; action?: string; onAction?: () => void }) => {
   const theme = useTheme();
   const center = theme.genes['empty-state']?.align !== 'start';
   return (

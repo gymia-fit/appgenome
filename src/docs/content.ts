@@ -621,11 +621,11 @@ export const Example = () => {
     exports: ['TabBar'],
     summary: 'Bottom navigation. Indicator, labels and an optional centre action come from the brand.',
     usage: `import { useState } from 'react';
-import { TabBar } from 'appgenome';
+import { TabBar, type IconName } from 'appgenome';
 
 export const Example = () => {
   const [tab, setTab] = useState('home');
-  const items = ['home', 'train', 'progress', 'profile'].map((id) => ({ id, label: id[0]!.toUpperCase() + id.slice(1), icon: id, active: tab === id, onPress: () => setTab(id) }));
+  const items = (['home', 'train', 'progress', 'profile'] as const satisfies readonly IconName[]).map((id) => ({ id, label: id[0]!.toUpperCase() + id.slice(1), icon: id, active: tab === id, onPress: () => setTab(id) }));
   return <TabBar items={items} />;
 };`,
     a11y: 'Tab list; the active tab is selected; labels stay readable even when the brand hides them visually.',

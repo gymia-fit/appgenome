@@ -3,7 +3,7 @@ import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Chip } from '../ui/primitives';
-import { BackButton, Brandmark, labelOf, ProfileButton, TopBar, useIsFlow } from './shared';
+import { Brandmark, RoutedBackButton, labelOf, ProfileButton, TopBar, useIsFlow } from './shared';
 import { CurrentScreen } from './current';
 
 /** A scrolling chip rail under the header: playful, social, everything one tap away. */
@@ -15,7 +15,7 @@ export const RailTop = () => {
   const isFlow = useIsFlow();
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      {isFlow ? null : <TopBar leading={atRoot ? <Brandmark /> : <BackButton />} trailing={!spec.navigation.destinations.includes('profile') ? <ProfileButton /> : null} />}
+      {isFlow ? null : <TopBar leading={atRoot ? <Brandmark /> : <RoutedBackButton />} trailing={!spec.navigation.destinations.includes('profile') ? <ProfileButton /> : null} />}
       {atRoot && !isFlow ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: theme.ui.space.inline, padding: theme.ui.space.stack }}>
           {spec.navigation.destinations.map((intent) => (

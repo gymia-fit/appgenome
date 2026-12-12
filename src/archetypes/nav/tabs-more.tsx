@@ -4,8 +4,8 @@ import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Txt } from '../ui/primitives';
-import { IconTile, Pressy } from '../ui/kit';
-import { BackButton, Brandmark, labelOf, ProfileButton, TabBar, TopBar, useIsFlow } from './shared';
+import { IconTile, namedIcon, Pressy } from '../ui/kit';
+import { Brandmark, RoutedBackButton, labelOf, ProfileButton, TabBar, TopBar, useIsFlow } from './shared';
 import { CurrentScreen } from './current';
 
 /**
@@ -28,7 +28,7 @@ export const TabsMore = () => {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       {!isFlow ? (
-        <TopBar leading={isTab ? <Brandmark /> : <BackButton />} trailing={!destinations.includes('profile') && atRoot ? <ProfileButton /> : null} />
+        <TopBar leading={isTab ? <Brandmark /> : <RoutedBackButton />} trailing={!destinations.includes('profile') && atRoot ? <ProfileButton /> : null} />
       ) : null}
       <View style={{ flex: 1 }}>
         <CurrentScreen />
@@ -47,7 +47,7 @@ export const TabsMore = () => {
                   outer={{ width: '33.33%' }}
                   style={{ alignItems: 'center', gap: theme.ui.space.inline }}
                 >
-                  <IconTile icon={intent} large tone={nav.route.intent === intent ? 'accent' : 'soft'} />
+                  <IconTile icon={namedIcon(intent)} large tone={nav.route.intent === intent ? 'accent' : 'soft'} />
                   <Txt variant="caption" color={theme.colors.text} style={{ fontWeight: theme.ui.weight.strong }}>{labelOf(intent)}</Txt>
                 </Pressy>
               ))}
@@ -58,8 +58,8 @@ export const TabsMore = () => {
       {(isTab || moreOpen) && !isFlow ? (
         <TabBar
           items={[
-            ...pinned.map((id) => ({ id, label: labelOf(id), icon: id, active: nav.route.intent === id && atRoot && !moreOpen, onPress: () => { setMoreOpen(false); nav.switchTo(id); } })),
-            ...(rest.length > 0 ? [{ id: 'more', label: 'More', icon: 'more', active: moreOpen || inMore, onPress: () => setMoreOpen((o) => !o) }] : []),
+            ...pinned.map((id) => ({ id, label: labelOf(id), icon: namedIcon(id), active: nav.route.intent === id && atRoot && !moreOpen, onPress: () => { setMoreOpen(false); nav.switchTo(id); } })),
+            ...(rest.length > 0 ? [{ id: 'more', label: 'More', icon: 'more' as const, active: moreOpen || inMore, onPress: () => setMoreOpen((o) => !o) }] : []),
           ]}
         />
       ) : null}

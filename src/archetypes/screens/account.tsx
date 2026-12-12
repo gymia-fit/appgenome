@@ -6,7 +6,7 @@ import { useApp } from '../../runtime/app-context';
 import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Divider, Page, Row, Tap, Txt } from '../ui/primitives';
-import { Icon, IconTile, ListRow, SectionHeader, Skeleton, ScreenTitle } from '../ui/kit';
+import { Icon, IconTile, ListRow, namedIcon, SectionHeader, Skeleton, ScreenTitle } from '../ui/kit';
 import { Accordion, Avatar, Badge, Banner, Dialog, Spinner } from '../ui/controls';
 import { Field } from '../ui/field';
 
@@ -29,7 +29,7 @@ export const ShopGrid = () => {
             <Card key={p.id} style={{ width: '48%', flexGrow: 1 }}>
               {/* No product photos in the catalogue: the kind's icon on the brand tint, not a grey box with a word. */}
               <View accessibilityLabel={p.tag} style={{ height: theme.system.size.row2, borderRadius: theme.shape.surface, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name={`product-${p.tag}`} size="xl" color={theme.colors.accentText} />
+                <Icon name={namedIcon(`product-${p.tag}`)} size="xl" color={theme.colors.accentText} />
               </View>
               <Txt numberOfLines={2}>{p.name}</Txt>
               <Row style={{ justifyContent: 'space-between' }}>
@@ -100,7 +100,7 @@ export const ProfileSettings = () => {
         <View style={{ flex: 1 }}>
           <Txt variant="title">{m.member.name}</Txt>
           <Row gap="tight">
-            <Image source={logo} style={{ width: theme.ui.icon.md, height: theme.ui.icon.md, borderRadius: theme.ui.space.tight }} accessibilityLabel={`${spec.brand.name} logo`} />
+            {logo ? <Image source={logo} style={{ width: theme.ui.icon.md, height: theme.ui.icon.md, borderRadius: theme.ui.space.tight }} accessibilityLabel={`${spec.brand.name} logo`} /> : null}
             <Txt muted>Member since {new Date(m.member.joinedAt).getFullYear()}</Txt>
           </Row>
         </View>

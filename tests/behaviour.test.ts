@@ -119,7 +119,43 @@ describe('a question picks its control', () => {
   });
 
   it('the same question gets different controls from different brands', () => {
-    for (const ask of [ASKS[0]!, ASKS[3]!, ASKS[6]!, ASKS[10]!]) expect(new Set(brands.map((g) => controlFor(g, ask).control)).size, JSON.stringify(ask)).toBeGreaterThan(1);
+    // A setting is always a switch or checkbox now (settings-switch); a filter toggle still varies.
+    const filter: FieldAsk = { kind: 'toggle', applies: 'now', use: 'filter' };
+    for (const ask of [filter, ASKS[3]!, ASKS[6]!, ASKS[10]!]) expect(new Set(brands.map((g) => controlFor(g, ask).control)).size, JSON.stringify(ask)).toBeGreaterThan(1);
+  });
+});
+
+describe('field intent', () => {
+  const brands = INTENTS.flatMap((intent) => [defaultGenome(intent), developGenome(intent, seededRandom(3)), ...shuffles(intent, 2)]);
+  const sliderFirst: Genome = { field: { amount: 'slider' } };
+  const chipFirst: Genome = { field: { toggle: 'chip' } };
+
+  it('a count of 1 to 10 is a stepper for every brand density and shape (counts-step)', () => {
+    const count: FieldAsk = { kind: 'amount', min: 1, max: 10, step: 1, use: 'count' };
+    for (const g of [...brands, sliderFirst]) expect(controlFor(g, count).control, JSON.stringify(g.field)).toBe('stepper');
+    // A wide count still never slides.
+    expect(controlFor(sliderFirst, { kind: 'amount', min: 0, max: 100, step: 1, use: 'count' }).control).toBe('stepper');
+    // A measure keeps the brand's choice.
+    expect(controlFor(sliderFirst, { kind: 'amount', min: 1, max: 10, step: 1 }).control).toBe('slider');
+    expect(controlFor(sliderFirst, count).because).toEqual(['a count, so a stepper']);
+  });
+
+  it('a setting toggle is never a chip; a filter toggle may be (settings-switch)', () => {
+    for (const g of [...brands, chipFirst])
+      for (const applies of ['now', 'on-save'] as const) {
+        expect(controlFor(g, { kind: 'toggle', applies }).control).not.toBe('chip');
+        expect(controlFor(g, { kind: 'toggle', applies, use: 'setting' }).control).not.toBe('chip');
+      }
+    expect(controlFor(chipFirst, { kind: 'toggle', applies: 'now', use: 'filter' }).control).toBe('chip');
+  });
+
+  it('seven short sizes are chips on a brand that prefers radio rows (short-labels-chip)', () => {
+    const sizes: FieldAsk = { kind: 'pick', options: ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'] };
+    const radio: Genome = { field: { pick: 'radio' } };
+    expect(controlFor(radio, sizes)).toMatchObject({ control: 'chips', preferred: 'radio' });
+    // Long labels, or few options, keep the radio rows.
+    expect(controlFor(radio, { kind: 'pick', options: ['Standard', 'Express', 'Next day', 'Collect', 'Locker', 'Courier'] }).control).toBe('radio');
+    expect(controlFor(radio, { kind: 'pick', options: ['S', 'M', 'L'] }).control).toBe('radio');
   });
 });
 

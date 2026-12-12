@@ -1,5 +1,5 @@
 import { pressedStyle, Selectable, Staggered, useTween } from './motion';
-import { memo, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { createContext, memo, useContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import {
   Animated,
   FlatList,
@@ -116,10 +116,42 @@ export const List = <T,>({
   );
 };
 
-export const Page = ({ children, padded = true, onRefresh }: { children: ReactNode; padded?: boolean; onRefresh?: () => Promise<unknown> }) => {
+/**
+ * True inside Page's floating layer: a snackbar there sits in the stack (under
+ * the fab, over the footer) instead of pinning itself to the bottom.
+ */
+export const StackedFloat = createContext(false);
+export const useStackedFloat = (): boolean => useContext(StackedFloat);
+
+/**
+ * A screen's scrolling content. Optional slots, stacked bottom-up with no
+ * overlap: `footer` (a fixed bar under the content), then `snackbar`, then `fab`.
+ * The content gets enough room at the end that its last item clears them.
+ */
+export const Page = ({
+  children,
+  padded = true,
+  onRefresh,
+  footer,
+  fab,
+  snackbar,
+}: {
+  children: ReactNode;
+  padded?: boolean;
+  onRefresh?: () => Promise<unknown>;
+  /** A bar fixed under the scrolling content (price + Add to bag, Back + Continue). */
+  footer?: ReactNode;
+  /** The screen's floating action (a Fab). Sits above the snackbar. */
+  fab?: ReactNode;
+  /** A Snackbar. Sits above the footer, under the fab. */
+  snackbar?: ReactNode;
+}) => {
   const theme = useTheme();
   const [refreshing, setRefreshing] = useState(false);
-  return (
+  const floats = !!fab || !!snackbar;
+  // Room for what floats over the end of the content: the fab and a one-line snackbar, with their gaps.
+  const clear = (fab ? theme.ui.fab + theme.ui.space.stack : 0) + (snackbar ? theme.ui.hit + theme.ui.space.inline + theme.ui.space.stack : 0);
+  const scroll = (
     <ScrollView
       refreshControl={
         onRefresh ? (
@@ -135,10 +167,34 @@ export const Page = ({ children, padded = true, onRefresh }: { children: ReactNo
         ) : undefined
       }
       style={{ flex: 1, backgroundColor: theme.colors.bg }}
-      contentContainerStyle={{ padding: padded ? theme.ui.space.gutter : 0, gap: theme.ui.space.section, paddingBottom: theme.ui.space.pageEnd }}
+      contentContainerStyle={{ padding: padded ? theme.ui.space.gutter : 0, gap: theme.ui.space.section, paddingBottom: theme.ui.space.pageEnd + clear }}
     >
       <Staggered>{children}</Staggered>
     </ScrollView>
+  );
+  // No slots: just the scroll view, as before.
+  if (!floats && !footer) return scroll;
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <View style={{ flex: 1 }}>
+        {scroll}
+        {floats ? (
+          // One column pinned above the footer: the fab on top, the snackbar under it, so neither covers the other.
+          <View
+            pointerEvents="box-none"
+            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: theme.ui.space.gutter, gap: theme.ui.space.stack, zIndex: theme.ui.z.overlay }}
+          >
+            {fab ? (
+              <View pointerEvents="box-none" style={{ alignSelf: 'flex-end' }}>
+                {fab}
+              </View>
+            ) : null}
+            {snackbar ? <StackedFloat.Provider value>{snackbar}</StackedFloat.Provider> : null}
+          </View>
+        ) : null}
+      </View>
+      {footer}
+    </View>
   );
 };
 

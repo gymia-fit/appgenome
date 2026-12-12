@@ -6,7 +6,8 @@ import type { Copy } from './copy';
 export type AppContextValue = {
   spec: AppSpec;
   copy: Copy;
-  logo: ImageSourcePropType;
+  /** Without one, the brandmark draws a monogram. */
+  logo?: ImageSourcePropType;
   photo: ImageSourcePropType;
 };
 

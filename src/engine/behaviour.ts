@@ -42,10 +42,22 @@ export type ControlOf<K extends FieldKind> = (typeof FIELD_CONTROLS)[K][number];
 
 /** What a field asks, as far as choosing its control goes. */
 export type FieldAsk =
-  | { kind: 'toggle'; applies: 'now' | 'on-save' }
+  | {
+      kind: 'toggle';
+      applies: 'now' | 'on-save';
+      /** `setting` (default): a preference that stays on. `filter`: narrows what is shown, so a chip fits. */
+      use?: 'setting' | 'filter';
+    }
   | { kind: 'pick'; options: readonly string[] }
   | { kind: 'multi'; options: readonly string[] }
-  | { kind: 'amount'; min: number; max: number; step: number };
+  | {
+      kind: 'amount';
+      min: number;
+      max: number;
+      step: number;
+      /** `measure` (default): a value on a scale (effort, volume). `count`: whole things (items, guests), always stepped. */
+      use?: 'count' | 'measure';
+    };
 
 /** Apple HIG: a segmented control holds about five segments. */
 export const MAX_SEGMENTS = 5;
@@ -61,6 +73,8 @@ export const MAX_CHIPS = 8;
 export const MAX_STEPPER_TAPS = 20;
 /** Small exact counts are stepped, not dragged. */
 export const MIN_SLIDER_STEPS = 6;
+/** Labels this short (XS, 42, 10:30) sit side by side as chips instead of a tall list of rows. */
+export const MAX_CHIP_LABEL = 4;
 
 export type FieldRule = {
   id: string;
@@ -71,6 +85,7 @@ export type FieldRule = {
 };
 
 const stepsOf = (a: { min: number; max: number; step: number }) => Math.round((a.max - a.min) / a.step);
+const isCount = (ask: FieldAsk): boolean => ask.kind === 'amount' && ask.use === 'count';
 
 export const FIELD_RULES: readonly FieldRule[] = [
   {
@@ -88,6 +103,15 @@ export const FIELD_RULES: readonly FieldRule[] = [
       if (ask.kind !== 'pick' || c !== 'segmented') return null;
       if (ask.options.length > MAX_SEGMENTS) return `${ask.options.length} options, too many segments`;
       return ask.options.some((o) => o.length > MAX_SEGMENT_LABEL) ? 'labels too long for segments' : null;
+    },
+  },
+  {
+    id: 'short-labels-chip',
+    title: 'Many short options (sizes, times) sit side by side as chips, not a tall list of rows',
+    source: 'https://m3.material.io/components/chips/guidelines',
+    rejects: (ask, c) => {
+      if (ask.kind !== 'pick' || c !== 'radio' || ask.options.length <= MAX_SEGMENTS) return null;
+      return ask.options.every((o) => o.length <= MAX_CHIP_LABEL) ? `${ask.options.length} short options, chips fit` : null;
     },
   },
   {
@@ -112,13 +136,25 @@ export const FIELD_RULES: readonly FieldRule[] = [
     id: 'wide-range-slides',
     title: 'Wide ranges slide: nobody taps + twenty times',
     source: 'https://www.nngroup.com/articles/gui-slider-controls/',
-    rejects: (ask, c) => (ask.kind === 'amount' && c === 'stepper' && stepsOf(ask) > MAX_STEPPER_TAPS ? `${stepsOf(ask)} steps, too many taps` : null),
+    rejects: (ask, c) => (ask.kind === 'amount' && !isCount(ask) && c === 'stepper' && stepsOf(ask) > MAX_STEPPER_TAPS ? `${stepsOf(ask)} steps, too many taps` : null),
   },
   {
     id: 'small-counts-step',
     title: 'Small exact counts are stepped, not dragged',
     source: 'https://www.nngroup.com/articles/gui-slider-controls/',
     rejects: (ask, c) => (ask.kind === 'amount' && c === 'slider' && stepsOf(ask) < MIN_SLIDER_STEPS ? `only ${stepsOf(ask) + 1} values, step them` : null),
+  },
+  {
+    id: 'counts-step',
+    title: 'A count of things (items, guests) is stepped, never dragged',
+    source: 'https://www.nngroup.com/articles/gui-slider-controls/',
+    rejects: (ask, c) => (isCount(ask) && c === 'slider' ? 'a count, so a stepper' : null),
+  },
+  {
+    id: 'settings-switch',
+    title: 'A setting is a switch or a checkbox; a chip is for filters',
+    source: 'https://m3.material.io/components/chips/guidelines',
+    rejects: (ask, c) => (ask.kind === 'toggle' && (ask.use ?? 'setting') === 'setting' && c === 'chip' ? 'a setting, so not a chip' : null),
   },
 ];
 

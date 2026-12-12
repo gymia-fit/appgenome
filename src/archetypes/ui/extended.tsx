@@ -3,7 +3,7 @@ import { Animated, Pressable, ScrollView, StyleSheet, TextInput, View, type Layo
 import { useTheme } from '../../runtime/theme';
 import { haptic } from './blocks';
 import { Avatar, Sheet } from './controls';
-import { Icon, IconTile } from './kit';
+import { Icon, IconTile, Swatch, type IconSource } from './kit';
 import { NATIVE_DRIVER, pressedStyle, Selectable, useTween } from './motion';
 import { Button, Row, Tap, Txt } from './primitives';
 import { announce } from '../../runtime/a11y';
@@ -22,7 +22,7 @@ import { announce } from '../../runtime/a11y';
  * content (M3 FAB, Paper FAB, gluestack Fab). `label: extended` shows the label
  * next to the icon; `icon` keeps it as the accessible name only.
  */
-export const Fab = ({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) => {
+export const Fab = ({ icon, label, onPress }: { icon: IconSource; label: string; onPress: () => void }) => {
   const theme = useTheme();
   const extended = theme.genes.fab?.label === 'extended';
   return (
@@ -72,15 +72,20 @@ export const Link = ({ children, onPress }: { children: string; onPress: () => v
 /* -------------------------------- Inputs ------------------------------- */
 
 /**
- * Rating: 1 to `max` stars or hearts. Read-only without `onChange`. Empty
- * glyphs are outlined, or filled in a muted tone (`empty: muted`). Screen
- * readers get one adjustable control.
+ * Rating: 1 to `max` stars or hearts, fractions included (4.6 fills the fifth
+ * glyph to 60%). Read-only without `onChange`. "On" glyphs are filled with the
+ * accent; empty glyphs are outlined, or filled in a muted tone (`empty: muted`).
+ * Screen readers get one adjustable control.
  */
 export const Rating = ({ value, max = 5, onChange, label }: { value: number; max?: number; onChange?: (v: number) => void; label: string }) => {
   const theme = useTheme();
   const glyph = theme.genes.rating?.glyph === 'heart' ? 'heart' : 'star';
   const muted = theme.genes.rating?.empty === 'muted';
   const set = (v: number) => onChange?.(Math.max(1, Math.min(max, v)));
+  const px = theme.ui.icon.md;
+  const on = theme.colors.accent;
+  const empty = muted ? <Icon name={glyph} px={px} color={theme.colors.surfaceAlt} fill={theme.colors.surfaceAlt} /> : <Icon name={glyph} px={px} color={theme.system.border.strong} />;
+  const full = <Icon name={glyph} px={px} color={on} fill={on} />;
   return (
     <View
       accessible
@@ -96,12 +101,22 @@ export const Rating = ({ value, max = 5, onChange, label }: { value: number; max
       style={{ flexDirection: 'row' }}
     >
       {Array.from({ length: max }, (_, i) => {
-        const on = i < value;
-        const color = on ? theme.colors.accent : muted ? theme.colors.surfaceAlt : theme.system.border.strong;
-        const mark = <Icon name={glyph} size="md" color={color} />;
+        // How much of this glyph is on: 0, 1, or a fraction drawn as a filled glyph clipped over the empty one.
+        const share = Math.max(0, Math.min(1, value - i));
+        const mark =
+          share >= 1 ? (
+            full
+          ) : share <= 0 ? (
+            empty
+          ) : (
+            <View style={{ width: px, height: px }}>
+              {empty}
+              <View style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: `${share * 100}%`, overflow: 'hidden' }}>{full}</View>
+            </View>
+          );
         return onChange ? (
           <Tap key={i} label={`${i + 1}`} onPress={() => set(i + 1)}>
-            <Selectable on={on}>{mark}</Selectable>
+            <Selectable on={share > 0}>{mark}</Selectable>
           </Tap>
         ) : (
           <View key={i} style={{ paddingHorizontal: theme.ui.space.hairline }}>{mark}</View>
@@ -120,6 +135,7 @@ export const NumberStepper = ({
   value,
   onChange,
   label,
+  labelHidden = false,
   min = 0,
   max = Number.MAX_SAFE_INTEGER,
   step = 1,
@@ -128,6 +144,8 @@ export const NumberStepper = ({
   value: number;
   onChange: (v: number) => void;
   label: string;
+  /** The row it sits in already says what it counts (a bag line): the label is only read out. */
+  labelHidden?: boolean;
   min?: number;
   max?: number;
   step?: number;
@@ -163,7 +181,7 @@ export const NumberStepper = ({
   );
   return (
     <View style={{ gap: theme.ui.space.tight }}>
-      <Txt variant="label">{label}</Txt>
+      {labelHidden ? null : <Txt variant="label">{label}</Txt>}
       <View
         accessible
         accessibilityRole="adjustable"
@@ -263,7 +281,7 @@ export const OtpInput = ({ value, onChange, label, length = 6, error }: { value:
 };
 
 /** The option list a Select opens: rows in a sheet with a check or a radio on the chosen one. */
-const OptionRows = <T extends string>({ value, options, onPick, label }: { value: T | null; options: readonly { value: T; label: string }[]; onPick: (v: T) => void; label: string }) => {
+const OptionRows = <T extends string>({ value, options, onPick, label }: { value: T | null; options: readonly { value: T; label: string; swatch?: string }[]; onPick: (v: T) => void; label: string }) => {
   const theme = useTheme();
   const radio = theme.genes.select?.mark === 'radio';
   const box = theme.ui.icon.md;
@@ -280,6 +298,7 @@ const OptionRows = <T extends string>({ value, options, onPick, label }: { value
                 borderColor: theme.colors.border,
               }}
             >
+              {o.swatch ? <Swatch color={o.swatch} /> : null}
               <Txt style={{ flex: 1 }} color={on ? theme.colors.accentText : undefined}>{o.label}</Txt>
               {radio ? (
                 <View style={{ width: box, height: box, borderRadius: box / 2, borderWidth: theme.ui.track.line, borderColor: on ? theme.colors.accent : theme.system.border.strong, alignItems: 'center', justifyContent: 'center' }}>
@@ -309,7 +328,7 @@ export const Select = <T extends string>({
   placeholder = 'Choose',
 }: {
   value: T | null;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; swatch?: string }[];
   onChange: (v: T) => void;
   label: string;
   placeholder?: string;
@@ -317,7 +336,9 @@ export const Select = <T extends string>({
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   const chip = theme.genes.select?.trigger === 'chip';
-  const current = options.find((o) => o.value === value)?.label;
+  const chosen = options.find((o) => o.value === value);
+  const current = chosen?.label;
+  const swatch = chosen?.swatch ? <Swatch color={chosen.swatch} /> : null;
   const trigger = chip ? (
     <View
       style={{
@@ -331,6 +352,7 @@ export const Select = <T extends string>({
         backgroundColor: current ? theme.colors.accentSoft : theme.colors.surfaceAlt,
       }}
     >
+      {swatch}
       <Txt variant="headline" color={current ? theme.colors.accentText : theme.colors.text}>{current ?? label}</Txt>
       <Icon name="expand" size="sm" color={current ? theme.colors.accentText : theme.colors.textMuted} />
     </View>
@@ -347,6 +369,7 @@ export const Select = <T extends string>({
           backgroundColor: theme.colors.surface,
         }}
       >
+        {swatch}
         <Txt style={{ flex: 1 }} muted={!current} numberOfLines={1}>{current ?? placeholder}</Txt>
         <Icon name="expand" size="sm" color={theme.colors.textMuted} />
       </Row>
@@ -386,7 +409,7 @@ export const ChipGroup = <T extends string>({
   labelHidden = false,
 }: {
   value: readonly T[];
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; swatch?: string }[];
   onChange: (v: T[]) => void;
   label: string;
   /** One choice only: the chips read as radio buttons and a tap replaces the choice. */
@@ -417,6 +440,7 @@ export const ChipGroup = <T extends string>({
             }}
           >
             {on && check ? <Icon name="check" size="xs" color={theme.colors.accentText} /> : null}
+            {o.swatch ? <Swatch color={o.swatch} /> : null}
             <Txt variant="headline" color={on ? theme.colors.accentText : theme.colors.text}>{o.label}</Txt>
           </View>
         </Selectable>
@@ -625,7 +649,7 @@ export const Calendar = ({ value, onChange, marks = [], month: start }: { value:
   );
 };
 
-export type SheetAction = { label: string; icon: string; onPress: () => void; destructive?: boolean };
+export type SheetAction = { label: string; icon: IconSource; onPress: () => void; destructive?: boolean };
 
 /**
  * Action sheet: what you can do with one thing (gluestack Actionsheet, Paper

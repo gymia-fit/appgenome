@@ -1,0 +1,8 @@
+{
+  "name": "Still Water",
+  "tagline": "One thing at a time.",
+  "primary": "#4f7c8a",
+  "scheme": "light",
+  "vector": { "energy": 0.15, "calm": 0.92, "warmth": 0.45, "minimalism": 0.88, "density": 0.22, "community": 0.2, "premium": 0.6, "playfulness": 0.18 },
+  "profile": null
+}

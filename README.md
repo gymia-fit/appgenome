@@ -262,6 +262,29 @@ Kiosk Kids
   light · serif font · cheerful tone · accent #e26d0f      <- accent darkened for contrast
 ```
 
+## Two apps built only on the public API
+
+`examples/todo` and `examples/shop` import nothing but `src/ui`. They were
+built to find where the library falls short, and each keeps a `GAPS.md` of
+what it needed, what it had to work around and what the library changed.
+
+- **Todo** (`/?app=todo`): starts grey. "Make it yours" takes a dropped logo,
+  hands you the brand prompt to send to Claude with it, and restyles the whole
+  app from the JSON you paste back. Lists, due dates, priorities, tags, steps,
+  search, Today with a progress ring, Upcoming, stats and settings.
+- **Shop** (`/?app=shop`): 24 drawn products in three views each, three store
+  brands you can switch live, search with filters, product gallery, bag with a
+  promo code, a four-step checkout with demo payment only, orders with
+  tracking and a wishlist.
+
+What they changed in the library: ratings fill (halves too), icon names are a
+typed list and any icon component is drawn in the brand's style, `Field` takes
+an intent (`use="count"` never slides, `use="setting"` is never a chip), pick
+options take colour swatches, `Brandmark` draws a monogram without a logo,
+`TopBar` has a title, `Page` stacks a footer, snackbar and floating button
+without overlap, and `BackButton`, `useSnackbar`, `ScreenTitle` and `haptic`
+are public.
+
 ## Run it
 
 ```bash

@@ -6,22 +6,42 @@ import { useApp } from '../../runtime/app-context';
 import { useNav, useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Txt } from '../ui/primitives';
-import { Icon, IconButton } from '../ui/kit';
+import { Icon, IconButton, type IconSource } from '../ui/kit';
 
 
 export const labelOf = (intent: string): string => findIntent(fitnessCatalog, intent)?.label ?? intent;
 
-/** Logo and name in the top bar. Gene top-bar.brand: logo + name, or the name alone. */
-export const Brandmark = () => {
+/** The title face on a headline: how the brand's name and screen titles read in the top bar. */
+const useTitleFace = () => {
+  const theme = useTheme();
+  return { fontFamily: theme.type.title.fontFamily, fontWeight: theme.type.title.fontWeight, textTransform: theme.type.title.textTransform };
+};
+
+/**
+ * Logo and name in the top bar. Gene top-bar.brand: logo + name, or the name
+ * alone. Without a logo it draws a monogram: the name's initial on the accent,
+ * at the logo's size. `name` overrides the brand's name.
+ */
+export const Brandmark = ({ name: given }: { name?: string }) => {
   const { logo, spec } = useApp();
   const theme = useTheme();
+  const face = useTitleFace();
   const size = theme.ui.brandmark;
+  const name = given ?? spec.brand.name;
+  const radius = Math.min(theme.shape.tile, size / 2);
+  const mark =
+    theme.genes['top-bar']?.brand === 'name' ? null : logo ? (
+      <Image source={logo} style={{ width: size, height: size, borderRadius: radius }} accessibilityLabel={`${name} logo`} />
+    ) : (
+      // The name is read right after it, so the monogram is decoration only.
+      <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: radius, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <Txt variant="headline" color={theme.colors.onAccent} style={face}>{name.trim().charAt(0).toUpperCase()}</Txt>
+      </View>
+    );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inline }}>
-      {theme.genes['top-bar']?.brand === 'name' ? null : (
-        <Image source={logo} style={{ width: size, height: size, borderRadius: Math.min(theme.shape.tile, size / 2) }} accessibilityLabel={`${spec.brand.name} logo`} />
-      )}
-      <Txt variant="headline" style={{ fontFamily: theme.type.title.fontFamily, fontWeight: theme.type.title.fontWeight, textTransform: theme.type.title.textTransform }}>{spec.brand.name}</Txt>
+      {mark}
+      <Txt variant="headline" style={face}>{name}</Txt>
     </View>
   );
 };
@@ -40,23 +60,38 @@ export const useIsFlow = (): boolean => {
   return findIntent(fitnessCatalog, nav.route.intent)?.kind === 'flow';
 };
 
-export const BackButton = ({ label = 'Back' }: { label?: string }) => {
-  const nav = useNavActions();
+/** A way back: chevron and label in the accent. Router-free: `onPress` does the going back. */
+export const BackButton = ({ label = 'Back', onPress }: { label?: string; onPress: () => void }) => {
   const theme = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={nav.back} hitSlop={theme.ui.space.inline} style={{ minHeight: theme.system.size.touch, flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.hairline, paddingRight: theme.ui.space.stack }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={theme.ui.space.inline} style={{ minHeight: theme.system.size.touch, flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.hairline, paddingRight: theme.ui.space.stack }}>
       <Icon name="back" size="lg" color={theme.colors.accentText} />
       <Txt variant="headline" color={theme.colors.accentText}>{label}</Txt>
     </Pressable>
   );
 };
 
-/** Top app bar: leading (brand or back), trailing actions. No border: content scrolls under a quiet bar. */
-export const TopBar = ({ leading, trailing }: { leading: ReactNode; trailing?: ReactNode }) => {
+/** BackButton wired to the app runtime's router. */
+export const RoutedBackButton = ({ label }: { label?: string }) => {
+  const nav = useNavActions();
+  return <BackButton label={label} onPress={nav.back} />;
+};
+
+/**
+ * Top app bar: leading (brand or back), an optional screen title, trailing
+ * actions. No border: content scrolls under a quiet bar.
+ */
+export const TopBar = ({ leading, title, trailing }: { leading?: ReactNode; title?: string; trailing?: ReactNode }) => {
   const theme = useTheme();
+  const face = useTitleFace();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.ui.space.gutter, minHeight: theme.ui.topBar, backgroundColor: theme.colors.bg }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: title ? theme.ui.space.inline : undefined, paddingHorizontal: theme.ui.space.gutter, minHeight: theme.ui.topBar, backgroundColor: theme.colors.bg }}>
       {leading}
+      {title ? (
+        <View accessibilityRole="header" style={{ flex: 1 }}>
+          <Txt variant="headline" numberOfLines={1} style={face}>{title}</Txt>
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.tight }}>{trailing}</View>
     </View>
   );
@@ -68,7 +103,7 @@ export const TopBar = ({ leading, trailing }: { leading: ReactNode; trailing?: R
  * underline, or dot) and labels (always shown, or only on the active tab — the
  * rules allow that only with the pill).
  */
-export const TabBar = ({ items, center }: { items: { id: string; label: string; icon: string; active: boolean; onPress: () => void }[]; center?: ReactNode }) => {
+export const TabBar = ({ items, center }: { items: { id: string; label: string; icon: IconSource; active: boolean; onPress: () => void }[]; center?: ReactNode }) => {
   const theme = useTheme();
   const half = center ? Math.ceil(items.length / 2) : items.length;
   const ind = theme.ui.tabIndicator;

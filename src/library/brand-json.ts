@@ -111,14 +111,15 @@ export const brandJsonOf = (spec: AppSpec): BrandJson => ({
 });
 
 /**
- * No brand yet: the skeleton. Neutral grey, middle of every style dimension,
+ * No brand yet: the skeleton. Neutral greys with a dark ink accent (so a primary
+ * button still reads as enabled, not greyed out), middle of every style dimension,
  * every feature on, so the structure and the business logic show and nothing
  * looks like a design decision.
  */
 export const SKELETON_JSON: BrandJson = {
   name: 'Skeleton',
   tagline: 'No brand yet',
-  primary: '#8a8f98',
+  primary: '#2b2f36',
   scheme: 'light',
   vector: Object.fromEntries(STYLE_DIMS.map((d) => [d, 0.5])) as BrandJson['vector'],
   profile: null,

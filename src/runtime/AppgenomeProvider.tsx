@@ -12,6 +12,7 @@ import { useFaces } from './fonts';
 import { useReduceMotion } from './a11y';
 import { ThemeProvider, themeFrom } from './theme';
 
+/** The hero's stand-in when no photo was given: an empty source draws the hero's own surface colour. */
 const NO_IMAGE: ImageSourcePropType = { uri: '' };
 
 /**
@@ -25,6 +26,7 @@ export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback
   brand?: AppSpec;
   /** Dress the brand for the hour and the weather (see ambientise). Leave out to keep the brand as it is. */
   ambient?: Ambient;
+  /** Leave out to show a monogram (the name's initial on the accent) in the brandmark. */
   logo?: ImageSourcePropType;
   photo?: ImageSourcePropType;
   /** Rendered while the brand's fonts load. */
@@ -35,7 +37,7 @@ export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback
   // The system's reduce-motion setting wins over the brand's motion.
   const reduceMotion = useReduceMotion();
   const theme = useMemo(() => themeFrom(personalise(ambient ? ambientise(brand, ambient) : brand, { reduceMotion }), fitnessCatalog), [brand, ambient, reduceMotion]);
-  const app = useMemo(() => ({ spec: brand, copy: copyFor(brand.copy.tone, null), logo: logo ?? NO_IMAGE, photo: photo ?? NO_IMAGE }), [brand, logo, photo]);
+  const app = useMemo(() => ({ spec: brand, copy: copyFor(brand.copy.tone, null), logo, photo: photo ?? NO_IMAGE }), [brand, logo, photo]);
   const pairing = findFont(fitnessCatalog, brand.tokens.font);
   const ready = useFaces(pairing ? [pairing.display.family, pairing.body.family] : ['inter']);
   if (!ready) return <>{fallback}</>;

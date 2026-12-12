@@ -5,11 +5,16 @@ import { Checkbox, RadioGroup, Segmented, Slider, Switch } from './controls';
 import { ChipGroup, NumberStepper, Select } from './extended';
 import { Txt } from './primitives';
 
-type Option<T extends string> = { value: T; label: string };
+export type Option<T extends string> = {
+  value: T;
+  label: string;
+  /** A colour from the data (a product's colourway), drawn as a small dot before the label. */
+  swatch?: string;
+};
 type Common = {
   label: string;
   hint?: string;
-  /** A heading above already asks the question: the label is only read out (pick and multi). */
+  /** A heading above, or the row it sits in, already asks the question: the label is only read out (pick, multi, amount). */
   labelHidden?: boolean;
 };
 
@@ -22,13 +27,17 @@ type Common = {
  * rows or chips or a menu; chips or checks; stepper or slider) and the field
  * rules rule out the wrong ones for this question: a setting that `applies`
  * `now` is never a checkbox, one that waits for Save never a switch, eight
- * options never segments, a range of a hundred never a stepper.
+ * options never segments, a range of a hundred never a stepper. `use` says what
+ * the answer is for: a `count` of things is always stepped, a `setting` is never
+ * a chip. Options may carry a `swatch` colour, drawn before their label.
  */
 export type FieldProps<T extends string = string> =
   | (Common & {
       ask: 'toggle';
       /** `now`: takes effect on tap (default). `on-save`: part of a form that is saved later. */
       applies?: 'now' | 'on-save';
+      /** `setting` (default): a preference, never a chip. `filter`: narrows a list, so a chip is allowed. */
+      use?: 'setting' | 'filter';
       value: boolean;
       onChange: (v: boolean) => void;
     })
@@ -36,6 +45,8 @@ export type FieldProps<T extends string = string> =
   | (Common & { ask: 'multi'; options: readonly Option<T>[]; value: readonly T[]; onChange: (v: T[]) => void })
   | (Common & {
       ask: 'amount';
+      /** `measure` (default): a value on a scale. `count`: whole things (items, guests), always a stepper. */
+      use?: 'count' | 'measure';
       min: number;
       max: number;
       step?: number;
@@ -47,8 +58,8 @@ export type FieldProps<T extends string = string> =
     });
 
 const askOf = <T extends string>(p: FieldProps<T>): FieldAsk => {
-  if (p.ask === 'toggle') return { kind: 'toggle', applies: p.applies ?? 'now' };
-  if (p.ask === 'amount') return { kind: 'amount', min: p.min, max: p.max, step: p.step ?? 1 };
+  if (p.ask === 'toggle') return { kind: 'toggle', applies: p.applies ?? 'now', use: p.use ?? 'setting' };
+  if (p.ask === 'amount') return { kind: 'amount', min: p.min, max: p.max, step: p.step ?? 1, use: p.use ?? 'measure' };
   return { kind: p.ask, options: p.options.map((o) => o.label) };
 };
 
@@ -121,9 +132,9 @@ export const Field = <T extends string = string>(p: FieldProps<T>) => {
   return (
     <View style={gap}>
       {control === 'stepper' ? (
-        <NumberStepper value={p.value} onChange={p.onChange} label={p.label} min={p.min} max={p.max} step={step} unit={p.unit} />
+        <NumberStepper value={p.value} onChange={p.onChange} label={p.label} labelHidden={p.labelHidden} min={p.min} max={p.max} step={step} unit={p.unit} />
       ) : (
-        <Slider value={p.value} min={p.min} max={p.max} step={step} onChange={p.onChange} label={p.label} format={format} />
+        <Slider value={p.value} min={p.min} max={p.max} step={step} onChange={p.onChange} label={p.label} labelHidden={p.labelHidden} format={format} />
       )}
       <Hint text={control === 'stepper' && p.format ? p.format(p.value) : p.hint} />
     </View>
