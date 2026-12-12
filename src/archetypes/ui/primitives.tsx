@@ -113,7 +113,7 @@ export const Button = ({
 }) => {
   const theme = useTheme();
   const bg = kind === 'primary' ? theme.colors.accent : kind === 'secondary' ? theme.colors.surfaceAlt : 'transparent';
-  const fg = kind === 'primary' ? theme.colors.onAccent : kind === 'secondary' ? theme.colors.text : theme.colors.accent;
+  const fg = kind === 'primary' ? theme.colors.onAccent : kind === 'secondary' ? theme.colors.text : theme.colors.accentText;
   return (
     <Pressable
       accessibilityRole="button"
@@ -131,6 +131,7 @@ export const Button = ({
           // Disabled content at the M3 state opacity; pressed dims slightly.
           opacity: disabled ? theme.system.state.disabledContent : pressed ? theme.ui.pressedOpacity : 1,
           minHeight: theme.system.size.button,
+          minWidth: theme.ui.hit,
         },
         style,
       ]}
@@ -140,15 +141,50 @@ export const Button = ({
   );
 };
 
-export const Chip = ({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) => {
+/**
+ * The touch area of a small control: at least `ui.hit` square, centred on what it
+ * shows (rule hit-area). The visual stays its own size inside; the extra is real
+ * layout, so it works on the web too and never overlaps a neighbour like a slop.
+ */
+export const Tap = ({
+  children,
+  label,
+  onPress,
+  role = 'button',
+  selected,
+  align = 'center',
+  style,
+}: {
+  children: ReactNode;
+  label?: string;
+  onPress?: () => void;
+  role?: 'button' | 'link' | 'tab';
+  selected?: boolean;
+  align?: 'center' | 'flex-start' | 'flex-end' | 'stretch';
+  style?: StyleProp<ViewStyle>;
+}) => {
   const theme = useTheme();
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: !!active }}
+      accessibilityRole={role}
+      accessibilityLabel={label}
+      accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}
-      // A 32 px chip still gets a 48 px touch area.
-      hitSlop={(theme.system.size.touch - theme.system.size.chip) / 2}
+      style={({ pressed }) => [
+        { minWidth: theme.ui.hit, minHeight: theme.ui.hit, alignItems: align, justifyContent: 'center', opacity: pressed ? theme.ui.pressedOpacity : 1 },
+        style,
+      ]}
+    >
+      {children}
+    </Pressable>
+  );
+};
+
+export const Chip = ({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) => {
+  const theme = useTheme();
+  return (
+    <Tap label={label} selected={!!active} onPress={onPress}>
+      <View
       style={{
         paddingHorizontal: theme.ui.space.stack,
         borderRadius: theme.shape.chip,
@@ -160,7 +196,8 @@ export const Chip = ({ label, active, onPress }: { label: string; active?: boole
       }}
     >
       <Text style={fontStyle([theme.type.label, { color: active ? theme.colors.onAccent : theme.colors.text, textTransform: 'none', letterSpacing: 0 }])}>{label}</Text>
-    </Pressable>
+      </View>
+    </Tap>
   );
 };
 

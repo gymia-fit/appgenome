@@ -44,6 +44,7 @@
       "accent": "#5ccee3",
       "onAccent": "#0e1313",
       "accentSoft": "#03343c",
+      "accentText": "#5ccee3",
       "success": "#53be70",
       "danger": "#fd7273"
     },
@@ -135,5 +136,5 @@
     "tone": "hype"
   },
   "locks": [],
-  "fingerprint": "c852a1d9"
+  "fingerprint": "2dd00a63"
 }

@@ -5,7 +5,7 @@ import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Txt } from '../ui/primitives';
 import { IconButton, IconTile, Pressy } from '../ui/kit';
-import { BackButton, Brandmark, CurrentScreen, labelOf, ProfileButton, TopBar } from './shared';
+import { BackButton, Brandmark, CurrentScreen, labelOf, ProfileButton, TopBar, useIsFlow } from './shared';
 
 /**
  * No tab bar at all. Home is the hub; every other page opens from a
@@ -17,6 +17,7 @@ export const HubHome = () => {
   const theme = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const atHome = nav.route.intent === spec.navigation.destinations[0] && !nav.canGoBack;
+  const isFlow = useIsFlow();
   const pages = [...spec.navigation.destinations.slice(1), 'profile'].filter((v, i, a) => a.indexOf(v) === i);
 
   const open = (intent: string) => {
@@ -27,15 +28,17 @@ export const HubHome = () => {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <TopBar
-        leading={atHome ? <Brandmark /> : <BackButton label={labelOf(spec.navigation.destinations[0]!)} />}
-        trailing={
-          <>
-            {atHome ? <ProfileButton /> : null}
-            <IconButton icon="menu" label="Open menu" tone="filled" onPress={() => setMenuOpen(true)} />
-          </>
-        }
-      />
+      {isFlow ? null : (
+        <TopBar
+          leading={atHome ? <Brandmark /> : <BackButton label={labelOf(spec.navigation.destinations[0]!)} />}
+          trailing={
+            <>
+              {atHome ? <ProfileButton /> : null}
+              <IconButton icon="menu" label="Open menu" tone="filled" onPress={() => setMenuOpen(true)} />
+            </>
+          }
+        />
+      )}
       <View style={{ flex: 1 }}>
         <CurrentScreen />
       </View>

@@ -44,8 +44,9 @@
       "accent": "#699476",
       "onAccent": "#0e1310",
       "accentSoft": "#c7f5d4",
-      "success": "#6a880b",
-      "danger": "#da4149"
+      "accentText": "#497356",
+      "success": "#607b0a",
+      "danger": "#cf3640"
     },
     "font": "editorial",
     "density": "airy",
@@ -130,5 +131,5 @@
     "tone": "calm"
   },
   "locks": [],
-  "fingerprint": "5fbcae0e"
+  "fingerprint": "9527aeb6"
 }

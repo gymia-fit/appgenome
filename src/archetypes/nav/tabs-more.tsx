@@ -5,7 +5,7 @@ import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Txt } from '../ui/primitives';
 import { IconTile, Pressy } from '../ui/kit';
-import { BackButton, Brandmark, CurrentScreen, labelOf, ProfileButton, TabBar, TopBar } from './shared';
+import { BackButton, Brandmark, CurrentScreen, labelOf, ProfileButton, TabBar, TopBar, useIsFlow } from './shared';
 
 /**
  * For feature-rich apps: four fixed tabs, and a "More" sheet holding every
@@ -22,7 +22,7 @@ export const TabsMore = () => {
   const atRoot = !nav.canGoBack;
   const isTab = destinations.includes(nav.route.intent) && atRoot;
   const inMore = rest.includes(nav.route.intent) && atRoot;
-  const isFlow = nav.route.intent === 'session';
+  const isFlow = useIsFlow();
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>

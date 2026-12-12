@@ -5,20 +5,21 @@ import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Page, ProgressLine, Row, Txt } from '../ui/primitives';
+import { IconButton } from '../ui/kit';
 
 /** Shown by both session archetypes when nothing is running yet. */
 const Chooser = ({ styles }: { styles: string[] }) => {
   const train = useTrainModel();
   const nav = useNav();
-  const theme = useTheme();
   const { copy } = useApp();
   const list = train.workouts.filter((w) => styles.includes(w.style));
   return (
     <Page>
       {nav.canGoBack ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={nav.back} style={{ alignSelf: 'flex-start', minHeight: theme.system.size.touch, justifyContent: 'center' }}>
-          <Txt color={theme.colors.accent} style={{ fontWeight: theme.ui.weight.bold }}>✕ Close</Txt>
-        </Pressable>
+        // A flow has no navigation chrome, so its one way out is a close icon where the bar would be (same control as the menu's close).
+        <View style={{ alignSelf: 'flex-start' }}>
+          <IconButton icon="close" label="Close" tone="filled" onPress={nav.back} />
+        </View>
       ) : null}
       <Txt variant="display">{copy.pickWorkout}</Txt>
       {(list.length ? list : train.workouts).map((w) => (

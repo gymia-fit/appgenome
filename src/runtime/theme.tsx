@@ -124,8 +124,9 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
       body: { fontFamily: body, fontSize: t.body.size, lineHeight: t.body.lineHeight, color: colors.text },
       label: { fontFamily: body, fontSize: t.label.size, lineHeight: t.label.lineHeight, fontWeight: '600', letterSpacing: t.label.letterSpacing, textTransform: 'uppercase', color: colors.textMuted },
       number: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.number.size, lineHeight: t.number.lineHeight, letterSpacing: t.number.letterSpacing, color: colors.text, fontVariant: ['tabular-nums'] },
-      headline: { fontFamily: body, fontWeight: '600', fontSize: t.body.size + 1, lineHeight: t.body.lineHeight + 2, color: colors.text },
-      caption: { fontFamily: body, fontSize: Math.max(13, t.caption.size), lineHeight: Math.max(13, t.caption.size) + 5, color: colors.textMuted },
+      // Headline is body size, set apart by weight (as in iOS): a 1 px step reads as a mistake.
+      headline: { fontFamily: body, fontWeight: '600', fontSize: t.body.size, lineHeight: t.body.lineHeight, color: colors.text },
+      caption: { fontFamily: body, fontSize: t.caption.size, lineHeight: t.caption.lineHeight, color: colors.textMuted },
       micro: { fontFamily: body, fontWeight: ui.weight.strong, fontSize: ui.type.micro.size, lineHeight: ui.type.micro.lineHeight, color: colors.textMuted },
       stat: { fontFamily: display, fontWeight: font.display.weight, fontSize: ui.type.stat.size, lineHeight: ui.type.stat.lineHeight, color: colors.text, fontVariant: ['tabular-nums'] },
     },

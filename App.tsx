@@ -7,6 +7,7 @@ import { Studio } from './src/studio/Studio';
 /**
  * Web:    /            -> studio (all apps side by side + chat editing)
  *         /?app=<id>   -> that app full screen
+ *         /?app=<id>&screen=<intent> -> that app opened on one screen (deep link, screen QA)
  *         /?app=skeleton -> the unstyled business-logic-only app
  * Native: EXPO_PUBLIC_APP=<id> picks the app a binary ships (one per gym).
  */
@@ -17,6 +18,9 @@ const selectedApp = (): string | null => {
   return process.env.EXPO_PUBLIC_APP ?? APP_IDS[0] ?? null;
 };
 
+const selectedScreen = (): string | undefined =>
+  Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('screen') ?? undefined : undefined;
+
 export const App = () => {
   const id = selectedApp();
   if (id === 'skeleton') return <Skeleton />;
@@ -24,7 +28,7 @@ export const App = () => {
   if (!entry) return <Studio />;
   return (
     <View style={{ flex: 1 }}>
-      <AppRuntime spec={entry.spec} logo={entry.logo} photo={entry.photo} />
+      <AppRuntime spec={entry.spec} logo={entry.logo} photo={entry.photo} initialScreen={selectedScreen()} />
     </View>
   );
 };

@@ -2,7 +2,7 @@ import { SharedHomeBlock } from './home-shared';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useCommandModel } from '../../domain/fitness/models';
-import { useBlocks } from '../../runtime/app-context';
+import { useApp, useBlocks } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Gauge, RingStack, Sparkline } from '../ui/charts';
@@ -23,7 +23,7 @@ const Panel = ({ title, action, onPress, children, wide = true }: { title: strin
     <Card style={{ width: wide ? '100%' : '48.5%', gap: theme.ui.space.stack }} onPress={onPress} accessibilityLabel={title}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt variant="label">{title}</Txt>
-        {action ? <Txt variant="label" color={theme.colors.accent}>{action} ›</Txt> : null}
+        {action ? <Txt variant="label" color={theme.colors.accentText}>{action} ›</Txt> : null}
       </Row>
       {children}
     </Card>
@@ -50,6 +50,7 @@ export const HomeCommand = () => {
   const blocks = useBlocks('home');
   const nav = useNav();
   const theme = useTheme();
+  const { copy } = useApp();
   if (!home.ready) return <Skeleton blocks={['hero', 'hero', 'row']} />;
 
   const r = body.readiness;
@@ -149,7 +150,7 @@ export const HomeCommand = () => {
       case 'rank-card':
         return (
           <Panel key={id} title="Rank · 30 days" wide={alone} onPress={() => nav.go('community')}>
-            <Txt variant="number" color={theme.colors.accent}>#{myRank || '–'}</Txt>
+            <Txt variant="number" color={theme.colors.accentText}>#{myRank || '–'}</Txt>
             <Txt muted>{home.streak}-day streak</Txt>
           </Panel>
         );
@@ -170,9 +171,10 @@ export const HomeCommand = () => {
           <Txt variant="title">{home.member.name}</Txt>
         </View>
         {home.suggested ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Start ${home.suggested.title}`} onPress={() => { home.start(home.suggested!.id); nav.go('session'); }} style={({ pressed }) => ({ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inline, backgroundColor: theme.colors.accent, borderRadius: theme.shape.button, paddingHorizontal: theme.ui.space.inset, minHeight: theme.system.size.touch, transform: [{ scale: pressed ? theme.ui.pressedScale : 1 }], ...theme.lift('glow') })}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${copy.start}: ${home.suggested.title}`} onPress={() => { home.start(home.suggested!.id); nav.go('session'); }} style={({ pressed }) => ({ flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inline, backgroundColor: theme.colors.accent, borderRadius: theme.shape.button, paddingHorizontal: theme.ui.space.inset, minHeight: theme.system.size.touch, transform: [{ scale: pressed ? theme.ui.pressedScale : 1 }], ...theme.lift('glow') })}>
             <Icon name="session" size="md" color={theme.colors.onAccent} />
-            <Txt variant="headline" numberOfLines={1} color={theme.colors.onAccent} style={{ flexShrink: 1 }}>{home.suggested.title}</Txt>
+            {/* A header action is a short verb; the workout's name is in the label and the timeline below. */}
+            <Txt variant="headline" numberOfLines={1} color={theme.colors.onAccent}>{copy.start}</Txt>
           </Pressable>
         ) : null}
       </Row>

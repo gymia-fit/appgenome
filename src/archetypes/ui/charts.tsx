@@ -12,7 +12,6 @@ const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const VIEW_WIDTH = 300;
 /** Ring label scales with the ring: a quarter of its diameter, leading a little looser. */
 const RING_LABEL = 4.2;
-const RING_LEADING = 3.6;
 
 export const Ring = ({ value, size: px, stroke: sw, color, label, sub }: { value: number; size?: number; stroke?: number; color?: string; label?: string; sub?: string }) => {
   const theme = useTheme();
@@ -38,7 +37,8 @@ export const Ring = ({ value, size: px, stroke: sw, color, label, sub }: { value
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
-      {label ? <Txt variant="title" style={{ fontSize: size / RING_LABEL, lineHeight: size / RING_LEADING }}>{label}</Txt> : null}
+      {/* The centre figure uses a type role (stat on big rings, title on small), never a size computed from the ring. */}
+      {label ? <Txt variant={size / RING_LABEL >= theme.ui.type.stat.size ? 'stat' : 'title'}>{label}</Txt> : null}
       {sub ? <Txt variant="micro">{sub}</Txt> : null}
     </View>
   );

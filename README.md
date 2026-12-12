@@ -240,6 +240,31 @@ new genome atoms-first through the link rules. Colours, fonts, voice and design
 intents stay locked, and the result must pass the validator or another seed is
 tried.
 
+## Screen QA
+
+Token rules check the design system; they cannot see a label cut off by a long
+workout name. `npm run shots` (with `npm run web` running) opens every screen of
+every example app at phone size (`/?app=<id>&screen=<intent>` deep-links one),
+scrolls through it, saves screenshots plus a contact sheet per app to `shots/`, and
+audits what actually rendered:
+
+| Check | Fails when |
+|---|---|
+| truncated | text is cut by an ellipsis or its box |
+| split-figure | a short figure such as "93/170 g" breaks over two lines |
+| offscreen | content is wider than the screen |
+| tap-target | a button, tab or link is under 44 x 44 |
+| font-sizes | a screen uses more than 6 text sizes |
+| text-overlap | two visible texts are drawn on top of each other |
+| contrast | visible text is under WCAG AA on the colour behind it |
+
+Each finding was fixed where it came from, not per app: an `accentText` colour
+token that reaches 4.5:1 on page, card and tint; a `Tap` primitive that gives every
+small control a real 44 pt touch area (react-native-web ignores `hitSlop`); a type
+scale where label, caption and micro share one size (rule `type-role-count`);
+flows (the workout) own the whole screen in every navigation model; header actions
+are short verbs. All four apps now audit at zero.
+
 ## Gym types
 
 The owner states one fact outright: what kind of gym it is. A catalog

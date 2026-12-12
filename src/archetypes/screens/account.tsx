@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Image, Pressable, Switch, View } from 'react-native';
+import { Image, Switch, View } from 'react-native';
 import { useProfileModel, useShopModel } from '../../domain/fitness/models';
 import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
-import { Button, Card, Chip, Divider, Page, Row, Txt } from '../ui/primitives';
-import { Skeleton, ScreenTitle } from '../ui/kit';
+import { Button, Card, Chip, Divider, Page, Row, Tap, Txt } from '../ui/primitives';
+import { Icon, Skeleton, ScreenTitle } from '../ui/kit';
 
 /* ---------- shop.grid ---------- */
 
@@ -26,22 +26,23 @@ export const ShopGrid = () => {
           const qty = m.lines.find((l) => l.productId === p.id)?.qty ?? 0;
           return (
             <Card key={p.id} style={{ width: '48%', flexGrow: 1 }}>
-              <View style={{ height: theme.system.size.row2, borderRadius: theme.shape.surface, backgroundColor: theme.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-                <Txt variant="label">{p.tag}</Txt>
+              {/* No product photos in the catalogue: the kind's icon on the brand tint, not a grey box with a word. */}
+              <View accessibilityLabel={p.tag} style={{ height: theme.system.size.row2, borderRadius: theme.shape.surface, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name={`product-${p.tag}`} size="xl" color={theme.colors.accentText} />
               </View>
-              <Txt numberOfLines={1}>{p.name}</Txt>
+              <Txt numberOfLines={2}>{p.name}</Txt>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Txt variant="title">€{p.price}</Txt>
                 <Row gap="inline">
                   {qty > 0 ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${p.name}`} onPress={() => m.remove(p.id)}>
+                    <Tap label={`Remove ${p.name}`} onPress={() => m.remove(p.id)}>
                       <Txt variant="title">−</Txt>
-                    </Pressable>
+                    </Tap>
                   ) : null}
                   {qty > 0 ? <Txt>{qty}</Txt> : null}
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Add ${p.name}`} onPress={() => m.add(p.id)}>
-                    <Txt variant="title" color={theme.colors.accent}>+</Txt>
-                  </Pressable>
+                  <Tap label={`Add ${p.name}`} onPress={() => m.add(p.id)}>
+                    <Txt variant="title" color={theme.colors.accentText}>+</Txt>
+                  </Tap>
                 </Row>
               </Row>
             </Card>

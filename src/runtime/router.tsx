@@ -20,8 +20,21 @@ export type Nav = {
 
 const NavContext = createContext<Nav | null>(null);
 
-export const NavProvider = ({ initial, children }: { initial: string; children: ReactNode }) => {
-  const [stack, setStack] = useState<Route[]>([{ intent: initial }]);
+export const NavProvider = ({
+  initial,
+  open,
+  roots = [],
+  children,
+}: {
+  initial: string;
+  /** Deep link: a root opens as its own tab, any other screen is pushed over `initial`. */
+  open?: string;
+  roots?: readonly string[];
+  children: ReactNode;
+}) => {
+  const [stack, setStack] = useState<Route[]>(() =>
+    !open || open === initial ? [{ intent: initial }] : roots.includes(open) ? [{ intent: open }] : [{ intent: initial }, { intent: open }],
+  );
   const go = useCallback((intent: string, params?: Record<string, string>) => setStack((s) => [...s, { intent, params }]), []);
   const switchTo = useCallback((intent: string) => setStack([{ intent }]), []);
   const back = useCallback(() => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)), []);

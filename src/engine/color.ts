@@ -120,6 +120,8 @@ export type ColorTokens = {
   accent: Hex;
   onAccent: Hex;
   accentSoft: Hex;
+  /** The accent when it is text or a small glyph: links, labels, badges on a soft tint. Reaches 4.5:1 everywhere it sits. */
+  accentText: Hex;
   success: Hex;
   danger: Hex;
 };
@@ -132,7 +134,19 @@ export const CONTRAST_RULES: ReadonlyArray<{ fg: keyof ColorTokens; bg: keyof Co
   { fg: 'textMuted', bg: 'surface', min: 4.5 },
   { fg: 'onAccent', bg: 'accent', min: 4.5 },
   { fg: 'accent', bg: 'bg', min: 3 },
+  { fg: 'accentText', bg: 'bg', min: 4.5 },
+  { fg: 'accentText', bg: 'surface', min: 4.5 },
+  { fg: 'accentText', bg: 'accentSoft', min: 4.5 },
+  { fg: 'success', bg: 'surface', min: 4.5 },
+  { fg: 'danger', bg: 'surface', min: 4.5 },
 ];
+
+/** Moves `fg` until it reaches `min` against every background in `bgs` (all on the same side of mid-grey). */
+export const ensureContrastAll = (fg: Hex, bgs: readonly Hex[], min: number): Hex => {
+  let out = fg;
+  for (let pass = 0; pass < 3; pass += 1) for (const bg of bgs) out = ensureContrast(out, bg, min);
+  return out;
+};
 
 /**
  * APCA lightness contrast (Lc), the method in the WCAG 3 draft (SAPC 0.0.98G
@@ -298,6 +312,7 @@ export const derivePalette = (primary: Hex, scheme: Scheme, warmth = 0.3, option
   const { accent, onAccent } = accentPair(ensureContrast(accentSeed, bg, 3), bg, neutral(0.18), scheme);
   const accentHue = hexToOklch(accent).h;
   const statusL = scheme === 'dark' ? 0.72 : 0.6;
+  const accentSoft = shift(accent, { l: scheme === 'dark' ? 0.3 : 0.93, c: Math.min(brand.c, 0.08) });
 
   return {
     bg,
@@ -318,8 +333,11 @@ export const derivePalette = (primary: Hex, scheme: Scheme, warmth = 0.3, option
     ),
     accent,
     onAccent,
-    accentSoft: shift(accent, { l: scheme === 'dark' ? 0.3 : 0.93, c: Math.min(brand.c, 0.08) }),
-    success: distinctFrom(ensureContrast(oklchToHex({ l: statusL, c: 0.15, h: separateHue(150, accentHue) }), bg, 3), accent, bg, scheme),
-    danger: distinctFrom(ensureContrast(oklchToHex({ l: statusL, c: 0.19, h: errorHueFor(accentHue) }), bg, 3), accent, bg, scheme),
+    accentSoft,
+    accentText: ensureContrastAll(accent, [bg, surface, accentSoft], 4.5),
+    // Status colours are read as text ("-3.4 kg", "Delete account"), so they meet the text bar, not the 3:1 graphics bar.
+    // Text contrast first, then distinctFrom (which only moves toward more contrast) keeps it apart from the accent.
+    success: distinctFrom(ensureContrastAll(oklchToHex({ l: statusL, c: 0.15, h: separateHue(150, accentHue) }), [bg, surface], 4.5), accent, bg, scheme),
+    danger: distinctFrom(ensureContrastAll(oklchToHex({ l: statusL, c: 0.19, h: errorHueFor(accentHue) }), [bg, surface], 4.5), accent, bg, scheme),
   };
 };

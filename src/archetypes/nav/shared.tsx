@@ -42,13 +42,22 @@ export const ProfileButton = () => {
   return <IconButton icon="profile" label="Profile" tone="filled" onPress={() => nav.go('profile')} />;
 };
 
+/**
+ * A flow (the workout session) owns the whole screen in every navigation model:
+ * no top bar, no tabs, its own single way out. Two exits stacked read as a bug.
+ */
+export const useIsFlow = (): boolean => {
+  const nav = useNav();
+  return findIntent(fitnessCatalog, nav.route.intent)?.kind === 'flow';
+};
+
 export const BackButton = ({ label = 'Back' }: { label?: string }) => {
   const nav = useNav();
   const theme = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={nav.back} hitSlop={theme.ui.space.inline} style={{ minHeight: theme.system.size.touch, flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.hairline, paddingRight: theme.ui.space.stack }}>
-      <Icon name="back" size="lg" color={theme.colors.accent} />
-      <Txt variant="headline" color={theme.colors.accent}>{label}</Txt>
+      <Icon name="back" size="lg" color={theme.colors.accentText} />
+      <Txt variant="headline" color={theme.colors.accentText}>{label}</Txt>
     </Pressable>
   );
 };
@@ -98,7 +107,7 @@ export const TabBar = ({ items, center }: { items: { id: string; label: string; 
           borderColor: it.active ? theme.colors.accent : 'transparent',
         }}
       >
-        <Icon name={it.icon} size="lg" color={it.active ? theme.colors.accent : theme.colors.textMuted} />
+        <Icon name={it.icon} size="lg" color={it.active ? theme.colors.accentText : theme.colors.textMuted} />
       </View>
       {indicator === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: it.active ? theme.colors.accent : 'transparent' }} /> : null}
       {labels === 'always' || it.active ? (

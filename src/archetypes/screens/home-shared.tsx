@@ -87,8 +87,8 @@ export const SharedHomeBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       return m.announcement ? (
         <Card tone="soft">
           <Row gap="inline">
-            <Icon name="news" size="sm" color={theme.colors.accent} />
-            <Txt variant="caption" color={theme.colors.accent} style={{ fontWeight: theme.ui.weight.bold }}>From the gym · {m.announcement.from}</Txt>
+            <Icon name="news" size="sm" color={theme.colors.accentText} />
+            <Txt variant="caption" color={theme.colors.accentText} style={{ fontWeight: theme.ui.weight.bold }}>From the gym · {m.announcement.from}</Txt>
           </Row>
           <Txt variant="title">{m.announcement.title}</Txt>
           <Txt muted>{m.announcement.body}</Txt>

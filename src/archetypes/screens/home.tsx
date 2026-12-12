@@ -40,7 +40,7 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
         <Card>
           <Row>
             <IconTile icon="streak" />
-            <Txt variant="stat" color={theme.colors.accent}>{m.streak}</Txt>
+            <Txt variant="stat" color={theme.colors.accentText}>{m.streak}</Txt>
             <Txt style={{ flex: 1 }}>{copy.streak(m.streak)}</Txt>
           </Row>
         </Card>
@@ -64,7 +64,7 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
             ['clock', 'Last', m.lastSession ? `${m.lastSession.minutes}m` : '–'],
           ].map(([icon, label, value]) => (
             <Card key={label} style={{ flex: 1 }}>
-              <Icon name={icon!} size="md" color={theme.colors.accent} />
+              <Icon name={icon!} size="md" color={theme.colors.accentText} />
               <Txt variant="title" style={{ fontVariant: ['tabular-nums'] }}>{value}</Txt>
               <Txt variant="caption">{label}</Txt>
             </Card>
@@ -90,7 +90,7 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
         <Card onPress={() => nav.go('community')}>
           <Row gap="stack">
             <View style={{ width: theme.ui.leading, height: theme.ui.leading, borderRadius: theme.shape.tile, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt style={{ fontWeight: theme.ui.weight.heavy, color: theme.colors.accent }}>{m.highlight.author.slice(0, 1)}</Txt>
+              <Txt style={{ fontWeight: theme.ui.weight.heavy, color: theme.colors.accentText }}>{m.highlight.author.slice(0, 1)}</Txt>
             </View>
             <View style={{ flex: 1 }}>
               <Txt variant="headline">{m.highlight.author}</Txt>

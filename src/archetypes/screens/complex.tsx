@@ -19,7 +19,8 @@ export const ClassesTimetable = () => {
         <ScreenTitle title="Classes" />
         <Txt variant="label">{m.mine.filter((c) => c.bookedByMe).length} booked</Txt>
       </Row>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.ui.space.inline }}>
+      {/* A week fills the row: tiles share the width, never narrower than a touch area. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, gap: theme.ui.space.tight }}>
         {m.days.map((d) => {
           const date = new Date(`${d.day}T12:00:00Z`);
           const active = d.day === selected?.day;
@@ -30,7 +31,7 @@ export const ClassesTimetable = () => {
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
               onPress={() => setDay(d.day)}
-              style={{ width: theme.ui.leading, paddingVertical: theme.ui.space.stack, borderRadius: theme.shape.tile, alignItems: 'center', backgroundColor: active ? theme.colors.accent : theme.colors.surface, borderWidth: theme.borderWidth, borderColor: theme.colors.border }}
+              style={{ flex: 1, minWidth: theme.ui.hit, paddingVertical: theme.ui.space.stack, borderRadius: theme.shape.tile, alignItems: 'center', backgroundColor: active ? theme.colors.accent : theme.colors.surface, borderWidth: theme.borderWidth, borderColor: theme.colors.border }}
             >
               <Txt variant="label" color={active ? theme.colors.onAccent : undefined}>{date.toLocaleDateString('en', { weekday: 'short' })}</Txt>
               <Txt variant="title" color={active ? theme.colors.onAccent : undefined}>{date.getUTCDate()}</Txt>
@@ -53,7 +54,7 @@ export const ClassesTimetable = () => {
                 <Txt variant="headline">{c.title}</Txt>
                 <Txt muted>{c.coach} · {c.room} · {'●'.repeat(c.intensity)}{'○'.repeat(3 - c.intensity)}</Txt>
               </View>
-              {c.bookedByMe ? <Txt variant="label" color={theme.colors.success}>Booked</Txt> : c.waitlistedByMe ? <Txt variant="label" color={theme.colors.accent}>Waitlist</Txt> : null}
+              {c.bookedByMe ? <Txt variant="label" color={theme.colors.success}>Booked</Txt> : c.waitlistedByMe ? <Txt variant="label" color={theme.colors.accentText}>Waitlist</Txt> : null}
             </Row>
             <CapacityBar used={c.booked} total={c.capacity} />
             <Row style={{ justifyContent: 'space-between' }}>
@@ -93,7 +94,8 @@ export const NutritionMacros = () => {
               <View key={k} style={{ gap: theme.ui.space.tight }}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Txt variant="label">{k}</Txt>
-                  <Txt variant="label">{m.totals[k]} / {t[k]} g</Txt>
+                  {/* A figure with a unit is data, not a caps label: units keep their case and never wrap away. */}
+                  <Txt variant="caption" numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>{m.totals[k]}/{t[k]} g</Txt>
                 </Row>
                 <View style={{ height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
                   <View style={{ width: `${Math.min(100, Math.round((m.totals[k] / t[k]) * 100))}%`, height: theme.ui.track.thick, backgroundColor: theme.series[i] }} />
@@ -108,24 +110,30 @@ export const NutritionMacros = () => {
           <Txt variant="label">Water</Txt>
           <Txt variant="label">{(m.day.waterMl / 1000).toFixed(2)} / {(t.waterMl / 1000).toFixed(1)} L</Txt>
         </Row>
-        <Row gap="inline" style={{ flexWrap: 'wrap' }}>
+        {/* Glasses show the day; two real buttons change it (12 tiny squares are hard to hit). */}
+        <Row gap="tight">
           {Array.from({ length: glasses }, (_, i) => (
-            <Pressable
+            <View
               key={i}
-              accessibilityRole="button"
-              accessibilityLabel={i < filled ? 'Remove a glass of water' : 'Add a glass of water'}
-              onPress={() => void m.addWater(i < filled ? -250 : 250)}
-              style={{ width: theme.ui.avatar.sm, height: theme.ui.leading - theme.ui.space.inline, borderRadius: theme.system.radius.sm, borderWidth: theme.ui.track.line, borderColor: theme.series[1], backgroundColor: i < filled ? theme.series[1] : 'transparent' }}
+              // The day is one row: glasses share the width instead of wrapping a stray pair.
+              style={{ flex: 1, maxWidth: theme.ui.icon.lg, height: theme.ui.icon.xl, borderRadius: theme.system.radius.sm, borderWidth: theme.ui.track.line, borderColor: theme.series[1], backgroundColor: i < filled ? theme.series[1] : 'transparent' }}
             />
           ))}
         </Row>
+        <Row style={{ justifyContent: 'flex-end' }}>
+          {filled > 0 ? <Button label="−" kind="ghost" onPress={() => void m.addWater(-250)} /> : null}
+          <Button label="+ 250 ml" kind="secondary" onPress={() => void m.addWater(250)} />
+        </Row>
       </Card>
-      <Txt variant="label">Quick add</Txt>
-      <Row gap="inline" style={{ flexWrap: 'wrap' }}>
-        {PRESETS.map((p) => (
-          <Chip key={p.name} label={`+ ${p.name}`} onPress={() => void m.logMeal(p.name, p)} />
-        ))}
-      </Row>
+      {/* Heading and chips are one group (proximity): chips already carry their touch padding. */}
+      <View>
+        <Txt variant="label">Quick add</Txt>
+        <Row gap="inline" style={{ flexWrap: 'wrap' }}>
+          {PRESETS.map((p) => (
+            <Chip key={p.name} label={`+ ${p.name}`} onPress={() => void m.logMeal(p.name, p)} />
+          ))}
+        </Row>
+      </View>
       <Card style={{ padding: 0, gap: 0 }}>
         {m.day.meals.map((meal, i) => (
           <View key={meal.id}>

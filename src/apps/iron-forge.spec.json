@@ -44,6 +44,7 @@
       "accent": "#fd7654",
       "onAccent": "#15100f",
       "accentSoft": "#4e1c0f",
+      "accentText": "#fd7654",
       "success": "#53be70",
       "danger": "#fda19e"
     },
@@ -135,5 +136,5 @@
     "tone": "coach"
   },
   "locks": [],
-  "fingerprint": "2f8c9984"
+  "fingerprint": "3137bbe4"
 }

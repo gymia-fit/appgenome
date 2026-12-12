@@ -3,7 +3,7 @@ import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Icon, Pressy } from '../ui/kit';
-import { BackButton, Brandmark, CurrentScreen, labelOf, ProfileButton, TabBar, TopBar } from './shared';
+import { BackButton, Brandmark, CurrentScreen, labelOf, ProfileButton, TabBar, TopBar, useIsFlow } from './shared';
 
 /**
  * Bottom tab bar with a raised centre action. Destinations are tabs; flows
@@ -15,7 +15,7 @@ export const TabsBottom = () => {
   const theme = useTheme();
   const { destinations, primaryAction } = spec.navigation;
   const isTab = destinations.includes(nav.route.intent) && !nav.canGoBack;
-  const isFlow = nav.route.intent === primaryAction;
+  const isFlow = useIsFlow();
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { useCommunityModel } from '../../domain/fitness/models';
 import { useApp } from '../../runtime/app-context';
 import { useTheme } from '../../runtime/theme';
-import { Button, Card, Divider, Page, Row, Txt } from '../ui/primitives';
+import { Button, Card, Divider, Page, Row, Tap, Txt } from '../ui/primitives';
 import { ScreenTitle } from '../ui/kit';
 
 /* ---------- community.leaderboard: rank first, then the wall ---------- */
@@ -20,7 +20,7 @@ export const CommunityLeaderboard = () => {
           <View key={row.name}>
             {i > 0 ? <Divider /> : null}
             <Row style={{ padding: theme.ui.space.inset, backgroundColor: row.me ? theme.colors.accentSoft : 'transparent' }}>
-              <Txt variant="title" style={{ width: theme.ui.avatar.sm }} color={i === 0 ? theme.colors.accent : undefined}>#{i + 1}</Txt>
+              <Txt variant="title" style={{ width: theme.ui.avatar.sm }} color={i === 0 ? theme.colors.accentText : undefined}>#{i + 1}</Txt>
               <Txt style={{ flex: 1, fontWeight: row.me ? '700' : '400' }}>{row.name}</Txt>
               <Txt variant="title">{row.sessions}</Txt>
             </Row>
@@ -32,9 +32,9 @@ export const CommunityLeaderboard = () => {
         <Card key={p.id}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Txt variant="label">{p.author}</Txt>
-            <Pressable accessibilityRole="button" accessibilityLabel={`${copy.cheer} ${p.author}`} onPress={() => void m.toggleCheer(p.id)}>
-              <Txt variant="label" color={p.cheeredByMe ? theme.colors.accent : undefined}>▲ {p.cheers} {copy.cheer}</Txt>
-            </Pressable>
+            <Tap label={`${copy.cheer} ${p.author}`} selected={p.cheeredByMe} align="flex-end" onPress={() => void m.toggleCheer(p.id)}>
+              <Txt variant="label" color={p.cheeredByMe ? theme.colors.accentText : undefined}>▲ {p.cheers} {copy.cheer}</Txt>
+            </Tap>
           </Row>
           <Txt>{p.body}</Txt>
         </Card>
@@ -75,9 +75,9 @@ export const CommunityCircle = () => {
             <Txt variant="headline">{p.author}</Txt>
           </Row>
           <Txt>{p.body}</Txt>
-          <Pressable accessibilityRole="button" accessibilityLabel={copy.cheer} onPress={() => void m.toggleCheer(p.id)}>
-            <Txt color={p.cheeredByMe ? theme.colors.accent : theme.colors.textMuted}>{p.cheeredByMe ? '♥' : '♡'} {copy.cheer} · {p.cheers}</Txt>
-          </Pressable>
+          <Tap label={copy.cheer} selected={p.cheeredByMe} align="flex-start" onPress={() => void m.toggleCheer(p.id)} style={{ alignSelf: 'flex-start' }}>
+            <Txt color={p.cheeredByMe ? theme.colors.accentText : theme.colors.textMuted}>{p.cheeredByMe ? '♥' : '♡'} {copy.cheer} · {p.cheers}</Txt>
+          </Tap>
         </Card>
       ))}
     </Page>

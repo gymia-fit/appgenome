@@ -109,6 +109,11 @@ export type UiTokens = {
   icon: { xs: number; sm: number; md: number; lg: number; xl: number };
   /** One size for every leading visual in a row: icon tile, avatar, date tile. */
   leading: number;
+  /**
+   * The smallest touch area of any control, as real layout around what it shows.
+   * Not hitSlop: react-native-web ignores it, and a slop can overlap the neighbour.
+   */
+  hit: number;
   avatar: { sm: number; md: number; lg: number };
   fab: number;
   /** How far the centre action rises above the tab bar (negative margin). */
@@ -211,6 +216,9 @@ export const MAX_NUMBER = 48;
 const CODE_BG = '#ffffff' as Hex;
 const CODE_FG = '#111111' as Hex;
 
+/** The small-text size shared by label, caption and micro: one step below body, never under MIN_TEXT. */
+const labelSize = (step: (n: number) => number): number => Math.max(MIN_TEXT, Math.round(step(-1)));
+
 const uiTokens = (
   intent: DesignIntent,
   colors: ColorTokens,
@@ -238,6 +246,7 @@ const uiTokens = (
   return {
     space: { hairline: 2, tight: 4, inline: 8, stack, inset: base.inset, gutter, section, pageEnd: base.tabBar + section },
     icon: { xs: 12, sm: 16, md: 20, lg: 24, xl: 32 },
+    hit: MIN_TOUCH,
     leading,
     avatar: { sm: 32, md: leading, lg: leading * 2 },
     fab,
@@ -267,7 +276,8 @@ const uiTokens = (
     weight: { regular: '400', medium: '500', strong: '600', bold: '700', heavy: '800' },
     spring: intent.motion === 'snappy' ? { speed: 40, bounciness: 6 } : intent.motion === 'gentle' ? { speed: 20, bounciness: 2 } : { speed: 0, bounciness: 0 },
     z: { base: 0, bar: 20, overlay: 30, sheet: 40 },
-    type: { micro: role(11, 0), stat: role(Math.min(base.step(3), 32)), timer: role(pick(72, 88, 96), 0), timerSub: role(pick(36, 44, 48), 0) },
+    // Micro shares the label size (never under MIN_TEXT); it differs by weight and case, not by another size.
+    type: { micro: role(labelSize(base.step), 0), stat: role(Math.min(base.step(3), 32)), timer: role(pick(72, 88, 96), 0), timerSub: role(pick(36, 44, 48), 0) },
   };
 };
 
@@ -310,8 +320,8 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: Ty
       display: role(Math.min(step(4), displayMax)),
       title: role(Math.min(step(2), titleMax)),
       body: role(BODY_SIZE),
-      label: role(Math.max(MIN_TEXT, Math.round(step(-1))), CAPS_TRACKING * Math.max(MIN_TEXT, step(-1))),
-      caption: role(Math.max(MIN_TEXT, Math.round(step(-1)))),
+      label: role(labelSize(step), CAPS_TRACKING * labelSize(step)),
+      caption: role(labelSize(step)),
       number: role(Math.min(step(5), MAX_NUMBER)),
     },
     size: {
@@ -581,6 +591,22 @@ export const RULES: readonly DesignRule[] = [
     title: 'Pressed controls shrink 2–5%',
     source: 'https://m3.material.io/foundations/interaction/states/applying-states',
     check: (s) => (s.ui.pressedScale >= 0.95 && s.ui.pressedScale <= 0.98 ? null : `scale ${s.ui.pressedScale}`),
+  },
+  {
+    id: 'type-role-count',
+    title: 'One screen uses at most 6 text sizes; every role sits on one of them (timers excepted)',
+    source: 'https://www.refactoringui.com/ (establish a type scale); https://m3.material.io/styles/typography/type-scale-tokens',
+    check: (s) => {
+      const sizes = new Set([s.type.display, s.type.title, s.type.body, s.type.label, s.type.caption, s.type.number, s.ui.type.micro, s.ui.type.stat].map((r) => r.size));
+      const small = Math.min(s.ui.type.micro.size, s.type.caption.size, s.type.label.size);
+      return sizes.size <= 6 && small >= MIN_TEXT ? null : `${sizes.size} sizes (${[...sizes].sort((a, b) => a - b).join(', ')}), smallest ${small}`;
+    },
+  },
+  {
+    id: 'hit-area',
+    title: 'Every control has a 44 x 44 pt touch area, and the leading size can hold one',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/accessibility#Buttons-and-controls',
+    check: (s) => (s.ui.hit >= MIN_TOUCH && s.size.chip <= s.ui.hit ? null : `hit ${s.ui.hit}, chip ${s.size.chip}`),
   },
 ];
 

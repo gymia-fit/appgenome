@@ -16,7 +16,8 @@
     "native:test": "cargo test --manifest-path native/genome/Cargo.toml",
     "samples": "npm run native:build && native/genome/target/release/genome samples examples/brands",
     "fleet": "tsx scripts/fleet.ts",
-    "example:minimal": "tsx examples/minimal/coffee.ts"
+    "example:minimal": "tsx examples/minimal/coffee.ts",
+    "shots": "tsx scripts/shots.ts"
   },
   "dependencies": {
     "@expo-google-fonts/anton": "0.4.2",
@@ -42,6 +43,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.1.17",
+    "playwright": "^1.61.0",
     "tsx": "^4.19.2",
     "typescript": "~5.9.2",
     "vitest": "^3.2.4"

@@ -26,11 +26,14 @@ export const AppRuntime = ({
   logo,
   photo,
   backend,
+  initialScreen,
 }: {
   spec: AppSpec;
   logo: ImageSourcePropType;
   photo: ImageSourcePropType;
   backend?: FitnessBackend;
+  /** Open on this screen (deep link). A destination opens as its tab; anything else is pushed over home. */
+  initialScreen?: string;
 }) => {
   const profile = spec.brand.profile;
   // Example apps show their own kind of gym's content; a real app passes its backend.
@@ -53,7 +56,7 @@ export const AppRuntime = ({
           <StatusBar style={spec.brand.scheme === 'dark' ? 'light' : 'dark'} />
           <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
             {!fontsReady ? null : Nav ? (
-              <NavProvider initial={spec.navigation.destinations[0] ?? fitnessCatalog.homeIntent}>
+              <NavProvider initial={spec.navigation.destinations[0] ?? fitnessCatalog.homeIntent} open={initialScreen && spec.screens[initialScreen] ? initialScreen : undefined} roots={spec.navigation.destinations}>
                 <Nav />
               </NavProvider>
             ) : (

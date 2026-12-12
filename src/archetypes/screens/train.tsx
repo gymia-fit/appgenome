@@ -89,7 +89,7 @@ export const TrainCollections = () => {
                     <Txt variant="headline">{w.title}</Txt>
                     <Txt variant="caption">{w.minutes} min</Txt>
                   </View>
-                  <Icon name="session" size="md" color={theme.colors.accent} />
+                  <Icon name="session" size="md" color={theme.colors.accentText} />
                 </Row>
               </Card>
             );

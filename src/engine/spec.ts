@@ -45,6 +45,7 @@ export const ColorTokensSchema = z.object({
   accent: hex,
   onAccent: hex,
   accentSoft: hex,
+  accentText: hex,
   success: hex,
   danger: hex,
 });

@@ -4,6 +4,10 @@ import { Animated, Image, Pressable, StyleSheet, View, type ImageSourcePropType,
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
   Activity,
+  Backpack,
+  CupSoda,
+  Shirt,
+  Ticket,
   CalendarDays,
   Check,
   ChevronLeft,
@@ -31,7 +35,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useTheme } from '../../runtime/theme';
-import { Txt } from './primitives';
+import { Tap, Txt } from './primitives';
 
 /**
  * The modern layer on top of the primitives: one line-icon family at one
@@ -73,6 +77,11 @@ export const ICONS: Record<string, LucideIcon> = {
   conditioning: Zap,
   mobility: Activity,
   flow: Sparkles,
+  // Shop product kinds (the catalogue's `tag`).
+  'product-pass': Ticket,
+  'product-fuel': CupSoda,
+  'product-gear': Backpack,
+  'product-merch': Shirt,
 };
 
 export const Icon = ({ name, size = 'lg', px, color, strokeWidth }: { name: string; size?: IconSize; px?: number; color?: string; strokeWidth?: number }) => {
@@ -135,7 +144,7 @@ export const IconButton = ({
   tone?: 'plain' | 'filled' | 'accent' | 'media';
 }) => {
   const theme = useTheme();
-  const t = theme.system.size.touch - theme.ui.space.tight;
+  const t = Math.max(theme.system.size.touch - theme.ui.space.tight, theme.ui.hit);
   const bg = { accent: theme.colors.accent, filled: theme.colors.surfaceAlt, media: theme.ui.media.chip, plain: 'transparent' }[tone];
   const fg = tone === 'accent' ? theme.colors.onAccent : tone === 'media' ? theme.ui.media.onMedia : theme.colors.text;
   return (
@@ -155,7 +164,7 @@ export const IconTile = ({ icon, large, tone }: { icon: string; large?: boolean;
   const size = large ? theme.ui.avatar.lg : theme.ui.leading;
   const fill = tone === 'accent' ? 'solid' : tone === 'alt' ? 'alt' : tone === 'soft' ? 'soft' : theme.genes['icon-tile']?.fill ?? 'soft';
   const bg = { solid: theme.colors.accent, alt: theme.colors.surfaceAlt, outline: 'transparent', soft: theme.colors.accentSoft }[fill] ?? theme.colors.accentSoft;
-  const fg = fill === 'solid' ? theme.colors.onAccent : fill === 'alt' ? theme.colors.text : theme.colors.accent;
+  const fg = fill === 'solid' ? theme.colors.onAccent : fill === 'alt' ? theme.colors.text : theme.colors.accentText;
   return (
     <View
       style={{
@@ -186,16 +195,12 @@ export const SectionHeader = ({ title, action, onAction }: { title: string; acti
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: theme.ui.space.inline }}>
       <Txt variant={caps ? 'label' : 'title'}>{title}</Txt>
       {action && onAction ? (
-        <Pressable
-          onPress={onAction}
-          accessibilityRole="link"
-          accessibilityLabel={action}
-          hitSlop={theme.ui.space.stack}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.hairline }}
-        >
-          {chevronOnly ? null : <Txt variant="headline" color={theme.colors.accent}>{action}</Txt>}
-          <Icon name="next" size={chevronOnly ? 'md' : 'sm'} color={theme.colors.accent} />
-        </Pressable>
+        <Tap onPress={onAction} role="link" label={action} align="flex-end">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.hairline }}>
+            {chevronOnly ? null : <Txt variant="headline" color={theme.colors.accentText}>{action}</Txt>}
+            <Icon name="next" size={chevronOnly ? 'md' : 'sm'} color={theme.colors.accentText} />
+          </View>
+        </Tap>
       ) : null}
     </View>
   );
@@ -267,7 +272,7 @@ export const DateTile = ({ iso }: { iso: string }) => {
   const theme = useTheme();
   const d = new Date(iso);
   const badge = theme.genes['date-tile']?.layout === 'badge';
-  const fg = badge ? theme.colors.onAccent : theme.colors.accent;
+  const fg = badge ? theme.colors.onAccent : theme.colors.accentText;
   return (
     <View
       style={{

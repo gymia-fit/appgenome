@@ -36,7 +36,7 @@ export const ProgressCharts = () => {
             {i > 0 ? <Divider /> : null}
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt>{r.name}</Txt>
-              <Txt variant="title" color={theme.colors.accent}>{r.load} kg × {r.reps}</Txt>
+              <Txt variant="title" color={theme.colors.accentText}>{r.load} kg × {r.reps}</Txt>
             </Row>
           </View>
         ))}
