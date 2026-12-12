@@ -243,17 +243,17 @@ export const Example = () => (
     a11y: 'With onPress the card is one button; give it an accessibilityLabel that reads the content.',
   },
   'list-row': {
-    exports: ['ListRow'],
-    summary: 'A row with leading visual, title, subtitle and trailing element. Height follows the brand density.',
-    usage: `import { Badge, Card, IconTile, ListRow } from 'appgenome';
+    exports: ['ListRow', 'ListGroup'],
+    summary: 'A row with leading visual, title, subtitle and trailing element. Height follows the brand density. ListGroup holds rows edge to edge or as an inset card, as the brand’s group gene says.',
+    usage: `import { Badge, IconTile, ListGroup, ListRow } from 'appgenome';
 
 export const Example = () => (
-  <Card list>
+  <ListGroup title="This week">
     <ListRow leading={<IconTile icon="classes" />} title="Classes" subtitle="3 this week" onPress={() => undefined} />
     <ListRow leading={<IconTile icon="coach" />} title="Coach" subtitle="1 new message" trailing={<Badge value={1} />} onPress={() => undefined} last />
-  </Card>
+  </ListGroup>
 );`,
-    a11y: 'Role button when pressable; title and subtitle read together.',
+    a11y: 'Role button when pressable; title and subtitle read together. A titled ListGroup is a list named by its title.',
   },
   'date-tile': {
     exports: ['DateTile'],
@@ -323,21 +323,41 @@ export const Example = () => (
     a11y: 'Danger banners are announced as alerts.',
   },
   snackbar: {
-    exports: ['Snackbar'],
-    summary: 'Short feedback after an action, with an optional undo. Slides with the brand’s overlay motion and dismisses itself.',
-    usage: `import { useState } from 'react';
-import { Button, Snackbar } from 'appgenome';
+    exports: ['Snackbar', 'useSnackbar'],
+    summary: 'Short feedback after an action (a snackbar or toast), with an optional undo. The brand places it at the bottom, the top or a corner, shows a status glyph or not, and replaces or queues a second message.',
+    usage: `import { Button, Snackbar, useSnackbar } from 'appgenome';
 
 export const Example = () => {
-  const [message, setMessage] = useState<string | null>(null);
+  const snack = useSnackbar();
   return (
     <>
-      <Button label="Book class" onPress={() => setMessage('Booked Vinyasa 60, 18:30')} />
-      <Snackbar message={message} action="Undo" onAction={() => undefined} onDismiss={() => setMessage(null)} />
+      <Button label="Book class" onPress={() => snack.show('Booked Vinyasa 60, 18:30', () => undefined, 'success')} />
+      <Snackbar {...snack.props} />
     </>
   );
 };`,
-    a11y: 'Announced politely when it appears.',
+    a11y: 'Announced politely when it appears; a danger message is announced at once. With a screen reader on it stays three times longer.',
+  },
+  skeleton: {
+    exports: ['Skeleton'],
+    summary: 'Placeholders shaped like the page while it loads. They pulse or hold still, and their bars end like the brand’s progress bars.',
+    usage: `import { Skeleton } from 'appgenome';
+
+export const Example = () => <Skeleton blocks={['row', 'row', 'card']} />;`,
+    a11y: 'One busy progress indicator named "Loading"; the blocks themselves are not read.',
+  },
+  chart: {
+    exports: ['LineChart', 'Sparkline', 'Ring'],
+    summary: 'Small charts drawn from tokens. The brand picks a smooth or straight line, an area or none, guide lines or none, and which points get a dot; rings cap like progress bars.',
+    usage: `import { LineChart, Ring, Row } from 'appgenome';
+
+export const Example = () => (
+  <Row gap="inline">
+    <Ring value={0.7} label="70%" />
+    <LineChart values={[3, 4, 3, 5, 6, 5, 7]} accessibilityLabel="Sessions per week, up from 3 to 7" />
+  </Row>
+);`,
+    a11y: 'With an accessibilityLabel a chart is one image that says what it shows; without one it is decoration.',
   },
   accordion: {
     exports: ['Accordion'],

@@ -196,7 +196,8 @@
     },
     "text-field": {
       "style": "filled",
-      "label": "above"
+      "label": "above",
+      "unit": "outside"
     },
     "badge": {
       "fill": "solid",
@@ -208,6 +209,10 @@
     },
     "divider": {
       "style": "space"
+    },
+    "skeleton": {
+      "shimmer": "pulse",
+      "ends": "round"
     },
     "tabs": {
       "indicator": "underline",
@@ -240,7 +245,8 @@
     },
     "list-row": {
       "divider": "inset",
-      "trailing": "none"
+      "trailing": "none",
+      "group": "plain"
     },
     "date-tile": {
       "layout": "stacked"
@@ -261,11 +267,20 @@
     },
     "snackbar": {
       "tone": "inverse",
-      "action": "text"
+      "action": "text",
+      "place": "bottom",
+      "many": "replace",
+      "status": "icon"
     },
     "accordion": {
       "icon": "chevron",
       "open": "one"
+    },
+    "chart": {
+      "line": "smooth",
+      "fill": "area",
+      "grid": "none",
+      "dots": "last"
     },
     "stat-tile": {
       "layout": "stacked",
@@ -381,7 +396,7 @@
     }
   },
   "locks": [],
-  "fingerprint": "21af3f47",
+  "fingerprint": "85f88ca0",
   "platforms": {
     "ios": {
       "surface": {
@@ -427,7 +442,8 @@
       },
       "text-field": {
         "style": "filled",
-        "label": "above"
+        "label": "above",
+        "unit": "outside"
       },
       "badge": {
         "fill": "solid",
@@ -439,6 +455,10 @@
       },
       "divider": {
         "style": "inset"
+      },
+      "skeleton": {
+        "shimmer": "pulse",
+        "ends": "round"
       },
       "tabs": {
         "indicator": "segment",
@@ -471,7 +491,8 @@
       },
       "list-row": {
         "divider": "inset",
-        "trailing": "chevron"
+        "trailing": "chevron",
+        "group": "plain"
       },
       "date-tile": {
         "layout": "stacked"
@@ -492,11 +513,20 @@
       },
       "snackbar": {
         "tone": "inverse",
-        "action": "text"
+        "action": "text",
+        "place": "bottom",
+        "many": "replace",
+        "status": "icon"
       },
       "accordion": {
         "icon": "plus",
         "open": "one"
+      },
+      "chart": {
+        "line": "smooth",
+        "fill": "area",
+        "grid": "none",
+        "dots": "last"
       },
       "stat-tile": {
         "layout": "stacked",
@@ -655,7 +685,8 @@
       },
       "text-field": {
         "style": "filled",
-        "label": "inside"
+        "label": "inside",
+        "unit": "outside"
       },
       "badge": {
         "fill": "solid",
@@ -667,6 +698,10 @@
       },
       "divider": {
         "style": "space"
+      },
+      "skeleton": {
+        "shimmer": "pulse",
+        "ends": "round"
       },
       "tabs": {
         "indicator": "underline",
@@ -699,7 +734,8 @@
       },
       "list-row": {
         "divider": "full",
-        "trailing": "none"
+        "trailing": "none",
+        "group": "plain"
       },
       "date-tile": {
         "layout": "stacked"
@@ -720,11 +756,20 @@
       },
       "snackbar": {
         "tone": "inverse",
-        "action": "text"
+        "action": "text",
+        "place": "bottom",
+        "many": "replace",
+        "status": "icon"
       },
       "accordion": {
         "icon": "chevron",
         "open": "one"
+      },
+      "chart": {
+        "line": "smooth",
+        "fill": "area",
+        "grid": "none",
+        "dots": "last"
       },
       "stat-tile": {
         "layout": "stacked",
@@ -883,7 +928,8 @@
       },
       "text-field": {
         "style": "filled",
-        "label": "above"
+        "label": "above",
+        "unit": "outside"
       },
       "badge": {
         "fill": "solid",
@@ -895,6 +941,10 @@
       },
       "divider": {
         "style": "hairline"
+      },
+      "skeleton": {
+        "shimmer": "pulse",
+        "ends": "round"
       },
       "tabs": {
         "indicator": "underline",
@@ -927,7 +977,8 @@
       },
       "list-row": {
         "divider": "inset",
-        "trailing": "none"
+        "trailing": "none",
+        "group": "plain"
       },
       "date-tile": {
         "layout": "stacked"
@@ -948,11 +999,20 @@
       },
       "snackbar": {
         "tone": "inverse",
-        "action": "text"
+        "action": "text",
+        "place": "bottom",
+        "many": "replace",
+        "status": "icon"
       },
       "accordion": {
         "icon": "chevron",
         "open": "one"
+      },
+      "chart": {
+        "line": "smooth",
+        "fill": "area",
+        "grid": "none",
+        "dots": "last"
       },
       "stat-tile": {
         "layout": "stacked",

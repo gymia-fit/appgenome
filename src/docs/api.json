@@ -911,6 +911,12 @@
         "name": "trailing",
         "type": "ReactNode",
         "required": false
+      },
+      {
+        "name": "unit",
+        "type": "string",
+        "required": false,
+        "description": "The value's unit (\"kg\", \"min\"): inside the box after the value, or after the box, as the brand's unit gene says."
       }
     ],
     "description": "Text field with a visible label (never placeholder-only, NN/g), focus ring in\nthe accent, error text under the field (one line, or a list when there are\nseveral). Styles: outlined, filled, underline; label above the field or\ninside it. `ref` reaches the input itself (focus it when a sheet opens).",
@@ -1284,15 +1290,22 @@
         "type": "number",
         "required": false,
         "default": "0",
-        "description": "Extra room under it when pinned, e.g. the height of a bar it must not cover. Ignored in Page's slot."
+        "description": "Extra room at its edge when pinned, e.g. the height of a bar it must not cover. Ignored in Page's slot."
       },
       {
         "name": "onAction",
         "type": "() => void",
         "required": false
+      },
+      {
+        "name": "tone",
+        "type": "SnackbarTone",
+        "required": false,
+        "default": "'info'",
+        "description": "What it reports; shown as a glyph when the brand's status gene asks for one."
       }
     ],
-    "description": "Snackbar: a brief message about an action just taken, with at most one\naction (usually Undo). Leaves on its own. On its own it is pinned to the\nbottom gutter of whatever contains it, raised by `offset` (to clear a bar or\na fab). In Page's `snackbar` slot it takes its place in the stack instead:\nabove Page's footer, under its fab.",
+    "description": "Snackbar (toast): a brief message about an action just taken, with at most\none action (usually Undo). Leaves on its own. Its genes place it at the\nbottom (M3), at the top (iOS-style banner) or in a bottom corner (desktop\ntoast), with or without a status glyph. Pinned, it keeps `offset` clear of\nits edge (a bar or a fab). In Page's `snackbar` slot it takes its place in\nthe stack instead: above Page's footer, under its fab.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Tabs": {
@@ -1325,7 +1338,7 @@
   "useSnackbar": {
     "kind": "hook",
     "props": [],
-    "description": "Snackbar state for a screen: show(message, undo?) and the props to spread.",
+    "description": "Snackbar state for a screen: show(message, undo?, tone?) and the props to\nspread. A second message replaces the one showing, or waits its turn when the\nbrand's `many` gene queues them.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "DateTile": {
@@ -1338,6 +1351,23 @@
       }
     ],
     "description": "A date tile for schedule rows. Genes: stacked (tinted) or badge (accent fill).",
+    "source": "src/archetypes/ui/kit.tsx"
+  },
+  "ListGroup": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "description": "A group of list rows. The brand's `group` gene draws it edge to edge between\ntwo hairlines (M3 lists), or as a rounded card inset from the page edges\n(iOS inset grouped). An optional title sits above it, like a section label.",
     "source": "src/archetypes/ui/kit.tsx"
   },
   "ListRow": {
@@ -2161,7 +2191,7 @@
         "default": "VIEW_WIDTH"
       }
     ],
-    "description": "Line chart with soft area fill. Give it an `accessibilityLabel` (what the line\nsays: \"Done per day, up from 2 to 5\") and it is one image to screen readers;\nwithout one it is decoration. Every chart has its own gradient, so two on one\nweb page never share one.",
+    "description": "Line chart. Its genes choose a smooth curve or straight segments, a soft\narea under the line or none, guide lines or none, and dots on every point,\nthe latest only, or none. Give it an `accessibilityLabel` (what the line\nsays: \"Done per day, up from 2 to 5\") and it is one image to screen readers;\nwithout one it is decoration. Every chart has its own gradient, so two on one\nweb page never share one.",
     "source": "src/archetypes/ui/charts.tsx"
   },
   "Ring": {

@@ -169,6 +169,8 @@ export const COMPONENT_MOTION: Readonly<Record<string, readonly MotionRole[]>> =
   tabs: ['select'],
   banner: ['enter', 'exit'],
   snackbar: ['overlayIn', 'overlayOut'],
+  skeleton: ['pulse'],
+  chart: ['fill'],
   accordion: ['expand'],
   'stat-tile': ['enter', 'fill'],
   'week-strip': ['select'],

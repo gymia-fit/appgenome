@@ -167,6 +167,8 @@ export const COMPONENT_TOKENS: Readonly<Record<string, readonly string[]>> = {
   radio: ['ui.icon.md', 'ui.track.line', 'colors.accent', 'ui.motion.roles.toggle'],
   slider: ['ui.track', 'ui.hit', 'colors.accent', 'colors.surfaceAlt', 'ui.motion.roles.press'],
   progress: ['ui.track', 'ui.ring', 'colors.accent', 'colors.surfaceAlt', 'ui.motion.roles.fill'],
+  skeleton: ['ui.skeleton', 'ui.space.gutter', 'radius.sm', 'colors.surfaceAlt'],
+  chart: ['ui.chart', 'ui.track', 'colors.accent', 'colors.border', 'ui.ring', 'ui.motion.roles.fill'],
   spinner: ['ui.icon.lg', 'ui.space.tight', 'colors.accent', 'ui.motion.roles.pulse'],
   'text-field': ['size.input', 'type.body', 'type.label', 'ui.space.inset', 'border', 'colors.danger', 'ui.motion.roles.select'],
   badge: ['ui.icon.md', 'ui.type.micro', 'ui.dot', 'ui.space.tight', 'colors.accent', 'colors.onAccent'],

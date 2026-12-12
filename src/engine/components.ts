@@ -49,10 +49,36 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'slider', code: 'SL', label: 'Slider', level: 'atom', uses: [], genes: { track: ['thin', 'thick'], thumb: ['round', 'bar'] } },
   { id: 'progress', code: 'PB', label: 'Progress bar', level: 'atom', uses: [], genes: { track: ['thin', 'thick'], ends: ['round', 'square'] } },
   { id: 'spinner', code: 'SP', label: 'Spinner', level: 'atom', uses: [], genes: { style: ['ring', 'dots'] } },
-  { id: 'text-field', code: 'TF', label: 'Text field', level: 'atom', uses: [], genes: { style: ['outlined', 'filled', 'underline'], label: ['above', 'inside'] } },
+  {
+    id: 'text-field',
+    code: 'TF',
+    label: 'Text field',
+    level: 'atom',
+    uses: [],
+    genes: {
+      style: ['outlined', 'filled', 'underline'],
+      label: ['above', 'inside'],
+      /** A unit ("kg", "min") inside the box after the value, or set after the box as its own word. */
+      unit: ['inside', 'outside'],
+    },
+  },
   { id: 'badge', code: 'BD', label: 'Badge', level: 'atom', uses: [], genes: { fill: ['soft', 'solid'], shape: ['pill', 'rounded', 'square'] } },
   { id: 'avatar', code: 'AV', label: 'Avatar', level: 'atom', uses: [], genes: { shape: ['circle', 'squircle', 'square'], fallback: ['initials', 'icon'] } },
   { id: 'divider', code: 'DV', label: 'Divider', level: 'atom', uses: [], genes: { style: ['hairline', 'inset', 'space'] } },
+  {
+    id: 'skeleton',
+    code: 'SK',
+    label: 'Skeleton',
+    level: 'atom',
+    // Its bars end the way progress bars do (rule skeleton-ends-agree).
+    uses: ['progress'],
+    genes: {
+      /** Placeholders breathe (a slow pulse), or hold still. */
+      shimmer: ['pulse', 'still'],
+      /** Text bars with round ends, or square ones. */
+      ends: ['round', 'square'],
+    },
+  },
   {
     id: 'step-indicator',
     code: 'SI',
@@ -95,7 +121,19 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'number-ticker', code: 'NT', label: 'Number ticker', level: 'atom', uses: [], genes: { change: ['count', 'fade'] } },
   // Molecules: atoms put together.
   { id: 'card', code: 'CD', label: 'Card', level: 'molecule', uses: ['surface', 'text'], genes: { header: ['inline', 'stacked'] } },
-  { id: 'list-row', code: 'LR', label: 'List row', level: 'molecule', uses: ['icon-tile', 'surface'], genes: { divider: ['inset', 'full', 'none'], trailing: ['chevron', 'none'] } },
+  {
+    id: 'list-row',
+    code: 'LR',
+    label: 'List row',
+    level: 'molecule',
+    uses: ['icon-tile', 'surface'],
+    genes: {
+      divider: ['inset', 'full', 'none'],
+      trailing: ['chevron', 'none'],
+      /** A group of rows: edge to edge (M3 lists), or a rounded card inset from the edges (iOS inset grouped). */
+      group: ['plain', 'inset'],
+    },
+  },
   { id: 'date-tile', code: 'DT', label: 'Date tile', level: 'molecule', uses: ['surface'], genes: { layout: ['stacked', 'badge'] } },
   { id: 'section-header', code: 'SH', label: 'Section header', level: 'molecule', uses: ['text', 'button'], genes: { action: ['link', 'chevron'] } },
   {
@@ -131,8 +169,42 @@ export const COMPONENTS: readonly ComponentDef[] = [
     },
   },
   { id: 'banner', code: 'BN', label: 'Banner', level: 'molecule', uses: ['surface', 'icon-tile', 'button'], genes: { style: ['tonal', 'bar', 'outlined'] } },
-  { id: 'snackbar', code: 'SN', label: 'Snackbar', level: 'molecule', uses: ['surface', 'button'], genes: { tone: ['inverse', 'surface'], action: ['text', 'button'] } },
+  {
+    id: 'snackbar',
+    code: 'SN',
+    label: 'Snackbar / toast',
+    level: 'molecule',
+    uses: ['surface', 'button'],
+    genes: {
+      tone: ['inverse', 'surface'],
+      action: ['text', 'button'],
+      /** Where it floats in: the bottom (M3 snackbar), the top (iOS-style banner), or a bottom corner (desktop toast). */
+      place: ['bottom', 'top', 'corner'],
+      /** A second message while one shows: it replaces the first (M3), or waits its turn (a queue). */
+      many: ['replace', 'queue'],
+      /** A status glyph (check, warning) before the words, or words alone. */
+      status: ['icon', 'none'],
+    },
+  },
   { id: 'accordion', code: 'AC', label: 'Accordion', level: 'molecule', uses: ['list-row', 'divider'], genes: { icon: ['chevron', 'plus'], open: ['one', 'many'] } },
+  {
+    id: 'chart',
+    code: 'CA',
+    label: 'Chart',
+    level: 'molecule',
+    // Rings and gauges cap their arcs like progress bars; grid lines follow the dividers.
+    uses: ['progress', 'divider'],
+    genes: {
+      /** The line: a smooth curve, or straight segments between points. */
+      line: ['smooth', 'straight'],
+      /** A soft area under the line, or the line alone. */
+      fill: ['area', 'none'],
+      /** Horizontal guide lines behind the data, or none. */
+      grid: ['none', 'lines'],
+      /** Dots on every point, on the latest one only, or none. */
+      dots: ['last', 'all', 'none'],
+    },
+  },
   { id: 'stat-tile', code: 'ST', label: 'Stat tile', level: 'molecule', uses: ['surface', 'text'], genes: { layout: ['stacked', 'inline'], trend: ['arrow', 'spark', 'none'] } },
   { id: 'week-strip', code: 'WS', label: 'Week strip', level: 'molecule', uses: ['surface', 'text'], genes: { today: ['fill', 'ring'], marks: ['dot', 'count'] } },
   { id: 'timeline', code: 'TL', label: 'Timeline', level: 'molecule', uses: ['text', 'divider'], genes: { rail: ['line', 'dots'], time: ['leading', 'above'] } },
@@ -569,6 +641,66 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     source: 'https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell',
     check: (g) => (g['photo-hero']?.align === 'center' && g['photo-hero']?.scrim !== 'band' ? 'centred text over a gradient' : null),
   },
+  {
+    id: 'toast-enters-from-its-edge',
+    title: 'A message slides in from its own edge: a message at the top never rises from below',
+    source: 'https://m3.material.io/styles/motion/transitions/transition-patterns; https://developer.apple.com/design/human-interface-guidelines/motion',
+    check: (g) => (g.snackbar?.place === 'top' && g.motion?.overlay === 'rise' ? 'a top message that rises from below' : null),
+  },
+  {
+    id: 'toast-queue-needs-time',
+    title: 'Queued messages carry no buttons: a second message waits only as long as the first lasts',
+    source: 'https://m3.material.io/components/snackbar/guidelines',
+    check: (g) => (g.snackbar?.many === 'queue' && g.snackbar.action === 'button' ? 'queued messages with action buttons' : null),
+  },
+  {
+    id: 'inset-groups-need-tone',
+    title: 'Inset groups float on a page of a different tone: never on flat surfaces',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/lists-and-tables',
+    check: (g) => (g['list-row']?.group === 'inset' && g.surface?.fill === 'flat' ? 'inset groups on a flat surface' : null),
+  },
+  {
+    id: 'inset-groups-inset-dividers',
+    title: 'Rows in an inset group are divided under their text, not edge to edge',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/lists-and-tables',
+    check: (g) => (g['list-row']?.group === 'inset' && g['list-row'].divider === 'full' ? 'full dividers inside an inset group' : null),
+  },
+  {
+    id: 'unit-fits-field',
+    title: 'A unit outside the field needs a box to sit beside: not after an underline',
+    source: 'https://m3.material.io/components/text-fields/guidelines',
+    check: (g) => (g['text-field']?.unit === 'outside' && g['text-field'].style === 'underline' ? 'a unit after an underline field' : null),
+  },
+  {
+    id: 'skeleton-still',
+    title: 'Still brands hold placeholders still instead of pulsing them',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/motion',
+    check: (g, intent) => (intent.motion === 'still' && g.skeleton?.shimmer === 'pulse' ? 'pulsing placeholders on a still brand' : null),
+  },
+  {
+    id: 'skeleton-ends-agree',
+    title: 'Placeholder bars end the way progress bars do',
+    source: 'https://m3.material.io/styles/shape/overview-principles',
+    check: (g) => (g.skeleton?.ends && g.progress?.ends && g.skeleton.ends !== g.progress.ends ? `${g.skeleton.ends} placeholders beside ${g.progress.ends} progress bars` : null),
+  },
+  {
+    id: 'chart-line-fits-shape',
+    title: 'Sharp brands draw straight lines between points; curves belong to soft and round ones',
+    source: 'https://m3.material.io/styles/shape/overview-principles',
+    check: (g, intent) => (intent.shape === 'sharp' && g.chart?.line === 'smooth' ? 'a smooth curve on a sharp brand' : null),
+  },
+  {
+    id: 'chart-grid-fits-divider',
+    title: 'Grid lines only where the brand draws lines: never among dividers made of space',
+    source: 'https://www.nngroup.com/articles/gestalt-proximity/',
+    check: (g) => (g.chart?.grid === 'lines' && g.divider?.style === 'space' ? 'grid lines among space dividers' : null),
+  },
+  {
+    id: 'chart-ink-budget',
+    title: 'Keep the ink on the data: grid lines, an area and a dot on every point never all at once',
+    source: 'https://www.edwardtufte.com/ (data-ink ratio)',
+    check: (g) => (g.chart?.grid === 'lines' && g.chart.fill === 'area' && g.chart.dots === 'all' ? 'grid, area and every dot together' : null),
+  },
   ...BEHAVIOUR_RULES,
   ...PLATFORM_GENOME_RULES,
 ];
@@ -669,7 +801,7 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
   slider: { track: byDensity('thin', 'thin', 'thick'), thumb: byShape('bar', 'round', 'round') },
   progress: { track: byDensity('thin', 'thin', 'thick'), ends: byShape('square', 'round', 'round') },
   spinner: { style: byMotion('dots', 'ring', 'ring') },
-  'text-field': { style: byElevation('outlined', 'filled', 'filled'), label: byDensity('inside', 'above', 'above') },
+  'text-field': { style: byElevation('outlined', 'filled', 'filled'), label: byDensity('inside', 'above', 'above'), unit: byDensity('inside', 'inside', 'outside') },
   badge: { fill: byMotion('solid', 'soft', 'soft'), shape: byShape('square', 'rounded', 'pill') },
   avatar: { shape: byShape('square', 'circle', 'circle'), fallback: byDensity('initials', 'initials', 'icon') },
   divider: { style: byDensity('hairline', 'inset', 'space') },
@@ -684,7 +816,7 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
   'week-strip': { today: byShape('ring', 'fill', 'fill'), marks: byDensity('count', 'dot', 'dot') },
   timeline: { rail: byShape('line', 'line', 'dots'), time: byDensity('leading', 'leading', 'above') },
   shelf: { peek: byDensity('inset', 'edge', 'edge'), card: byShape('wide', 'wide', 'tall') },
-  'list-row': { divider: byDensity('full', 'inset', 'none'), trailing: byDensity('chevron', 'chevron', 'none') },
+  'list-row': { divider: byDensity('full', 'inset', 'none'), trailing: byDensity('chevron', 'chevron', 'none'), group: byElevation('plain', 'inset', 'inset') },
   segmented: { style: byElevation('outlined', 'underline', 'sliding'), mark: byElevation('check', 'none', 'none') },
   search: { shape: byShape('field', 'field', 'pill'), clear: byMotion('icon', 'icon', 'text') },
   tabs: {
@@ -694,7 +826,15 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
     track: byMotion('none', 'line', 'none'),
   },
   banner: { style: byElevation('outlined', 'tonal', 'bar') },
-  snackbar: { tone: byElevation('surface', 'inverse', 'surface'), action: byShape('text', 'text', 'button') },
+  snackbar: {
+    tone: byElevation('surface', 'inverse', 'surface'),
+    action: byShape('text', 'text', 'button'),
+    place: () => 'bottom',
+    many: byMotion('queue', 'replace', 'replace'),
+    status: byDensity('icon', 'icon', 'none'),
+  },
+  skeleton: { shimmer: byMotion('pulse', 'pulse', 'still'), ends: byShape('square', 'round', 'round') },
+  chart: { line: byShape('straight', 'smooth', 'smooth'), fill: byElevation('none', 'area', 'area'), grid: byDensity('lines', 'none', 'none'), dots: byDensity('none', 'last', 'last') },
   accordion: { icon: byShape('plus', 'chevron', 'chevron'), open: byDensity('many', 'one', 'one') },
   'empty-state': { align: byDensity('start', 'center', 'center') },
   sheet: { handle: byShape('none', 'bar', 'bar'), header: byShape('title-close', 'title', 'title') },

@@ -6,7 +6,9 @@ import { SideNav } from './ui/sidenav';
 import { Shelf, StatTile, StepIndicator, Timeline, WeekStrip } from './ui/blocks';
 import { Accordion, Avatar, Badge, Banner, Checkbox, Dialog, EmptyState, RadioGroup, SearchField, Segmented, Sheet, Slider, Snackbar, Spinner, Switch, Tabs, TextField } from './ui/controls';
 import { ActionSheet, AvatarGroup, Calendar, ChipGroup, Fab, Link, NumberStepper, NumberTicker, OtpInput, Rating, Select } from './ui/extended';
-import { DateTile, IconButton, IconTile, ListRow, PhotoHero, SectionHeader } from './ui/kit';
+import { DateTile, IconButton, IconTile, ListGroup, ListRow, PhotoHero, SectionHeader, Skeleton } from './ui/kit';
+import { LineChart, Ring } from './ui/charts';
+import { useTheme } from '../runtime/theme';
 import { Button, Card, Chip, Divider, ProgressLine, Row, Txt } from './ui/primitives';
 
 /**
@@ -144,7 +146,15 @@ const SnackbarDemo = () => {
   return (
     <View>
       <Button label="Show snackbar" kind="secondary" onPress={() => setSnack('Booked Vinyasa 60, 18:30')} />
-      <Snackbar message={snack} action="Undo" onAction={noop} onDismiss={() => setSnack(null)} />
+      <Snackbar message={snack} action="Undo" onAction={noop} onDismiss={() => setSnack(null)} tone="success" />
+    </View>
+  );
+};
+const SkeletonDemo = () => {
+  const theme = useTheme();
+  return (
+    <View style={{ height: theme.ui.layout.phone / 2 }}>
+      <Skeleton blocks={['row', 'card']} />
     </View>
   );
 };
@@ -297,10 +307,19 @@ const PREVIEWS: Readonly<Record<string, () => ReactNode>> = {
     </Card>
   ),
   'list-row': () => (
-    <Card list>
+    <ListGroup title="This week">
       <ListRow leading={<IconTile icon="classes" />} title="Classes" subtitle="3 this week" onPress={noop} />
       <ListRow leading={<IconTile icon="coach" />} title="Coach" subtitle="1 new message" trailing={<Badge value={1} />} onPress={noop} last />
-    </Card>
+    </ListGroup>
+  ),
+  skeleton: () => <SkeletonDemo />,
+  chart: () => (
+    <Row gap="inline">
+      <Ring value={0.7} label="70%" />
+      <View style={{ flex: 1 }}>
+        <LineChart values={[3, 4, 3, 5, 6, 5, 7]} accessibilityLabel="Sessions per week, up from 3 to 7" />
+      </View>
+    </Row>
   ),
   'date-tile': () => (
     <Row gap="inline">

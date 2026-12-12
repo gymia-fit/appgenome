@@ -179,6 +179,9 @@ export const ThemeProvider = ({ theme, children }: { theme: Theme; children: Rea
   <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
 );
 
+/** The theme when there is one: for hooks that may run above the provider (an app-wide snackbar). */
+export const useOptionalTheme = (): Theme | null => useContext(ThemeContext);
+
 export const useTheme = (): Theme => {
   const theme = useContext(ThemeContext);
   if (!theme) throw new Error('useTheme must be used inside <ThemeProvider>');
