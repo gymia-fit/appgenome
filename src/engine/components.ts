@@ -354,6 +354,10 @@ export const sampleGenome = (intent: DesignIntent, random: (() => number) | null
 };
 
 const MAX_RESTARTS = 200;
+/** Redraws after which a rule broken on every one of them counts as broken by the stored genes. */
+const STUCK_AFTER = 8;
+/** The ids of the rules a check broke. */
+const brokenRules = (issues: readonly string[]): Set<string> => new Set(issues.map((m) => m.split(':')[0]!));
 const RESTART_SEED = 7919;
 
 const UINT32 = 4294967296;
@@ -478,10 +482,17 @@ export const completeGenome = (stored: Genome | undefined, intent: DesignIntent)
     return g;
   };
   const first = fill(null);
-  if (checkGenome(first, intent).length === 0) return first;
+  let always = brokenRules(checkGenome(first, intent));
+  if (always.size === 0) return first;
+  // A rule that breaks on every redraw is broken by the stored genes, which a
+  // redraw never touches: stop early and let the caller (canaliseGenome) regrow
+  // those components instead of burning every restart.
   for (let attempt = 1; attempt <= MAX_RESTARTS; attempt += 1) {
     const g = fill(seeded(attempt * RESTART_SEED));
-    if (checkGenome(g, intent).length === 0) return g;
+    const broken = brokenRules(checkGenome(g, intent));
+    if (broken.size === 0) return g;
+    always = new Set([...always].filter((id) => broken.has(id)));
+    if (attempt >= STUCK_AFTER && always.size > 0) break;
   }
   return first;
 };

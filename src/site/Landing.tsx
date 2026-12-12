@@ -71,7 +71,7 @@ const COMPARE: { row: string; swap: Mark; ai: Mark; dna: Mark }[] = [
 ];
 const MARK: Readonly<Record<Mark, { text: string; color: (C: SiteColors) => string }>> = { yes: { text: 'Yes', color: (C) => C.ok }, no: { text: 'No', color: (C) => C.bad }, some: { text: 'Partly', color: (C) => C.muted } };
 
-export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; seed: number; onShuffle: () => void }) => {
+export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }) => {
   const { C, theme, s } = useSiteSheet(sheet);
   const em = theme.type.body.fontSize ?? 0;
   const { width } = useWindowDimensions();
@@ -105,10 +105,6 @@ export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; see
             <Themed spec={hero} width={em * PREVIEW_EMS}>
               <MiniApp />
             </Themed>
-            <View style={{ flexDirection: 'row', gap: sp.stack, alignItems: 'center' }}>
-              <Btn kind="ghost" label="Shuffle the site design" onPress={onShuffle} />
-              <T size={12} faint mono>{`seed ${seed}`}</T>
-            </View>
           </View>
         </View>
       </Section>

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { Dices } from 'lucide-react-native';
+import { Tap } from '../archetypes/ui/primitives';
+import { Icon } from '../archetypes/ui/kit';
 import { Link, openUrl, SITE_SPEC, SiteProvider, T, usePageWidth, useSite } from './chrome';
 import { Docs, GUIDES } from './Docs';
 import { Sky, SkySweep } from './Sky';
@@ -93,6 +96,7 @@ const SiteBody = ({ page, seed, go, push, scroller }: { page: string; seed: numb
               <SiteLogo name={SITE_SPEC.brand.name} />
             </Pressable>
             <Sky />
+            <RemixChip seed={seed} onPress={() => push({ page, seed: seed + 1 }, true)} />
           </View>
           {/* Wraps on a phone, so the last link keeps the gutter instead of touching the edge. */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.ui.space.inset, alignItems: 'center', flexShrink: 1, maxWidth: '100%' }}>
@@ -104,7 +108,7 @@ const SiteBody = ({ page, seed, go, push, scroller }: { page: string; seed: numb
           </View>
         </View>
       </View>
-      {docs !== null ? <Docs page={docs} go={go} seed={seed} /> : <Landing go={go} seed={seed} onShuffle={() => push({ page, seed: seed + 1 }, true)} />}
+      {docs !== null ? <Docs page={docs} go={go} seed={seed} /> : <Landing go={go} seed={seed} />}
       <View style={{ borderTopWidth: line, borderTopColor: C.border, marginTop: theme.ui.space.section }}>
         <View style={bar}>
           <T size={13} faint>MIT licensed · an open-source experiment</T>
@@ -112,5 +116,26 @@ const SiteBody = ({ page, seed, go, push, scroller }: { page: string; seed: numb
         </View>
       </View>
     </ScrollView>
+  );
+};
+
+/**
+ * Remix: the whole site redrawn by the engine from a new seed, next to the
+ * weather chip so it is reachable from every page. Same seed, same look.
+ */
+const RemixChip = ({ seed, onPress }: { seed: number; onPress: () => void }) => {
+  const { theme, C } = useSite();
+  const sp = theme.ui.space;
+  const look = seed === 1 ? 'original look' : `look ${seed}`;
+  return (
+    <Tap label={`Remix the site design, now the ${look}`} onPress={onPress}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.inline, minHeight: theme.system.size.chip, paddingHorizontal: sp.inline, borderRadius: theme.shape.chip, borderWidth: theme.system.border.width, borderColor: C.border, backgroundColor: C.panel }}>
+        <Icon name={Dices} size="lg" color={C.accent} />
+        <View>
+          <T size={13} bold>Remix</T>
+          <T size={11} faint>{look}</T>
+        </View>
+      </View>
+    </Tap>
   );
 };

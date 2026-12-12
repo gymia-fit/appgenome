@@ -103,7 +103,7 @@ colours, type, spacing, radii, buttons, cards and motion come from that brand
 through `AppgenomeProvider`, like the example apps. No colour or size in
 `src/site` is picked by hand (`tests/site.test.ts` fails on a fixed colour).
 Edit the JSON and the whole site restyles.
-"Shuffle the site design" draws a new design for the whole site from a seed
+"Remix" in the header draws a new design for the whole site from a seed
 (shareable as `?seed=`); seed 1 is the site's own brand.
 Each design gets its own logo too: the mark's motif (helix, stack, orbit,
 chevron, grid, petal), part count and angle come from the brand's fingerprint,
