@@ -171,6 +171,17 @@ export const COMPONENT_MOTION: Readonly<Record<string, readonly MotionRole[]>> =
   shelf: ['press', 'enter'],
   sheet: ['overlayIn', 'overlayOut'],
   dialog: ['overlayIn', 'overlayOut'],
+  fab: ['press', 'enter'],
+  link: ['press'],
+  rating: ['select'],
+  'number-ticker': ['fill', 'fade'],
+  'number-stepper': ['press'],
+  'otp-input': ['select'],
+  select: ['press', 'overlayIn', 'overlayOut'],
+  'chip-group': ['select'],
+  'avatar-group': ['enter'],
+  calendar: ['select'],
+  'action-sheet': ['overlayIn', 'overlayOut'],
 };
 
 /** Rules a motion system keeps, checked with the design rules. */

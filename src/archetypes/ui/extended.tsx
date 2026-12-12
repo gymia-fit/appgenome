@@ -1,0 +1,625 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { useTheme } from '../../runtime/theme';
+import { haptic } from './blocks';
+import { Avatar, Sheet } from './controls';
+import { Icon, IconTile } from './kit';
+import { Selectable, useTween } from './motion';
+import { Button, Row, Tap, Txt } from './primitives';
+
+/**
+ * Components found in two or more of the libraries we surveyed (shadcn/ui,
+ * HeroUI, Mantine, gluestack, Tamagui, React Native Paper, React Native
+ * Elements) that this kit lacked. Like the rest of the kit, each reads its
+ * genes from the theme and every size from the tokens.
+ */
+
+/* ------------------------------- Actions ------------------------------- */
+
+/**
+ * Floating action button: the screen's one primary action, floating above the
+ * content (M3 FAB, Paper FAB, gluestack Fab). `label: extended` shows the label
+ * next to the icon; `icon` keeps it as the accessible name only.
+ */
+export const Fab = ({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) => {
+  const theme = useTheme();
+  const extended = theme.genes.fab?.label === 'extended';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => {
+        haptic(theme, 'select');
+        onPress();
+      }}
+      style={({ pressed }) => ({
+        minWidth: theme.ui.fab,
+        height: theme.ui.fab,
+        paddingHorizontal: extended ? theme.ui.space.inset : 0,
+        borderRadius: theme.shape.fab,
+        backgroundColor: theme.colors.accent,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        alignSelf: 'flex-start',
+        gap: theme.ui.space.inline,
+        ...theme.lift('glow'),
+        transform: [{ scale: pressed ? theme.ui.pressedScale : 1 }],
+      })}
+    >
+      <Icon name={icon} size="md" color={theme.colors.onAccent} />
+      {extended ? <Txt variant="headline" color={theme.colors.onAccent}>{label}</Txt> : null}
+    </Pressable>
+  );
+};
+
+/** Inline text link. `underline: always` marks it at rest; `pressed` only while pressed (colour carries it at rest). */
+export const Link = ({ children, onPress }: { children: string; onPress: () => void }) => {
+  const theme = useTheme();
+  const always = theme.genes.link?.underline !== 'pressed';
+  return (
+    <Pressable accessibilityRole="link" onPress={onPress} style={{ minHeight: theme.ui.hit, justifyContent: 'center', alignSelf: 'flex-start' }}>
+      {({ pressed }) => (
+        <Txt color={theme.colors.accentText} style={{ textDecorationLine: always || pressed ? 'underline' : 'none', opacity: pressed ? theme.ui.pressedOpacity : 1 }}>
+          {children}
+        </Txt>
+      )}
+    </Pressable>
+  );
+};
+
+/* -------------------------------- Inputs ------------------------------- */
+
+/**
+ * Rating: 1 to `max` stars or hearts. Read-only without `onChange`. Empty
+ * glyphs are outlined, or filled in a muted tone (`empty: muted`). Screen
+ * readers get one adjustable control.
+ */
+export const Rating = ({ value, max = 5, onChange, label }: { value: number; max?: number; onChange?: (v: number) => void; label: string }) => {
+  const theme = useTheme();
+  const glyph = theme.genes.rating?.glyph === 'heart' ? 'heart' : 'star';
+  const muted = theme.genes.rating?.empty === 'muted';
+  const set = (v: number) => onChange?.(Math.max(1, Math.min(max, v)));
+  return (
+    <View
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 1, max, now: value, text: `${value} of ${max}` }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => set(value + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
+      style={{ flexDirection: 'row' }}
+    >
+      {Array.from({ length: max }, (_, i) => {
+        const on = i < value;
+        const color = on ? theme.colors.accent : muted ? theme.colors.surfaceAlt : theme.system.border.strong;
+        const mark = <Icon name={glyph} size="md" color={color} />;
+        return onChange ? (
+          <Tap key={i} label={`${i + 1}`} onPress={() => set(i + 1)}>
+            <Selectable on={on}>{mark}</Selectable>
+          </Tap>
+        ) : (
+          <View key={i} style={{ paddingHorizontal: theme.ui.space.hairline }}>{mark}</View>
+        );
+      })}
+    </View>
+  );
+};
+
+/**
+ * Number stepper: a count changed one step at a time (reps, weight, guests).
+ * `layout: inline` groups minus, value and plus in one track; `split` puts the
+ * value between two separate buttons. Buttons are tonal or outlined.
+ */
+export const NumberStepper = ({
+  value,
+  onChange,
+  label,
+  min = 0,
+  max = Number.MAX_SAFE_INTEGER,
+  step = 1,
+  unit,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  label: string;
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+}) => {
+  const theme = useTheme();
+  const inline = theme.genes['number-stepper']?.layout !== 'split';
+  const outline = theme.genes['number-stepper']?.buttons === 'outline';
+  const set = (v: number) => {
+    const next = Math.max(min, Math.min(max, v));
+    if (next !== value) haptic(theme, 'select');
+    onChange(next);
+  };
+  const size = theme.system.size.button;
+  const btn = (icon: 'minus' | 'plus', delta: number, disabled: boolean) => (
+    <Tap label={`${icon === 'minus' ? 'Decrease' : 'Increase'} ${label}`} onPress={disabled ? undefined : () => set(value + delta)}>
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: inline ? Math.max(0, theme.shape.button - theme.ui.space.hairline) : theme.shape.button,
+          backgroundColor: outline ? 'transparent' : theme.colors.accentSoft,
+          borderWidth: outline ? theme.ui.track.line / 2 : 0,
+          borderColor: theme.system.border.strong,
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: disabled ? theme.system.state.disabledContent : 1,
+        }}
+      >
+        <Icon name={icon} size="sm" color={outline ? theme.colors.text : theme.colors.accentText} />
+      </View>
+    </Tap>
+  );
+  return (
+    <View style={{ gap: theme.ui.space.tight }}>
+      <Txt variant="label">{label}</Txt>
+      <View
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={label}
+        accessibilityValue={{ min, max, now: value, text: unit ? `${value} ${unit}` : `${value}` }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(e) => set(value + (e.nativeEvent.actionName === 'increment' ? step : -step))}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          alignSelf: 'flex-start',
+          gap: theme.ui.space.inline,
+          padding: inline ? theme.ui.space.hairline : 0,
+          borderRadius: theme.shape.button,
+          backgroundColor: inline ? theme.colors.surfaceAlt : 'transparent',
+        }}
+      >
+        {btn('minus', -step, value <= min)}
+        <View style={{ minWidth: theme.ui.column.narrow, alignItems: 'center' }}>
+          <Txt variant="title" style={{ fontVariant: ['tabular-nums'] }}>{value}</Txt>
+          {unit ? <Txt variant="micro" muted>{unit}</Txt> : null}
+        </View>
+        {btn('plus', step, value >= max)}
+      </View>
+    </View>
+  );
+};
+
+/**
+ * One-time code input: `length` cells filled from one hidden field, so paste
+ * and SMS autofill work. Cells are boxes or underlines; `group: split` adds a
+ * gap in the middle (123 456), easier to read back.
+ */
+export const OtpInput = ({ value, onChange, label, length = 6, error }: { value: string; onChange: (v: string) => void; label: string; length?: number; error?: string }) => {
+  const theme = useTheme();
+  const [focused, setFocused] = useState(false);
+  const input = useRef<TextInput>(null);
+  const underline = theme.genes['otp-input']?.cell === 'underline';
+  const split = theme.genes['otp-input']?.group === 'split' && length % 2 === 0;
+  const cell = theme.system.size.input;
+  return (
+    <View style={{ gap: theme.ui.space.tight }}>
+      <Txt variant="label">{label}</Txt>
+      <Pressable accessibilityLabel={label} onPress={() => input.current?.focus()} style={{ flexDirection: 'row', gap: theme.ui.space.inline, alignSelf: 'flex-start' }}>
+        {Array.from({ length }, (_, i) => {
+          const active = focused && (i === value.length || (i === length - 1 && value.length === length));
+          const color = error ? theme.colors.danger : active ? theme.colors.accent : theme.system.border.strong;
+          return (
+            <View key={i} style={{ flexDirection: 'row', gap: theme.ui.space.inline }}>
+              {split && i === length / 2 ? <View style={{ width: theme.ui.space.inline }} /> : null}
+              <View
+                style={{
+                  width: cell,
+                  height: cell,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: underline ? 0 : theme.shape.field,
+                  borderWidth: underline ? 0 : active ? theme.ui.track.line : theme.ui.track.line / 2,
+                  borderBottomWidth: active ? theme.ui.track.line : theme.ui.track.line / 2,
+                  borderColor: color,
+                  backgroundColor: underline ? 'transparent' : theme.colors.surface,
+                }}
+              >
+                <Txt variant="title" style={{ fontVariant: ['tabular-nums'] }}>{value[i] ?? ''}</Txt>
+              </View>
+            </View>
+          );
+        })}
+        <TextInput
+          ref={input}
+          value={value}
+          onChangeText={(t) => onChange(t.replace(/\D/g, '').slice(0, length))}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          keyboardType="number-pad"
+          textContentType="oneTimeCode"
+          autoComplete="sms-otp"
+          maxLength={length}
+          accessibilityLabel={label}
+          caretHidden
+          style={[StyleSheet.absoluteFill, { opacity: 0, color: 'transparent' }]}
+        />
+      </Pressable>
+      {error ? <Txt variant="caption" color={theme.colors.danger}>{error}</Txt> : null}
+    </View>
+  );
+};
+
+/** The option list a Select opens: rows in a sheet with a check or a radio on the chosen one. */
+const OptionRows = <T extends string>({ value, options, onPick }: { value: T | null; options: readonly { value: T; label: string }[]; onPick: (v: T) => void }) => {
+  const theme = useTheme();
+  const radio = theme.genes.select?.mark === 'radio';
+  const box = theme.ui.icon.md;
+  return (
+    <View accessibilityRole="radiogroup">
+      {options.map((o, i) => {
+        const on = o.value === value;
+        return (
+          <Tap key={o.value} role="radio" checked={on} label={o.label} onPress={() => onPick(o.value)} align="stretch">
+            <Row
+              style={{
+                minHeight: theme.system.size.row,
+                borderBottomWidth: i === options.length - 1 ? 0 : StyleSheet.hairlineWidth,
+                borderColor: theme.colors.border,
+              }}
+            >
+              <Txt style={{ flex: 1 }} color={on ? theme.colors.accentText : undefined}>{o.label}</Txt>
+              {radio ? (
+                <View style={{ width: box, height: box, borderRadius: box / 2, borderWidth: theme.ui.track.line, borderColor: on ? theme.colors.accent : theme.system.border.strong, alignItems: 'center', justifyContent: 'center' }}>
+                  {on ? <View style={{ width: box / 2, height: box / 2, borderRadius: box / 2, backgroundColor: theme.colors.accent }} /> : null}
+                </View>
+              ) : on ? (
+                <Icon name="check" size="sm" color={theme.colors.accentText} />
+              ) : null}
+            </Row>
+          </Tap>
+        );
+      })}
+    </View>
+  );
+};
+
+/**
+ * Select: pick one of several options. On a phone the list opens in a bottom
+ * sheet (gluestack Actionsheet, HeroUI Native Select). The trigger looks like
+ * a text field, or a compact chip for filters (`trigger: chip`).
+ */
+export const Select = <T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  placeholder = 'Choose',
+}: {
+  value: T | null;
+  options: readonly { value: T; label: string }[];
+  onChange: (v: T) => void;
+  label: string;
+  placeholder?: string;
+}) => {
+  const theme = useTheme();
+  const [open, setOpen] = useState(false);
+  const chip = theme.genes.select?.trigger === 'chip';
+  const current = options.find((o) => o.value === value)?.label;
+  const trigger = chip ? (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        alignSelf: 'flex-start',
+        gap: theme.ui.space.tight,
+        minHeight: theme.system.size.chip,
+        paddingHorizontal: theme.ui.space.stack,
+        borderRadius: theme.shape.chip,
+        backgroundColor: current ? theme.colors.accentSoft : theme.colors.surfaceAlt,
+      }}
+    >
+      <Txt variant="headline" color={current ? theme.colors.accentText : theme.colors.text}>{current ?? label}</Txt>
+      <Icon name="expand" size="sm" color={current ? theme.colors.accentText : theme.colors.textMuted} />
+    </View>
+  ) : (
+    <View style={{ gap: theme.ui.space.tight }}>
+      <Txt variant="label">{label}</Txt>
+      <Row
+        style={{
+          minHeight: theme.system.size.input,
+          paddingHorizontal: theme.ui.space.stack,
+          borderRadius: theme.shape.field,
+          borderWidth: theme.ui.track.line / 2,
+          borderColor: theme.system.border.strong,
+          backgroundColor: theme.colors.surface,
+        }}
+      >
+        <Txt style={{ flex: 1 }} muted={!current} numberOfLines={1}>{current ?? placeholder}</Txt>
+        <Icon name="expand" size="sm" color={theme.colors.textMuted} />
+      </Row>
+    </View>
+  );
+  return (
+    <>
+      <Tap label={`${label}: ${current ?? placeholder}`} onPress={() => setOpen(true)} align={chip ? 'flex-start' : 'stretch'}>
+        {trigger}
+      </Tap>
+      <Sheet visible={open} title={label} onClose={() => setOpen(false)}>
+        <OptionRows
+          value={value}
+          options={options}
+          onPick={(v) => {
+            onChange(v);
+            setOpen(false);
+          }}
+        />
+      </Sheet>
+    </>
+  );
+};
+
+/**
+ * Chip group: several filters on at once (HeroUI TagGroup, Mantine Chip.Group).
+ * Wraps onto lines or scrolls sideways; a selected chip fills with the tint,
+ * or keeps its look and gains a check.
+ */
+export const ChipGroup = <T extends string>({ value, options, onChange, label }: { value: readonly T[]; options: readonly { value: T; label: string }[]; onChange: (v: T[]) => void; label: string }) => {
+  const theme = useTheme();
+  const scroll = theme.genes['chip-group']?.layout === 'scroll';
+  const check = theme.genes['chip-group']?.selected === 'check';
+  const outline = theme.genes.chip?.fill === 'outline';
+  const chips = options.map((o) => {
+    const on = value.includes(o.value);
+    return (
+      <Tap key={o.value} role="checkbox" checked={on} label={o.label} onPress={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}>
+        <Selectable on={on}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: theme.ui.space.tight,
+              minHeight: theme.system.size.chip,
+              paddingHorizontal: theme.ui.space.stack,
+              borderRadius: theme.shape.chip,
+              backgroundColor: on ? theme.colors.accentSoft : outline ? 'transparent' : theme.colors.surfaceAlt,
+              borderWidth: outline || (on && check) ? theme.ui.track.line / 2 : 0,
+              borderColor: on ? theme.colors.accent : theme.system.border.strong,
+            }}
+          >
+            {on && check ? <Icon name="check" size="xs" color={theme.colors.accentText} /> : null}
+            <Txt variant="headline" color={on ? theme.colors.accentText : theme.colors.text}>{o.label}</Txt>
+          </View>
+        </Selectable>
+      </Tap>
+    );
+  });
+  return (
+    <View accessibilityLabel={label} style={{ gap: theme.ui.space.tight }}>
+      <Txt variant="label">{label}</Txt>
+      {scroll ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.ui.space.inline }}>
+          {chips}
+        </ScrollView>
+      ) : (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.ui.space.inline }}>{chips}</View>
+      )}
+    </View>
+  );
+};
+
+/* ------------------------------- Display ------------------------------- */
+
+/**
+ * Avatar group: who is in (a class, a squad). Avatars overlap with a ring in
+ * the surface colour, or sit apart; past `max`, a count tile or nothing.
+ */
+export const AvatarGroup = ({ names, max = 4, size = 'sm' }: { names: readonly string[]; max?: number; size?: 'sm' | 'md' | 'lg' }) => {
+  const theme = useTheme();
+  const stack = theme.genes['avatar-group']?.overlap !== 'spaced';
+  const count = theme.genes['avatar-group']?.overflow !== 'none';
+  const px = theme.ui.avatar[size];
+  const shown = names.slice(0, max);
+  const rest = names.length - shown.length;
+  const ring = stack ? theme.ui.track.line : 0;
+  const shift = stack ? -theme.ui.space.stack : theme.ui.space.tight;
+  return (
+    <View accessibilityLabel={`${names.length} people: ${names.join(', ')}`} style={{ flexDirection: 'row', alignItems: 'center' }}>
+      {shown.map((n, i) => (
+        <View key={`${n}-${i}`} style={{ marginLeft: i === 0 ? 0 : shift, borderRadius: theme.shape.avatar(px + 2 * ring), borderWidth: ring, borderColor: theme.colors.surface }}>
+          <Avatar name={n} size={size} />
+        </View>
+      ))}
+      {rest > 0 && count ? (
+        <View
+          style={{
+            marginLeft: shift,
+            width: px + 2 * ring,
+            height: px + 2 * ring,
+            borderRadius: theme.shape.avatar(px + 2 * ring),
+            borderWidth: ring,
+            borderColor: theme.colors.surface,
+            backgroundColor: theme.colors.surfaceAlt,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Txt variant="micro">+{rest}</Txt>
+        </View>
+      ) : null}
+    </View>
+  );
+};
+
+/**
+ * Number ticker: a number that changes in front of the user (a new total, a
+ * streak). `change: count` rolls through the values with the fill motion;
+ * `fade` cross-fades to the new value. Still brands just show it.
+ */
+export const NumberTicker = ({ value, format = (v) => String(Math.round(v)), variant = 'number' }: { value: number; format?: (v: number) => string; variant?: 'number' | 'title' | 'display' }) => {
+  const theme = useTheme();
+  const fade = theme.genes['number-ticker']?.change === 'fade';
+  const tween = useTween(value, 'fill');
+  const [shown, setShown] = useState(value);
+  const opacity = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (fade) return undefined;
+    const id = tween.addListener(({ value: v }) => setShown(v));
+    return () => tween.removeListener(id);
+  }, [tween, fade]);
+  const d = theme.ui.motion.roles.fade.duration;
+  useEffect(() => {
+    if (!fade) return;
+    if (d === 0) {
+      setShown(value);
+      return;
+    }
+    Animated.timing(opacity, { toValue: 0, duration: d / 2, useNativeDriver: false }).start(() => {
+      setShown(value);
+      Animated.timing(opacity, { toValue: 1, duration: d / 2, useNativeDriver: false }).start();
+    });
+  }, [value, fade, d, opacity]);
+  return (
+    <Animated.View accessible accessibilityLabel={format(value)} style={{ opacity }}>
+      <Txt variant={variant} style={{ fontVariant: ['tabular-nums'] }}>{format(shown)}</Txt>
+    </Animated.View>
+  );
+};
+
+/* ------------------------------ Organisms ------------------------------ */
+
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/**
+ * Calendar: a month to pick a day from (shadcn Calendar, gluestack Calendar).
+ * Weeks start on Monday; today is in the accent; the chosen day is filled or
+ * ringed; `marks` put a dot under days that have something on.
+ */
+export const Calendar = ({ value, onChange, marks = [], month: start }: { value: string | null; onChange: (iso: string) => void; marks?: readonly string[]; month?: string }) => {
+  const theme = useTheme();
+  const ring = theme.genes.calendar?.selected === 'ring';
+  const short = theme.genes.calendar?.weekdays === 'short';
+  const [month, setMonth] = useState(() => {
+    const d = start ? new Date(start) : value ? new Date(value) : new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1);
+  });
+  const [width, setWidth] = useState(0);
+  const gap = theme.ui.calendar.gap;
+  const cols = 7;
+  const cell = width > 0 ? Math.floor((width - gap * (cols - 1)) / cols) : 0;
+  const lead = (month.getDay() + cols - 1) % cols;
+  const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const today = isoDay(new Date());
+  const names = Array.from({ length: cols }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString('en', { weekday: short ? 'short' : 'narrow' }));
+  const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+  const cells = [...Array.from({ length: lead }, () => null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  return (
+    <View style={{ gap: theme.ui.space.inline }} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Tap label="Previous month" onPress={() => shift(-1)}>
+          <Icon name="back" size="md" color={theme.colors.text} />
+        </Tap>
+        <Txt variant="headline">{month.toLocaleDateString('en', { month: 'long', year: 'numeric' })}</Txt>
+        <Tap label="Next month" onPress={() => shift(1)}>
+          <Icon name="next" size="md" color={theme.colors.text} />
+        </Tap>
+      </Row>
+      {cell > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
+          {names.map((n, i) => (
+            <View key={`h${i}`} style={{ width: cell, alignItems: 'center' }}>
+              <Txt variant="micro" muted>{n}</Txt>
+            </View>
+          ))}
+          {cells.map((day, i) => {
+            if (day === null) return <View key={`e${i}`} style={{ width: cell, height: cell }} />;
+            const iso = isoDay(new Date(month.getFullYear(), month.getMonth(), day));
+            const on = iso === value;
+            const isToday = iso === today;
+            const marked = marks.includes(iso);
+            return (
+              <Pressable
+                key={iso}
+                accessibilityRole="button"
+                accessibilityLabel={new Date(month.getFullYear(), month.getMonth(), day).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })}
+                accessibilityState={{ selected: on }}
+                onPress={() => onChange(iso)}
+                style={{
+                  width: cell,
+                  height: cell,
+                  borderRadius: theme.shape.chip,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: on && !ring ? theme.colors.accent : 'transparent',
+                  borderWidth: on && ring ? theme.ui.track.line : 0,
+                  borderColor: theme.colors.accent,
+                }}
+              >
+                <Txt
+                  variant="headline"
+                  color={on && !ring ? theme.colors.onAccent : isToday ? theme.colors.accentText : theme.colors.text}
+                  style={{ fontWeight: isToday || on ? theme.ui.weight.heavy : theme.ui.weight.regular }}
+                >
+                  {day}
+                </Txt>
+                <View style={{ width: theme.ui.dot, height: theme.ui.dot, borderRadius: theme.ui.dot / 2, backgroundColor: marked ? (on && !ring ? theme.colors.onAccent : theme.colors.accent) : 'transparent' }} />
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+    </View>
+  );
+};
+
+export type SheetAction = { label: string; icon: string; onPress: () => void; destructive?: boolean };
+
+/**
+ * Action sheet: what you can do with one thing (gluestack Actionsheet, Paper
+ * Menu, RNE BottomSheet). Actions as rows or as a grid of icon tiles; Cancel
+ * as its own button under them, or as the last row.
+ */
+export const ActionSheet = ({ visible, title, actions, onClose, cancel = 'Cancel' }: { visible: boolean; title: string; actions: readonly SheetAction[]; onClose: () => void; cancel?: string }) => {
+  const theme = useTheme();
+  const grid = theme.genes['action-sheet']?.layout === 'grid';
+  const separate = theme.genes['action-sheet']?.cancel !== 'inline';
+  const run = (a: SheetAction) => {
+    onClose();
+    a.onPress();
+  };
+  const list: ReactNode = grid ? (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: theme.ui.space.stack }}>
+      {actions.map((a) => (
+        <Tap key={a.label} label={a.label} onPress={() => run(a)} style={{ width: `${100 / Math.min(4, actions.length)}%` }}>
+          <View style={{ alignItems: 'center', gap: theme.ui.space.tight }}>
+            <IconTile icon={a.icon} tone={a.destructive ? 'alt' : 'soft'} />
+            <Txt variant="caption" color={a.destructive ? theme.colors.danger : theme.colors.text} numberOfLines={1}>{a.label}</Txt>
+          </View>
+        </Tap>
+      ))}
+    </View>
+  ) : (
+    <View>
+      {actions.map((a, i) => (
+        <Tap key={a.label} label={a.label} onPress={() => run(a)} align="stretch">
+          <Row style={{ minHeight: theme.system.size.row, borderBottomWidth: i === actions.length - 1 && separate ? 0 : StyleSheet.hairlineWidth, borderColor: theme.colors.border }}>
+            <Icon name={a.icon} size="md" color={a.destructive ? theme.colors.danger : theme.colors.text} />
+            <Txt color={a.destructive ? theme.colors.danger : theme.colors.text}>{a.label}</Txt>
+          </Row>
+        </Tap>
+      ))}
+      {separate ? null : (
+        <Tap label={cancel} onPress={onClose} align="stretch">
+          <Row style={{ minHeight: theme.system.size.row }}>
+            <Icon name="close" size="md" color={theme.colors.textMuted} />
+            <Txt muted>{cancel}</Txt>
+          </Row>
+        </Tap>
+      )}
+    </View>
+  );
+  return (
+    <Sheet visible={visible} title={title} onClose={onClose}>
+      {list}
+      {separate || grid ? <Button label={cancel} kind="secondary" onPress={onClose} /> : null}
+    </Sheet>
+  );
+};
+

@@ -22,6 +22,7 @@ export { PhotoHero } from './archetypes/ui/kit';
 export { Shelf } from './archetypes/ui/blocks';
 export { Brandmark, TabBar, TopBar } from './archetypes/nav/shared';
 // Charts
+export { ActionSheet, AvatarGroup, Calendar, ChipGroup, Fab, Link, NumberStepper, NumberTicker, OtpInput, Rating, Select, type SheetAction } from './archetypes/ui/extended';
 export { LineChart, Ring, Sparkline } from './archetypes/ui/charts';
 // Motion
 export { Enter, Selectable, Staggered } from './archetypes/ui/motion';

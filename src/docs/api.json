@@ -1157,6 +1157,320 @@
     "description": "Top app bar: leading (brand or back), trailing actions. No border: content scrolls under a quiet bar.",
     "source": "src/archetypes/nav/shared.tsx"
   },
+  "ActionSheet": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "actions",
+        "type": "readonly SheetAction[]",
+        "required": true
+      },
+      {
+        "name": "onClose",
+        "type": "() => void",
+        "required": true
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "visible",
+        "type": "boolean",
+        "required": true
+      },
+      {
+        "name": "cancel",
+        "type": "string",
+        "required": false,
+        "default": "'Cancel'"
+      }
+    ],
+    "description": "Action sheet: what you can do with one thing (gluestack Actionsheet, Paper\nMenu, RNE BottomSheet). Actions as rows or as a grid of icon tiles; Cancel\nas its own button under them, or as the last row.",
+    "source": "src/archetypes/ui/extended.tsx"
+  },
+  "AvatarGroup": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "names",
+        "type": "readonly string[]",
+        "required": true
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "required": false,
+        "default": "4"
+      },
+      {
+        "name": "size",
+        "type": "'sm' | 'md' | 'lg'",
+        "required": false,
+        "default": "'sm'"
+      }
+    ],
+    "description": "Avatar group: who is in (a class, a squad). Avatars overlap with a ring in\nthe surface colour, or sit apart; past `max`, a count tile or nothing.",
+    "source": "src/archetypes/ui/extended.tsx"
+  },
+  "Calendar": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "onChange",
+        "type": "(iso: string) => void",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "string | null",
+        "required": true
+      },
+      {
+        "name": "marks",
+        "type": "readonly string[]",
+        "required": false,
+        "default": "[]"
+      },
+      {
+        "name": "month",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "description": "Calendar: a month to pick a day from (shadcn Calendar, gluestack Calendar).\nWeeks start on Monday; today is in the accent; the chosen day is filled or\nringed; `marks` put a dot under days that have something on.",
+    "source": "src/archetypes/ui/extended.tsx"
+  },
+  "ChipGroup": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(v: T[]) => void",
+        "required": true
+      },
+      {
+        "name": "options",
+        "type": "readonly { value: T; label: string }[]",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "readonly T[]",
+        "required": true
+      }
+    ],
+    "description": "Chip group: several filters on at once (HeroUI TagGroup, Mantine Chip.Group).\nWraps onto lines or scrolls sideways; a selected chip fills with the tint,\nor keeps its look and gains a check.",
+    "source": "src/archetypes/ui/extended.tsx"
+  },
+  "Fab": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "icon",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onPress",
+        "type": "() => void",
+        "required": true
+      }
+    ],
+    "description": "Floating action button: the screen's one primary action, floating above the\ncontent (M3 FAB, Paper FAB, gluestack Fab). `label: extended` shows the label\nnext to the icon; `icon` keeps it as the accessible name only.",
+    "source": "src/archetypes/ui/extended.tsx"
+  },
+  "Link": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onPress",
+        "type": "() => void",
+        "required": true
+      }
+    ],
+    "description": "Inline text link. `underline: always` marks it at rest; `pressed` only while pressed (colour carries it at rest).",
+    "source": "src/archetypes/ui/extended.tsx"
+  },
+  "NumberStepper": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(v: number) => void",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "required": false,
+        "default": "Number.MAX_SAFE_INTEGER"
+      },
+      {
+        "name": "min",
+        "type": "number",
+        "required": false,
+        "default": "0"
+      },
+      {
+        "name": "step",
+        "type": "number",
+        "required": false,
+        "default": "1"
+      },
+      {
+        "name": "unit",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "description": "Number stepper: a count changed one step at a time (reps, weight, guests).\n`layout: inline` groups minus, value and plus in one track; `split` puts the\nvalue between two separate buttons. Buttons are tonal or outlined.",
+    "source": "src/archetypes/ui/extended.tsx"
+  },
+  "NumberTicker": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "value",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "format",
+        "type": "(v: number) => string",
+        "required": false,
+        "default": "(v) => String(Math.round(v))"
+      },
+      {
+        "name": "variant",
+        "type": "'number' | 'title' | 'display'",
+        "required": false,
+        "default": "'number'"
+      }
+    ],
+    "description": "Number ticker: a number that changes in front of the user (a new total, a\nstreak). `change: count` rolls through the values with the fill motion;\n`fade` cross-fades to the new value. Still brands just show it.",
+    "source": "src/archetypes/ui/extended.tsx"
+  },
+  "OtpInput": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(v: string) => void",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "error",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "length",
+        "type": "number",
+        "required": false,
+        "default": "6"
+      }
+    ],
+    "description": "One-time code input: `length` cells filled from one hidden field, so paste\nand SMS autofill work. Cells are boxes or underlines; `group: split` adds a\ngap in the middle (123 456), easier to read back.",
+    "source": "src/archetypes/ui/extended.tsx"
+  },
+  "Rating": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "required": false,
+        "default": "5"
+      },
+      {
+        "name": "onChange",
+        "type": "(v: number) => void",
+        "required": false
+      }
+    ],
+    "description": "Rating: 1 to `max` stars or hearts. Read-only without `onChange`. Empty\nglyphs are outlined, or filled in a muted tone (`empty: muted`). Screen\nreaders get one adjustable control.",
+    "source": "src/archetypes/ui/extended.tsx"
+  },
+  "Select": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "onChange",
+        "type": "(v: T) => void",
+        "required": true
+      },
+      {
+        "name": "options",
+        "type": "readonly { value: T; label: string }[]",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "T | null",
+        "required": true
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "required": false,
+        "default": "'Choose'"
+      }
+    ],
+    "description": "Select: pick one of several options. On a phone the list opens in a bottom\nsheet (gluestack Actionsheet, HeroUI Native Select). The trigger looks like\na text field, or a compact chip for filters (`trigger: chip`).",
+    "source": "src/archetypes/ui/extended.tsx"
+  },
   "LineChart": {
     "kind": "component",
     "props": [

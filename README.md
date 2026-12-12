@@ -352,6 +352,34 @@ The four example apps' closest pair is now 0.47 apart (genome alone 0.11 to
 `tests/biology.test.ts` (lethal probes, 600 random gyms viable, children
 viable, plasticity viable in 54 member contexts).
 
+## Compared with other UI libraries
+
+The component set was checked against seven popular libraries: shadcn/ui, HeroUI,
+Mantine and Magic UI on the web; gluestack-ui, Tamagui, React Native Paper, React
+Native Elements and HeroUI Native on React Native. Every mobile component that two or
+more of them ship is here:
+
+| Added | Also in |
+|---|---|
+| Select (opens a bottom sheet) | gluestack, Tamagui, HeroUI, shadcn, Mantine |
+| Action sheet | gluestack, Tamagui (Menu), Paper (Menu), HeroUI Native |
+| Floating action button | gluestack, Paper, RN Elements |
+| Code input (OTP) | shadcn, HeroUI, Mantine, HeroUI Native |
+| Number stepper | HeroUI, Mantine |
+| Rating | RN Elements, Mantine, HeroUI |
+| Avatar group | HeroUI, Magic UI |
+| Calendar | shadcn, gluestack, HeroUI |
+| Chip group (multi-select) | HeroUI TagGroup, Mantine Chip.Group |
+| Number ticker | Magic UI, Mantine RollingNumber |
+| Link | gluestack, HeroUI Native, Mantine |
+
+Toast, alert and toggle group are covered by Snackbar, Banner and Segmented control.
+Tooltip, popover, hover card, table, breadcrumb, pagination, menubar and kbd are left
+out: they are desktop patterns (hover, pointer, wide screens). Each new component has
+genes like the rest (a Select's trigger is a field or a chip, a calendar marks the
+chosen day with a fill or a ring), so brands vary them too. The link rules between
+these genes and the existing ones are the next step.
+
 ## The website
 
 `src/site` (landing, showcase, docs). The showcase shows three of the four apps,

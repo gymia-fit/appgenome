@@ -4,6 +4,7 @@ import { useApp } from '../runtime/app-context';
 import { Brandmark, TabBar, TopBar } from './nav/shared';
 import { Shelf, StatTile, StepIndicator, Timeline, WeekStrip } from './ui/blocks';
 import { Accordion, Avatar, Badge, Banner, Checkbox, Dialog, EmptyState, RadioGroup, SearchField, Segmented, Sheet, Slider, Snackbar, Spinner, Switch, Tabs, TextField } from './ui/controls';
+import { ActionSheet, AvatarGroup, Calendar, ChipGroup, Fab, Link, NumberStepper, NumberTicker, OtpInput, Rating, Select } from './ui/extended';
 import { DateTile, IconButton, IconTile, ListRow, PhotoHero, SectionHeader } from './ui/kit';
 import { Button, Card, Chip, Divider, ProgressLine, Row, Txt } from './ui/primitives';
 
@@ -17,6 +18,70 @@ import { Button, Card, Chip, Divider, ProgressLine, Row, Txt } from './ui/primit
 const noop = () => undefined;
 const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((weekday, i) => ({ key: String(i), weekday, day: String(8 + i), count: [1, 0, 2, 0, 1, 0, 0][i]!, today: i === 3 }));
 const RANGE = [{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }] as const;
+
+const RatingDemo = () => {
+  const [v, setV] = useState(4);
+  return <Rating label="Rate this class" value={v} onChange={setV} />;
+};
+const TickerDemo = () => {
+  const [total, setTotal] = useState(1240);
+  return (
+    <Row style={{ justifyContent: 'space-between' }}>
+      <NumberTicker value={total} format={(v) => `${Math.round(v).toLocaleString('en')} kg`} />
+      <Button label="Log a set" kind="secondary" onPress={() => setTotal((t) => t + 400)} />
+    </Row>
+  );
+};
+const StepperDemo = () => {
+  const [kg, setKg] = useState(60);
+  const [reps, setReps] = useState(8);
+  return (
+    <Row>
+      <NumberStepper label="Weight" unit="kg" value={kg} step={2.5} onChange={setKg} />
+      <NumberStepper label="Reps" value={reps} min={1} max={30} onChange={setReps} />
+    </Row>
+  );
+};
+const OtpDemo = () => {
+  const [code, setCode] = useState('482');
+  return <OtpInput label="Code from the text message" value={code} onChange={setCode} />;
+};
+const GOALS = [{ value: 'strength', label: 'Get stronger' }, { value: 'fat', label: 'Lose fat' }, { value: 'move', label: 'Move better' }] as const;
+const SelectDemo = () => {
+  const [goal, setGoal] = useState<(typeof GOALS)[number]['value'] | null>('strength');
+  return <Select label="Main goal" value={goal} options={GOALS} onChange={setGoal} />;
+};
+const KINDS = [{ value: 'strength', label: 'Strength' }, { value: 'cardio', label: 'Cardio' }, { value: 'yoga', label: 'Yoga' }, { value: 'hiit', label: 'HIIT' }] as const;
+const ChipGroupDemo = () => {
+  const [on, setOn] = useState<(typeof KINDS)[number]['value'][]>(['strength', 'yoga']);
+  return <ChipGroup label="Class types" value={on} options={KINDS} onChange={setOn} />;
+};
+const CalendarDemo = () => {
+  const [day, setDay] = useState<string | null>('2026-12-16');
+  return (
+    <Card>
+      <Calendar value={day} onChange={setDay} marks={['2026-12-14', '2026-12-16', '2026-12-19']} month="2026-12-01" />
+    </Card>
+  );
+};
+const ActionSheetDemo = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button label="Workout options" kind="secondary" onPress={() => setOpen(true)} />
+      <ActionSheet
+        visible={open}
+        title="Leg day"
+        onClose={() => setOpen(false)}
+        actions={[
+          { label: 'Edit', icon: 'edit', onPress: noop },
+          { label: 'Share', icon: 'share', onPress: noop },
+          { label: 'Delete', icon: 'delete', destructive: true, onPress: noop },
+        ]}
+      />
+    </>
+  );
+};
 
 const SwitchDemo = () => {
   const [on, setOn] = useState(true);
@@ -271,6 +336,17 @@ const PREVIEWS: Readonly<Record<string, () => ReactNode>> = {
       )}
     />
   ),
+  fab: () => <Fab icon="plus" label="Log a workout" onPress={noop} />,
+  link: () => <Link onPress={noop}>See the class rules</Link>,
+  rating: () => <RatingDemo />,
+  'number-ticker': () => <TickerDemo />,
+  'number-stepper': () => <StepperDemo />,
+  'otp-input': () => <OtpDemo />,
+  select: () => <SelectDemo />,
+  'chip-group': () => <ChipGroupDemo />,
+  'avatar-group': () => <AvatarGroup names={['Alex Moreno', 'Sam Lee', 'Priya Nair', 'Jo Kim', 'Dan Ruiz', 'Mia Chen']} />,
+  calendar: () => <CalendarDemo />,
+  'action-sheet': () => <ActionSheetDemo />,
   sheet: () => <SheetDemo />,
   dialog: () => <DialogDemo />,
   'tab-bar': () => <TabBarDemo />,

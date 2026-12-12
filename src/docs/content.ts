@@ -465,6 +465,158 @@ export const Example = () => {
 };`,
     a11y: 'Alert dialog; cancel is always present and reachable.',
   },
+  fab: {
+    exports: ['Fab'],
+    summary: "The screen's one primary action, floating above the content. Icon only, or extended with its label.",
+    usage: `import { Fab } from 'appgenome';
+
+export const Example = () => <Fab icon="plus" label="Log a workout" onPress={() => undefined} />;`,
+    a11y: 'Button named by its label even when only the icon shows; at least the minimum touch size.',
+  },
+  link: {
+    exports: ['Link'],
+    summary: 'An inline text link in the accent text colour. Underlined always, or only while pressed.',
+    usage: `import { Link } from 'appgenome';
+
+export const Example = () => <Link onPress={() => undefined}>See the class rules</Link>;`,
+    a11y: 'Role link; the touch area meets the minimum height even though the text is smaller.',
+  },
+  rating: {
+    exports: ['Rating'],
+    summary: 'One to five stars or hearts. Pass onChange to make it a control; leave it out to show a score.',
+    usage: `import { useState } from 'react';
+import { Rating } from 'appgenome';
+
+export const Example = () => {
+  const [stars, setStars] = useState(4);
+  return <Rating label="Rate this class" value={stars} onChange={setStars} />;
+};`,
+    a11y: 'One adjustable control: screen readers swipe up and down to change it and hear "4 of 5".',
+  },
+  'number-ticker': {
+    exports: ['NumberTicker'],
+    summary: 'A number that changes in front of the user. Counts to the new value or cross-fades; still brands just show it.',
+    usage: `import { useState } from 'react';
+import { Button, NumberTicker } from 'appgenome';
+
+export const Example = () => {
+  const [total, setTotal] = useState(1240);
+  return (
+    <>
+      <NumberTicker value={total} format={(v) => \`\${Math.round(v).toLocaleString('en')} kg\`} />
+      <Button label="Log a set" kind="secondary" onPress={() => setTotal((t) => t + 400)} />
+    </>
+  );
+};`,
+    a11y: 'Announced once with the final value, not every frame of the count.',
+  },
+  'number-stepper': {
+    exports: ['NumberStepper'],
+    summary: 'A count changed one step at a time: reps, weight, guests. Minus and plus disable at the limits.',
+    usage: `import { useState } from 'react';
+import { NumberStepper } from 'appgenome';
+
+export const Example = () => {
+  const [kg, setKg] = useState(60);
+  return <NumberStepper label="Weight" unit="kg" value={kg} step={2.5} min={0} onChange={setKg} />;
+};`,
+    a11y: 'Adjustable control with increment and decrement actions; each button names what it changes.',
+  },
+  'otp-input': {
+    exports: ['OtpInput'],
+    summary: 'A one-time code in separate cells, typed into one hidden field so paste and SMS autofill work.',
+    usage: `import { useState } from 'react';
+import { OtpInput } from 'appgenome';
+
+export const Example = () => {
+  const [code, setCode] = useState('');
+  return <OtpInput label="Code from the text message" value={code} onChange={setCode} />;
+};`,
+    a11y: 'One text field with the one-time-code content type, so iOS and Android offer the code from the message.',
+  },
+  select: {
+    exports: ['Select'],
+    summary: 'Pick one of several options. The list opens in a bottom sheet; the trigger is a field or a chip.',
+    usage: `import { useState } from 'react';
+import { Select } from 'appgenome';
+
+const GOALS = [
+  { value: 'strength', label: 'Get stronger' },
+  { value: 'fat', label: 'Lose fat' },
+  { value: 'move', label: 'Move better' },
+] as const;
+
+export const Example = () => {
+  const [goal, setGoal] = useState<(typeof GOALS)[number]['value'] | null>(null);
+  return <Select label="Main goal" value={goal} options={GOALS} onChange={setGoal} />;
+};`,
+    a11y: 'The trigger reads its label and current value; options are a radio group in the sheet.',
+  },
+  'chip-group': {
+    exports: ['ChipGroup'],
+    summary: 'Several filters on at once. Wraps or scrolls sideways; selected chips fill with the tint or gain a check.',
+    usage: `import { useState } from 'react';
+import { ChipGroup } from 'appgenome';
+
+const KINDS = [
+  { value: 'strength', label: 'Strength' },
+  { value: 'cardio', label: 'Cardio' },
+  { value: 'yoga', label: 'Yoga' },
+  { value: 'hiit', label: 'HIIT' },
+] as const;
+
+export const Example = () => {
+  const [on, setOn] = useState<(typeof KINDS)[number]['value'][]>(['strength']);
+  return <ChipGroup label="Class types" value={on} options={KINDS} onChange={setOn} />;
+};`,
+    a11y: 'Each chip is a checkbox with its checked state.',
+  },
+  'avatar-group': {
+    exports: ['AvatarGroup'],
+    summary: 'Who is in: a class, a squad. Overlapping or spaced, with a count for the rest.',
+    usage: `import { AvatarGroup } from 'appgenome';
+
+export const Example = () => <AvatarGroup names={['Alex Moreno', 'Sam Lee', 'Priya Nair', 'Jo Kim', 'Dan Ruiz', 'Mia Chen']} />;`,
+    a11y: 'Read as one element: the number of people and their names.',
+  },
+  calendar: {
+    exports: ['Calendar'],
+    summary: 'A month to pick a day from. Today in the accent, the chosen day filled or ringed, dots under busy days.',
+    usage: `import { useState } from 'react';
+import { Calendar } from 'appgenome';
+
+export const Example = () => {
+  const [day, setDay] = useState<string | null>(null);
+  return <Calendar value={day} onChange={setDay} marks={['2026-12-14', '2026-12-16']} month="2026-12-01" />;
+};`,
+    a11y: 'Each day is a button with its full date as the name and its selected state; month arrows are named.',
+  },
+  'action-sheet': {
+    exports: ['ActionSheet'],
+    summary: 'What you can do with one thing, from the bottom of the screen. Rows or a grid of tiles; destructive actions in red.',
+    usage: `import { useState } from 'react';
+import { ActionSheet, Button } from 'appgenome';
+
+export const Example = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button label="Workout options" kind="secondary" onPress={() => setOpen(true)} />
+      <ActionSheet
+        visible={open}
+        title="Leg day"
+        onClose={() => setOpen(false)}
+        actions={[
+          { label: 'Edit', icon: 'edit', onPress: () => undefined },
+          { label: 'Share', icon: 'share', onPress: () => undefined },
+          { label: 'Delete', icon: 'delete', destructive: true, onPress: () => undefined },
+        ]}
+      />
+    </>
+  );
+};`,
+    a11y: 'Modal sheet; Cancel is always there and tapping outside closes it.',
+  },
   'tab-bar': {
     exports: ['TabBar'],
     summary: 'Bottom navigation. Indicator, labels and an optional centre action come from the brand.',

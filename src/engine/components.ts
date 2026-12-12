@@ -52,6 +52,12 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'avatar', code: 'AV', label: 'Avatar', level: 'atom', uses: [], genes: { shape: ['circle', 'squircle', 'square'], fallback: ['initials', 'icon'] } },
   { id: 'divider', code: 'DV', label: 'Divider', level: 'atom', uses: [], genes: { style: ['hairline', 'inset', 'space'] } },
   { id: 'step-indicator', code: 'SI', label: 'Step indicator', level: 'atom', uses: [], genes: { style: ['dots', 'bar', 'numbers'] } },
+  // Added after a survey of shadcn/ui, HeroUI, Mantine, gluestack, Tamagui, React Native Paper and
+  // React Native Elements: the mobile components two or more of them ship that this genome lacked.
+  { id: 'fab', code: 'FB', label: 'Floating action button', level: 'atom', uses: [], genes: { shape: ['circle', 'squircle', 'square'], label: ['icon', 'extended'] } },
+  { id: 'link', code: 'LK', label: 'Link', level: 'atom', uses: [], genes: { underline: ['always', 'pressed'] } },
+  { id: 'rating', code: 'RT', label: 'Rating', level: 'atom', uses: [], genes: { glyph: ['star', 'heart'], empty: ['outline', 'muted'] } },
+  { id: 'number-ticker', code: 'NT', label: 'Number ticker', level: 'atom', uses: [], genes: { change: ['count', 'fade'] } },
   // Molecules: atoms put together.
   { id: 'card', code: 'CD', label: 'Card', level: 'molecule', uses: ['surface', 'text'], genes: { header: ['inline', 'stacked'] } },
   { id: 'list-row', code: 'LR', label: 'List row', level: 'molecule', uses: ['icon-tile', 'surface'], genes: { divider: ['inset', 'full', 'none'], trailing: ['chevron', 'none'] } },
@@ -67,7 +73,14 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'week-strip', code: 'WS', label: 'Week strip', level: 'molecule', uses: ['surface', 'text'], genes: { today: ['fill', 'ring'], marks: ['dot', 'count'] } },
   { id: 'timeline', code: 'TL', label: 'Timeline', level: 'molecule', uses: ['text', 'divider'], genes: { rail: ['line', 'dots'], time: ['leading', 'above'] } },
   { id: 'empty-state', code: 'ES', label: 'Empty state', level: 'molecule', uses: ['icon-tile', 'button', 'text'], genes: { align: ['center', 'start'] } },
+  { id: 'number-stepper', code: 'NS', label: 'Number stepper', level: 'molecule', uses: ['button', 'text'], genes: { layout: ['inline', 'split'], buttons: ['tonal', 'outline'] } },
+  { id: 'otp-input', code: 'OT', label: 'Code input', level: 'molecule', uses: ['text-field'], genes: { cell: ['box', 'underline'], group: ['none', 'split'] } },
+  { id: 'select', code: 'SE', label: 'Select', level: 'molecule', uses: ['text-field', 'sheet', 'list-row'], genes: { trigger: ['field', 'chip'], mark: ['check', 'radio'] } },
+  { id: 'chip-group', code: 'CG', label: 'Chip group', level: 'molecule', uses: ['chip'], genes: { layout: ['wrap', 'scroll'], selected: ['fill', 'check'] } },
+  { id: 'avatar-group', code: 'AG', label: 'Avatar group', level: 'molecule', uses: ['avatar'], genes: { overlap: ['stack', 'spaced'], overflow: ['count', 'none'] } },
   // Organisms: whole regions of a screen.
+  { id: 'calendar', code: 'CL', label: 'Calendar', level: 'organism', uses: ['date-tile', 'surface', 'button'], genes: { selected: ['fill', 'ring'], weekdays: ['letter', 'short'] } },
+  { id: 'action-sheet', code: 'AS', label: 'Action sheet', level: 'organism', uses: ['sheet', 'list-row', 'icon-tile'], genes: { layout: ['list', 'grid'], cancel: ['separate', 'inline'] } },
   { id: 'photo-hero', code: 'PH', label: 'Photo hero', level: 'organism', uses: ['button', 'chip', 'surface'], genes: { align: ['bottom', 'center'], scrim: ['gradient', 'band'], aspect: ['wide', 'tall'] } },
   { id: 'tab-bar', code: 'TB', label: 'Tab bar', level: 'organism', uses: ['icon-tile', 'button'], genes: { indicator: ['pill', 'underline', 'dot'], labels: ['always', 'active'] } },
   { id: 'top-bar', code: 'TP', label: 'Top bar', level: 'organism', uses: ['icon-tile', 'text'], genes: { brand: ['logo-name', 'name'] } },

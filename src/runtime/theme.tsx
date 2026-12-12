@@ -37,6 +37,8 @@ export type Theme = {
     field: number;
     search: number;
     switchTrack: number;
+    /** Floating action button corner, from its gene. */
+    fab: number;
     /** Avatar corner for a given avatar size. */
     avatar: (size: number) => number;
   };
@@ -118,6 +120,7 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
       badge: shapeRadius(genes.badge?.shape, ui.icon.md),
       field: Math.min(r.md, system.size.input / 2),
       search: genes.search?.shape === 'pill' ? system.size.input / 2 : Math.min(r.md, system.size.input / 2),
+      fab: shapeRadius(genes.fab?.shape, ui.fab),
       switchTrack: genes.switch?.track === 'rounded' ? ui.space.inline : ui.icon.xl / 2,
       avatar: (size: number) =>
         genes.avatar?.shape === 'square' ? Math.min(r.sm, size / 2) : genes.avatar?.shape === 'squircle' ? Math.round((shapeRadius(genes['icon-tile']?.shape, ui.leading) / ui.leading) * size) : size / 2,

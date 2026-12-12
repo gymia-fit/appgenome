@@ -193,6 +193,17 @@ export const COMPONENT_TOKENS: Readonly<Record<string, readonly string[]>> = {
   shelf: ['ui.shelf', 'ui.space.gutter', 'radius.lg', 'ui.motion.roles.press'],
   sheet: ['radius.xl', 'ui.sheetHandle', 'ui.overlay', 'ui.motion.roles.overlayIn', 'ui.motion.roles.overlayOut'],
   dialog: ['radius.xl', 'inset', 'ui.overlay', 'ui.motion.roles.overlayIn', 'ui.motion.roles.overlayOut'],
+  fab: ['ui.fab', 'ui.icon.md', 'ui.glow', 'ui.space.inset', 'colors.accent', 'colors.onAccent', 'ui.pressedScale'],
+  link: ['ui.hit', 'type.body', 'colors.accentText', 'ui.pressedOpacity'],
+  rating: ['ui.icon.md', 'ui.hit', 'colors.accent', 'colors.surfaceAlt', 'border.strong'],
+  'number-ticker': ['type.number', 'type.title', 'type.display'],
+  'number-stepper': ['size.button', 'ui.column.narrow', 'type.title', 'type.label', 'ui.space.hairline', 'colors.accentSoft', 'colors.surfaceAlt', 'radius'],
+  'otp-input': ['size.input', 'ui.track.line', 'type.title', 'border.strong', 'colors.accent', 'colors.danger'],
+  select: ['size.input', 'size.chip', 'size.row', 'type.body', 'type.label', 'border.strong', 'colors.accentSoft', 'radius'],
+  'chip-group': ['size.chip', 'ui.space.stack', 'ui.space.inline', 'type.label', 'colors.accentSoft', 'colors.accent', 'radius'],
+  'avatar-group': ['ui.avatar', 'ui.track.line', 'ui.space.stack', 'ui.type.micro', 'colors.surface', 'colors.surfaceAlt'],
+  calendar: ['ui.calendar', 'ui.dot', 'type.body', 'type.label', 'colors.accent', 'colors.onAccent', 'colors.accentText', 'ui.track.line'],
+  'action-sheet': ['radius.xl', 'size.row', 'ui.icon.md', 'ui.leading', 'ui.overlay', 'colors.danger'],
 };
 
 /** Flattened tokens under the prefixes a component reads. */
