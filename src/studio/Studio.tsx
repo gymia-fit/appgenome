@@ -39,13 +39,16 @@ const C = {
 
 /** Hand-written one-liners for the bundled demo gyms; generated apps fall back to their tagline. */
 const STORY: Record<string, { kicker: string; line: string }> = {
-  'corner-gym': { kicker: 'Simplest', line: 'A neighbourhood gym with nothing extra to sell. Calm, minimal brand, no features turned on, so the app is one big button.' },
-  'bloom-studio': { kicker: 'Calm', line: 'A yoga and mobility studio. Soft, warm photo and a sage logo, so there is no tab bar: a quiet hub, a guided flow and a journal.' },
-  'iron-forge': { kicker: 'Intense', line: 'A strength gym with a shop and a leaderboard. Hot orange, dark, dense photo, so bottom tabs, a numbers dashboard and a lifting HUD.' },
-  'apex-lab': { kicker: 'Most complex', line: 'A performance lab with classes, nutrition, wearables and coaching. Ten sections, so a More menu and a command-centre home full of charts.' },
+  'corner-gym': { kicker: 'Minimal', line: 'A neighbourhood big-box gym. Calm, minimal blue brand, so a menu hub and a home that is one big start button.' },
+  'bloom-studio': { kicker: 'Calm', line: 'A yoga and mobility studio. Soft, warm photo and a sage logo, so a quiet hub, a guided flow and a journal.' },
+  'iron-forge': { kicker: 'Intense', line: 'A CrossFit box. Hot orange, dark, dense photo, so tabs with a More sheet, a numbers dashboard and a lifting HUD.' },
+  'apex-lab': { kicker: 'Data-heavy', line: 'A personal-training lab. Dark, technical brand, so tabs with a More sheet and a command-centre home full of charts.' },
 };
 
-/** Simplest first, so the picker reads as a scale. */
+/**
+ * Calmest first. All four gyms have the same features switched on, so every
+ * difference between their apps comes from the brand and the gym type.
+ */
 const ORDER = ['corner-gym', 'bloom-studio', 'iron-forge', 'apex-lab'];
 const ORDERED_IDS = [...APP_IDS].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
 
@@ -448,7 +451,7 @@ export const Studio = () => {
           </View>
           <View style={[s.stats, narrow && { flexDirection: 'column' }]}>
             <View style={s.stat}><Text style={s.statValue}>{APP_IDS.length} apps + 1</Text><Text style={s.caption}>generated apps plus the bare skeleton, all on one domain core, zero per-app code</Text></View>
-            <View style={s.stat}><Text style={s.statValue}>{spread !== null ? spread.toFixed(2) : '–'}</Text><Text style={s.caption}>structural distance, simple ↔ complex (1 = nothing shared)</Text></View>
+            <View style={s.stat}><Text style={s.statValue}>{spread !== null ? spread.toFixed(2) : '–'}</Text><Text style={s.caption}>structural distance, calmest ↔ most intense, same features (1 = nothing shared)</Text></View>
             <View style={s.stat}><Text style={s.statValue}>1029 → 43</Text><Text style={s.caption}>look-alike apps in a simulated fleet of 3,000 gyms, before → after the diversity rule</Text></View>
           </View>
         </View>
@@ -502,7 +505,7 @@ export const Studio = () => {
 
         <Section
           eyebrow="The apps"
-          title="Pick a gym, see why its app looks like that"
+          title="Same features, four brands: pick one, see why its app looks like that"
           intro="Each app below was generated, not designed. The panel shows the inputs the engine read and the reason behind each choice, computed from the same numbers the generator used."
           onLayout={(y) => { anchors.current.apps = y; }}
         >

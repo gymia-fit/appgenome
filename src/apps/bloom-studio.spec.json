@@ -19,8 +19,13 @@
     "seed": 785685625,
     "features": {
       "classes": true,
-      "shop": false,
-      "community": true
+      "shop": true,
+      "community": true,
+      "nutrition": true,
+      "body": true,
+      "coach": true,
+      "wearables": true,
+      "checkin": true
     },
     "profile": "yoga",
     "assets": {
@@ -55,7 +60,12 @@
       "home",
       "classes",
       "community",
-      "train"
+      "train",
+      "shop",
+      "progress",
+      "nutrition",
+      "body",
+      "coach"
     ],
     "primaryAction": null
   },
@@ -67,7 +77,8 @@
         "practice-card",
         "classes-list",
         "intention",
-        "announcement"
+        "announcement",
+        "week-dots"
       ]
     },
     "train": {
@@ -82,12 +93,28 @@
       "archetype": "community.circle",
       "blocks": []
     },
+    "shop": {
+      "archetype": "shop.grid",
+      "blocks": []
+    },
     "profile": {
       "archetype": "profile.settings",
       "blocks": []
     },
     "classes": {
       "archetype": "classes.timetable",
+      "blocks": []
+    },
+    "nutrition": {
+      "archetype": "nutrition.macros",
+      "blocks": []
+    },
+    "body": {
+      "archetype": "body.metrics",
+      "blocks": []
+    },
+    "coach": {
+      "archetype": "coach.inbox",
       "blocks": []
     },
     "session": {
@@ -103,5 +130,5 @@
     "tone": "calm"
   },
   "locks": [],
-  "fingerprint": "902a1354"
+  "fingerprint": "5fbcae0e"
 }

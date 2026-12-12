@@ -149,7 +149,11 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
         (profile?.tabs?.includes(i.id) ?? false) ||
         (i.reachableVia?.length ?? 0) === 0 && i.priority + (profile?.intents?.[i.id] ?? 0) >= NEEDS_SLOT),
   ).length;
-  const fittingNavs = catalog.navs.filter((n) => n.minDestinations <= destinationCount);
+  // Every section the gym switched on must be reachable: a navigation that cannot
+  // hold all destinations without another way in is not a candidate.
+  const mustReach = eligibleIntents.filter((i) => i.kind === 'destination' && (i.reachableVia?.length ?? 0) === 0).length;
+  const sized = catalog.navs.filter((n) => n.minDestinations <= Math.max(destinationCount, mustReach));
+  const fittingNavs = sized.some((n) => n.maxDestinations >= mustReach) ? sized.filter((n) => n.maxDestinations >= mustReach) : sized;
   const nav =
     (isLocked('navigation') && previous ? findNav(catalog, previous.navigation.archetype) : undefined) ??
     pickBest(
@@ -176,8 +180,10 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
       .map((i) => ({
         id: i.id,
         score: i.priority + (profile?.intents?.[i.id] ?? 0) + affinity(v, i.vector) * 4 - ((i.reachableVia?.length ?? 0) > 0 ? 2 : 0),
-        // A required intent with no other way in must hold a slot, whatever its score; so must the profile's core tabs.
-        mustHave: (i.required === true && (i.reachableVia?.length ?? 0) === 0) || (profile?.tabs?.includes(i.id) ?? false),
+        // The profile's core tabs always hold a slot, whatever their score.
+        // Any destination with no other way in needs one too, or members could never open it;
+        // the navigation was already chosen to have room for all of them.
+        mustHave: (i.reachableVia?.length ?? 0) === 0 || (profile?.tabs?.includes(i.id) ?? false),
       }))
       .sort((a, b) => b.score - a.score);
     const span = nav.maxDestinations - nav.minDestinations;

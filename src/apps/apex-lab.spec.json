@@ -24,7 +24,8 @@
       "community": true,
       "shop": true,
       "classes": true,
-      "wearables": true
+      "wearables": true,
+      "checkin": true
     },
     "profile": "pt",
     "assets": {
@@ -76,6 +77,7 @@
         "readiness-gauge",
         "macro-rings",
         "coach-note",
+        "checkin-pass",
         "today-timeline",
         "week-load",
         "vitals-grid",
@@ -133,5 +135,5 @@
     "tone": "hype"
   },
   "locks": [],
-  "fingerprint": "38da7886"
+  "fingerprint": "c852a1d9"
 }

@@ -4,7 +4,13 @@
   "tagline": "Move gently, every day.",
   "features": {
     "community": true,
-    "shop": false
+    "shop": true,
+    "classes": true,
+    "nutrition": true,
+    "body": true,
+    "coach": true,
+    "wearables": true,
+    "checkin": true
   },
   "profile": "yoga"
 }

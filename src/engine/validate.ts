@@ -116,6 +116,9 @@ export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
       issues.push(err('screen.missing', `screens.${intent.id}`, `no screen for "${intent.id}"`));
     } else if (intent.required && !reached.has(intent.id)) {
       issues.push(err('intent.unreachable', `screens.${intent.id}`, `required screen "${intent.label}" cannot be reached`));
+    } else if (intent.kind === 'destination' && !reached.has(intent.id) && intent.requiresFeature) {
+      // The owner switched this feature on: members must be able to find it.
+      issues.push(err('intent.hidden', `screens.${intent.id}`, `"${intent.label}" is switched on but members cannot reach it`));
     } else if (intent.kind === 'destination' && !reached.has(intent.id)) {
       issues.push(warn('intent.hidden', `screens.${intent.id}`, `"${intent.label}" is built but not reachable`));
     }

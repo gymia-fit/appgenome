@@ -21,7 +21,11 @@
       "classes": true,
       "community": true,
       "checkin": true,
-      "shop": true
+      "shop": true,
+      "nutrition": true,
+      "body": true,
+      "coach": true,
+      "wearables": true
     },
     "profile": "crossfit",
     "assets": {
@@ -51,15 +55,20 @@
     "motion": "still"
   },
   "navigation": {
-    "archetype": "tabs.bottom",
+    "archetype": "tabs.more",
     "destinations": [
       "home",
       "classes",
       "progress",
       "train",
-      "community"
+      "community",
+      "body",
+      "nutrition",
+      "coach",
+      "shop",
+      "profile"
     ],
-    "primaryAction": "session"
+    "primaryAction": null
   },
   "screens": {
     "home": {
@@ -86,7 +95,7 @@
       "blocks": []
     },
     "community": {
-      "archetype": "community.leaderboard",
+      "archetype": "community.circle",
       "blocks": []
     },
     "shop": {
@@ -99,6 +108,18 @@
     },
     "classes": {
       "archetype": "classes.timetable",
+      "blocks": []
+    },
+    "nutrition": {
+      "archetype": "nutrition.macros",
+      "blocks": []
+    },
+    "body": {
+      "archetype": "body.metrics",
+      "blocks": []
+    },
+    "coach": {
+      "archetype": "coach.inbox",
       "blocks": []
     },
     "session": {
@@ -114,5 +135,5 @@
     "tone": "coach"
   },
   "locks": [],
-  "fingerprint": "ade8226c"
+  "fingerprint": "2f8c9984"
 }

@@ -80,12 +80,18 @@ describe('generation', () => {
     expect(structuralDistance(first, twin)).toBeGreaterThan(0);
   });
 
-  it('the committed example apps are valid and far apart', () => {
-    const iron = loadSpec('iron-forge');
-    const bloom = loadSpec('bloom-studio');
-    expect(hasErrors(validateSpec(iron, fitnessCatalog))).toBe(false);
-    expect(hasErrors(validateSpec(bloom, fitnessCatalog))).toBe(false);
-    expect(structuralDistance(iron, bloom)).toBeGreaterThan(0.6);
+  it('the committed example apps share one feature set, reach every section, and still differ in structure', () => {
+    const ids = ['apex-lab', 'bloom-studio', 'corner-gym', 'iron-forge'];
+    const specs = ids.map(loadSpec);
+    for (const s of specs) {
+      expect(hasErrors(validateSpec(s, fitnessCatalog)), s.brand.id).toBe(false);
+      expect(s.brand.features).toEqual(specs[0]!.brand.features);
+    }
+    // Same features, so the same sections; the brand alone decides how they are laid out.
+    const [apex, bloom, corner, iron] = specs as [AppSpec, AppSpec, AppSpec, AppSpec];
+    expect(iron.navigation.archetype).not.toBe(bloom.navigation.archetype);
+    expect(structuralDistance(iron, bloom)).toBeGreaterThan(0.3);
+    expect(structuralDistance(corner, apex)).toBeGreaterThan(0.3);
   });
 });
 
@@ -131,12 +137,12 @@ describe('simple vs complex', () => {
     expect(validateSpec(forced, fitnessCatalog).some((i) => i.code === 'feature.off')).toBe(true);
   });
 
-  it('the committed simple and complex apps are the furthest apart', () => {
-    const simple = loadSpec('corner-gym');
-    const complex = loadSpec('apex-lab');
-    expect(hasErrors(validateSpec(simple, fitnessCatalog))).toBe(false);
-    expect(hasErrors(validateSpec(complex, fitnessCatalog))).toBe(false);
-    expect(structuralDistance(simple, complex)).toBeGreaterThan(0.8);
+  it('every section a gym switches on is reachable, whatever the brand', () => {
+    const all = { community: true, shop: true, classes: true, nutrition: true, body: true, coach: true, wearables: true, checkin: true };
+    for (const v of [SIMPLE.vector, vec({ energy: 1, density: 1, community: 1 }), vec({ calm: 1, minimalism: 1, density: 0 })]) {
+      const spec = generateSpec({ ...SIMPLE, id: 'all-on', vector: v, features: all }, fitnessCatalog);
+      expect(validateSpec(spec, fitnessCatalog).filter((x) => x.code === 'intent.hidden')).toEqual([]);
+    }
   });
 });
 

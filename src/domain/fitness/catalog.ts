@@ -39,7 +39,8 @@ export const fitnessCatalog: Catalog = {
       label: 'Home hub with pages',
       vector: vec({ calm: 0.9, minimalism: 0.85, warmth: 0.7, density: 0.15, energy: 0.2 }),
       minDestinations: 2,
-      maxDestinations: 6,
+      // A menu is a list: it holds every section a gym has (the cost is the extra tap, below).
+      maxDestinations: 10,
       supportsPrimaryAction: false,
       // Every section switch goes back through home (NN/g: hubs suit one-branch-per-visit apps).
       hiddenCost: 0.06,
@@ -50,7 +51,8 @@ export const fitnessCatalog: Catalog = {
       label: 'Top chip rail',
       vector: vec({ community: 0.85, playfulness: 0.8, energy: 0.6, minimalism: 0.4 }),
       minDestinations: 3,
-      maxDestinations: 6,
+      // A scrolling chip rail fits more than a tab bar, but past eight chips most scroll off.
+      maxDestinations: 8,
       supportsPrimaryAction: false,
       // Top tabs are built for siblings inside a destination; as primary nav they scroll away.
       hiddenCost: 0.04,

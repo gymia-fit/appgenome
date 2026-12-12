@@ -19,7 +19,13 @@
     "seed": 869301890,
     "features": {
       "checkin": true,
-      "classes": false
+      "classes": true,
+      "community": true,
+      "shop": true,
+      "nutrition": true,
+      "body": true,
+      "coach": true,
+      "wearables": true
     },
     "profile": "bigbox",
     "assets": {
@@ -53,8 +59,13 @@
     "destinations": [
       "home",
       "train",
+      "classes",
       "progress",
-      "profile"
+      "community",
+      "nutrition",
+      "body",
+      "coach",
+      "shop"
     ],
     "primaryAction": null
   },
@@ -75,8 +86,32 @@
       "archetype": "progress.journal",
       "blocks": []
     },
+    "community": {
+      "archetype": "community.leaderboard",
+      "blocks": []
+    },
+    "shop": {
+      "archetype": "shop.grid",
+      "blocks": []
+    },
     "profile": {
       "archetype": "profile.settings",
+      "blocks": []
+    },
+    "classes": {
+      "archetype": "classes.timetable",
+      "blocks": []
+    },
+    "nutrition": {
+      "archetype": "nutrition.macros",
+      "blocks": []
+    },
+    "body": {
+      "archetype": "body.metrics",
+      "blocks": []
+    },
+    "coach": {
+      "archetype": "coach.inbox",
       "blocks": []
     },
     "session": {
@@ -92,5 +127,5 @@
     "tone": "calm"
   },
   "locks": [],
-  "fingerprint": "183964a0"
+  "fingerprint": "3e082cc2"
 }

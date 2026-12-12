@@ -4,8 +4,8 @@
 
 **Live demo: https://gymia-fit.github.io/appgenome/** — four generated apps side by side,
 editable by chat, running entirely in your browser. Open one full screen:
-[simple](https://gymia-fit.github.io/appgenome/?app=corner-gym) ·
-[complex](https://gymia-fit.github.io/appgenome/?app=apex-lab) ·
+[Corner Gym](https://gymia-fit.github.io/appgenome/?app=corner-gym) ·
+[Apex Lab](https://gymia-fit.github.io/appgenome/?app=apex-lab) ·
 [Iron Forge](https://gymia-fit.github.io/appgenome/?app=iron-forge) ·
 [Bloom Studio](https://gymia-fit.github.io/appgenome/?app=bloom-studio)
 
@@ -21,25 +21,25 @@ AppSpec ──(one React Native runtime + archetype renderers)──▶ the app
 owner chat ──▶ typed operations ──▶ validated AppSpec (never code)
 ```
 
-Four example gyms are included, each generated only from its logo, photo and the list
-of features the gym offers:
+Four example gyms are included, each generated only from its logo, photo and gym type.
+All four have **the same features switched on** (community, shop, classes, nutrition,
+body, coach, wearables, check-in), so every difference below comes from the brand:
 
-| | Corner Gym (simple) | Bloom Studio | Iron Forge | Apex Lab (complex) |
+| | Corner Gym | Bloom Studio | Iron Forge | Apex Lab |
 |---|---|---|---|---|
-| Features | none | community | community, shop | community, shop, classes, nutrition, body, coach, wearables |
-| Navigation | home hub, 4 places | home hub + full-screen menu | 5 bottom tabs + centre start | 4 tabs + "More" sheet, 10 places |
-| Home | one big start button | photo-led sanctuary | numbers dashboard | command centre: readiness gauge, vitals sparklines, macro rings, timeline, coach note, rank |
+| Gym type | big box | yoga studio | CrossFit box | personal training |
+| Navigation | menu hub, 9 sections | menu hub, 9 sections | 4 tabs + "More" sheet, 10 sections | 4 tabs + "More" sheet, 10 sections |
+| Home | one big start button | photo-led sanctuary | numbers dashboard | command centre: readiness gauge, macro rings, timeline, coach note |
 | Session | guided flow | guided flow | strength HUD | strength HUD |
-| Extra screens | – | circle | leaderboard, shop | timetable with capacity + waitlist, macro tracker with water, body trends + recovery charts, coach inbox |
+| Train / progress | collections / journal | collections / journal | list / charts | list / charts |
 | Type / tone / scheme | plain sans / calm / light | editorial serif / calm / light | technical mono / coach / dark | condensed / hype / dark |
 
-Structural distance (0 = same app, 1 = nothing shared): simple ↔ complex **0.85**,
-Bloom ↔ Iron **0.77**.
+Structural distance (0 = same app, 1 = nothing shared) with identical features:
+Corner ↔ Apex **0.44**, Bloom ↔ Iron **0.44**; the two calm brands sit closest (0.19).
 
-The complex screens are not a different code base: they are more archetypes in the same
-catalog, gated by feature. A gym without wearables can never get the command centre;
-a gym with ten destinations never gets a five-tab bar (each destination a navigation
-model cannot hold costs it score).
+Every section a gym switches on must be reachable: the generator only considers
+navigation models with room for all of them (a menu hub holds 10, a top rail 8, a tab
+bar 5, tabs + More 10), and the validator refuses an app where one is built but hidden.
 
 ### The smallest example
 

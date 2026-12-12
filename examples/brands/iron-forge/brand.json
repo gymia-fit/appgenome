@@ -5,6 +5,11 @@
   "features": {
     "community": true,
     "shop": true,
+    "classes": true,
+    "nutrition": true,
+    "body": true,
+    "coach": true,
+    "wearables": true,
     "checkin": true
   },
   "profile": "crossfit"
