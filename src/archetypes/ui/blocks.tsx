@@ -150,27 +150,96 @@ export const Shelf = <T,>({
   );
 };
 
-/** Where the member is in a short flow. Genes: dots, a segmented bar, or "Step 2 of 4". */
+/**
+ * Where the member is in a short flow (a pager). Every part is a gene, so each
+ * brand draws it differently and the rules keep the mix sound:
+ * - style: round dots, square-ended dashes, one segmented bar, or words;
+ * - marker: the current step stretched, grown, ringed, underlined (sub) or only coloured
+ *   (with words it sits at their left);
+ * - trail: steps done keep the accent, or only the current one is lit;
+ * - caption: a "2/4" count beside the marks.
+ */
 export const StepIndicator = ({ step, count }: { step: number; count: number }) => {
   const theme = useTheme();
-  const style = theme.genes['step-indicator']?.style ?? 'dots';
+  const g = theme.genes['step-indicator'] ?? {};
+  const style = g.style ?? 'dots';
+  const marker = g.marker ?? 'stretch';
   const label = useStrings().step(step + 1, count);
-  if (style === 'numbers') return <Txt variant="label" style={{ fontVariant: ['tabular-nums'] }}>{label}</Txt>;
-  const h = style === 'bar' ? theme.ui.track.thin : theme.ui.dot;
-  return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} aria-valuemin={1} aria-valuemax={count} aria-valuenow={step + 1} style={{ flexDirection: 'row', gap: theme.ui.space.tight, alignItems: 'center' }}>
-      {Array.from({ length: count }, (_, i) => (
+  const { dot, track } = theme.ui;
+  const accent = theme.colors.accent;
+  const rest = theme.colors.surfaceAlt;
+  const caption = g.caption === 'count' ? (
+    <Txt variant="micro" color={theme.colors.textMuted} style={{ fontVariant: ['tabular-nums'] }}>{`${step + 1}/${count}`}</Txt>
+  ) : null;
+  const sub = (on: boolean, width: number) => <View style={{ width, height: track.line, borderRadius: track.line / 2, backgroundColor: on ? accent : 'transparent' }} />;
+
+  if (style === 'numbers') {
+    // The marker at the left of the words: the brand's mark for "you are here".
+    const lead =
+      marker === 'sub' ? null : (
         <View
-          key={i}
           style={{
-            height: h,
-            width: style === 'bar' ? undefined : i === step ? theme.ui.dot * 3 : theme.ui.dot,
-            flex: style === 'bar' ? 1 : undefined,
-            borderRadius: h / 2,
-            backgroundColor: i <= step ? theme.colors.accent : theme.colors.surfaceAlt,
+            width: marker === 'stretch' ? dot * 2.5 : marker === 'grow' ? dot * 1.25 : dot,
+            height: marker === 'grow' ? dot * 1.25 : dot,
+            borderRadius: dot,
+            backgroundColor: marker === 'ring' ? 'transparent' : accent,
+            borderWidth: marker === 'ring' ? track.line : 0,
+            borderColor: accent,
           }}
         />
-      ))}
+      );
+    return (
+      <View accessible accessibilityRole="progressbar" accessibilityLabel={label} aria-valuemin={1} aria-valuemax={count} aria-valuenow={step + 1} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.tight }}>
+        {lead}
+        <View style={{ gap: theme.ui.space.hairline }}>
+          <Txt variant="label" style={{ fontVariant: ['tabular-nums'] }}>{label}</Txt>
+          {marker === 'sub' ? sub(true, dot * 3) : null}
+        </View>
+      </View>
+    );
+  }
+
+  const bar = style === 'bar';
+  const h = bar ? track.thin : style === 'dashes' ? track.thin : dot;
+  const w = style === 'dashes' ? dot * 2 : dot;
+  const radius = style === 'dashes' ? Math.min(h / 2, theme.shape.checkbox) : h / 2;
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} aria-valuemin={1} aria-valuemax={count} aria-valuenow={step + 1} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.stack }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.tight, flex: bar ? 1 : undefined }}>
+        {Array.from({ length: count }, (_, i) => {
+          const current = i === step;
+          const lit = current || (g.trail !== 'current' && i < step);
+          const grow = current && marker === 'grow';
+          const ring = current && marker === 'ring';
+          const mh = grow ? (bar ? track.thick : h * 1.5) : ring && !bar ? h * 1.5 : h;
+          const mw = bar ? undefined : current && marker === 'stretch' ? w * 3 : grow || ring ? (style === 'dashes' ? w * 1.25 : mh) : w;
+          const mark = (
+            <View
+              style={{
+                height: mh,
+                width: mw,
+                alignSelf: bar ? 'stretch' : undefined,
+                borderRadius: style === 'dashes' ? radius : mh / 2,
+                backgroundColor: ring ? 'transparent' : lit ? accent : rest,
+                borderWidth: ring ? track.line : 0,
+                borderColor: accent,
+              }}
+            />
+          );
+          const flex = bar ? (current && marker === 'stretch' ? 2 : 1) : undefined;
+          return marker === 'sub' ? (
+            <View key={i} style={{ flex, alignItems: 'center', gap: theme.ui.space.hairline }}>
+              {bar ? <View style={{ alignSelf: 'stretch' }}>{mark}</View> : mark}
+              {sub(current, bar ? dot * 2 : w)}
+            </View>
+          ) : (
+            <View key={i} style={{ flex, justifyContent: 'center' }}>
+              {mark}
+            </View>
+          );
+        })}
+      </View>
+      {caption}
     </View>
   );
 };

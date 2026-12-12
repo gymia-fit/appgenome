@@ -52,7 +52,28 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'badge', code: 'BD', label: 'Badge', level: 'atom', uses: [], genes: { fill: ['soft', 'solid'], shape: ['pill', 'rounded', 'square'] } },
   { id: 'avatar', code: 'AV', label: 'Avatar', level: 'atom', uses: [], genes: { shape: ['circle', 'squircle', 'square'], fallback: ['initials', 'icon'] } },
   { id: 'divider', code: 'DV', label: 'Divider', level: 'atom', uses: [], genes: { style: ['hairline', 'inset', 'space'] } },
-  { id: 'step-indicator', code: 'SI', label: 'Step indicator', level: 'atom', uses: [], genes: { style: ['dots', 'bar', 'numbers'] } },
+  {
+    id: 'step-indicator',
+    code: 'SI',
+    label: 'Step indicator (pager)',
+    level: 'atom',
+    // Decided after the controls whose selection language it borrows (rule pager-selection-language).
+    uses: ['radio', 'tabs'],
+    genes: {
+      /** Round dots, square-ended dashes, one segmented bar, or "Step 2 of 4" in words. */
+      style: ['dots', 'dashes', 'bar', 'numbers'],
+      /**
+       * How the current step stands out: stretched into a pill, grown larger, ringed,
+       * a short bar under it (sub), or only its colour. With `numbers` the marker sits
+       * at the left of the words (a dot, a ring, a short pill, an underline).
+       */
+      marker: ['stretch', 'grow', 'ring', 'sub', 'solid'],
+      /** Steps already done keep the accent (fill) or fade back (current only). */
+      trail: ['fill', 'current'],
+      /** A "2/4" count beside the marks, or none. */
+      caption: ['none', 'count'],
+    },
+  },
   // Added after a survey of shadcn/ui, HeroUI, Mantine, gluestack, Tamagui, React Native Paper and
   // React Native Elements: the mobile components two or more of them ship that this genome lacked.
   { id: 'fab', code: 'FB', label: 'Floating action button', level: 'atom', uses: [], genes: { shape: ['circle', 'squircle', 'square'], label: ['icon', 'extended'] } },
@@ -64,9 +85,37 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'list-row', code: 'LR', label: 'List row', level: 'molecule', uses: ['icon-tile', 'surface'], genes: { divider: ['inset', 'full', 'none'], trailing: ['chevron', 'none'] } },
   { id: 'date-tile', code: 'DT', label: 'Date tile', level: 'molecule', uses: ['surface'], genes: { layout: ['stacked', 'badge'] } },
   { id: 'section-header', code: 'SH', label: 'Section header', level: 'molecule', uses: ['text', 'button'], genes: { action: ['link', 'chevron'] } },
-  { id: 'segmented', code: 'SG', label: 'Segmented control', level: 'molecule', uses: ['chip', 'surface'], genes: { style: ['sliding', 'outlined', 'underline'] } },
+  {
+    id: 'segmented',
+    code: 'SG',
+    label: 'Segmented control',
+    level: 'molecule',
+    uses: ['chip', 'surface', 'tabs'],
+    genes: {
+      /** iOS sliding thumb, M3 outlined buttons, text over an underline, or an accent-filled segment. */
+      style: ['sliding', 'outlined', 'underline', 'solid'],
+      /** A mark before the selected label: a check (M3), a dot, or none. */
+      mark: ['none', 'check', 'dot'],
+    },
+  },
   { id: 'search', code: 'SB', label: 'Search field', level: 'molecule', uses: ['text-field', 'icon-tile'], genes: { shape: ['field', 'pill'], clear: ['icon', 'text'] } },
-  { id: 'tabs', code: 'TS', label: 'In-page tabs', level: 'molecule', uses: ['text', 'badge'], genes: { indicator: ['underline', 'pill'], width: ['fill', 'hug'] } },
+  {
+    id: 'tabs',
+    code: 'TS',
+    label: 'In-page tabs',
+    level: 'molecule',
+    uses: ['text', 'badge'],
+    genes: {
+      /**
+       * The selected tab: a full underline, a short bar under its label (sub), a dot
+       * at the left of its label, or a pill (accent, tinted or outlined).
+       */
+      indicator: ['underline', 'pill', 'sub', 'dot', 'tonal', 'outline'],
+      width: ['fill', 'hug'],
+      /** A hairline baseline under the whole row, or none. */
+      track: ['line', 'none'],
+    },
+  },
   { id: 'banner', code: 'BN', label: 'Banner', level: 'molecule', uses: ['surface', 'icon-tile', 'button'], genes: { style: ['tonal', 'bar', 'outlined'] } },
   { id: 'snackbar', code: 'SN', label: 'Snackbar', level: 'molecule', uses: ['surface', 'button'], genes: { tone: ['inverse', 'surface'], action: ['text', 'button'] } },
   { id: 'accordion', code: 'AC', label: 'Accordion', level: 'molecule', uses: ['list-row', 'divider'], genes: { icon: ['chevron', 'plus'], open: ['one', 'many'] } },
@@ -83,7 +132,20 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'calendar', code: 'CL', label: 'Calendar', level: 'organism', uses: ['date-tile', 'surface', 'button'], genes: { selected: ['fill', 'ring'], weekdays: ['letter', 'short'] } },
   { id: 'action-sheet', code: 'AS', label: 'Action sheet', level: 'organism', uses: ['sheet', 'list-row', 'icon-tile'], genes: { layout: ['list', 'grid'], cancel: ['separate', 'inline'] } },
   { id: 'photo-hero', code: 'PH', label: 'Photo hero', level: 'organism', uses: ['button', 'chip', 'surface'], genes: { align: ['bottom', 'center'], scrim: ['gradient', 'band'], aspect: ['wide', 'tall'] } },
-  { id: 'tab-bar', code: 'TB', label: 'Tab bar', level: 'organism', uses: ['icon-tile', 'button'], genes: { indicator: ['pill', 'underline', 'dot'], labels: ['always', 'active'] } },
+  {
+    id: 'tab-bar',
+    code: 'TB',
+    label: 'Tab bar',
+    level: 'organism',
+    uses: ['icon-tile', 'button', 'tabs'],
+    genes: {
+      /** Tinted pill behind the icon, a line under it, a dot, a line on the bar's top edge, or an accent disc. */
+      indicator: ['pill', 'underline', 'dot', 'topline', 'solid'],
+      labels: ['always', 'active'],
+      /** The active icon stays a line drawing, or is filled in (SF Symbols style). */
+      icon: ['outline', 'fill-active'],
+    },
+  },
   { id: 'top-bar', code: 'TP', label: 'Top bar', level: 'organism', uses: ['icon-tile', 'text'], genes: { brand: ['logo-name', 'name'] } },
   { id: 'shelf', code: 'SV', label: 'Shelf', level: 'organism', uses: ['card', 'section-header'], genes: { peek: ['edge', 'inset'], card: ['wide', 'tall'] } },
   { id: 'sheet', code: 'BS', label: 'Bottom sheet', level: 'organism', uses: ['surface', 'button', 'text'], genes: { handle: ['bar', 'none'], header: ['title', 'title-close'] } },
@@ -129,7 +191,25 @@ const CORNERS_FOR: Record<DesignIntent['shape'], readonly string[]> = {
 
 /** Components filled with the accent colour, beyond the one primary button. */
 const ACCENT_FILLS = (g: Genome): number =>
-  [g['icon-tile']?.fill === 'solid', g['date-tile']?.layout === 'badge', g['tab-bar']?.indicator === 'pill', g.badge?.fill === 'solid', g.tabs?.indicator === 'pill', g['week-strip']?.today === 'fill'].filter(Boolean).length;
+  [g['icon-tile']?.fill === 'solid', g['date-tile']?.layout === 'badge', g['tab-bar']?.indicator === 'pill', g['tab-bar']?.indicator === 'solid', g.badge?.fill === 'solid', g.tabs?.indicator === 'pill' || g.segmented?.style === 'solid', g['week-strip']?.today === 'fill'].filter(Boolean).length;
+
+/**
+ * How a control marks its selected item, as a family: a filled shape behind it,
+ * a line beside it, or a dot. Tabs, the tab bar and segmented controls of one
+ * brand speak one family (rule one-selection-language).
+ */
+const SELECTION_FAMILY: Readonly<Record<string, 'fill' | 'line' | 'dot'>> = {
+  pill: 'fill',
+  tonal: 'fill',
+  outline: 'fill',
+  solid: 'fill',
+  sliding: 'fill',
+  outlined: 'fill',
+  underline: 'line',
+  sub: 'line',
+  topline: 'line',
+  dot: 'dot',
+};
 
 /** Text field styles that suit how a brand separates surfaces (M3: filled on tonal UIs, outlined on bordered ones). */
 const FIELDS_FOR: Record<DesignIntent['elevation'], readonly string[]> = {
@@ -189,7 +269,10 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     id: 'quiet-labels',
     title: 'Tabs that hide inactive labels need a strong active indicator',
     source: 'https://m3.material.io/components/navigation-bar/guidelines',
-    check: (g) => (g['tab-bar']?.labels === 'active' && g['tab-bar']?.indicator !== 'pill' ? 'hidden labels with a weak indicator' : null),
+    check: (g) => {
+      const ind = g['tab-bar']?.indicator;
+      return g['tab-bar']?.labels === 'active' && ind !== undefined && ind !== 'pill' && ind !== 'solid' ? 'hidden labels with a weak indicator' : null;
+    },
   },
   {
     id: 'field-fits-elevation',
@@ -206,10 +289,53 @@ export const GENOME_RULES: readonly GenomeRule[] = [
       if (seg === 'sliding' && g.chip?.fill === 'outline') return 'sliding segments next to outlined chips';
       if (seg === 'outlined' && g.chip?.fill === 'tonal') return 'outlined segments next to tonal chips';
       const bar = g['tab-bar']?.indicator;
-      if (g.tabs?.indicator && bar && bar !== 'dot' && g.tabs.indicator !== bar) return `${g.tabs.indicator} tabs under a ${bar} tab bar`;
+      const tabs = g.tabs?.indicator;
+      // A dot is a quiet mark that sits with either family; fills go with fills and lines with lines.
+      if (tabs && bar && bar !== 'dot' && tabs !== 'dot' && SELECTION_FAMILY[tabs] !== SELECTION_FAMILY[bar]) return `${tabs} tabs under a ${bar} tab bar`;
+      if (seg && tabs && seg === 'underline' && SELECTION_FAMILY[tabs] === 'fill') return `underlined segments beside ${tabs} tabs`;
+      if (seg === 'solid' && tabs && tabs !== 'pill') return `accent segments beside ${tabs} tabs`;
       // Today in the week strip is marked like the selected tab: filled with a pill, outlined otherwise.
       if (g['week-strip']?.today === 'fill' && bar && bar !== 'pill') return `filled today under a ${bar} tab bar`;
       return null;
+    },
+  },
+  {
+    id: 'tabs-baseline',
+    title: 'A full underline runs on a baseline; pills float without one',
+    source: 'https://m3.material.io/components/tabs/specs',
+    check: (g) => {
+      const t = g.tabs;
+      if (t?.indicator === 'underline' && t.track === 'none') return 'an underline with no baseline';
+      return t?.track === 'line' && t.indicator && SELECTION_FAMILY[t.indicator] === 'fill' ? `${t.indicator} tabs on a baseline` : null;
+    },
+  },
+  {
+    id: 'selection-mark-shape',
+    title: 'Selection marks follow the brand shape: no dots on sharp brands, no edge lines on round ones',
+    source: 'https://m3.material.io/styles/shape/overview-principles',
+    check: (g, intent) => {
+      const dots = [g.tabs?.indicator === 'dot' && 'tabs', g['tab-bar']?.indicator === 'dot' && 'tab bar', g.segmented?.mark === 'dot' && 'segments'].filter(Boolean);
+      if (intent.shape === 'sharp' && dots.length > 0) return `dot marks (${dots.join(', ')}) on a sharp brand`;
+      return intent.shape === 'round' && g['tab-bar']?.indicator === 'topline' ? 'an edge line on a round brand' : null;
+    },
+  },
+  {
+    id: 'segment-mark-fits-style',
+    title: 'Only segments that look alike need a mark: a check on outlined segments, nothing on a sliding thumb or a solid fill',
+    source: 'https://m3.material.io/components/segmented-buttons/guidelines',
+    check: (g) => {
+      const s = g.segmented;
+      if (s?.mark === 'check' && s.style !== 'outlined') return `a check on ${s.style} segments`;
+      return s?.mark !== undefined && s.mark !== 'none' && (s.style === 'sliding' || s.style === 'solid') ? `a ${s.mark} on ${s.style} segments` : null;
+    },
+  },
+  {
+    id: 'tab-bar-filled-icon',
+    title: 'A filled active icon needs a clear background: not on a tinted pill or an accent disc',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/tab-bars',
+    check: (g) => {
+      const b = g['tab-bar'];
+      return b?.icon === 'fill-active' && (b.indicator === 'pill' || b.indicator === 'solid') ? `filled icon on a ${b.indicator}` : null;
     },
   },
   {
@@ -294,6 +420,59 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     title: 'Still brands count steps in words, not animated dots',
     source: 'https://developer.apple.com/design/human-interface-guidelines/motion',
     check: (g, intent) => (intent.motion === 'still' && g['step-indicator']?.style === 'dots' ? 'animated step dots on a still brand' : null),
+  },
+  {
+    id: 'pager-shape',
+    title: 'Pager marks follow the brand shape: no round dots on sharp brands, no square dashes on round ones',
+    source: 'https://m3.material.io/styles/shape/overview-principles',
+    check: (g, intent) => {
+      const s = g['step-indicator']?.style;
+      if (s === 'dots' && intent.shape === 'sharp') return 'round dots on a sharp brand';
+      if (s === 'dashes' && intent.shape === 'round') return 'square dashes on a round brand';
+      const m = g['step-indicator']?.marker;
+      return (m === 'ring' || m === 'grow') && intent.shape === 'sharp' ? `${m} marker on a sharp brand` : null;
+    },
+  },
+  {
+    id: 'pager-marker-fits-style',
+    title: 'The current step always stands out: a bar marks it by length or a bar beneath (never a ring), and a dot row never marks it by colour alone among filled steps',
+    source: 'https://m3.material.io/components/progress-indicators/guidelines',
+    check: (g) => {
+      const p = g['step-indicator'];
+      if (p?.style === 'bar' && p.marker === 'ring') return 'ringed segment';
+      if (p?.style === 'bar' && p.trail === 'current') return 'a bar that forgets the steps done';
+      // Same colour, same size as the steps done: the current one disappears among them.
+      return (p?.style === 'dots' || p?.style === 'dashes') && p.marker === 'solid' && p.trail === 'fill' ? 'current step lost among the done ones' : null;
+    },
+  },
+  {
+    id: 'pager-still-steady',
+    title: 'Still brands never stretch or grow the current step: only colour, a ring or a bar beneath moves',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/motion',
+    check: (g, intent) => {
+      const m = g['step-indicator']?.marker;
+      return intent.motion === 'still' && (m === 'stretch' || m === 'grow') ? `${m} marker on a still brand` : null;
+    },
+  },
+  {
+    id: 'pager-selection-language',
+    title: 'One selection language: the pager marks its step the way tabs and radios mark theirs',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/consistency',
+    check: (g) => {
+      const m = g['step-indicator']?.marker;
+      if (m === 'sub' && g.tabs?.indicator !== undefined && SELECTION_FAMILY[g.tabs.indicator] !== 'line') return `underlined step beside ${g.tabs.indicator} tabs`;
+      return m === 'ring' && g.radio?.style !== undefined && g.radio.style !== 'ring' ? `ringed step beside ${g.radio.style} radios` : null;
+    },
+  },
+  {
+    id: 'pager-no-double-count',
+    title: 'Say the count once: words already count, and a solid dot row needs it least',
+    source: 'https://www.nngroup.com/articles/progress-indicators/',
+    check: (g, intent) => {
+      const p = g['step-indicator'];
+      if (p?.caption === 'count' && p.style === 'numbers') return 'a count beside words that count';
+      return p?.caption === 'count' && intent.density === 'airy' ? 'a count on an airy brand' : null;
+    },
   },
   {
     id: 'centered-hero-band',
@@ -404,22 +583,37 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
   badge: { fill: byMotion('solid', 'soft', 'soft'), shape: byShape('square', 'rounded', 'pill') },
   avatar: { shape: byShape('square', 'circle', 'circle'), fallback: byDensity('initials', 'initials', 'icon') },
   divider: { style: byDensity('hairline', 'inset', 'space') },
-  'step-indicator': { style: byMotion('dots', 'bar', 'numbers') },
+  'step-indicator': {
+    style: (i) => (i.motion === 'still' ? 'numbers' : i.shape === 'sharp' ? 'dashes' : i.motion === 'snappy' ? 'dots' : 'bar'),
+    marker: (i) => (i.motion === 'still' ? 'solid' : i.shape === 'round' ? 'grow' : i.shape === 'sharp' && i.motion === 'gentle' ? 'sub' : 'stretch'),
+    // A bar (gentle soft and round brands) always keeps the steps done.
+    trail: (i) => (i.density === 'airy' && (i.motion !== 'gentle' || i.shape === 'sharp') ? 'current' : 'fill'),
+    caption: byDensity('count', 'none', 'none'),
+  },
   'stat-tile': { layout: byDensity('inline', 'stacked', 'stacked'), trend: byDensity('spark', 'arrow', 'none') },
   'week-strip': { today: byShape('ring', 'fill', 'fill'), marks: byDensity('count', 'dot', 'dot') },
   timeline: { rail: byShape('line', 'line', 'dots'), time: byDensity('leading', 'leading', 'above') },
   shelf: { peek: byDensity('inset', 'edge', 'edge'), card: byShape('wide', 'wide', 'tall') },
   'list-row': { divider: byDensity('full', 'inset', 'none'), trailing: byDensity('chevron', 'chevron', 'none') },
-  segmented: { style: byElevation('outlined', 'underline', 'sliding') },
+  segmented: { style: byElevation('outlined', 'underline', 'sliding'), mark: byElevation('check', 'none', 'none') },
   search: { shape: byShape('field', 'field', 'pill'), clear: byMotion('icon', 'icon', 'text') },
-  tabs: { indicator: byMotion('pill', 'underline', 'underline'), width: byDensity('hug', 'fill', 'fill') },
+  tabs: {
+    // Agrees with the tab bar's preference (one selection language): pills with pills, lines with lines.
+    indicator: byMotion('pill', 'underline', 'sub'),
+    width: byDensity('hug', 'fill', 'fill'),
+    track: byMotion('none', 'line', 'none'),
+  },
   banner: { style: byElevation('outlined', 'tonal', 'bar') },
   snackbar: { tone: byElevation('surface', 'inverse', 'surface'), action: byShape('text', 'text', 'button') },
   accordion: { icon: byShape('plus', 'chevron', 'chevron'), open: byDensity('many', 'one', 'one') },
   'empty-state': { align: byDensity('start', 'center', 'center') },
   sheet: { handle: byShape('none', 'bar', 'bar'), header: byShape('title-close', 'title', 'title') },
   dialog: { actions: byDensity('inline', 'inline', 'stacked'), align: byShape('start', 'start', 'center') },
-  'tab-bar': { indicator: byMotion('pill', 'underline', 'dot'), labels: byDensity('active', 'always', 'always') },
+  'tab-bar': {
+    indicator: (i) => (i.motion === 'snappy' ? 'pill' : i.motion === 'gentle' ? 'underline' : i.shape === 'sharp' ? 'topline' : 'dot'),
+    labels: byDensity('active', 'always', 'always'),
+    icon: (i) => (i.motion === 'gentle' && i.shape !== 'sharp' ? 'fill-active' : 'outline'),
+  },
   'photo-hero': { align: byShape('bottom', 'bottom', 'center'), scrim: byShape('gradient', 'gradient', 'band'), aspect: byDensity('wide', 'wide', 'tall') },
   ...BEHAVIOUR_FIT,
 };

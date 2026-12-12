@@ -41,6 +41,6 @@ export { LineChart, Ring, Sparkline } from './archetypes/ui/charts';
 // Motion
 export { Enter, Exit, Selectable, Staggered } from './archetypes/ui/motion';
 export { Field, useFieldControl, type FieldProps, type Option } from './archetypes/ui/field';
-export { BEHAVIOUR_RULES, controlFor, FIELD_CONTROLS, FIELD_RULES, ICON_STYLES, iconStrokeOf, MOTION_STYLES, motionFrames, type ControlChoice, type FieldAsk, type FieldKind, type Frames, type MotionPart } from './engine/behaviour';
+export { BEHAVIOUR_RULES, controlFor, FIELD_CONTROLS, FIELD_RULES, GLYPH_SHAPE, GLYPH_STYLES, ICON_STYLES, iconStrokeOf, MOTION_STYLES, motionFrames, type ControlChoice, type FieldAsk, type FieldKind, type GlyphMeaning, type Frames, type MotionPart } from './engine/behaviour';
 
 export { ambientise, daylightAt, weatherFromCode, DAYLIGHTS, WEATHERS, type Ambient, type Daylight, type Weather } from './engine/ambient';

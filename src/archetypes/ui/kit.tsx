@@ -70,9 +70,30 @@ import {
   Copy,
   Package,
   Briefcase,
+  MessageCircleMore,
+  MessageSquareText,
+  MessagesSquare,
+  UserRound,
+  EllipsisVertical,
+  LayoutDashboard,
+  ChartLine,
+  ChartColumn,
+  Store,
+  CalendarCheck,
+  Calendar,
+  ArrowLeft,
+  ArrowRight,
+  CirclePlay,
+  CircleX,
+  BellRing,
+  Cog,
+  Settings2,
+  Trash,
+  Newspaper,
+  UtensilsCrossed,
   type LucideIcon,
 } from 'lucide-react-native';
-import { iconStrokeOf } from '../../engine/behaviour';
+import { iconStrokeOf, type GLYPH_STYLES, type GlyphMeaning } from '../../engine/behaviour';
 import { useTheme } from '../../runtime/theme';
 import { Tap, Txt } from './primitives';
 import { framesOf, framesStyle, NATIVE_DRIVER, Selectable } from './motion';
@@ -101,6 +122,7 @@ export const ICONS = {
   nutrition: Utensils,
   body: HeartPulse,
   coach: MessageCircle,
+  chat: MessageCircle,
   session: Play,
   more: Ellipsis,
   menu: LayoutGrid,
@@ -174,19 +196,76 @@ export const namedIcon = (name: string): IconName => name as IconName;
 export type IconSource = IconName | LucideIcon;
 
 /**
- * The framed forms of the few glyphs that have one (the icon `family` gene).
- * Every other meaning keeps its one glyph in every brand: only these change,
- * and they agree with the avatars' shape (rule icon-family-fits-avatar).
+ * Every drawing of every glyph gene (engine/behaviour.ts GLYPH_STYLES). The
+ * type demands one component per option, so a new option fails to compile
+ * until it is drawn here.
  */
-export const ICON_FAMILIES: Readonly<Record<'round' | 'square', Readonly<Partial<Record<IconName, LucideIcon>>>>> = {
-  round: { profile: CircleUser, community: UsersRound, coach: MessageCircle, more: CircleEllipsis },
-  square: { profile: SquareUser, community: Users, coach: MessageSquare, more: Grid2x2 },
+export const GLYPH_FORMS: { readonly [M in GlyphMeaning]: Readonly<Record<(typeof GLYPH_STYLES)[M][number], LucideIcon>> } = {
+  chat: { bubble: MessageCircle, square: MessageSquare, dots: MessageCircleMore, text: MessageSquareText, pair: MessagesSquare },
+  profile: { plain: User, soft: UserRound, circle: CircleUser, square: SquareUser },
+  people: { plain: Users, soft: UsersRound },
+  more: { dots: Ellipsis, vertical: EllipsisVertical, circle: CircleEllipsis, grid: Grid2x2 },
+  home: { house: House, dashboard: LayoutDashboard },
+  progress: { trend: TrendingUp, line: ChartLine, bars: ChartColumn },
+  shop: { bag: ShoppingBag, store: Store, cart: ShoppingCart },
+  classes: { days: CalendarDays, check: CalendarCheck, plain: Calendar },
+  arrows: { chevron: ChevronLeft, arrow: ArrowLeft },
+  play: { plain: Play, circle: CirclePlay },
+  close: { plain: X, circle: CircleX },
+  alerts: { bell: Bell, ring: BellRing },
+  settings: { gear: Settings, cog: Cog, sliders: Settings2 },
+  delete: { lid: Trash2, plain: Trash },
+  news: { megaphone: Megaphone, paper: Newspaper },
+  nutrition: { fork: Utensils, crossed: UtensilsCrossed },
 };
 
-/** The glyph for a source: a passed component as is, a name through the brand's family, then the built-in set. */
-const glyphOf = (source: IconSource, family: Readonly<Partial<Record<IconName, LucideIcon>>> | undefined): LucideIcon => {
+/** The forward partner of a back glyph (the arrows gene draws both). */
+const FORWARD = new Map<LucideIcon, LucideIcon>([
+  [ChevronLeft, ChevronRight],
+  [ArrowLeft, ArrowRight],
+]);
+
+/** Which glyph gene draws each built-in name. Names not listed keep their one glyph in every brand. */
+export const GLYPH_OF: Readonly<Partial<Record<IconName, GlyphMeaning>>> = {
+  coach: 'chat',
+  chat: 'chat',
+  profile: 'profile',
+  community: 'people',
+  more: 'more',
+  home: 'home',
+  progress: 'progress',
+  shop: 'shop',
+  classes: 'classes',
+  calendar: 'classes',
+  back: 'arrows',
+  next: 'arrows',
+  session: 'play',
+  close: 'close',
+  bell: 'alerts',
+  settings: 'settings',
+  delete: 'delete',
+  trash: 'delete',
+  news: 'news',
+  nutrition: 'nutrition',
+};
+
+/**
+ * The glyph a brand draws for a name: the option its genome chose for that
+ * meaning (unknown options fall back to the built-in drawing, so a spec from a
+ * newer library still renders).
+ */
+export const brandGlyph = (name: IconName, glyphs: Readonly<Record<string, string>> | undefined): LucideIcon => {
+  const meaning = GLYPH_OF[name];
+  const option = meaning ? glyphs?.[meaning] : undefined;
+  const form = meaning && option ? (GLYPH_FORMS[meaning] as Readonly<Record<string, LucideIcon>>)[option] : undefined;
+  if (!form) return ICONS[name];
+  return name === 'next' ? (FORWARD.get(form) ?? ICONS.next) : form;
+};
+
+/** The glyph for a source: a passed component as is, a name through the brand's glyph genes, then the built-in set. */
+const glyphOf = (source: IconSource, glyphs: Readonly<Record<string, string>> | undefined): LucideIcon => {
   if (typeof source !== 'string') return source;
-  const glyph = family?.[source] ?? (ICONS as Readonly<Record<string, LucideIcon>>)[source];
+  const glyph = source in ICONS ? brandGlyph(source, glyphs) : undefined;
   if (glyph) return glyph;
   // Only reachable from untyped callers (data, JS): say so in development and still draw something.
   if (__DEV__) console.warn(`appgenome: no icon named "${String(source)}"; pass an IconName or a lucide icon.`);
@@ -197,8 +276,7 @@ export const Icon = memo(
   ({ name, size = 'lg', px, color, fill, strokeWidth }: { name: IconSource; size?: IconSize; px?: number; color?: string; /** Fills the glyph's shape (a saved heart, an on star). */ fill?: string; strokeWidth?: number }) => {
     const theme = useTheme();
     const style = theme.genes.icon;
-    const family = style?.family === 'round' || style?.family === 'square' ? ICON_FAMILIES[style.family] : undefined;
-    const Glyph = glyphOf(name, family);
+    const Glyph = glyphOf(name, theme.genes.glyph);
     const s = px ?? theme.ui.icon[size];
     const square = style?.ends === 'square';
     // Stroke scales with size so small icons don't look heavier than big ones; the weight gene sets its base.

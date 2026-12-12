@@ -1098,7 +1098,7 @@
         "required": true
       }
     ],
-    "description": "Where the member is in a short flow. Genes: dots, a segmented bar, or \"Step 2 of 4\".",
+    "description": "Where the member is in a short flow (a pager). Every part is a gene, so each\nbrand draws it differently and the rules keep the mix sound:\n- style: round dots, square-ended dashes, one segmented bar, or words;\n- marker: the current step stretched, grown, ringed, underlined (sub) or only coloured\n  (with words it sits at their left);\n- trail: steps done keep the accent, or only the current one is lit;\n- caption: a \"2/4\" count beside the marks.",
     "source": "src/archetypes/ui/blocks.tsx"
   },
   "Accordion": {
@@ -1224,7 +1224,7 @@
         "required": true
       }
     ],
-    "description": "Segmented control: 2–5 mutually exclusive options shown at once.\nsliding = iOS (a raised segment on a tinted track), outlined = M3 segmented\nbuttons (check on the selected one), underline = text with an indicator.",
+    "description": "Segmented control: 2–5 mutually exclusive options shown at once. Genes:\nstyle (sliding = iOS raised thumb on a tinted track, outlined = M3 segmented\nbuttons, underline = text over an indicator, solid = an accent-filled\nsegment) and mark (a check or a dot before the selected label, or none).",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Snackbar": {
@@ -1285,7 +1285,7 @@
         "required": true
       }
     ],
-    "description": "In-page tabs (Material \"secondary tabs\"): underline or pill indicator, tabs fill the row or hug their labels.",
+    "description": "In-page tabs. Genes: indicator (full underline, a short bar under the label,\na dot at its left, or an accent, tinted or outlined pill), width (tabs fill\nthe row or hug their labels) and track (a hairline baseline, or none).",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "useSnackbar": {

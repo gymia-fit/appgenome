@@ -167,15 +167,18 @@ export const RadioGroup = <T extends string>({ value, options, onChange, label }
 };
 
 /**
- * Segmented control: 2–5 mutually exclusive options shown at once.
- * sliding = iOS (a raised segment on a tinted track), outlined = M3 segmented
- * buttons (check on the selected one), underline = text with an indicator.
+ * Segmented control: 2–5 mutually exclusive options shown at once. Genes:
+ * style (sliding = iOS raised thumb on a tinted track, outlined = M3 segmented
+ * buttons, underline = text over an indicator, solid = an accent-filled
+ * segment) and mark (a check or a dot before the selected label, or none).
  */
 export const Segmented = <T extends string>({ value, options, onChange, label }: { value: T; options: readonly { value: T; label: string; swatch?: string }[]; onChange: (v: T) => void; label: string }) => {
   const theme = useTheme();
   const style = theme.genes.segmented?.style ?? 'sliding';
+  const mark = theme.genes.segmented?.mark ?? 'none';
   const outer = theme.shape.chip;
-  const pad = style === 'sliding' ? theme.ui.space.hairline : 0;
+  const pad = style === 'sliding' || style === 'solid' ? theme.ui.space.hairline : 0;
+  const tracked = style === 'sliding' || style === 'solid';
   return (
     <View
       accessibilityRole="tablist"
@@ -184,7 +187,7 @@ export const Segmented = <T extends string>({ value, options, onChange, label }:
         flexDirection: 'row',
         borderRadius: outer,
         padding: pad,
-        backgroundColor: style === 'sliding' ? theme.colors.surfaceAlt : 'transparent',
+        backgroundColor: tracked ? theme.colors.surfaceAlt : 'transparent',
         borderWidth: style === 'outlined' ? theme.ui.track.line / 2 : 0,
         borderColor: theme.system.border.strong,
         overflow: 'hidden',
@@ -192,6 +195,7 @@ export const Segmented = <T extends string>({ value, options, onChange, label }:
     >
       {options.map((o, i) => {
         const on = o.value === value;
+        const ink = !on ? theme.colors.textMuted : style === 'solid' ? theme.colors.onAccent : style === 'sliding' ? theme.colors.text : theme.colors.accentText;
         return (
           <Tap key={o.value} role="tab" selected={on} label={o.label} onPress={() => onChange(o.value)} style={{ flex: 1 }} align="stretch">
             <Selectable on={on} style={{ flex: 1 }}>
@@ -203,8 +207,8 @@ export const Segmented = <T extends string>({ value, options, onChange, label }:
                   justifyContent: 'center',
                   gap: theme.ui.space.tight,
                   paddingHorizontal: theme.ui.space.stack,
-                  borderRadius: style === 'sliding' ? Math.max(0, outer - pad) : 0,
-                  backgroundColor: on ? (style === 'sliding' ? theme.colors.surface : style === 'outlined' ? theme.colors.accentSoft : 'transparent') : 'transparent',
+                  borderRadius: tracked ? Math.max(0, outer - pad) : 0,
+                  backgroundColor: on ? (style === 'sliding' ? theme.colors.surface : style === 'solid' ? theme.colors.accent : style === 'outlined' ? theme.colors.accentSoft : 'transparent') : 'transparent',
                   borderLeftWidth: style === 'outlined' && i > 0 ? theme.ui.track.line / 2 : 0,
                   borderColor: theme.system.border.strong,
                   borderBottomWidth: style === 'underline' ? (on ? theme.ui.track.line : StyleSheet.hairlineWidth) : 0,
@@ -212,9 +216,10 @@ export const Segmented = <T extends string>({ value, options, onChange, label }:
                   ...(on && style === 'sliding' ? theme.lift(1) : {}),
                 }}
               >
-                {on && style === 'outlined' ? <Icon name="check" size="sm" color={theme.colors.accentText} /> : null}
+                {on && mark === 'check' ? <Icon name="check" size="sm" color={ink} /> : null}
+                {mark === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: on ? theme.colors.accent : 'transparent' }} /> : null}
                 {o.swatch ? <Swatch color={o.swatch} /> : null}
-                <Txt variant="headline" numberOfLines={1} color={on && style !== 'sliding' ? theme.colors.accentText : on ? theme.colors.text : theme.colors.textMuted}>
+                <Txt variant="headline" numberOfLines={1} color={ink}>
                   {o.label}
                 </Txt>
               </View>
@@ -560,39 +565,53 @@ export const Spinner = ({ label: given }: { /** Read out while it turns. Default
   );
 };
 
-/** In-page tabs (Material "secondary tabs"): underline or pill indicator, tabs fill the row or hug their labels. */
+/**
+ * In-page tabs. Genes: indicator (full underline, a short bar under the label,
+ * a dot at its left, or an accent, tinted or outlined pill), width (tabs fill
+ * the row or hug their labels) and track (a hairline baseline, or none).
+ */
 export const Tabs = <T extends string>({ value, options, onChange, label }: { value: T; options: readonly { value: T; label: string; count?: number }[]; onChange: (v: T) => void; label: string }) => {
   const theme = useTheme();
-  const pill = theme.genes.tabs?.indicator === 'pill';
-  const fill = theme.genes.tabs?.width !== 'hug';
+  const g = theme.genes.tabs ?? {};
+  const indicator = g.indicator ?? 'underline';
+  const fill = g.width !== 'hug';
+  const pill = indicator === 'pill' || indicator === 'tonal' || indicator === 'outline';
+  const line = theme.ui.track.line;
   return (
     <View
       accessibilityRole="tablist"
       accessibilityLabel={label}
-      style={{ flexDirection: 'row', gap: pill ? theme.ui.space.tight : 0, borderBottomWidth: pill ? 0 : StyleSheet.hairlineWidth, borderBottomColor: theme.colors.border }}
+      style={{ flexDirection: 'row', gap: pill ? theme.ui.space.tight : 0, borderBottomWidth: g.track === 'line' ? StyleSheet.hairlineWidth : 0, borderBottomColor: theme.colors.border }}
     >
       {options.map((o) => {
         const on = o.value === value;
+        const ink = on ? (indicator === 'pill' ? theme.colors.onAccent : theme.colors.accentText) : theme.colors.textMuted;
         return (
           <Tap key={o.value} role="tab" selected={on} label={o.label} onPress={() => onChange(o.value)} style={fill ? { flex: 1 } : undefined}>
             <Selectable on={on} style={fill ? { flex: 1 } : undefined}>
               <View
                 style={{
-                  flexDirection: 'row',
                   alignItems: 'center',
-                  gap: theme.ui.space.tight,
-                  paddingHorizontal: theme.ui.space.stack,
-                  paddingVertical: theme.ui.space.inline,
-                  borderRadius: pill ? theme.shape.chip : 0,
-                  backgroundColor: pill && on ? theme.colors.accent : 'transparent',
-                  borderBottomWidth: !pill && on ? theme.ui.track.line : 0,
-                  borderBottomColor: theme.colors.accent,
-                  alignSelf: fill ? 'stretch' : 'auto',
                   justifyContent: 'center',
+                  gap: theme.ui.space.hairline,
+                  paddingHorizontal: theme.ui.space.stack,
+                  paddingTop: theme.ui.space.inline,
+                  paddingBottom: indicator === 'sub' ? theme.ui.space.inline - line - theme.ui.space.hairline : theme.ui.space.inline,
+                  borderRadius: pill ? theme.shape.chip : 0,
+                  backgroundColor: on ? (indicator === 'pill' ? theme.colors.accent : indicator === 'tonal' ? theme.colors.accentSoft : 'transparent') : 'transparent',
+                  borderWidth: indicator === 'outline' ? line / 2 : 0,
+                  borderColor: on ? theme.colors.accent : indicator === 'outline' ? theme.system.border.strong : 'transparent',
+                  borderBottomWidth: indicator === 'underline' ? (on ? line : 0) : indicator === 'outline' ? line / 2 : 0,
+                  borderBottomColor: on ? theme.colors.accent : indicator === 'outline' ? theme.system.border.strong : 'transparent',
+                  alignSelf: fill ? 'stretch' : 'auto',
                 }}
               >
-                <Txt variant="headline" color={pill && on ? theme.colors.onAccent : on ? theme.colors.accentText : theme.colors.textMuted}>{o.label}</Txt>
-                {o.count !== undefined ? <Badge value={o.count} tone={on ? 'accent' : 'neutral'} /> : null}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.tight }}>
+                  {indicator === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: on ? theme.colors.accent : 'transparent' }} /> : null}
+                  <Txt variant="headline" color={ink}>{o.label}</Txt>
+                  {o.count !== undefined ? <Badge value={o.count} tone={on ? 'accent' : 'neutral'} /> : null}
+                </View>
+                {indicator === 'sub' ? <View style={{ width: theme.ui.icon.lg, height: line, borderRadius: line / 2, backgroundColor: on ? theme.colors.accent : 'transparent' }} /> : null}
               </View>
             </Selectable>
           </Tap>
