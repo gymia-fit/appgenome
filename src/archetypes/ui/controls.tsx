@@ -1,10 +1,13 @@
 import { Enter, NATIVE_DRIVER, Selectable, useMotion, framesOf, framesStyle } from './motion';
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, TextInput, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { memo, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { Animated, Easing, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, type LayoutChangeEvent, type TextInputProps, type ViewStyle } from 'react-native';
 import { useTheme } from '../../runtime/theme';
+import { contrastRatio } from '../../engine/color';
 import { Icon, IconButton, IconTile, Swatch, type IconSource } from './kit';
 import { Button, Divider, Row, Tap, Txt, useStackedFloat } from './primitives';
 import { announce, useScreenReader } from '../../runtime/a11y';
+import { useStrings } from '../../runtime/strings';
+import { Overlay, SheetContext } from './overlay';
 
 /**
  * Elementary controls: the set every UI kit ships (Material 3, Apple HIG,
@@ -81,14 +84,26 @@ export const Switch = ({ value, onChange, label, hint }: { value: boolean; onCha
 };
 
 /** Checkbox. `mark: check` fills the box and draws a check; `mark: fill` keeps the outline and fills an inner square. */
-export const Checkbox = ({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) => {
+export const Checkbox = ({
+  checked,
+  onChange,
+  label,
+  labelHidden = false,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  /** The box alone (a task row's mark): the label is only read out, and the touch area is the box's. */
+  labelHidden?: boolean;
+}) => {
   const theme = useTheme();
   const box = theme.ui.icon.md;
   const mark = theme.genes.checkbox?.mark ?? 'check';
   const solid = checked && mark === 'check';
   return (
-    <Tap role="checkbox" checked={checked} label={label} onPress={() => onChange(!checked)} align="stretch">
+    <Tap role="checkbox" checked={checked} label={label} onPress={() => onChange(!checked)} align={labelHidden ? 'center' : 'stretch'}>
       <Row gap="inline">
+        <Selectable on={labelHidden && checked}>
         <View
           style={{
             width: box,
@@ -106,7 +121,8 @@ export const Checkbox = ({ checked, onChange, label }: { checked: boolean; onCha
             <View style={{ width: box / 2, height: box / 2, borderRadius: Math.max(0, theme.shape.checkbox - theme.ui.track.line), backgroundColor: theme.colors.accent }} />
           ) : null}
         </View>
-        <Txt style={{ flex: 1 }}>{label}</Txt>
+        </Selectable>
+        {labelHidden ? null : <Txt style={{ flex: 1 }}>{label}</Txt>}
       </Row>
     </Tap>
   );
@@ -288,12 +304,20 @@ export const Slider = ({
 
 /* -------------------------------- Input -------------------------------- */
 
+/** The TextInput props a TextField passes through as they are. */
+export type TextFieldInputProps = Pick<
+  TextInputProps,
+  'autoFocus' | 'maxLength' | 'keyboardType' | 'returnKeyType' | 'onSubmitEditing' | 'autoCapitalize' | 'autoComplete' | 'secureTextEntry'
+>;
+
 /**
  * Text field with a visible label (never placeholder-only, NN/g), focus ring in
- * the accent, error text under the field. Styles: outlined, filled, underline;
- * label above the field or inside it.
+ * the accent, error text under the field (one line, or a list when there are
+ * several). Styles: outlined, filled, underline; label above the field or
+ * inside it. `ref` reaches the input itself (focus it when a sheet opens).
  */
 export const TextField = ({
+  ref,
   label,
   value,
   onChangeText,
@@ -305,13 +329,17 @@ export const TextField = ({
   radius,
   onSubmit,
   labelHidden,
+  ...input
 }: {
+  /** The underlying TextInput: `ref.current?.focus()`. */
+  ref?: Ref<TextInput>;
   label: string;
   value: string;
   onChangeText: (v: string) => void;
   placeholder?: string;
   multiline?: boolean;
-  error?: string;
+  /** One message, or several (drawn as a list). Empty means no error. */
+  error?: string | readonly string[];
   leading?: ReactNode;
   trailing?: ReactNode;
   /** Override the corner (the search field uses its own shape gene). */
@@ -319,19 +347,21 @@ export const TextField = ({
   onSubmit?: () => void;
   /** Search only: the magnifier and placeholder say what it is; the label stays for screen readers. */
   labelHidden?: boolean;
-}) => {
+} & TextFieldInputProps) => {
   const theme = useTheme();
   const [focus, setFocus] = useState(false);
+  const errors = (typeof error === 'string' ? [error] : error ?? []).filter((e) => e.length > 0);
+  const failed = errors.length > 0;
   const style = theme.genes['text-field']?.style ?? 'outlined';
   const inside = !labelHidden && theme.genes['text-field']?.label === 'inside';
   const r = radius ?? theme.shape.field;
-  const line = error ? theme.colors.danger : focus ? theme.colors.accent : theme.system.border.strong;
+  const line = failed ? theme.colors.danger : focus ? theme.colors.accent : theme.system.border.strong;
   const box: ViewStyle =
     style === 'outlined'
-      ? { borderWidth: focus || error ? theme.ui.track.line : theme.ui.track.line / 2, borderColor: line, borderRadius: r, backgroundColor: theme.colors.surface }
+      ? { borderWidth: focus || failed ? theme.ui.track.line : theme.ui.track.line / 2, borderColor: line, borderRadius: r, backgroundColor: theme.colors.surface }
       : style === 'filled'
-        ? { backgroundColor: theme.colors.surfaceAlt, borderTopLeftRadius: r, borderTopRightRadius: r, borderBottomWidth: focus || error ? theme.ui.track.line : theme.ui.track.line / 2, borderBottomColor: line }
-        : { borderBottomWidth: focus || error ? theme.ui.track.line : theme.ui.track.line / 2, borderBottomColor: line };
+        ? { backgroundColor: theme.colors.surfaceAlt, borderTopLeftRadius: r, borderTopRightRadius: r, borderBottomWidth: focus || failed ? theme.ui.track.line : theme.ui.track.line / 2, borderBottomColor: line }
+        : { borderBottomWidth: focus || failed ? theme.ui.track.line : theme.ui.track.line / 2, borderBottomColor: line };
   return (
     <View style={{ gap: theme.ui.space.tight }}>
       {inside || labelHidden ? null : <Txt variant="label">{label}</Txt>}
@@ -352,25 +382,40 @@ export const TextField = ({
         <View style={{ flex: 1 }}>
           {inside && (focus || value.length > 0) ? <Txt variant="micro" color={focus ? theme.colors.accentText : theme.colors.textMuted}>{label}</Txt> : null}
           <TextInput
+            {...input}
+            ref={ref}
             value={value}
             onChangeText={onChangeText}
             placeholder={inside && !focus && value.length === 0 ? label : placeholder}
             placeholderTextColor={theme.colors.textMuted}
             multiline={multiline}
             accessibilityLabel={label}
-            accessibilityHint={error}
+            accessibilityHint={failed ? errors.join(' ') : undefined}
+            aria-invalid={failed || undefined}
             maxFontSizeMultiplier={theme.ui.textScale.body}
             onFocus={() => setFocus(true)}
             onBlur={() => setFocus(false)}
-            onSubmitEditing={onSubmit}
+            onSubmitEditing={(e) => {
+              input.onSubmitEditing?.(e);
+              onSubmit?.();
+            }}
             style={[theme.type.body, { flex: 1, color: theme.colors.text, outlineStyle: 'none' } as object]}
           />
         </View>
         {trailing}
       </View>
-      {error ? (
-        <View accessibilityLiveRegion="polite">
-          <Txt variant="caption" color={theme.colors.danger}>{error}</Txt>
+      {failed ? (
+        <View accessibilityLiveRegion="polite" style={{ gap: theme.ui.space.hairline }}>
+          {errors.length === 1 ? (
+            <Txt variant="caption" color={theme.colors.danger}>{errors[0]}</Txt>
+          ) : (
+            errors.map((e, i) => (
+              <Row key={`${i}:${e}`} gap="tight" style={{ alignItems: 'flex-start' }}>
+                <Txt variant="caption" color={theme.colors.danger}>{'\u2022'}</Txt>
+                <Txt variant="caption" color={theme.colors.danger} style={{ flex: 1 }}>{e}</Txt>
+              </Row>
+            ))
+          )}
         </View>
       ) : null}
     </View>
@@ -380,13 +425,14 @@ export const TextField = ({
 /** Search field: magnifier, query, and a clear control (an icon, or the word "Clear"). */
 export const SearchField = ({ value, onChangeText, label }: { value: string; onChangeText: (v: string) => void; label: string }) => {
   const theme = useTheme();
+  const strings = useStrings();
   const clear =
     value.length === 0 ? null : theme.genes.search?.clear === 'text' ? (
-      <Tap label="Clear search" onPress={() => onChangeText('')}>
-        <Txt variant="headline" color={theme.colors.accentText}>Clear</Txt>
+      <Tap label={strings.clearSearch} onPress={() => onChangeText('')}>
+        <Txt variant="headline" color={theme.colors.accentText}>{strings.clear}</Txt>
       </Tap>
     ) : (
-      <Tap label="Clear search" onPress={() => onChangeText('')}>
+      <Tap label={strings.clearSearch} onPress={() => onChangeText('')}>
         <Icon name="close" size="sm" color={theme.colors.textMuted} />
       </Tap>
     );
@@ -408,13 +454,24 @@ export const SearchField = ({ value, onChangeText, label }: { value: string; onC
 
 /* ---------------------------- Communication ---------------------------- */
 
-/** Badge: a count or a short status. Without content it is a dot. `fill: solid` spends the accent budget. */
-export const Badge = memo(({ value, tone = 'accent' }: { value?: string | number; tone?: 'accent' | 'neutral' }) => {
+export type BadgeTone = 'accent' | 'neutral' | 'success' | 'danger';
+
+/**
+ * Badge: a count or a short status. Without content it is a dot. `fill: solid`
+ * spends the accent budget. `success` and `danger` take the theme's status
+ * colours (delivered, failed): solid when the gene is solid, else the colour
+ * as text on the quiet surface, so it still reads on any brand.
+ */
+export const Badge = memo(({ value, tone = 'accent' }: { value?: string | number; tone?: BadgeTone }) => {
   const theme = useTheme();
-  const solid = theme.genes.badge?.fill === 'solid' && tone === 'accent';
-  const bg = tone === 'neutral' ? theme.colors.surfaceAlt : solid ? theme.colors.accent : theme.colors.accentSoft;
-  const fg = tone === 'neutral' ? theme.colors.text : solid ? theme.colors.onAccent : theme.colors.accentText;
-  if (value === undefined) return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: theme.ui.track.thick, height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: theme.colors.accent }} />;
+  const solidGene = theme.genes.badge?.fill === 'solid';
+  const solid = solidGene && tone === 'accent';
+  const status = tone === 'success' ? theme.colors.success : tone === 'danger' ? theme.colors.danger : null;
+  // Text on a solid status colour: whichever of surface and text reads better on it.
+  const onStatus = status && contrastRatio(theme.colors.surface, status) >= contrastRatio(theme.colors.text, status) ? theme.colors.surface : theme.colors.text;
+  const bg = status ? (solidGene ? status : theme.colors.surfaceAlt) : tone === 'neutral' ? theme.colors.surfaceAlt : solid ? theme.colors.accent : theme.colors.accentSoft;
+  const fg = status ? (solidGene ? onStatus : status) : tone === 'neutral' ? theme.colors.text : solid ? theme.colors.onAccent : theme.colors.accentText;
+  if (value === undefined) return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: theme.ui.track.thick, height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: status ?? theme.colors.accent }} />;
   return (
     <View style={{ minWidth: theme.ui.icon.md, height: theme.ui.icon.md, paddingHorizontal: theme.ui.space.tight, borderRadius: theme.shape.badge, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Txt variant="micro" color={fg} style={{ fontVariant: ['tabular-nums'] }}>{value}</Txt>
@@ -447,8 +504,10 @@ export const Avatar = memo(({ name, size = 'md' }: { name: string; size?: 'sm' |
 Avatar.displayName = 'Avatar';
 
 /** Indeterminate progress: a turning ring, or three pulsing dots (rule calm-motion-indicators). */
-export const Spinner = ({ label = 'Loading' }: { label?: string }) => {
+export const Spinner = ({ label: given }: { /** Read out while it turns. Defaults to the library's "Loading". */ label?: string }) => {
   const theme = useTheme();
+  const strings = useStrings();
+  const label = given ?? strings.loading;
   const t = useRef(new Animated.Value(0)).current;
   const dots = theme.genes.spinner?.style === 'dots';
   useEffect(() => {
@@ -639,9 +698,10 @@ export const Snackbar = ({
 export const useSnackbar = () => {
   const [state, setState] = useState<{ message: string; undo?: () => void } | null>(null);
   const dismiss = useRef(() => setState(null)).current;
+  const strings = useStrings();
   return {
     show: (message: string, undo?: () => void) => setState({ message, undo }),
-    props: { message: state?.message ?? null, action: state?.undo ? 'Undo' : undefined, onAction: state?.undo, onDismiss: dismiss },
+    props: { message: state?.message ?? null, action: state?.undo ? strings.undo : undefined, onAction: state?.undo, onDismiss: dismiss },
   };
 };
 
@@ -699,45 +759,51 @@ export const EmptyState = ({ icon, title, body, action, onAction }: { icon: Icon
   );
 };
 
-const Scrim = ({ onPress, children, align }: { onPress: () => void; children: ReactNode; align: 'flex-end' | 'center' }) => {
-  const theme = useTheme();
-  return (
-    <View style={{ flex: 1, justifyContent: align }}>
-      <Pressable accessibilityLabel="Close" onPress={onPress} style={[StyleSheet.absoluteFill, { backgroundColor: theme.ui.overlay }]} />
-      {children}
-    </View>
-  );
-};
-
-/** Bottom sheet: a grabber, or a title with a close button (rule dismissible-sheet). Tapping outside closes it. */
+/**
+ * Bottom sheet: a grabber, or a title with a close button (rule dismissible-sheet).
+ * Tapping outside closes it, and so does Escape on the web. Its content scrolls,
+ * and it never grows past `ui.layout.sheet` of the frame's height. Inside the
+ * provider's frame it stays in the app column; a Select inside lists its options
+ * in place rather than opening a second sheet.
+ */
 export const Sheet = ({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: ReactNode }) => {
   const theme = useTheme();
+  const strings = useStrings();
   const handle = theme.genes.sheet?.handle !== 'none';
   const close = theme.genes.sheet?.header === 'title-close';
   return (
-    <Modal visible={visible} transparent animationType={theme.motion === 'still' ? 'none' : 'slide'} onRequestClose={onClose}>
-      <Scrim onPress={onClose} align="flex-end">
-        <View
-          accessibilityViewIsModal
-          style={{
-            backgroundColor: theme.colors.surface,
-            borderTopLeftRadius: theme.system.radius.xl,
-            borderTopRightRadius: theme.system.radius.xl,
-            padding: theme.ui.space.gutter,
-            paddingTop: handle ? theme.ui.space.inline : theme.ui.space.gutter,
-            paddingBottom: theme.ui.space.section,
-            gap: theme.ui.space.inset,
-          }}
+    <Overlay
+      visible={visible}
+      onClose={onClose}
+      kind="sheet"
+      label={title}
+      style={{
+        maxHeight: `${Math.round(theme.ui.layout.sheet * 100)}%`,
+        backgroundColor: theme.colors.surface,
+        borderTopLeftRadius: theme.system.radius.xl,
+        borderTopRightRadius: theme.system.radius.xl,
+        paddingTop: handle ? theme.ui.space.inline : theme.ui.space.gutter,
+        gap: theme.ui.space.inset,
+      }}
+    >
+      <View style={{ paddingHorizontal: theme.ui.space.gutter, gap: theme.ui.space.inset }}>
+        {handle ? <View style={{ alignSelf: 'center', width: theme.ui.sheetHandle.width, height: theme.ui.sheetHandle.height, borderRadius: theme.ui.sheetHandle.height / 2, backgroundColor: theme.colors.border }} /> : null}
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Txt variant="title">{title}</Txt>
+          {close ? <IconButton icon="close" label={strings.close} tone="filled" onPress={onClose} /> : null}
+        </Row>
+      </View>
+      {/* The keyboard pushes the content up on iOS; elsewhere the scroll view brings the focused field into view. */}
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flexShrink: 1 }}>
+        <ScrollView
+          style={{ flexGrow: 0, flexShrink: 1 }}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingHorizontal: theme.ui.space.gutter, paddingBottom: theme.ui.space.section, gap: theme.ui.space.inset }}
         >
-          {handle ? <View style={{ alignSelf: 'center', width: theme.ui.sheetHandle.width, height: theme.ui.sheetHandle.height, borderRadius: theme.ui.sheetHandle.height / 2, backgroundColor: theme.colors.border }} /> : null}
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Txt variant="title">{title}</Txt>
-            {close ? <IconButton icon="close" label="Close" tone="filled" onPress={onClose} /> : null}
-          </Row>
-          {children}
-        </View>
-      </Scrim>
-    </Modal>
+          <SheetContext.Provider value>{children}</SheetContext.Provider>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Overlay>
   );
 };
 
@@ -751,7 +817,7 @@ export const Dialog = ({
   title,
   body,
   confirm,
-  cancel = 'Cancel',
+  cancel,
   destructive,
   onConfirm,
   onCancel,
@@ -760,31 +826,33 @@ export const Dialog = ({
   title: string;
   body?: string;
   confirm: string;
+  /** The quiet way out. Defaults to the library's "Cancel" (provider `strings`). */
   cancel?: string;
   destructive?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }) => {
   const theme = useTheme();
+  const strings = useStrings();
+  const cancelLabel = cancel ?? strings.cancel;
   const stacked = theme.genes.dialog?.actions === 'stacked';
   const center = theme.genes.dialog?.align === 'center';
   return (
-    <Modal visible={visible} transparent animationType={theme.motion === 'still' ? 'none' : 'fade'} onRequestClose={onCancel}>
-      <Scrim onPress={onCancel} align="center">
-        <View
-          accessibilityViewIsModal
-          accessibilityRole="alert"
-          style={{ marginHorizontal: theme.ui.space.section, padding: theme.ui.space.gutter, gap: theme.ui.space.stack, borderRadius: theme.system.radius.xl, backgroundColor: theme.colors.surface, ...theme.lift(3) }}
-        >
-          <Txt variant="title" style={{ textAlign: center ? 'center' : 'left' }}>{title}</Txt>
-          {body ? <Txt muted style={{ textAlign: center ? 'center' : 'left' }}>{body}</Txt> : null}
-          <View style={{ flexDirection: stacked ? 'column' : 'row', justifyContent: 'flex-end', gap: theme.ui.space.inline, marginTop: theme.ui.space.inline }}>
-            {stacked ? <Button label={confirm} kind={destructive ? 'danger' : 'primary'} onPress={onConfirm} /> : null}
-            <Button label={cancel} kind="ghost" onPress={onCancel} />
-            {stacked ? null : <Button label={confirm} kind={destructive ? 'danger' : 'primary'} onPress={onConfirm} />}
-          </View>
-        </View>
-      </Scrim>
-    </Modal>
+    <Overlay
+      visible={visible}
+      onClose={onCancel}
+      kind="dialog"
+      label={title}
+      alert
+      style={{ marginHorizontal: theme.ui.space.section, padding: theme.ui.space.gutter, gap: theme.ui.space.stack, borderRadius: theme.system.radius.xl, backgroundColor: theme.colors.surface, ...theme.lift(3) }}
+    >
+      <Txt variant="title" style={{ textAlign: center ? 'center' : 'left' }}>{title}</Txt>
+      {body ? <Txt muted style={{ textAlign: center ? 'center' : 'left' }}>{body}</Txt> : null}
+      <View style={{ flexDirection: stacked ? 'column' : 'row', justifyContent: 'flex-end', gap: theme.ui.space.inline, marginTop: theme.ui.space.inline }}>
+        {stacked ? <Button label={confirm} kind={destructive ? 'danger' : 'primary'} onPress={onConfirm} /> : null}
+        <Button label={cancelLabel} kind="ghost" onPress={onCancel} />
+        {stacked ? null : <Button label={confirm} kind={destructive ? 'danger' : 'primary'} onPress={onConfirm} />}
+      </View>
+    </Overlay>
   );
 };

@@ -24,7 +24,8 @@ const press = async (node: HTMLElement | undefined, what: string) => {
   await settle();
 };
 
-const bagCount = (el: HTMLElement) => el.querySelector('[data-testid="bag-count"]')?.textContent ?? '0';
+/** The Bag tab carries the count as a badge, and says it: "Bag, 2 items". */
+const bagCount = (el: HTMLElement) => /^Bag, (\d+) items?$/.exec(byLabel(el, 'tab', /^Bag\b/)?.getAttribute('aria-label') ?? '')?.[1] ?? '0';
 
 describe('shop example', () => {
   it('every store brand is valid JSON for parseBrandJson and generates a distinct design', () => {
@@ -66,7 +67,7 @@ describe('shop example', () => {
     expect(el.textContent).toContain('added to your bag');
 
     // Bag → checkout.
-    await press(byLabel(el, 'tab', 'Bag'), 'Bag tab');
+    await press(byLabel(el, 'tab', /^Bag\b/), 'Bag tab');
     expect(el.textContent).toContain('Your bag');
     expect(el.textContent).toContain('Everyday Tee');
     await press(byLabel(el, 'button', 'Checkout'), 'Checkout');
@@ -83,7 +84,7 @@ describe('shop example', () => {
     expect(el.textContent).toContain('Thank you!');
     expect(bagCount(el)).toBe('0');
     // A flow owns the screen: no tab bar on the confirmation.
-    expect(byLabel(el, 'tab', 'Bag')).toBeUndefined();
+    expect(byLabel(el, 'tab', /^Bag\b/)).toBeUndefined();
 
     // On to the order and its tracking.
     await press(byLabel(el, 'button', 'View order'), 'View order');
@@ -118,7 +119,7 @@ describe('shop example', () => {
     clearSavedShop();
     const { el, root } = await mount(<ShopApp />);
     await settle(200);
-    await press(byLabel(el, 'tab', 'Bag'), 'Bag tab');
+    await press(byLabel(el, 'tab', /^Bag\b/), 'Bag tab');
     const input = el.querySelector<HTMLInputElement>('input[aria-label="Promo code"]');
     expect(input).toBeTruthy();
     const type = async (text: string) => {

@@ -1,4 +1,4 @@
-import { Children, useEffect, useRef, type ReactNode } from 'react';
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, type StyleProp, type ViewStyle } from 'react-native';
 import { motionFrames, MOTION_STYLES, type Frames, type MotionPart } from '../../engine/behaviour';
 import { CURVES, type Curve, type MotionRole } from '../../engine/motion';
@@ -124,4 +124,65 @@ export const Selectable = ({ on, children, style }: { on: boolean; children: Rea
     was.current = on;
   }, [on, v, ui.motion]);
   return <Animated.View style={[style, framesStyle(v, framesOf(theme, 'select', 0))]}>{children}</Animated.View>;
+};
+
+/**
+ * The counterpart of Enter: while `show` is true the child is there as drawn;
+ * when it turns false the child leaves in the brand's style (its arrival
+ * played backwards, timed by the `exit` role, or `overlayOut` for floating
+ * things), then unmounts and `onExited` runs. Turning `show` back on before it
+ * has gone brings it back. Still brands just remove it.
+ */
+export const Exit = ({
+  show,
+  children,
+  role = 'exit',
+  onExited,
+  style,
+}: {
+  show: boolean;
+  children: ReactNode;
+  /** `exit` for content leaving a screen or list; `overlayOut` for things that float (a toast, a chip). */
+  role?: 'exit' | 'overlayOut';
+  /** After it has left and unmounted (move the item elsewhere, drop it from state). */
+  onExited?: () => void;
+  style?: StyleProp<ViewStyle>;
+}) => {
+  const theme = useTheme();
+  const { ui } = theme;
+  const m = ui.motion.roles[role];
+  const v = useRef(new Animated.Value(show ? 1 : 0)).current;
+  const [present, setPresent] = useState(show);
+  const done = useRef(onExited);
+  done.current = onExited;
+  useEffect(() => {
+    if (show) {
+      setPresent(true);
+      v.stopAnimation();
+      v.setValue(1);
+      return undefined;
+    }
+    const finish = () => {
+      setPresent(false);
+      done.current?.();
+    };
+    if (m.duration === 0) {
+      finish();
+      return undefined;
+    }
+    let live = true;
+    Animated.timing(v, { toValue: 0, duration: m.duration, easing: easingOf(m.curve), useNativeDriver: native }).start(({ finished }) => {
+      if (finished && live) finish();
+    });
+    return () => {
+      live = false;
+    };
+  }, [show, v, m]);
+  if (!present) return null;
+  const part = role === 'overlayOut' ? 'overlay' : 'enter';
+  return (
+    <Animated.View pointerEvents={show ? 'auto' : 'none'} style={[style, framesStyle(v, framesOf(theme, part, Math.min(m.distance, ui.space.stack)))]}>
+      {children}
+    </Animated.View>
+  );
 };

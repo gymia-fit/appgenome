@@ -5,7 +5,7 @@ import { ProductArt, VIEW_COUNT } from '../art/ProductArt';
 import { categoryLabel, discountOf, productById, relatedTo, reviewsOf, type Product } from '../catalog';
 import { useShopNav } from '../nav';
 import { DELIVERY, FREE_SHIPPING_FROM, money, useShop } from '../store';
-import { Price, ProductFlag, Screen, ShelfCard, useToast, WishButton } from '../ui';
+import { ProductFlag, Screen, ShelfCard, ShopPrice, useToast, WishButton } from '../ui';
 
 /** Swipeable pictures: one page per view, dots under them that also jump. */
 const Gallery = ({ product, colourId }: { product: Product; colourId: string }) => {
@@ -100,7 +100,7 @@ const ProductDetail = ({ product }: { product: Product }) => {
       footer={
         <>
           <View style={{ flex: 1 }}>
-            <Price price={product.price * qty} compareAt={product.compareAt ? product.compareAt * qty : undefined} large />
+            <ShopPrice amount={product.price * qty} compareAt={product.compareAt ? product.compareAt * qty : undefined} large />
             {qty > 1 ? <Txt variant="caption">{`${qty} × ${money(product.price)}`}</Txt> : null}
           </View>
           <Button label="Add to bag" onPress={add} />
@@ -115,7 +115,7 @@ const ProductDetail = ({ product }: { product: Product }) => {
           <Rating value={product.rating} label="Rating" />
           <Txt variant="caption" style={{ fontVariant: ['tabular-nums'] }}>{`${product.rating.toFixed(1)} · ${product.reviewCount} reviews`}</Txt>
         </Row>
-        <Price price={product.price} compareAt={product.compareAt} large />
+        <ShopPrice amount={product.price} compareAt={product.compareAt} large />
         {off ? <Txt variant="caption" color={theme.colors.accentText}>{`You save ${money((product.compareAt ?? product.price) - product.price)}`}</Txt> : null}
         <Txt muted>{product.blurb}</Txt>
       </View>

@@ -17,7 +17,7 @@ import deps from '../docs/deps.json';
 import { Btn, Code, Eyebrow, H, Link, Panel, Section, T, useSiteSheet, type SiteColors } from './chrome';
 
 const EXAMPLES = [
-  { id: 'todo', kind: 'Todo app', short: 'todo app', title: 'Your logo, your app', blurb: 'Starts plain grey. Drop your logo, send it to Claude with the prompt, paste the reply: the whole app takes your brand. Lists, due dates, priorities, tags, steps, Today, Upcoming and stats.' },
+  { id: 'todo', kind: 'Todo app', short: 'todo app', title: 'Your logo, your app', blurb: 'Starts plain grey. Drop your logo and the whole app takes its colours at once; let Claude read it for a sharper brand. Lists, due dates, priorities, tags, steps, Today, Upcoming and stats.' },
   { id: 'shop', kind: 'Shop', short: 'shop', title: 'A store in three brands', blurb: 'Drawn products with galleries, filters, bag, promo code, a demo checkout, orders with tracking and a wishlist. Switch the store brand and everything restyles live.' },
 ] as const;
 

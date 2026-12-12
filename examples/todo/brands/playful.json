@@ -3,6 +3,5 @@
   "tagline": "Little wins, every day!",
   "primary": "#8a4fff",
   "scheme": "light",
-  "vector": { "energy": 0.62, "calm": 0.35, "warmth": 0.88, "minimalism": 0.3, "density": 0.35, "community": 0.6, "premium": 0.15, "playfulness": 0.96 },
-  "profile": null
+  "vector": { "energy": 0.62, "calm": 0.35, "warmth": 0.88, "minimalism": 0.3, "density": 0.35, "community": 0.6, "premium": 0.15, "playfulness": 0.96 }
 }

@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { fitnessCatalog } from '../domain/fitness/catalog';
+import type { Catalog } from '../engine/catalog';
 import { generateSpec } from '../engine/generate';
 import type { AppSpec } from '../engine/spec';
-import { STYLE_DIMS, type StyleVector } from '../engine/vector';
+import { STYLE_DIMS, vec, type StyleVector } from '../engine/vector';
 
 /**
  * The brand as data. Everything a generated app needs from the business is in
@@ -40,13 +41,27 @@ export const BRAND_PROFILES: readonly { id: string; label: string }[] = (fitness
 
 const unit = z.number().min(0, 'between 0 and 1').max(1, 'between 0 and 1');
 
+/**
+ * The design half of a brand: only what drives the look (name, colour, scheme,
+ * style), nothing about the business. Any app (a todo list, a shop) can be
+ * dressed from it with designFromJson.
+ */
+const designShape = {
+  name: z.string().min(1, 'the business name is required').max(30, 'at most 30 characters'),
+  tagline: z.string().max(80, 'at most 80 characters').optional(),
+  primary: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'a 6-digit hex colour like "#2f6fdb"'),
+  scheme: z.enum(['light', 'dark']).nullable().optional(),
+  vector: z.object(Object.fromEntries(STYLE_DIMS.map((d) => [d, unit])) as Record<(typeof STYLE_DIMS)[number], typeof unit>).strict(),
+};
+
+export const DesignBrandSchema = z.object(designShape).strict();
+
+export type DesignBrand = z.infer<typeof DesignBrandSchema>;
+
+/** The fitness brand: the design brand plus the kind of gym and the features it runs. */
 export const BrandJsonSchema = z
   .object({
-    name: z.string().min(1, 'the business name is required').max(30, 'at most 30 characters'),
-    tagline: z.string().max(80, 'at most 80 characters').optional(),
-    primary: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'a 6-digit hex colour like "#2f6fdb"'),
-    scheme: z.enum(['light', 'dark']).nullable().optional(),
-    vector: z.object(Object.fromEntries(STYLE_DIMS.map((d) => [d, unit])) as Record<(typeof STYLE_DIMS)[number], typeof unit>).strict(),
+    ...designShape,
     profile: z.enum(BRAND_PROFILES.map((p) => p.id) as [string, ...string[]]).nullable().optional(),
     features: z
       .record(z.string(), z.boolean())
@@ -59,18 +74,46 @@ export type BrandJson = z.infer<typeof BrandJsonSchema>;
 
 export type BrandJsonResult = { ok: true; brand: BrandJson } | { ok: false; errors: string[] };
 
-/** Reads JSON text (as pasted from a model, code fences allowed) and checks it against the schema. */
-export const parseBrandJson = (text: string): BrandJsonResult => {
+export type DesignBrandResult = { ok: true; brand: DesignBrand } | { ok: false; errors: string[] };
+
+/** JSON text as pasted from a model: surrounding space and code fences are fine. */
+const readJson = (text: string): { ok: true; raw: unknown } | { ok: false; errors: string[] } => {
   const body = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  let raw: unknown;
   try {
-    raw = JSON.parse(body);
+    return { ok: true, raw: JSON.parse(body) };
   } catch (e) {
     return { ok: false, errors: [`Not valid JSON: ${(e as Error).message}`] };
   }
-  const parsed = BrandJsonSchema.safeParse(raw);
+};
+
+const issuesOf = (error: z.ZodError): string[] => error.issues.map((i) => `${i.path.join('.') || 'brand'}: ${i.message}`);
+
+/** Reads JSON text (as pasted from a model, code fences allowed) and checks it against the schema. */
+export const parseBrandJson = (text: string): BrandJsonResult => {
+  const read = readJson(text);
+  if (!read.ok) return read;
+  const parsed = BrandJsonSchema.safeParse(read.raw);
   if (parsed.success) return { ok: true, brand: parsed.data };
-  return { ok: false, errors: parsed.error.issues.map((i) => `${i.path.join('.') || 'brand'}: ${i.message}`) };
+  return { ok: false, errors: issuesOf(parsed.error) };
+};
+
+/** Keys a domain brand adds (a fitness brand's `profile` and `features`): a design brand reads past them. */
+const DOMAIN_KEYS: readonly string[] = ['profile', 'features'];
+
+/**
+ * parseBrandJson for a design brand: the same forgiving reading (code fences,
+ * path-based errors). A fitness brand JSON also passes: its `profile` and
+ * `features` are left out, since a design does not use them. Anything else
+ * unknown is refused, so a typo does not pass silently.
+ */
+export const parseDesignBrandJson = (text: string): DesignBrandResult => {
+  const read = readJson(text);
+  if (!read.ok) return read;
+  const raw = read.raw;
+  const body = raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.fromEntries(Object.entries(raw).filter(([k]) => !DOMAIN_KEYS.includes(k))) : raw;
+  const parsed = DesignBrandSchema.safeParse(body);
+  if (parsed.success) return { ok: true, brand: parsed.data };
+  return { ok: false, errors: issuesOf(parsed.error) };
 };
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'brand';
@@ -94,6 +137,43 @@ export const brandFromJson = (brand: BrandJson, others: readonly AppSpec[] = [])
     },
     fitnessCatalog,
     others.length ? { others: [...others], diversityWeight: FLEET_DIVERSITY } : {},
+  );
+
+/**
+ * The catalogue a design-only brand is generated against: one screen and one
+ * navigation, so the spec carries no business structure, only the design
+ * (tokens, component genes, motion, type). Fonts and copy tones are the
+ * library's own (design data, the same set every brand chooses from).
+ */
+export const DESIGN_CATALOG: Catalog = {
+  homeIntent: 'home',
+  primaryActionIntent: null,
+  intents: [{ id: 'home', label: 'Home', kind: 'destination', priority: 10, required: true, vector: vec({}) }],
+  navs: [{ id: 'single', label: 'One screen', vector: vec({}), minDestinations: 1, maxDestinations: 1, supportsPrimaryAction: false }],
+  screens: [{ id: 'home.page', intent: 'home', label: 'Page', vector: vec({}) }],
+  fonts: fitnessCatalog.fonts,
+  tones: fitnessCatalog.tones,
+};
+
+/**
+ * A design for any kind of app from a design brand: tokens, component genes,
+ * motion and type, derived the way brandFromJson derives them, with no gym
+ * screens, navigation or features in it. Pass it to AppgenomeProvider.
+ * Deterministic: the same JSON always gives the same design.
+ */
+export const designFromJson = (brand: DesignBrand): AppSpec =>
+  generateSpec(
+    {
+      id: slug(brand.name),
+      name: brand.name,
+      tagline: brand.tagline ?? '',
+      primary: brand.primary as `#${string}`,
+      scheme: brand.scheme ?? null,
+      vector: brand.vector as StyleVector,
+      features: {},
+      profile: null,
+    },
+    DESIGN_CATALOG,
   );
 
 /** How hard a fleet pushes each new app away from the ones before it (scripts/apps.ts uses the same). */
@@ -128,7 +208,30 @@ export const SKELETON_JSON: BrandJson = {
 
 export const skeletonBrand = (): AppSpec => brandFromJson(SKELETON_JSON);
 
-/** The prompt that turns a logo and a photo into a brand JSON. Paste it into any model that reads images. */
+const VECTOR_LINES = STYLE_DIMS.map((d) => `    "${d}": number 0..1, ${STYLE_MEANING[d]}`).join(',\n');
+
+/**
+ * The prompt that turns a logo into a design brand JSON (DesignBrandSchema).
+ * It asks for the look only, so it fits any kind of app. Paste it into any
+ * model that reads images, with the logo attached.
+ */
+export const DESIGN_BRAND_PROMPT = `You are measuring a brand for a design engine. I will attach the logo (or describe it).
+
+Reply with ONE JSON object and nothing else. Schema:
+
+{
+  "name": string, the name as written in the logo (max 30 characters),
+  "tagline": string, optional, a short line in the brand's voice (max 80 characters),
+  "primary": string, the brand's main colour as a 6-digit hex like "#2f6fdb", taken from the logo,
+  "scheme": "light" | "dark" | null, null unless the brand is clearly one of them,
+  "vector": {
+${VECTOR_LINES}
+  }
+}
+
+Rules: judge the vector from what you see (shapes, colours, type, mood), not from what the product does. Use two decimals. No comments, no code fences.`;
+
+/** The prompt that turns a logo and a photo into a fitness brand JSON: the design prompt plus the kind of gym and its features. */
 export const BRAND_PROMPT = `You are measuring a brand for a design engine. I will attach the business's logo and one photo of the place (or describe them).
 
 Reply with ONE JSON object and nothing else. Schema:
@@ -139,7 +242,7 @@ Reply with ONE JSON object and nothing else. Schema:
   "primary": string, the brand's main colour as a 6-digit hex like "#2f6fdb", taken from the logo,
   "scheme": "light" | "dark" | null, null unless the brand is clearly one of them,
   "vector": {
-${STYLE_DIMS.map((d) => `    "${d}": number 0..1, ${STYLE_MEANING[d]}`).join(',\n')}
+${VECTOR_LINES}
   },
   "profile": ${BRAND_PROFILES.map((p) => `"${p.id}"`).join(' | ')} | null, the kind of business (${BRAND_PROFILES.map((p) => `${p.id} = ${p.label}`).join(', ')}),
   "features": { ${BRAND_FEATURES.map((f) => `"${f}": boolean`).join(', ')} }, which of these the business offers

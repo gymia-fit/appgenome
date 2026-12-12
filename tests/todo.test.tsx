@@ -94,6 +94,55 @@ describe('todo example: data', () => {
 });
 
 describe('todo example: a person using it', () => {
+  /** Drops an image file on the drop zone, as a browser would. */
+  const drop = async (fileName: string) => {
+    const file = new File(['logo'], fileName, { type: 'image/png' });
+    const event = new Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'dataTransfer', { value: { files: [file] } });
+    await act(async () => {
+      must('Drop your logo here').dispatchEvent(event);
+    });
+    await settle();
+  };
+
+  it('dropping a logo restyles the app from its colours at once', async () => {
+    // Canvas is not real in happy-dom: the logo's colours come from a fake reader.
+    const reads: string[] = [];
+    const readPalette = async (uri: string) => {
+      reads.push(uri);
+      return { primary: '#1e5adc', secondary: '#2a9d5c', scheme: 'light' as const };
+    };
+    const { root } = await mount(<TodoApp readPalette={readPalette} />);
+    await drop('harbour-tasks.png');
+    expect(reads).toHaveLength(1);
+    expect(text()).toContain('Colours from your logo');
+    expect(byLabel('Main #1e5adc')).toBeTruthy();
+    expect(byLabel('Second #2a9d5c')).toBeTruthy();
+    // Applied straight away, named after the file.
+    const saved = () => JSON.parse(window.localStorage.getItem('todo-demo.brand') ?? 'null') as { name: string; primary: string } | null;
+    expect(saved()).toMatchObject({ name: 'Harbour Tasks', primary: '#1e5adc' });
+    expect((must('App name') as HTMLInputElement).value).toBe('Harbour Tasks');
+    await type('App name', 'Harbour');
+    expect(saved()?.name).toBe('Harbour');
+    // Claude is optional; the one primary keeps these colours and finishes.
+    expect(byLabel('Fine-tune with Claude')).toBeTruthy();
+    await press('Use these colours');
+    expect(text()).toContain('Your look is on');
+    expect(a11yProblems()).toEqual([]);
+    root.unmount();
+  });
+
+  it('a logo with no readable colours says so and keeps the plain look', async () => {
+    const readPalette = () => Promise.reject(new Error('This image has no visible pixels. Try a logo that is not fully transparent.'));
+    const { root } = await mount(<TodoApp readPalette={readPalette} />);
+    await drop('blank.png');
+    expect(text()).toContain('No colours from this file');
+    expect(text()).toContain('no visible pixels');
+    expect(window.localStorage.getItem('todo-demo.brand')).toBeNull();
+    expect(byLabel('Next')).toBeTruthy();
+    root.unmount();
+  });
+
   it('applies a sample brand, adds a task, completes it and opens it', async () => {
     const { root } = await mount(<TodoApp />);
 

@@ -7,6 +7,8 @@ import { useNav, useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Txt } from '../ui/primitives';
 import { Icon, IconButton, type IconSource } from '../ui/kit';
+import { Badge } from '../ui/controls';
+import { useStrings } from '../../runtime/strings';
 
 
 export const labelOf = (intent: string): string => findIntent(fitnessCatalog, intent)?.label ?? intent;
@@ -18,8 +20,8 @@ const useTitleFace = () => {
 };
 
 /**
- * Logo and name in the top bar. Gene top-bar.brand: logo + name, or the name
- * alone. Without a logo it draws a monogram: the name's initial on the accent,
+ * Logo and name in the top bar. A real logo always shows. Without
+ * one, gene top-bar.brand picks a monogram: the name's initial on the accent,
  * at the logo's size. `name` overrides the brand's name.
  */
 export const Brandmark = ({ name: given }: { name?: string }) => {
@@ -29,10 +31,11 @@ export const Brandmark = ({ name: given }: { name?: string }) => {
   const size = theme.ui.brandmark;
   const name = given ?? spec.brand.name;
   const radius = Math.min(theme.shape.tile, size / 2);
+  // A real logo always shows; the gene only decides whether a monogram stands in for a missing one.
   const mark =
-    theme.genes['top-bar']?.brand === 'name' ? null : logo ? (
+    logo ? (
       <Image source={logo} style={{ width: size, height: size, borderRadius: radius }} accessibilityLabel={`${name} logo`} />
-    ) : (
+    ) : theme.genes['top-bar']?.brand === 'name' ? null : (
       // The name is read right after it, so the monogram is decoration only.
       <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: radius, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
         <Txt variant="headline" color={theme.colors.onAccent} style={face}>{name.trim().charAt(0).toUpperCase()}</Txt>
@@ -61,8 +64,10 @@ export const useIsFlow = (): boolean => {
 };
 
 /** A way back: chevron and label in the accent. Router-free: `onPress` does the going back. */
-export const BackButton = ({ label = 'Back', onPress }: { label?: string; onPress: () => void }) => {
+export const BackButton = ({ label: given, onPress }: { /** Defaults to the library's "Back" (provider `strings`). */ label?: string; onPress: () => void }) => {
   const theme = useTheme();
+  const strings = useStrings();
+  const label = given ?? strings.back;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={theme.ui.space.inline} style={{ minHeight: theme.system.size.touch, flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.hairline, paddingRight: theme.ui.space.stack }}>
       <Icon name="back" size="lg" color={theme.colors.accentText} />
@@ -97,14 +102,28 @@ export const TopBar = ({ leading, title, trailing }: { leading?: ReactNode; titl
   );
 };
 
+export type TabBarItem = {
+  id: string;
+  label: string;
+  icon: IconSource;
+  active: boolean;
+  onPress: () => void;
+  /** A count or short status drawn on the icon (a bag's item count). Read after the label. */
+  badge?: number | string;
+  /** How the badge is read out ("2 items"), when the bare value would not say enough. */
+  badgeLabel?: string;
+};
+
 /**
  * Bottom tab bar: line icons with labels, the selected tab marked by shape plus
  * colour (never colour alone). Genes: indicator (tinted pill behind the icon,
  * underline, or dot) and labels (always shown, or only on the active tab — the
- * rules allow that only with the pill).
+ * rules allow that only with the pill). An item's `badge` sits on its icon's
+ * corner and is part of the tab's accessible name ("Bag, 2 items").
  */
-export const TabBar = ({ items, center }: { items: { id: string; label: string; icon: IconSource; active: boolean; onPress: () => void }[]; center?: ReactNode }) => {
+export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactNode }) => {
   const theme = useTheme();
+  const strings = useStrings();
   const half = center ? Math.ceil(items.length / 2) : items.length;
   const ind = theme.ui.tabIndicator;
   const indicator = theme.genes['tab-bar']?.indicator ?? 'pill';
@@ -115,7 +134,7 @@ export const TabBar = ({ items, center }: { items: { id: string; label: string; 
       key={it.id}
       accessibilityRole="tab"
       aria-selected={it.active}
-      accessibilityLabel={it.label}
+      accessibilityLabel={it.badge === undefined || it.badge === '' ? it.label : strings.badge(it.label, it.badgeLabel ?? String(it.badge))}
       onPress={it.onPress}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.ui.space.tight, minHeight: theme.system.size.tabBar }}
     >
@@ -132,6 +151,17 @@ export const TabBar = ({ items, center }: { items: { id: string; label: string; 
         }}
       >
         <Icon name={it.icon} size="lg" color={it.active ? theme.colors.accentText : theme.colors.textMuted} />
+        {it.badge === undefined || it.badge === '' ? null : (
+          // On the icon's top corner, half over it; the tab's name already says it, so it is hidden from screen readers.
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ position: 'absolute', top: -theme.ui.space.tight, left: ind.width / 2 + theme.ui.icon.lg / 2 - theme.ui.space.inline }}
+          >
+            <Badge value={it.badge} />
+          </View>
+        )}
       </View>
       {indicator === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: it.active ? theme.colors.accent : 'transparent' }} /> : null}
       {labels === 'always' || it.active ? (

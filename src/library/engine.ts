@@ -191,7 +191,7 @@ export const COMPONENT_TOKENS: Readonly<Record<string, readonly string[]>> = {
   'tab-bar': ['size.tabBar', 'ui.icon.lg', 'ui.tabIndicator', 'ui.fab', 'ui.fabLift', 'ui.motion.roles.fade'],
   'top-bar': ['ui.topBar', 'ui.brandmark', 'type.title', 'ui.motion.roles.push'],
   shelf: ['ui.shelf', 'ui.space.gutter', 'radius.lg', 'ui.motion.roles.press'],
-  sheet: ['radius.xl', 'ui.sheetHandle', 'ui.overlay', 'ui.motion.roles.overlayIn', 'ui.motion.roles.overlayOut'],
+  sheet: ['radius.xl', 'ui.sheetHandle', 'ui.layout', 'ui.overlay', 'ui.motion.roles.overlayIn', 'ui.motion.roles.overlayOut'],
   dialog: ['radius.xl', 'inset', 'ui.overlay', 'ui.motion.roles.overlayIn', 'ui.motion.roles.overlayOut'],
   fab: ['ui.fab', 'ui.icon.md', 'ui.glow', 'ui.space.inset', 'colors.accent', 'colors.onAccent', 'ui.pressedScale'],
   link: ['ui.hit', 'type.body', 'colors.accentText', 'ui.pressedOpacity'],

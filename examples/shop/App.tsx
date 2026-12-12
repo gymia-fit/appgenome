@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { AppgenomeProvider, Badge, TabBar, useTheme, type IconName } from '../../src/ui';
+import { View } from 'react-native';
+import { AppgenomeProvider, TabBar, useTheme, type IconName } from '../../src/ui';
 import { storeSpec } from './brands';
 import { isFlow, NavProvider, useShopNav, type Route, type Tab } from './nav';
 import { AccountScreen, WishlistScreen } from './screens/Account';
@@ -19,19 +19,12 @@ import { ToastProvider } from './ui';
  * your place.
  */
 
-/**
- * Widest the app gets on a desktop browser: a large phone's width in points.
- * A device size, not a design value; the library has no layout-width token (see GAPS.md).
- */
-const PHONE_COLUMN = 430;
-
 const TABS: readonly { id: Tab; label: string; icon: IconName }[] = [
   { id: 'home', label: 'Home', icon: 'home' },
   { id: 'search', label: 'Search', icon: 'search' },
   { id: 'bag', label: 'Bag', icon: 'bag' },
   { id: 'account', label: 'Account', icon: 'profile' },
 ];
-const BAG_INDEX = TABS.findIndex((t) => t.id === 'bag');
 
 const rootScreen = (tab: Tab): ReactNode => {
   if (tab === 'search') return <SearchScreen />;
@@ -59,36 +52,21 @@ const routeScreen = (r: Route): ReactNode => {
 
 const routeKey = (tab: Tab, depth: number, r: Route | undefined) => `${tab}/${depth}/${r ? `${r.name}:${'id' in r ? r.id : 'orderId' in r ? r.orderId : ''}` : 'root'}`;
 
-/** The library's TabBar has no badge slot, so the bag count floats over the Bag tab. */
+/** The tabs, with the bag's item count on the Bag tab (drawn on its icon, and read as "Bag, 2 items"). */
 const ShopTabs = () => {
-  const theme = useTheme();
   const nav = useShopNav();
   const { totals } = useShop();
-  // Tabs share the bar's width equally, so the Bag tab's centre is a fixed share of it: no measuring.
-  const bagCentre: `${number}%` = `${((BAG_INDEX + 0.5) / TABS.length) * 100}%`;
   return (
-    <View>
-      <TabBar
-        items={TABS.map((t) => ({
-          id: t.id,
-          label: t.label,
-          icon: t.icon,
-          active: nav.tab === t.id,
-          onPress: () => nav.selectTab(t.id),
-        }))}
-      />
-      {totals.count > 0 ? (
-        <View
-          testID="bag-count"
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{ position: 'absolute', top: theme.ui.space.tight, left: bagCentre, marginLeft: theme.ui.space.inline }}
-        >
-          <Badge value={totals.count} />
-        </View>
-      ) : null}
-    </View>
+    <TabBar
+      items={TABS.map((t) => ({
+        id: t.id,
+        label: t.label,
+        icon: t.icon,
+        active: nav.tab === t.id,
+        onPress: () => nav.selectTab(t.id),
+        ...(t.id === 'bag' && totals.count > 0 ? { badge: totals.count, badgeLabel: `${totals.count} ${totals.count === 1 ? 'item' : 'items'}` } : {}),
+      }))}
+    />
   );
 };
 
@@ -106,39 +84,13 @@ const Shell = () => {
   );
 };
 
-/** Phone-first: on a wide browser window the app sits in a phone-width column. */
-const PhoneColumn = ({ children }: { children: ReactNode }) => {
-  const theme = useTheme();
-  const { width } = useWindowDimensions();
-  if (Platform.OS !== 'web' || width <= PHONE_COLUMN) return <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>{children}</View>;
-  return (
-    <View style={{ flex: 1, alignItems: 'center', backgroundColor: theme.colors.surfaceAlt }}>
-      <View
-        style={{
-          flex: 1,
-          width: PHONE_COLUMN,
-          overflow: 'hidden',
-          backgroundColor: theme.colors.bg,
-          borderLeftWidth: StyleSheet.hairlineWidth,
-          borderRightWidth: StyleSheet.hairlineWidth,
-          borderColor: theme.colors.border,
-          ...theme.lift(2),
-        }}
-      >
-        {children}
-      </View>
-    </View>
-  );
-};
-
 const Branded = () => {
   const { store } = useShop();
   const spec = useMemo(() => storeSpec(store), [store]);
   return (
-    <AppgenomeProvider brand={spec}>
-      <PhoneColumn>
-        <Shell />
-      </PhoneColumn>
+    // Phone-first: on a wide browser window the app sits in a phone-width column, and its sheets open inside it.
+    <AppgenomeProvider brand={spec} frame="phone">
+      <Shell />
     </AppgenomeProvider>
   );
 };

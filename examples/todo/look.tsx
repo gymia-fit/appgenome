@@ -24,13 +24,11 @@ export const priorityColor = (theme: Theme, p: Priority): string =>
   p === 'high' ? theme.colors.danger : p === 'medium' ? theme.colors.accentText : theme.colors.textMuted;
 
 /**
- * Layout sizes the tokens do not have. Each is built from the nearest token,
- * so it still follows the brand's density (GAPS.md: "No layout width tokens").
+ * Sizes the tokens do not name. Each is built from the nearest token, so it
+ * still follows the brand's density (GAPS.md 6). The app column's width is the
+ * library's now (`frame="phone"`, `theme.ui.layout.phone`).
  */
-const PHONE_COLUMNS = 4;
 export const layoutOf = (theme: Theme) => ({
-  /** The app column on a wide web window. */
-  phoneWidth: theme.ui.column.wide * PHONE_COLUMNS,
   /** The scrollable prompt box. */
   promptHeight: theme.ui.chart.md + theme.ui.chart.md,
   /** Drop zone and illustrations. */

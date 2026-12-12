@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { Brandmark, Enter, Fab, IconButton, Snackbar, TabBar, TopBar, useSnackbar, useTheme } from '../../src/ui';
-import { layoutOf } from './look';
 import { dayFrom } from './model';
 import { FloatingContext, TABS, UiContext, useNavState, type Ui } from './nav';
 import { BackBar } from './parts';
@@ -17,20 +16,8 @@ import { UpcomingScreen } from './screens/Upcoming';
 import { useTodo } from './store';
 
 
-/** On a wide window the app sits in a phone-width column; on a phone it fills the screen. */
-const PhoneColumn = ({ children }: { children: ReactNode }) => {
-  const theme = useTheme();
-  const { width } = useWindowDimensions();
-  const phone = layoutOf(theme).phoneWidth;
-  const wide = width > phone;
-  return (
-    <View style={{ flex: 1, backgroundColor: wide ? theme.colors.surfaceAlt : theme.colors.bg, alignItems: 'center' }}>
-      <View style={[{ flex: 1, width: '100%', maxWidth: phone, backgroundColor: theme.colors.bg, overflow: 'hidden' }, wide ? theme.lift(2) : null]}>{children}</View>
-    </View>
-  );
-};
-
 export const Shell = () => {
+  const theme = useTheme();
   const { onboarded, setOnboarded, brand } = useTodo();
   const nav = useNavState();
   const snack = useSnackbar();
@@ -95,7 +82,8 @@ export const Shell = () => {
   return (
     <UiContext.Provider value={ui}>
       <FloatingContext.Provider value={floating}>
-        <PhoneColumn>
+        {/* The provider's phone frame holds the column on a wide window; quick add opens inside it. */}
+        <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
           <View style={{ flex: 1 }}>
             <Enter key={screenKey} role="push" style={{ flex: 1 }}>
               {body}
@@ -104,7 +92,7 @@ export const Shell = () => {
           {onboarded ? (
             <TabBar items={TABS.map((t) => ({ id: t.id, label: t.label, icon: t.icon, active: t.id === nav.tab, onPress: () => nav.go(t.id) }))} />
           ) : null}
-        </PhoneColumn>
+        </View>
         <QuickAddSheet
           visible={adding !== null}
           preset={adding ?? {}}

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useId, useRef } from 'react';
 import { Animated, Image, Pressable, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
@@ -75,7 +75,7 @@ import {
 import { iconStrokeOf } from '../../engine/behaviour';
 import { useTheme } from '../../runtime/theme';
 import { Tap, Txt } from './primitives';
-import { framesOf, framesStyle, NATIVE_DRIVER } from './motion';
+import { framesOf, framesStyle, NATIVE_DRIVER, Selectable } from './motion';
 
 /**
  * The modern layer on top of the primitives: one line-icon family at one
@@ -241,7 +241,8 @@ export const Pressy = ({
   outer?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
   accessibilityRole?: 'button' | 'link' | 'tab';
-  accessibilityState?: { selected?: boolean };
+  /** `selected` for a choice among several; `pressed` for a toggle button (on or off); `checked` for a done mark. */
+  accessibilityState?: { selected?: boolean; pressed?: boolean; checked?: boolean };
 }) => {
   const theme = useTheme();
   // 0 at rest, 1 pressed; the brand's press style (shrink, dim, sink) maps it.
@@ -257,6 +258,8 @@ export const Pressy = ({
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       aria-selected={accessibilityState?.selected}
+      aria-pressed={accessibilityState?.pressed}
+      aria-checked={accessibilityState?.checked}
       style={outer}
     >
       <Animated.View style={[style, framesStyle(pressed, framesOf(theme, 'press', 0))]}>{children}</Animated.View>
@@ -264,25 +267,49 @@ export const Pressy = ({
   );
 };
 
-/** Round icon-only button; always labelled, always a full touch target. */
+/**
+ * Round icon-only button; always labelled, always a full touch target. With
+ * `selected` it is a toggle (a wishlist heart): on, the glyph is filled in the
+ * accent (or `selectedIcon` is drawn instead), and screen readers hear it as
+ * pressed. Leave `selected` out for a plain button.
+ */
 export const IconButton = ({
   icon,
   label,
   onPress,
   tone = 'plain',
+  selected,
+  selectedIcon,
 }: {
   icon: IconSource;
   label: string;
   onPress: () => void;
   tone?: 'plain' | 'filled' | 'accent' | 'media';
+  /** On or off. Makes it a toggle button (`aria-pressed`). */
+  selected?: boolean;
+  /** Drawn while selected instead of filling `icon`. */
+  selectedIcon?: IconSource;
 }) => {
   const theme = useTheme();
   const t = Math.max(theme.system.size.touch - theme.ui.space.tight, theme.ui.hit);
   const bg = { accent: theme.colors.accent, filled: theme.colors.surfaceAlt, media: theme.ui.media.chip, plain: 'transparent' }[tone];
   const fg = tone === 'accent' ? theme.colors.onAccent : tone === 'media' ? theme.ui.media.onMedia : theme.colors.text;
+  // On: the accent's text tone on quiet fills, the button's own ink on accent and media fills.
+  const on = tone === 'accent' || tone === 'media' ? fg : theme.colors.accentText;
   return (
-    <Pressy onPress={onPress} accessibilityLabel={label} style={{ width: t, height: t, borderRadius: t / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={icon} color={fg} size="lg" />
+    <Pressy
+      onPress={onPress}
+      accessibilityLabel={label}
+      accessibilityState={selected === undefined ? undefined : { pressed: selected }}
+      style={{ width: t, height: t, borderRadius: t / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Selectable on={!!selected}>
+        {selected && selectedIcon ? (
+          <Icon name={selectedIcon} color={on} size="lg" />
+        ) : (
+          <Icon name={icon} color={selected ? on : fg} fill={selected ? on : undefined} size="lg" />
+        )}
+      </Selectable>
     </Pressy>
   );
 };
@@ -352,6 +379,8 @@ export const ListRow = ({
   trailing,
   onPress,
   last,
+  done,
+  accessibilityLabel,
 }: {
   leading?: ReactNode;
   title: string;
@@ -359,6 +388,10 @@ export const ListRow = ({
   trailing?: ReactNode;
   onPress?: () => void;
   last?: boolean;
+  /** Finished (a completed task): the title is struck through and muted, and the row reads as checked. */
+  done?: boolean;
+  /** What a screen reader says for the row (e.g. title and subtitle). Defaults to the title. */
+  accessibilityLabel?: string;
 }) => {
   const theme = useTheme();
   const divider = theme.genes['list-row']?.divider ?? 'inset';
@@ -390,7 +423,9 @@ export const ListRow = ({
         }}
       >
         <View style={{ flex: 1, gap: theme.ui.space.hairline }}>
-          <Txt variant="headline" numberOfLines={1}>{title}</Txt>
+          <Txt variant="headline" numberOfLines={1} color={done ? theme.colors.textMuted : undefined} style={done ? { textDecorationLine: 'line-through' } : undefined}>
+            {title}
+          </Txt>
           {subtitle ? <Txt variant="caption" numberOfLines={1}>{subtitle}</Txt> : null}
         </View>
         {trailing}
@@ -398,7 +433,18 @@ export const ListRow = ({
       </View>
     </View>
   );
-  return onPress ? <Pressy onPress={onPress} accessibilityLabel={title}>{body}</Pressy> : body;
+  // The title alone by default (what callers have always matched on); pass a label to have the subtitle read too.
+  const name = accessibilityLabel ?? title;
+  const state = done === undefined ? undefined : { checked: done };
+  return onPress ? (
+    <Pressy onPress={onPress} accessibilityLabel={name} accessibilityState={state}>
+      {body}
+    </Pressy>
+  ) : (
+    <View accessible={accessibilityLabel !== undefined || done !== undefined} accessibilityLabel={accessibilityLabel !== undefined || done !== undefined ? name : undefined} aria-checked={done}>
+      {body}
+    </View>
+  );
 };
 
 /** A date tile for schedule rows. Genes: stacked (tinted) or badge (accent fill). */
@@ -429,16 +475,18 @@ DateTile.displayName = 'DateTile';
 const Scrim = ({ band }: { band: boolean }) => {
   const theme = useTheme();
   const m = theme.ui.media;
+  // One id per hero: two heroes on a web page must not share a gradient.
+  const id = `scrim${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   if (band) return <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: theme.ui.overlay }} />;
   return (
     <Svg style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} width="100%" height="100%" preserveAspectRatio="none">
       <Defs>
-        <LinearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">
+        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0.2" stopColor={m.scrim} stopOpacity="0" />
           <Stop offset="1" stopColor={m.scrim} stopOpacity={m.scrimStrength} />
         </LinearGradient>
       </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill="url(#scrim)" />
+      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
     </Svg>
   );
 };

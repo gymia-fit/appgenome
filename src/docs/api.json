@@ -22,6 +22,48 @@
     "props": [],
     "source": "src/library/brand-json.ts"
   },
+  "designFromJson": {
+    "kind": "function",
+    "props": [],
+    "description": "A design for any kind of app from a design brand: tokens, component genes,\nmotion and type, derived the way brandFromJson derives them, with no gym\nscreens, navigation or features in it. Pass it to AppgenomeProvider.\nDeterministic: the same JSON always gives the same design.",
+    "source": "src/library/brand-json.ts"
+  },
+  "parseDesignBrandJson": {
+    "kind": "function",
+    "props": [],
+    "description": "parseBrandJson for a design brand: the same forgiving reading (code fences,\npath-based errors). A fitness brand JSON also passes: its `profile` and\n`features` are left out, since a design does not use them. Anything else\nunknown is refused, so a typo does not pass silently.",
+    "source": "src/library/brand-json.ts"
+  },
+  "appNameFromFile": {
+    "kind": "function",
+    "props": [],
+    "description": "A readable app name from a logo's file name: no extension, no \"logo\",\n\"final\", \"v2\" or size suffixes, separators as spaces, each word capitalised\n(\"taskly-logo_v2.png\" gives \"Taskly\"). Kept to 30 characters. A name that is\nalready plain text passes through tidied.",
+    "source": "src/library/logo-colours.ts"
+  },
+  "brandFromLogoColours": {
+    "kind": "function",
+    "props": [],
+    "description": "A design brand from a logo's colours. The style numbers are a first guess\nfrom the primary: saturated colours read energetic and playful, muted ones\ncalm and premium, orange-reds warm and blues cool; a second colour makes the\nbrand a little less spare. `name` is kept to 30 characters.",
+    "source": "src/library/logo-colours.ts"
+  },
+  "paletteFromImageUrl": {
+    "kind": "function",
+    "props": [],
+    "description": "Web only: the palette of an image at a URL (an object URL from a dropped\nfile, or a same-origin image). It is drawn small on an offscreen canvas and\nread back. Rejects with a plain message when it cannot be read (not on the\nweb, a broken image, or another site's image the browser will not share).",
+    "source": "src/library/logo-colours.ts"
+  },
+  "paletteFromPixels": {
+    "kind": "function",
+    "props": [],
+    "description": "The main colours of an image, from its RGBA pixels (as `getImageData` gives\nthem). Transparent, near-white and near-black pixels are left out (they are\nthe ground or the ink, not the brand colour) unless the logo has nothing\nelse; the rest are bucketed and ranked by how many pixels share a colour\ntimes how saturated it is. Throws a plain error when there is no colour at all.",
+    "source": "src/library/logo-colours.ts"
+  },
+  "useStrings": {
+    "kind": "hook",
+    "props": [],
+    "description": "The library's words, with the provider's overrides applied. Works outside a provider too (the defaults).",
+    "source": "src/runtime/strings.ts"
+  },
   "AppgenomeProvider": {
     "kind": "component",
     "props": [
@@ -43,11 +85,25 @@
         "description": "From createBrand() or brandFromJson(). Leave out for the grey skeleton."
       },
       {
+        "name": "catalog",
+        "type": "Catalog",
+        "required": false,
+        "default": "fitnessCatalog",
+        "description": "Where the brand's fonts are looked up. Defaults to the built-in catalogue, which designFromJson and brandFromJson both use."
+      },
+      {
         "name": "fallback",
         "type": "ReactNode",
         "required": false,
         "default": "null",
         "description": "Rendered while the brand's fonts load."
+      },
+      {
+        "name": "frame",
+        "type": "Frame",
+        "required": false,
+        "default": "'full'",
+        "description": "`full` (default): the app fills whatever holds it. `phone`: on a window wider\nthan `ui.layout.phone` it sits in a phone-width column, full height, and\nsheets and dialogs open inside that column (on the web) instead of over the\nwhole window. Use it on the outermost provider."
       },
       {
         "name": "logo",
@@ -59,6 +115,12 @@
         "name": "photo",
         "type": "ImageSourcePropType",
         "required": false
+      },
+      {
+        "name": "strings",
+        "type": "Partial<LibraryStrings>",
+        "required": false,
+        "description": "The library's own words (Undo, Cancel, Close…), in your language or voice. Anything left out keeps its default; nested providers inherit."
       }
     ],
     "description": "Puts a brand's design under every appgenome component below it: theme,\nfonts (loaded before first paint, with a timeout) and the logo and photo\nthe brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral\ngrey, so it is clear no design has been chosen yet.",
@@ -145,6 +207,12 @@
         "description": "A grouped list of rows (ListRow). Keeps the card's side inset so rows never touch\nits edges, trims the vertical inset to the tight step (each row has its own\nvertical padding) and drops the gap (rows bring their own dividers)."
       },
       {
+        "name": "media",
+        "type": "ReactNode",
+        "required": false,
+        "description": "A picture across the top, edge to edge: no padding around it, clipped to the\ncard's corners (the top ones only; the content below keeps its inset)."
+      },
+      {
         "name": "onPress",
         "type": "() => void",
         "required": false
@@ -188,6 +256,46 @@
     "kind": "component",
     "props": [],
     "description": "Divider gene: a full hairline, a hairline inset from the leading edge, or plain space.",
+    "source": "src/archetypes/ui/primitives.tsx"
+  },
+  "Grid": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "items",
+        "type": "readonly T[]",
+        "required": true
+      },
+      {
+        "name": "keyOf",
+        "type": "(item: T) => string",
+        "required": true
+      },
+      {
+        "name": "render",
+        "type": "(item: T, index: number) => ReactNode",
+        "required": true
+      },
+      {
+        "name": "columns",
+        "type": "number",
+        "required": false,
+        "description": "A fixed number of columns. Wins over `minItemWidth`."
+      },
+      {
+        "name": "gap",
+        "type": "Space",
+        "required": false,
+        "default": "'gutter'"
+      },
+      {
+        "name": "minItemWidth",
+        "type": "number",
+        "required": false,
+        "description": "The narrowest an item may get; the grid fits as many columns as it can."
+      }
+    ],
+    "description": "Items in columns: a fixed `columns` count, or as many as fit at `minItemWidth`\n(from a token: `theme.ui.column.wide`, `theme.ui.layout.phone / 2`…). Rows\nshare the width equally; a short last row keeps its items the same width.\nThe gap is the brand's gutter unless you name another spacing role.",
     "source": "src/archetypes/ui/primitives.tsx"
   },
   "List": {
@@ -368,6 +476,12 @@
         "required": false
       },
       {
+        "name": "pressed",
+        "type": "boolean",
+        "required": false,
+        "description": "A toggle button that is on (a saved heart): read as \"pressed\". Not for choices among several; use `selected`."
+      },
+      {
         "name": "role",
         "type": "'button' | 'link' | 'tab' | 'switch' | 'checkbox' | 'radio'",
         "required": false,
@@ -376,7 +490,8 @@
       {
         "name": "selected",
         "type": "boolean",
-        "required": false
+        "required": false,
+        "description": "The chosen one among several (a tab, a segment)."
       },
       {
         "name": "style",
@@ -447,7 +562,7 @@
     "props": [
       {
         "name": "tone",
-        "type": "'accent' | 'neutral'",
+        "type": "BadgeTone",
         "required": false,
         "default": "'accent'"
       },
@@ -457,7 +572,7 @@
         "required": false
       }
     ],
-    "description": "Badge: a count or a short status. Without content it is a dot. `fill: solid` spends the accent budget.",
+    "description": "Badge: a count or a short status. Without content it is a dot. `fill: solid`\nspends the accent budget. `success` and `danger` take the theme's status\ncolours (delivered, failed): solid when the gene is solid, else the colour\nas text on the quiet surface, so it still reads on any brand.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Checkbox": {
@@ -477,6 +592,13 @@
         "name": "onChange",
         "type": "(v: boolean) => void",
         "required": true
+      },
+      {
+        "name": "labelHidden",
+        "type": "boolean",
+        "required": false,
+        "default": "false",
+        "description": "The box alone (a task row's mark): the label is only read out, and the touch area is the box's."
       }
     ],
     "description": "Checkbox. `mark: check` fills the box and draws a check; `mark: fill` keeps the outline and fills an inner square.",
@@ -566,8 +688,7 @@
       {
         "name": "label",
         "type": "string",
-        "required": false,
-        "default": "'Loading'"
+        "required": false
       }
     ],
     "description": "Indeterminate progress: a turning ring, or three pulsing dots (rule calm-motion-indicators).",
@@ -619,9 +740,34 @@
         "required": true
       },
       {
+        "name": "autoCapitalize",
+        "type": "'none' | 'sentences' | 'words' | 'characters' | undefined",
+        "required": false,
+        "description": "Can tell TextInput to automatically capitalize certain characters.\n     characters: all characters,\n     words: first letter of each word\n     sentences: first letter of each sentence (default)\n     none: don't auto capitalize anything\n\nhttps://reactnative.dev/docs/textinput#autocapitalize"
+      },
+      {
+        "name": "autoComplete",
+        "type": "| 'additional-name' | 'address-line1' | 'address-line2' | 'birthdate-day' | 'birthdate-…",
+        "required": false,
+        "description": "Specifies autocomplete hints for the system, so it can provide autofill.\nOn Android, the system will always attempt to offer autofill by using heuristics to identify the type of content.\nTo disable autocomplete, set autoComplete to off.\n\nThe following values work across platforms:\n\n- `additional-name`\n- `address-line1`\n- `address-line2`\n- `cc-number`\n- `country`\n- `current-password`\n- `email`\n- `family-name`\n- `given-name`\n- `honorific-prefix`\n- `honorific-suffix`\n- `name`\n- `new-password`\n- `off`\n- `one-time-code`\n- `postal-code`\n- `street-address`\n- `tel`\n- `username`\n\nThe following values work on iOS only:\n\n- `nickname`\n- `organization`\n- `organization-title`\n- `url`\n\nThe following values work on Android only:\n\n- `birthdate-day`\n- `birthdate-full`\n- `birthdate-month`\n- `birthdate-year`\n- `cc-csc`\n- `cc-exp`\n- `cc-exp-day`\n- `cc-exp-month`\n- `cc-exp-year`\n- `gender`\n- `name-family`\n- `name-given`\n- `name-middle`\n- `name-middle-initial`\n- `name-prefix`\n- `name-suffix`\n- `password`\n- `password-new`\n- `postal-address`\n- `postal-address-country`\n- `postal-address-extended`\n- `postal-address-extended-postal-code`\n- `postal-address-locality`\n- `postal-address-region`\n- `sms-otp`\n- `tel-country-code`\n- `tel-national`\n- `tel-device`\n- `username-new`"
+      },
+      {
+        "name": "autoFocus",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "If true, focuses the input on componentDidMount.\nThe default value is false."
+      },
+      {
         "name": "error",
-        "type": "string",
-        "required": false
+        "type": "string | readonly string[]",
+        "required": false,
+        "description": "One message, or several (drawn as a list). Empty means no error."
+      },
+      {
+        "name": "keyboardType",
+        "type": "KeyboardTypeOptions | undefined",
+        "required": false,
+        "description": "enum(\"default\", 'numeric', 'email-address', \"ascii-capable\", 'numbers-and-punctuation', 'url', 'number-pad', 'phone-pad', 'name-phone-pad',\n'decimal-pad', 'twitter', 'web-search', 'visible-password')\nDetermines which keyboard to open, e.g.numeric.\nThe following values work across platforms: - default - numeric - email-address - phone-pad\nThe following values work on iOS: - ascii-capable - numbers-and-punctuation - url - number-pad - name-phone-pad - decimal-pad - twitter - web-search\nThe following values work on Android: - visible-password"
       },
       {
         "name": "labelHidden",
@@ -635,6 +781,12 @@
         "required": false
       },
       {
+        "name": "maxLength",
+        "type": "number | undefined",
+        "required": false,
+        "description": "Limits the maximum number of characters that can be entered.\nUse this instead of implementing the logic in JS to avoid flicker."
+      },
+      {
         "name": "multiline",
         "type": "boolean",
         "required": false
@@ -643,6 +795,12 @@
         "name": "onSubmit",
         "type": "() => void",
         "required": false
+      },
+      {
+        "name": "onSubmitEditing",
+        "type": "((e: TextInputSubmitEditingEvent) => void) | undefined",
+        "required": false,
+        "description": "Callback that is called when the text input's submit button is pressed."
       },
       {
         "name": "placeholder",
@@ -656,12 +814,30 @@
         "description": "Override the corner (the search field uses its own shape gene)."
       },
       {
+        "name": "ref",
+        "type": "Ref<TextInput>",
+        "required": false,
+        "description": "The underlying TextInput: `ref.current?.focus()`."
+      },
+      {
+        "name": "returnKeyType",
+        "type": "ReturnKeyTypeOptions | undefined",
+        "required": false,
+        "description": "enum('default', 'go', 'google', 'join', 'next', 'route', 'search', 'send', 'yahoo', 'done', 'emergency-call')\nDetermines how the return key should look."
+      },
+      {
+        "name": "secureTextEntry",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "If true, the text input obscures the text entered so that sensitive text like passwords stay secure.\nThe default value is false."
+      },
+      {
         "name": "trailing",
         "type": "ReactNode",
         "required": false
       }
     ],
-    "description": "Text field with a visible label (never placeholder-only, NN/g), focus ring in\nthe accent, error text under the field. Styles: outlined, filled, underline;\nlabel above the field or inside it.",
+    "description": "Text field with a visible label (never placeholder-only, NN/g), focus ring in\nthe accent, error text under the field (one line, or a list when there are\nseveral). Styles: outlined, filled, underline; label above the field or\ninside it. `ref` reaches the input itself (focus it when a sheet opens).",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Icon": {
@@ -720,13 +896,25 @@
         "required": true
       },
       {
+        "name": "selected",
+        "type": "boolean",
+        "required": false,
+        "description": "On or off. Makes it a toggle button (`aria-pressed`)."
+      },
+      {
+        "name": "selectedIcon",
+        "type": "IconSource",
+        "required": false,
+        "description": "Drawn while selected instead of filling `icon`."
+      },
+      {
         "name": "tone",
         "type": "'plain' | 'filled' | 'accent' | 'media'",
         "required": false,
         "default": "'plain'"
       }
     ],
-    "description": "Round icon-only button; always labelled, always a full touch target.",
+    "description": "Round icon-only button; always labelled, always a full touch target. With\n`selected` it is a toggle (a wishlist heart): on, the glyph is filled in the\naccent (or `selectedIcon` is drawn instead), and screen readers hear it as\npressed. Leave `selected` out for a plain button.",
     "source": "src/archetypes/ui/kit.tsx"
   },
   "IconTile": {
@@ -772,8 +960,9 @@
       },
       {
         "name": "accessibilityState",
-        "type": "{ selected?: boolean }",
-        "required": false
+        "type": "{ selected?: boolean; pressed?: boolean; checked?: boolean }",
+        "required": false,
+        "description": "`selected` for a choice among several; `pressed` for a toggle button (on or off); `checked` for a done mark."
       },
       {
         "name": "onPress",
@@ -1057,6 +1246,18 @@
         "required": true
       },
       {
+        "name": "accessibilityLabel",
+        "type": "string",
+        "required": false,
+        "description": "What a screen reader says for the row (e.g. title and subtitle). Defaults to the title."
+      },
+      {
+        "name": "done",
+        "type": "boolean",
+        "required": false,
+        "description": "Finished (a completed task): the title is struck through and muted, and the row reads as checked."
+      },
+      {
         "name": "last",
         "type": "boolean",
         "required": false
@@ -1252,7 +1453,7 @@
         "name": "cancel",
         "type": "string",
         "required": false,
-        "default": "'Cancel'"
+        "description": "The quiet way out. Defaults to the library's \"Cancel\" (provider `strings`)."
       },
       {
         "name": "destructive",
@@ -1287,7 +1488,7 @@
         "required": true
       }
     ],
-    "description": "Bottom sheet: a grabber, or a title with a close button (rule dismissible-sheet). Tapping outside closes it.",
+    "description": "Bottom sheet: a grabber, or a title with a close button (rule dismissible-sheet).\nTapping outside closes it, and so does Escape on the web. Its content scrolls,\nand it never grows past `ui.layout.sheet` of the frame's height. Inside the\nprovider's frame it stays in the app column; a Select inside lists its options\nin place rather than opening a second sheet.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "PhotoHero": {
@@ -1376,8 +1577,7 @@
       {
         "name": "label",
         "type": "string",
-        "required": false,
-        "default": "'Back'"
+        "required": false
       }
     ],
     "description": "A way back: chevron and label in the accent. Router-free: `onPress` does the going back.",
@@ -1392,7 +1592,7 @@
         "required": false
       }
     ],
-    "description": "Logo and name in the top bar. Gene top-bar.brand: logo + name, or the name\nalone. Without a logo it draws a monogram: the name's initial on the accent,\nat the logo's size. `name` overrides the brand's name.",
+    "description": "Logo and name in the top bar. A real logo always shows. Without\none, gene top-bar.brand picks a monogram: the name's initial on the accent,\nat the logo's size. `name` overrides the brand's name.",
     "source": "src/archetypes/nav/shared.tsx"
   },
   "TabBar": {
@@ -1400,7 +1600,7 @@
     "props": [
       {
         "name": "items",
-        "type": "{ id: string; label: string; icon: IconSource; active: boolean; onPress: () => void }[]",
+        "type": "TabBarItem[]",
         "required": true
       },
       {
@@ -1409,7 +1609,7 @@
         "required": false
       }
     ],
-    "description": "Bottom tab bar: line icons with labels, the selected tab marked by shape plus\ncolour (never colour alone). Genes: indicator (tinted pill behind the icon,\nunderline, or dot) and labels (always shown, or only on the active tab — the\nrules allow that only with the pill).",
+    "description": "Bottom tab bar: line icons with labels, the selected tab marked by shape plus\ncolour (never colour alone). Genes: indicator (tinted pill behind the icon,\nunderline, or dot) and labels (always shown, or only on the active tab — the\nrules allow that only with the pill). An item's `badge` sits on its icon's\ncorner and is part of the tab's accessible name (\"Bag, 2 items\").",
     "source": "src/archetypes/nav/shared.tsx"
   },
   "TopBar": {
@@ -1461,7 +1661,7 @@
         "name": "cancel",
         "type": "string",
         "required": false,
-        "default": "'Cancel'"
+        "description": "Defaults to the library's \"Cancel\" (provider `strings`)."
       }
     ],
     "description": "Action sheet: what you can do with one thing (gluestack Actionsheet, Paper\nMenu, RNE BottomSheet). Actions as rows or as a grid of icon tiles; Cancel\nas its own button under them, or as the last row.",
@@ -1580,6 +1780,12 @@
       }
     ],
     "description": "Floating action button: the screen's one primary action, floating above the\ncontent (M3 FAB, Paper FAB, gluestack Fab). `label: extended` shows the label\nnext to the icon; `icon` keeps it as the accessible name only.",
+    "source": "src/archetypes/ui/extended.tsx"
+  },
+  "formatPrice": {
+    "kind": "function",
+    "props": [],
+    "description": "A price as text, the way Price draws it: whole amounts without \".00\" unless `exact`.",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "Link": {
@@ -1708,6 +1914,58 @@
     "description": "One-time code input: `length` cells filled from one hidden field, so paste\nand SMS autofill work. Cells are boxes or underlines; `group: split` adds a\ngap in the middle (123 456), easier to read back.",
     "source": "src/archetypes/ui/extended.tsx"
   },
+  "Price": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "amount",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "compareAt",
+        "type": "number",
+        "required": false,
+        "description": "The old price. Shown only when it is higher than `amount`."
+      },
+      {
+        "name": "currency",
+        "type": "string",
+        "required": false,
+        "default": "'USD'",
+        "description": "ISO 4217 code."
+      },
+      {
+        "name": "exact",
+        "type": "boolean",
+        "required": false,
+        "default": "false",
+        "description": "Always show cents (totals), instead of dropping \".00\" from whole amounts."
+      },
+      {
+        "name": "locale",
+        "type": "string",
+        "required": false,
+        "description": "BCP 47 tag. Defaults to the device's."
+      },
+      {
+        "name": "saving",
+        "type": "boolean",
+        "required": false,
+        "default": "false",
+        "description": "Show the saving as a percentage after the old price."
+      },
+      {
+        "name": "size",
+        "type": "'md' | 'lg'",
+        "required": false,
+        "default": "'md'",
+        "description": "`lg` for a product page's main price."
+      }
+    ],
+    "description": "A price, formatted for the locale and currency (Intl). On a deal (`compareAt`\nabove `amount`) the current price takes the accent and the old one follows,\nstruck through and muted; `saving` adds \"Save 20%\". Screen readers hear\n\"$40, was $50\". Figures are tabular so prices line up in lists.",
+    "source": "src/archetypes/ui/extended.tsx"
+  },
   "Rating": {
     "kind": "component",
     "props": [
@@ -1763,10 +2021,10 @@
         "name": "placeholder",
         "type": "string",
         "required": false,
-        "default": "'Choose'"
+        "description": "Shown before anything is chosen. Defaults to the library's \"Choose\"."
       }
     ],
-    "description": "Select: pick one of several options. On a phone the list opens in a bottom\nsheet (gluestack Actionsheet, HeroUI Native Select). The trigger looks like\na text field, or a compact chip for filters (`trigger: chip`).",
+    "description": "Select: pick one of several options. On a phone the list opens in a bottom\nsheet (gluestack Actionsheet, HeroUI Native Select). Already inside a sheet,\nit never stacks a second one: the options open in place under the trigger.\nThe trigger looks like a text field, or a compact chip for filters (`trigger: chip`).",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "LineChart": {
@@ -1776,6 +2034,12 @@
         "name": "values",
         "type": "number[]",
         "required": true
+      },
+      {
+        "name": "accessibilityLabel",
+        "type": "string",
+        "required": false,
+        "description": "What the chart shows, in words."
       },
       {
         "name": "height",
@@ -1795,7 +2059,7 @@
         "default": "VIEW_WIDTH"
       }
     ],
-    "description": "Line chart with soft area fill.",
+    "description": "Line chart with soft area fill. Give it an `accessibilityLabel` (what the line\nsays: \"Done per day, up from 2 to 5\") and it is one image to screen readers;\nwithout one it is decoration. Every chart has its own gradient, so two on one\nweb page never share one.",
     "source": "src/archetypes/ui/charts.tsx"
   },
   "Ring": {
@@ -1841,8 +2105,14 @@
         "name": "values",
         "type": "number[]",
         "required": true
+      },
+      {
+        "name": "accessibilityLabel",
+        "type": "string",
+        "required": false
       }
     ],
+    "description": "A small line without dots (a trend in a stat tile). Decoration unless it has an `accessibilityLabel`.",
     "source": "src/archetypes/ui/charts.tsx"
   },
   "Enter": {
@@ -1872,6 +2142,41 @@
       }
     ],
     "description": "One item arriving in the brand's style (enter, or expand for content opening in place), after its place in the stagger.",
+    "source": "src/archetypes/ui/motion.tsx"
+  },
+  "Exit": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "show",
+        "type": "boolean",
+        "required": true
+      },
+      {
+        "name": "onExited",
+        "type": "() => void",
+        "required": false,
+        "description": "After it has left and unmounted (move the item elsewhere, drop it from state)."
+      },
+      {
+        "name": "role",
+        "type": "'exit' | 'overlayOut'",
+        "required": false,
+        "default": "'exit'",
+        "description": "`exit` for content leaving a screen or list; `overlayOut` for things that float (a toast, a chip)."
+      },
+      {
+        "name": "style",
+        "type": "StyleProp<ViewStyle>",
+        "required": false
+      }
+    ],
+    "description": "The counterpart of Enter: while `show` is true the child is there as drawn;\nwhen it turns false the child leaves in the brand's style (its arrival\nplayed backwards, timed by the `exit` role, or `overlayOut` for floating\nthings), then unmounts and `onExited` runs. Turning `show` back on before it\nhas gone brings it back. Still brands just remove it.",
     "source": "src/archetypes/ui/motion.tsx"
   },
   "Selectable": {

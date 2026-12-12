@@ -1,27 +1,30 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
-import { AppgenomeProvider, brandFromJson, skeletonBrand, type BrandJson } from '../../src/ui';
+import { AppgenomeProvider, designFromJson, paletteFromImageUrl, skeletonBrand, type DesignBrand, type LogoPalette } from '../../src/ui';
 import { reducer } from './model';
 import { Shell } from './Shell';
 import { loadBrand, loadOnboarded, loadState, saveBrand, saveOnboarded, saveState, TodoContext, type TodoStore } from './store';
 
 /**
- * A todo app whose whole design comes from one brand JSON.
+ * A todo app whose whole design comes from one design brand JSON (a logo's
+ * look, nothing about the business: a todo list is not a gym).
  *
  * Until a brand is applied it runs on the library's grey skeleton, so it is
  * plain that no design has been chosen; "Make it yours" (first run, and again
- * from You) turns a logo into a brand with Claude and restyles everything.
+ * from You) takes the colours straight from a dropped logo and restyles
+ * everything at once; Claude reading the whole logo is an optional extra.
+ * `readPalette` reads a logo's colours (tests pass a fake: no real canvas there).
  * The tasks and the brand sit above AppgenomeProvider: a new look never
  * resets the app.
  */
-export const TodoApp = () => {
+export const TodoApp = ({ readPalette = paletteFromImageUrl }: { readPalette?: (uri: string) => Promise<LogoPalette> } = {}) => {
   const [state, dispatch] = useReducer(reducer, undefined, loadState);
-  const [brand, setBrand] = useState<BrandJson | null>(loadBrand);
+  const [brand, setBrand] = useState<DesignBrand | null>(loadBrand);
   const [logo, setLogoState] = useState<string | null>(null);
   const [onboarded, setOnboardedState] = useState<boolean>(loadOnboarded);
 
   useEffect(() => saveState(state), [state]);
 
-  const applyBrand = useCallback((b: BrandJson | null) => {
+  const applyBrand = useCallback((b: DesignBrand | null) => {
     setBrand(b);
     saveBrand(b);
   }, []);
@@ -37,16 +40,16 @@ export const TodoApp = () => {
     });
   }, []);
 
-  const spec = useMemo(() => (brand ? brandFromJson(brand) : skeletonBrand()), [brand]);
+  const spec = useMemo(() => (brand ? designFromJson(brand) : skeletonBrand()), [brand]);
   const logoSource = useMemo(() => (logo ? { uri: logo } : undefined), [logo]);
   const store: TodoStore = useMemo(
-    () => ({ state, dispatch, brand, applyBrand, logo, setLogo, onboarded, setOnboarded }),
-    [state, brand, applyBrand, logo, setLogo, onboarded, setOnboarded],
+    () => ({ state, dispatch, brand, applyBrand, logo, setLogo, readPalette, onboarded, setOnboarded }),
+    [state, brand, applyBrand, logo, setLogo, readPalette, onboarded, setOnboarded],
   );
 
   return (
     <TodoContext.Provider value={store}>
-      <AppgenomeProvider brand={spec} logo={logoSource}>
+      <AppgenomeProvider brand={spec} logo={logoSource} frame="phone">
         <Shell />
       </AppgenomeProvider>
     </TodoContext.Provider>

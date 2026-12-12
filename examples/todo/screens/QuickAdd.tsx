@@ -53,7 +53,7 @@ export const QuickAddSheet = ({
 
   return (
     <Sheet visible={visible} title={`New task in ${listName}`} onClose={onClose}>
-      <TextField label="What needs doing?" value={title} onChangeText={setTitle} placeholder="Call the plumber" onSubmit={add} />
+      <TextField label="What needs doing?" value={title} onChangeText={setTitle} placeholder="Call the plumber" onSubmit={add} autoFocus returnKeyType="done" autoCapitalize="sentences" maxLength={120} />
       <Field ask="pick" label="When" options={options} value={when} onChange={setWhen} />
       <Field ask="pick" label="Priority" options={PRIORITIES} value={priority} onChange={setPriority} />
       <Button label="Add task" onPress={add} disabled={!title.trim()} />

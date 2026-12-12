@@ -1,4 +1,4 @@
-import { parseBrandJson, type BrandJson } from '../../src/ui';
+import { parseDesignBrandJson, type DesignBrand } from '../../src/ui';
 import bold from './brands/bold.json';
 import calm from './brands/calm.json';
 import playful from './brands/playful.json';
@@ -16,8 +16,8 @@ export const SAMPLES: readonly Sample[] = [
 ];
 
 /** The sample as a checked brand (they are tested to pass). */
-export const sampleBrand = (s: Sample): BrandJson => {
-  const r = parseBrandJson(s.text);
+export const sampleBrand = (s: Sample): DesignBrand => {
+  const r = parseDesignBrandJson(s.text);
   if (!r.ok) throw new Error(`Sample brand ${s.id} is invalid: ${r.errors.join('; ')}`);
   return r.brand;
 };
@@ -27,13 +27,11 @@ const FIELD_NAMES: Record<string, string> = {
   tagline: 'The tagline',
   primary: 'The main colour',
   scheme: 'Light or dark',
-  profile: 'The kind of business',
-  features: 'The features',
   vector: 'The style numbers',
 };
 
 /**
- * parseBrandJson's messages in plain words: "vector.calm: between 0 and 1"
+ * parseDesignBrandJson's messages in plain words: "vector.calm: between 0 and 1"
  * becomes "Calm should be a number between 0 and 1".
  */
 export const friendlyErrors = (errors: readonly string[]): string[] =>

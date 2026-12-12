@@ -1,7 +1,7 @@
-import { useMemo, type ReactNode } from 'react';
+import { useContext, useMemo, type ReactNode } from 'react';
 import type { ImageSourcePropType } from 'react-native';
 import { fitnessCatalog } from '../domain/fitness/catalog';
-import { findFont } from '../engine/catalog';
+import { findFont, type Catalog } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
 import { personalise } from '../engine/personalise';
 import { ambientise, type Ambient } from '../engine/ambient';
@@ -11,6 +11,8 @@ import { copyFor } from './copy';
 import { useFaces } from './fonts';
 import { useReduceMotion } from './a11y';
 import { ThemeProvider, themeFrom } from './theme';
+import { StringsContext, type LibraryStrings } from './strings';
+import { AppFrame, type Frame } from '../archetypes/ui/overlay';
 
 /** The hero's stand-in when no photo was given: an empty source draws the hero's own surface colour. */
 const NO_IMAGE: ImageSourcePropType = { uri: '' };
@@ -21,7 +23,7 @@ const NO_IMAGE: ImageSourcePropType = { uri: '' };
  * the brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral
  * grey, so it is clear no design has been chosen yet.
  */
-export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback = null, children }: {
+export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback = null, frame = 'full', catalog = fitnessCatalog, strings, children }: {
   /** From createBrand() or brandFromJson(). Leave out for the grey skeleton. */
   brand?: AppSpec;
   /** Dress the brand for the hour and the weather (see ambientise). Leave out to keep the brand as it is. */
@@ -31,19 +33,34 @@ export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback
   photo?: ImageSourcePropType;
   /** Rendered while the brand's fonts load. */
   fallback?: ReactNode;
+  /**
+   * `full` (default): the app fills whatever holds it. `phone`: on a window wider
+   * than `ui.layout.phone` it sits in a phone-width column, full height, and
+   * sheets and dialogs open inside that column (on the web) instead of over the
+   * whole window. Use it on the outermost provider.
+   */
+  frame?: Frame;
+  /** Where the brand's fonts are looked up. Defaults to the built-in catalogue, which designFromJson and brandFromJson both use. */
+  catalog?: Catalog;
+  /** The library's own words (Undo, Cancel, Close…), in your language or voice. Anything left out keeps its default; nested providers inherit. */
+  strings?: Partial<LibraryStrings>;
   children: ReactNode;
 }) => {
   const brand = useMemo(() => given ?? skeletonBrand(), [given]);
   // The system's reduce-motion setting wins over the brand's motion.
   const reduceMotion = useReduceMotion();
-  const theme = useMemo(() => themeFrom(personalise(ambient ? ambientise(brand, ambient) : brand, { reduceMotion }), fitnessCatalog), [brand, ambient, reduceMotion]);
+  const theme = useMemo(() => themeFrom(personalise(ambient ? ambientise(brand, ambient) : brand, { reduceMotion }), catalog), [brand, ambient, reduceMotion, catalog]);
+  const parentStrings = useContext(StringsContext);
+  const words = useMemo(() => (strings ? { ...parentStrings, ...strings } : parentStrings), [parentStrings, strings]);
   const app = useMemo(() => ({ spec: brand, copy: copyFor(brand.copy.tone, null), logo, photo: photo ?? NO_IMAGE }), [brand, logo, photo]);
-  const pairing = findFont(fitnessCatalog, brand.tokens.font);
+  const pairing = findFont(catalog, brand.tokens.font);
   const ready = useFaces(pairing ? [pairing.display.family, pairing.body.family] : ['inter']);
   if (!ready) return <>{fallback}</>;
   return (
     <AppContext.Provider value={app}>
-      <ThemeProvider theme={theme}>{children}</ThemeProvider>
+      <StringsContext.Provider value={words}>
+        <ThemeProvider theme={theme}>{frame === 'phone' ? <AppFrame>{children}</AppFrame> : children}</ThemeProvider>
+      </StringsContext.Provider>
     </AppContext.Provider>
   );
 };

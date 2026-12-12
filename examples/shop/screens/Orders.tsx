@@ -47,7 +47,7 @@ export const OrdersScreen = () => {
                 }
                 title={`Order ${o.id}`}
                 subtitle={`${shortDay(o.placedAt)} · ${itemCount(o)} ${itemCount(o) === 1 ? 'item' : 'items'} · ${moneyExact(o.total)}`}
-                trailing={<Badge value={stageLabel(o)} tone={o.stage >= 4 ? 'neutral' : 'accent'} />}
+                trailing={<Badge value={stageLabel(o)} tone={o.stage >= 4 ? 'success' : 'accent'} />}
                 onPress={() => nav.push({ name: 'order', id: o.id })}
                 last={i === orders.length - 1}
               />

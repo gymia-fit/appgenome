@@ -1,6 +1,6 @@
 import { createContext, useContext, type Dispatch } from 'react';
 import { Platform } from 'react-native';
-import { parseBrandJson, type BrandJson } from '../../src/ui';
+import { parseDesignBrandJson, type DesignBrand, type LogoPalette } from '../../src/ui';
 import { isTodoState, type Action, type TodoState } from './model';
 import { seedState } from './seed';
 
@@ -13,11 +13,13 @@ export type TodoStore = {
   state: TodoState;
   dispatch: Dispatch<Action>;
   /** The applied brand, or null while the app runs on the grey skeleton. */
-  brand: BrandJson | null;
-  applyBrand: (brand: BrandJson | null) => void;
+  brand: DesignBrand | null;
+  applyBrand: (brand: DesignBrand | null) => void;
   /** The dropped logo (an object URL, this session only). */
   logo: string | null;
   setLogo: (uri: string | null) => void;
+  /** Reads a logo's main colours (web: an offscreen canvas). */
+  readPalette: (uri: string) => Promise<LogoPalette>;
   onboarded: boolean;
   setOnboarded: (v: boolean) => void;
 };
@@ -72,13 +74,13 @@ export const loadState = (): TodoState => {
 };
 export const saveState = (s: TodoState): void => write(KEY.state, JSON.stringify(s));
 
-export const loadBrand = (): BrandJson | null => {
+export const loadBrand = (): DesignBrand | null => {
   const raw = read(KEY.brand);
   if (!raw) return null;
-  const r = parseBrandJson(raw);
+  const r = parseDesignBrandJson(raw);
   return r.ok ? r.brand : null;
 };
-export const saveBrand = (b: BrandJson | null): void => write(KEY.brand, b ? JSON.stringify(b) : null);
+export const saveBrand = (b: DesignBrand | null): void => write(KEY.brand, b ? JSON.stringify(b) : null);
 
 export const loadOnboarded = (): boolean => read(KEY.onboarded) === 'yes';
 export const saveOnboarded = (v: boolean): void => write(KEY.onboarded, v ? 'yes' : null);

@@ -7,6 +7,8 @@ much each one cost. Sections marked **Fixed in library** have since been fixed i
 
 ## 1. The brand JSON and the prompt only fit gyms
 
+**Fixed in library.** `DesignBrandSchema` (name, tagline, primary, scheme, vector: no gym fields), `DESIGN_BRAND_PROMPT` (asks for the logo only), `parseDesignBrandJson` (also reads a fitness brand and leaves its gym part out) and `designFromJson`, which builds against a one-screen `DESIGN_CATALOG`, so a todo spec carries no gym navigation or screens. `AppgenomeProvider` takes `catalog`. The fitness `BRAND_PROMPT`, `brandFromJson` and `parseBrandJson` are unchanged. The example uses the design half throughout, and the sample brands no longer set `"profile": null`.
+
 - **Needed:** a brand for a todo app, written by Claude from a logo.
 - **Library:** `BrandJsonSchema` has `profile: "bigbox" | "boutique" | "crossfit" | "pt" | "yoga"` and
   `features` limited to gym features (`classes`, `checkin`, `nutrition`, ...). `BRAND_PROMPT` asks for
@@ -39,6 +41,8 @@ much each one cost. Sections marked **Fixed in library** have since been fixed i
   internal `Pressy` press feedback too.
 
 ## 3. No bare check mark, and rows have no "done" state
+
+**Fixed in library.** `Checkbox labelHidden` draws the box alone (the label is read out only), and `ListRow done` strikes and dims the title and reports `aria-checked`. `ListRow accessibilityLabel` overrides the name. `CheckMark` is gone from `parts.tsx`. Still open: the default accessible name is the title only (kept, so existing callers do not change), and there are no swipe actions.
 
 - **Needed:** a round mark on the left of a task row that completes it, while tapping the row opens it.
 - **Library:** `Checkbox` always draws its label next to the box and makes the whole thing one tap
@@ -82,6 +86,8 @@ much each one cost. Sections marked **Fixed in library** have since been fixed i
 
 ## 6. No layout-size tokens for app-level layout
 
+**Partly fixed in library.** `ui.layout: { phone, readable, maxContent, sheet }` follows density, and `AppgenomeProvider frame="phone"` draws the phone column (and opens sheets and dialogs inside it on the web). `PHONE_COLUMNS` and the shell's width maths are gone. Still open: no `scrollBox` or `art` token, so `layoutOf` keeps the prompt box, art and drop zone sizes.
+
 - **Needed:** a phone-width column on a wide web window, a max height for the scrolling prompt box,
   and a size for illustrations and the drop zone.
 - **Library:** every token is a component size. There is nothing like `layout.maxContent` or
@@ -107,6 +113,8 @@ much each one cost. Sections marked **Fixed in library** have since been fixed i
 
 ## 8. Text and sheet controls are thin
 
+**Mostly fixed in library.** `TextField` takes a `ref` and passes `autoFocus`, `maxLength`, `keyboardType`, `returnKeyType`, `onSubmitEditing`, `autoCapitalize`, `autoComplete` and `secureTextEntry` through; `error` takes a list (shown as bullets). Quick add focuses the title on open. `Sheet` scrolls under a token max height (`ui.layout.sheet`) and avoids the keyboard. Still open: `Page` has no ref or `scrollTo`.
+
 - `TextField`: no `ref`/`autoFocus` (quick add can't focus the title on open), no `maxLength`,
   `returnKeyType`, `keyboardType` or `autoCapitalize`. `error` is one string, so several brand errors
   are joined into one paragraph.
@@ -119,6 +127,8 @@ much each one cost. Sections marked **Fixed in library** have since been fixed i
 
 ## 9. Motion has an "enter" but no "leave"
 
+**Fixed in library.** `Exit show={...} onExited={...}` plays the enter frames backwards on the `exit` role and then unmounts. A completed row now ticks, leaves, and only then moves to "Done today".
+
 - **Needed:** a completed task to tick, then leave the list.
 - **Library:** `Enter`, `Staggered` and `Selectable` cover arriving and choosing. Nothing animates a
   row out (the `exit` role exists in the motion tokens, but no component uses it).
@@ -129,7 +139,8 @@ much each one cost. Sections marked **Fixed in library** have since been fixed i
 
 ## 10. Charts and dates
 
-- `LineChart` has no accessible name, no axis or labels, and a fixed gradient id (`"area"`). Two charts
+- **Fixed in library:** `LineChart` and `Sparkline` take `accessibilityLabel` and use a per-instance gradient id (`useId`), so two charts on a page no longer clash.
+- Before: `LineChart` had no accessible name, no axis or labels, and a fixed gradient id (`"area"`). Two charts
   on one web page (the chart plus a `StatTile` sparkline on Stats) end up with duplicate ids. I wrapped
   it in an `accessible` View with a spoken summary and drew the date labels with `Txt`.
 - **Fixed in library:** done per day is now `Bars` (a count per day is a bar each).
@@ -143,12 +154,19 @@ much each one cost. Sections marked **Fixed in library** have since been fixed i
 
 ## 11. Smaller notes
 
+- **Fixed in library:** the provider takes `strings` (Undo, Cancel, Close, Back, Clear, Choose, step and stepper wording), and measured components (`Shelf`, `Calendar`, `Grid`, `StatTile`) fall back to a default width when a test DOM reports none.
 - `AppgenomeProvider` renders `fallback` (default `null`) until fonts load, so on first paint the app
   (and every nested preview) is blank for a moment. A default fallback that draws `bg` would look
   calmer.
 - The test environment: happy-dom's `querySelector` breaks on an apostrophe in an attribute value
   (`[aria-label="Claude's reply"]`), so the test matches labels by hand. Not a library issue, but
   worth knowing for anyone writing UI tests here.
+
+## 12. A dropped logo did not change the look
+
+**Fixed in library.** Dropping a logo only set the image; the colours stayed on whatever brand was on, so a blue-to-green logo changed nothing until the Claude steps were done. Now `paletteFromPixels` (pure: drops transparent, near-white and near-black pixels, buckets the rest and ranks them by population times saturation), `paletteFromImageUrl` (web: a 64 px offscreen canvas; plain errors for broken or unreadable images) and `brandFromLogoColours` (style numbers guessed from the colour: saturated reads livelier, muted calmer, orange-red warmer) turn the logo into a design brand on the spot. Step 1 applies it at once, shows "Colours from your logo" with swatches and an app name field (the file name to start), and finishes with "Use these colours". Claude is now "Fine-tune with Claude", an optional refinement.
+
+- Still open: the guess reads colour only. Type, shape and density come from the colour's mood, not from the logo's letterforms; Claude reading the whole logo is the way to get those. Native builds cannot pick files, so the flow there still goes through the paste step.
 
 ## Worked well
 

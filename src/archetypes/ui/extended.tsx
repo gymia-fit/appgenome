@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useTheme } from '../../runtime/theme';
 import { haptic } from './blocks';
 import { Avatar, Sheet } from './controls';
 import { Icon, IconTile, Swatch, type IconSource } from './kit';
-import { NATIVE_DRIVER, pressedStyle, Selectable, useTween } from './motion';
+import { Enter, NATIVE_DRIVER, pressedStyle, Selectable, useTween } from './motion';
 import { Button, Row, Tap, Txt } from './primitives';
 import { announce } from '../../runtime/a11y';
+import { useStrings } from '../../runtime/strings';
+import { useInSheet } from './overlay';
+import { useMeasuredWidth } from './measure';
 
 /**
  * Components found in two or more of the libraries we surveyed (shadcn/ui,
@@ -159,9 +162,10 @@ export const NumberStepper = ({
     if (next !== value) haptic(theme, 'select');
     onChange(next);
   };
+  const strings = useStrings();
   const size = theme.system.size.button;
   const btn = (icon: 'minus' | 'plus', delta: number, disabled: boolean) => (
-    <Tap label={`${icon === 'minus' ? 'Decrease' : 'Increase'} ${label}`} disabled={disabled} onPress={() => set(value + delta)}>
+    <Tap label={icon === 'minus' ? strings.decrease(label) : strings.increase(label)} disabled={disabled} onPress={() => set(value + delta)}>
       <View
         style={{
           width: size,
@@ -317,23 +321,28 @@ const OptionRows = <T extends string>({ value, options, onPick, label }: { value
 
 /**
  * Select: pick one of several options. On a phone the list opens in a bottom
- * sheet (gluestack Actionsheet, HeroUI Native Select). The trigger looks like
- * a text field, or a compact chip for filters (`trigger: chip`).
+ * sheet (gluestack Actionsheet, HeroUI Native Select). Already inside a sheet,
+ * it never stacks a second one: the options open in place under the trigger.
+ * The trigger looks like a text field, or a compact chip for filters (`trigger: chip`).
  */
 export const Select = <T extends string>({
   value,
   options,
   onChange,
   label,
-  placeholder = 'Choose',
+  placeholder: given,
 }: {
   value: T | null;
   options: readonly { value: T; label: string; swatch?: string }[];
   onChange: (v: T) => void;
   label: string;
+  /** Shown before anything is chosen. Defaults to the library's "Choose". */
   placeholder?: string;
 }) => {
   const theme = useTheme();
+  const strings = useStrings();
+  const placeholder = given ?? strings.choose;
+  const inSheet = useInSheet();
   const [open, setOpen] = useState(false);
   const chip = theme.genes.select?.trigger === 'chip';
   const chosen = options.find((o) => o.value === value);
@@ -377,9 +386,24 @@ export const Select = <T extends string>({
   );
   return (
     <>
-      <Tap label={`${label}: ${current ?? placeholder}`} expanded={open} onPress={() => setOpen(true)} align={chip ? 'flex-start' : 'stretch'}>
+      <Tap label={`${label}: ${current ?? placeholder}`} expanded={open} onPress={() => setOpen((o) => (inSheet ? !o : true))} align={chip ? 'flex-start' : 'stretch'}>
         {trigger}
       </Tap>
+      {inSheet ? (
+        open ? (
+          <Enter role="expand">
+            <OptionRows
+              label={label}
+              value={value}
+              options={options}
+              onPick={(v) => {
+                onChange(v);
+                setOpen(false);
+              }}
+            />
+          </Enter>
+        ) : null
+      ) : (
       <Sheet visible={open} title={label} onClose={() => setOpen(false)}>
         <OptionRows
           label={label}
@@ -391,6 +415,7 @@ export const Select = <T extends string>({
           }}
         />
       </Sheet>
+      )}
     </>
   );
 };
@@ -550,6 +575,80 @@ export const NumberTicker = ({ value, format = (v) => String(Math.round(v)), var
   );
 };
 
+/** Number formatters cost real time on Hermes: one per locale and currency, shared. */
+const formatters = new Map<string, Intl.NumberFormat>();
+const moneyFormat = (locale: string | undefined, currency: string, whole: boolean): Intl.NumberFormat => {
+  const key = `${locale ?? ''}|${currency}|${whole}`;
+  let f = formatters.get(key);
+  if (!f) {
+    f = new Intl.NumberFormat(locale, { style: 'currency', currency, ...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}) });
+    formatters.set(key, f);
+  }
+  return f;
+};
+
+/** A price as text, the way Price draws it: whole amounts without ".00" unless `exact`. */
+export const formatPrice = (amount: number, { currency = 'USD', locale, exact = false }: { currency?: string; locale?: string; exact?: boolean } = {}): string =>
+  moneyFormat(locale, currency, !exact && Number.isInteger(amount)).format(amount);
+
+/**
+ * A price, formatted for the locale and currency (Intl). On a deal (`compareAt`
+ * above `amount`) the current price takes the accent and the old one follows,
+ * struck through and muted; `saving` adds "Save 20%". Screen readers hear
+ * "$40, was $50". Figures are tabular so prices line up in lists.
+ */
+export const Price = ({
+  amount,
+  compareAt,
+  currency = 'USD',
+  locale,
+  saving = false,
+  size = 'md',
+  exact = false,
+}: {
+  amount: number;
+  /** The old price. Shown only when it is higher than `amount`. */
+  compareAt?: number;
+  /** ISO 4217 code. */
+  currency?: string;
+  /** BCP 47 tag. Defaults to the device's. */
+  locale?: string;
+  /** Show the saving as a percentage after the old price. */
+  saving?: boolean;
+  /** `lg` for a product page's main price. */
+  size?: 'md' | 'lg';
+  /** Always show cents (totals), instead of dropping ".00" from whole amounts. */
+  exact?: boolean;
+}) => {
+  const theme = useTheme();
+  const strings = useStrings();
+  const deal = compareAt !== undefined && compareAt > amount;
+  const now = formatPrice(amount, { currency, locale, exact });
+  const was = deal ? formatPrice(compareAt, { currency, locale, exact }) : null;
+  const off = deal ? Math.round((1 - amount / compareAt) * 100) : 0;
+  return (
+    <View
+      accessible
+      accessibilityLabel={was ? strings.was(now, was) : now}
+      style={{ flexDirection: 'row', alignItems: 'baseline', gap: theme.ui.space.inline, flexWrap: 'wrap' }}
+    >
+      <Txt variant={size === 'lg' ? 'title' : 'headline'} color={deal ? theme.colors.accentText : theme.colors.text} style={{ fontVariant: ['tabular-nums'] }}>
+        {now}
+      </Txt>
+      {was ? (
+        <Txt variant="caption" style={{ textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] }}>
+          {was}
+        </Txt>
+      ) : null}
+      {was && saving && off > 0 ? (
+        <Txt variant="caption" color={theme.colors.accentText} style={{ fontWeight: theme.ui.weight.strong }}>
+          {strings.save(off)}
+        </Txt>
+      ) : null}
+    </View>
+  );
+};
+
 /* ------------------------------ Organisms ------------------------------ */
 
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -567,7 +666,8 @@ export const Calendar = ({ value, onChange, marks = [], month: start }: { value:
     const d = start ? new Date(start) : value ? new Date(value) : new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
-  const [width, setWidth] = useState(0);
+  const strings = useStrings();
+  const [width, onLayout] = useMeasuredWidth();
   const gap = theme.ui.calendar.gap;
   const cols = 7;
   const cell = width > 0 ? Math.floor((width - gap * (cols - 1)) / cols) : 0;
@@ -590,13 +690,13 @@ export const Calendar = ({ value, onChange, marks = [], month: start }: { value:
   const slop = Math.max(0, Math.ceil((theme.ui.hit - cell) / 2));
   const cells = [...Array.from({ length: lead }, () => null), ...Array.from({ length: days }, (_, i) => i + 1)];
   return (
-    <View style={{ gap: theme.ui.space.inline }} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+    <View style={{ gap: theme.ui.space.inline }} onLayout={onLayout}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Tap label="Previous month" onPress={() => shift(-1)}>
+        <Tap label={strings.previousMonth} onPress={() => shift(-1)}>
           <Icon name="back" size="md" color={theme.colors.text} />
         </Tap>
         <Txt variant="headline">{title}</Txt>
-        <Tap label="Next month" onPress={() => shift(1)}>
+        <Tap label={strings.nextMonth} onPress={() => shift(1)}>
           <Icon name="next" size="md" color={theme.colors.text} />
         </Tap>
       </Row>
@@ -656,8 +756,23 @@ export type SheetAction = { label: string; icon: IconSource; onPress: () => void
  * Menu, RNE BottomSheet). Actions as rows or as a grid of icon tiles; Cancel
  * as its own button under them, or as the last row.
  */
-export const ActionSheet = ({ visible, title, actions, onClose, cancel = 'Cancel' }: { visible: boolean; title: string; actions: readonly SheetAction[]; onClose: () => void; cancel?: string }) => {
+export const ActionSheet = ({
+  visible,
+  title,
+  actions,
+  onClose,
+  cancel: given,
+}: {
+  visible: boolean;
+  title: string;
+  actions: readonly SheetAction[];
+  onClose: () => void;
+  /** Defaults to the library's "Cancel" (provider `strings`). */
+  cancel?: string;
+}) => {
   const theme = useTheme();
+  const strings = useStrings();
+  const cancel = given ?? strings.cancel;
   const grid = theme.genes['action-sheet']?.layout === 'grid';
   const separate = theme.genes['action-sheet']?.cancel !== 'inline';
   const run = (a: SheetAction) => {

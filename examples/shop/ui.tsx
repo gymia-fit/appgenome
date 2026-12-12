@@ -1,49 +1,26 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { BackButton, Badge, Brandmark, Card, Icon, Page, Row, Snackbar, Tap, TopBar, Txt, useSnackbar, useTheme } from '../../src/ui';
+import { BackButton, Badge, Brandmark, Card, Grid, IconButton, Page, Price, Row, Snackbar, TopBar, Txt, useSnackbar, useTheme } from '../../src/ui';
 import { ProductArt } from './art/ProductArt';
 import { discountOf, type Product } from './catalog';
 import { useShopNav } from './nav';
-import { money, useShop } from './store';
+import { money, MONEY, useShop } from './store';
 
 /* ------------------------------- Wishlist ------------------------------- */
 
-/** A wishlist heart that shows its state: filled when saved. Library IconButton has no on/off state. */
+/** The wishlist heart: the library's toggle IconButton, filled while saved. */
 export const WishButton = ({ productId, name }: { productId: string; name: string }) => {
-  const theme = useTheme();
   const { wishlist, toggleWish } = useShop();
   const on = wishlist.includes(productId);
-  const color = on ? theme.colors.accentText : theme.colors.text;
-  return (
-    <Tap role="button" label={on ? `Remove ${name} from wishlist` : `Save ${name} to wishlist`} selected={on} onPress={() => toggleWish(productId)}>
-      <Icon name="heart" size="lg" color={color} fill={on ? color : undefined} />
-    </Tap>
-  );
+  return <IconButton icon="heart" label={on ? `Remove ${name} from wishlist` : `Save ${name} to wishlist`} selected={on} onPress={() => toggleWish(productId)} />;
 };
 
 /* --------------------------------- Price -------------------------------- */
 
-/** Price with the was-price struck through on a deal. */
-export const Price = ({ price, compareAt, large }: { price: number; compareAt?: number; large?: boolean }) => {
-  const theme = useTheme();
-  const deal = compareAt !== undefined && compareAt > price;
-  return (
-    <View
-      accessible
-      accessibilityLabel={deal ? `${money(price)}, was ${money(compareAt)}` : money(price)}
-      style={{ flexDirection: 'row', alignItems: 'baseline', gap: theme.ui.space.inline, flexWrap: 'wrap' }}
-    >
-      <Txt variant={large ? 'title' : 'headline'} color={deal ? theme.colors.accentText : theme.colors.text} style={{ fontVariant: ['tabular-nums'] }}>
-        {money(price)}
-      </Txt>
-      {deal ? (
-        <Txt variant="caption" style={{ textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] }}>
-          {money(compareAt)}
-        </Txt>
-      ) : null}
-    </View>
-  );
-};
+/** The library's Price in the shop's currency. */
+export const ShopPrice = ({ amount, compareAt, large }: { amount: number; compareAt?: number; large?: boolean }) => (
+  <Price amount={amount} compareAt={compareAt} size={large ? 'lg' : 'md'} {...MONEY} />
+);
 
 /** "-20%" on deals, "New" on new arrivals. */
 export const ProductFlag = ({ product }: { product: Product }) => {
@@ -57,25 +34,31 @@ export const ProductFlag = ({ product }: { product: Product }) => {
 
 const useInnerRadius = () => {
   const theme = useTheme();
-  // Concentric corners: the picture inside the card keeps the card's curve minus its padding.
+  // Concentric corners: a picture inside the card keeps the card's curve minus its padding.
   return Math.max(theme.system.radius.sm, theme.shape.surface - theme.system.inset);
 };
 
+/** A product card: the picture edge to edge across the top (Card media, clipped to the card's corners), name and price under it. */
 export const ProductCard = ({ product }: { product: Product }) => {
   const theme = useTheme();
   const nav = useShopNav();
-  const radius = useInnerRadius();
   return (
-    <Card onPress={() => nav.push({ name: 'product', id: product.id })} accessibilityLabel={`${product.name}, ${money(product.price)}`} style={{ flex: 1, gap: theme.ui.space.inline }}>
-      <View>
-        <ProductArt product={product} radius={radius} />
-        <View style={{ position: 'absolute', top: theme.ui.space.inline, left: theme.ui.space.inline }}>
-          <ProductFlag product={product} />
+    <Card
+      onPress={() => nav.push({ name: 'product', id: product.id })}
+      accessibilityLabel={`${product.name}, ${money(product.price)}`}
+      style={{ flex: 1, gap: theme.ui.space.inline }}
+      media={
+        <View>
+          <ProductArt product={product} radius={0} />
+          <View style={{ position: 'absolute', top: theme.ui.space.inline, left: theme.ui.space.inline }}>
+            <ProductFlag product={product} />
+          </View>
         </View>
-      </View>
+      }
+    >
       <View style={{ gap: theme.ui.space.hairline }}>
         <Txt variant="headline" numberOfLines={1}>{product.name}</Txt>
-        <Price price={product.price} compareAt={product.compareAt} />
+        <ShopPrice amount={product.price} compareAt={product.compareAt} />
       </View>
     </Card>
   );
@@ -101,30 +84,16 @@ export const ShelfCard = ({ product, size }: { product: Product; size: { width: 
         <ProductFlag product={product} />
         <Txt variant="headline" numberOfLines={2}>{product.name}</Txt>
         <Txt variant="caption" numberOfLines={2}>{product.blurb}</Txt>
-        <Price price={product.price} compareAt={product.compareAt} />
+        <ShopPrice amount={product.price} compareAt={product.compareAt} />
       </View>
     </Card>
   );
 };
 
-/** Two columns of product cards. The library has no grid, so rows of two. */
-export const ProductGrid = ({ products }: { products: readonly Product[] }) => {
-  const theme = useTheme();
-  const rows: Product[][] = [];
-  products.forEach((p, i) => (i % 2 === 0 ? rows.push([p]) : rows[rows.length - 1]!.push(p)));
-  return (
-    <View style={{ gap: theme.ui.space.stack }}>
-      {rows.map((row) => (
-        <View key={row.map((p) => p.id).join('+')} style={{ flexDirection: 'row', gap: theme.ui.space.stack }}>
-          {row.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-          {row.length === 1 ? <View style={{ flex: 1 }} /> : null}
-        </View>
-      ))}
-    </View>
-  );
-};
+/** Two columns of product cards (the library's Grid). */
+export const ProductGrid = ({ products }: { products: readonly Product[] }) => (
+  <Grid items={products} keyOf={(p) => p.id} columns={2} render={(p) => <ProductCard product={p} />} />
+);
 
 /* -------------------------------- Chrome -------------------------------- */
 

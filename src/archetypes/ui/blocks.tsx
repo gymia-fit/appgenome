@@ -1,7 +1,9 @@
-import { memo, useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { memo, type ReactNode } from 'react';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme, type Theme } from '../../runtime/theme';
+import { useStrings } from '../../runtime/strings';
+import { useMeasuredWidth } from './measure';
 import { Sparkline } from './charts';
 import { Icon, SectionHeader } from './kit';
 import { Row, Tap, Txt } from './primitives';
@@ -45,7 +47,7 @@ export const StatTile = memo(({
 }) => {
   const theme = useTheme();
   const g = theme.genes['stat-tile'] ?? {};
-  const [width, setWidth] = useState(0);
+  const [width, onLayout] = useMeasuredWidth();
   // Inline needs room for label and number side by side; three to a row on a phone stack instead.
   const inline = g.layout === 'inline' && width >= 2 * theme.ui.column.wide;
   const trend = g.trend ?? 'arrow';
@@ -68,7 +70,7 @@ export const StatTile = memo(({
     ) : null;
   return (
     <View
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      onLayout={onLayout}
       accessible
       accessibilityLabel={`${label}: ${value}${unit ? ` ${unit}` : ''}${delta ? `, ${delta > 0 ? 'up' : 'down'} ${Math.abs(delta)}` : ''}`}
       style={[
@@ -117,7 +119,7 @@ export const Shelf = <T,>({
 }) => {
   const theme = useTheme();
   const g = theme.genes.shelf ?? {};
-  const [width, setWidth] = useState(0);
+  const [width, onLayout] = useMeasuredWidth();
   const gap = theme.ui.space.stack;
   const gutter = theme.ui.space.gutter;
   const edge = g.peek !== 'inset';
@@ -126,7 +128,7 @@ export const Shelf = <T,>({
   const cardWidth = tall ? Math.floor((view - gutter - theme.ui.shelf.peek - gap) / 2) : Math.floor(view - gutter - theme.ui.shelf.peek - gap);
   const height = Math.round(cardWidth / (tall ? theme.ui.shelf.tallAspect : theme.ui.shelf.wideAspect));
   return (
-    <View style={{ gap: theme.ui.space.stack }} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+    <View style={{ gap: theme.ui.space.stack }} onLayout={onLayout}>
       {title ? <SectionHeader title={title} action={action} onAction={onAction} /> : null}
       {width > 0 ? (
         <ScrollView
@@ -152,7 +154,7 @@ export const Shelf = <T,>({
 export const StepIndicator = ({ step, count }: { step: number; count: number }) => {
   const theme = useTheme();
   const style = theme.genes['step-indicator']?.style ?? 'dots';
-  const label = `Step ${step + 1} of ${count}`;
+  const label = useStrings().step(step + 1, count);
   if (style === 'numbers') return <Txt variant="label" style={{ fontVariant: ['tabular-nums'] }}>{label}</Txt>;
   const h = style === 'bar' ? theme.ui.track.thin : theme.ui.dot;
   return (
@@ -290,13 +292,13 @@ export const Timeline = ({ items }: { items: { key: string; time: string; title:
 /** Five weeks of training days as squares, darker with more sessions (a habit at a glance, as in Strava and Hevy). */
 export const MonthGrid = ({ days, labels }: { days: { date: string; count: number; future: boolean }[]; labels: string[] }) => {
   const theme = useTheme();
-  const [width, setWidth] = useState(0);
+  const [width, onLayout] = useMeasuredWidth();
   const gap = theme.ui.calendar.gap;
   const cell = width > 0 ? Math.floor((width - 6 * gap) / 7) : 0;
   const weeks = Array.from({ length: Math.ceil(days.length / 7) }, (_, w) => days.slice(w * 7, w * 7 + 7));
   const active = days.filter((d) => d.count > 0).length;
   return (
-    <View style={{ gap }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessible accessibilityLabel={`${active} training days in the last ${weeks.length} weeks`}>
+    <View style={{ gap }} onLayout={onLayout} accessible accessibilityLabel={`${active} training days in the last ${weeks.length} weeks`}>
       <View style={{ flexDirection: 'row', gap }}>
         {labels.map((l, i) => (
           <Txt key={i} variant="micro" style={{ width: cell, textAlign: 'center' }}>{l}</Txt>

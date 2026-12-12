@@ -131,6 +131,13 @@ export type UiTokens = {
   qr: number;
   /** Fixed label columns in timelines and tables (time, metric name). */
   column: { narrow: number; wide: number };
+  /**
+   * App-level widths, for laying out a whole app rather than a component:
+   * `phone` (the app column on a wide window, a large phone's width), `readable`
+   * (the longest comfortable line of body text), `maxContent` (the widest a page
+   * gets on a big screen), and `sheet` (the share of the frame a sheet may fill).
+   */
+  layout: { phone: number; readable: number; maxContent: number; sheet: number };
   /** Letter spacing for a code shown to staff (pass ids). */
   codeTracking: number;
   dot: number;
@@ -188,6 +195,12 @@ export type TypeFit = { face: string; uppercase: boolean };
 const GRID = 4;
 /** How far a sheet travels in: about half a phone screen. */
 const SHEET_TRAVEL = 420;
+/** The app column on a wide window is this many leading visuals wide: 432 pt on regular density (a large phone), 360 on compact. */
+const PHONE_LEADINGS = 9;
+/** A comfortable line of body text: about 66 characters, at half an em each (Bringhurst's 45 to 75). */
+const READABLE_EMS = 33;
+/** A sheet may fill this share of its frame's height; the rest stays visible above it, so it reads as a layer. */
+const SHEET_SHARE = 0.85;
 const onGrid = (v: number) => Math.max(0, Math.round(v / GRID) * GRID);
 
 /** Base spacing unit per density; Material density steps remove 4 dp per level. */
@@ -288,6 +301,8 @@ const uiTokens = (
     ring: { sm: leading + 16, md: 2 * leading + 24, lg: 3 * leading + 8, xl: core + 2 * stack, stroke: 8 },
     qr: core - 16,
     column: { narrow: 2 * leading - 8, wide: 2 * leading + 8 },
+    // Two readable columns and a gutter between them: wider than that, lines and cards drift apart.
+    layout: { phone: onGrid(leading * PHONE_LEADINGS), readable: onGrid(BODY_SIZE * READABLE_EMS), maxContent: onGrid(2 * onGrid(BODY_SIZE * READABLE_EMS) + gutter), sheet: SHEET_SHARE },
     codeTracking: 4,
     dot: 8,
     sheetHandle: { width: 36, height: 4 },

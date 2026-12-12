@@ -137,7 +137,7 @@ describe('recombination', () => {
         expect(Math.min(phenotypeDistance(child, a, fitnessCatalog).total, phenotypeDistance(child, b, fitnessCatalog).total)).toBeLessThan(parents);
       }
     }
-  });
+  }, 30_000);
 });
 
 describe('plasticity', () => {

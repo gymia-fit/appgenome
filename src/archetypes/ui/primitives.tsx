@@ -17,6 +17,7 @@ import { contrastRatio } from '../../engine/color';
 import { useTheme } from '../../runtime/theme';
 import { weightFix } from '../../runtime/fonts';
 import type { UiTokens } from '../../engine/design-rules';
+import { useMeasuredWidth } from './measure';
 
 export type Space = keyof UiTokens['space'];
 
@@ -205,8 +206,14 @@ export const Card = ({
   onPress,
   accessibilityLabel,
   list,
+  media,
 }: {
   children: ReactNode;
+  /**
+   * A picture across the top, edge to edge: no padding around it, clipped to the
+   * card's corners (the top ones only; the content below keeps its inset).
+   */
+  media?: ReactNode;
   tone?: 'surface' | 'alt' | 'accent' | 'soft';
   style?: StyleProp<ViewStyle>;
   /**
@@ -234,16 +241,74 @@ export const Card = ({
     paddingVertical: list ? theme.ui.space.tight : sys.inset,
     gap: list ? 0 : theme.ui.space.stack,
   };
-  if (!onPress) return <View style={[base, style]}>{children}</View>;
+  // With media the card's own padding moves inside, under the picture, and the card clips the picture's corners.
+  const framed: ViewStyle = media ? { ...base, paddingHorizontal: 0, paddingTop: 0, overflow: 'hidden' } : base;
+  const content = media ? (
+    <>
+      <View>{media}</View>
+      <View style={{ paddingHorizontal: sys.inset, gap: base.gap, flex: 1 }}>{children}</View>
+    </>
+  ) : (
+    children
+  );
+  if (!onPress) return <View style={[framed, style]}>{content}</View>;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => [base, style, pressed ? pressedStyle(theme) : null]}
+      style={({ pressed }) => [framed, style, pressed ? pressedStyle(theme) : null]}
     >
-      {children}
+      {content}
     </Pressable>
+  );
+};
+
+/**
+ * Items in columns: a fixed `columns` count, or as many as fit at `minItemWidth`
+ * (from a token: `theme.ui.column.wide`, `theme.ui.layout.phone / 2`…). Rows
+ * share the width equally; a short last row keeps its items the same width.
+ * The gap is the brand's gutter unless you name another spacing role.
+ */
+export const Grid = <T,>({
+  items,
+  keyOf,
+  render,
+  columns,
+  minItemWidth,
+  gap = 'gutter',
+}: {
+  items: readonly T[];
+  keyOf: (item: T) => string;
+  render: (item: T, index: number) => ReactNode;
+  /** A fixed number of columns. Wins over `minItemWidth`. */
+  columns?: number;
+  /** The narrowest an item may get; the grid fits as many columns as it can. */
+  minItemWidth?: number;
+  gap?: Space;
+}) => {
+  const theme = useTheme();
+  const [width, onLayout] = useMeasuredWidth();
+  const space = theme.ui.space[gap];
+  const fitted = minItemWidth && width > 0 ? Math.floor((width + space) / (minItemWidth + space)) : 1;
+  const count = Math.max(1, Math.floor(columns ?? fitted));
+  const rows: { item: T; index: number }[][] = [];
+  items.forEach((item, index) => (index % count === 0 ? rows.push([{ item, index }]) : rows[rows.length - 1]!.push({ item, index })));
+  return (
+    <View style={{ gap: space }} onLayout={columns ? undefined : onLayout}>
+      {rows.map((row) => (
+        <View key={row.map((c) => keyOf(c.item)).join('+')} style={{ flexDirection: 'row', gap: space }}>
+          {row.map((c) => (
+            <View key={keyOf(c.item)} style={{ flex: 1, minWidth: 0 }}>
+              {render(c.item, c.index)}
+            </View>
+          ))}
+          {Array.from({ length: count - row.length }, (_, i) => (
+            <View key={`empty-${i}`} style={{ flex: 1 }} />
+          ))}
+        </View>
+      ))}
+    </View>
   );
 };
 
@@ -304,6 +369,7 @@ export const Tap = ({
   onPress,
   role = 'button',
   selected,
+  pressed,
   checked,
   expanded,
   disabled,
@@ -317,7 +383,10 @@ export const Tap = ({
   hint?: string;
   onPress?: () => void;
   role?: 'button' | 'link' | 'tab' | 'switch' | 'checkbox' | 'radio';
+  /** The chosen one among several (a tab, a segment). */
   selected?: boolean;
+  /** A toggle button that is on (a saved heart): read as "pressed". Not for choices among several; use `selected`. */
+  pressed?: boolean;
   checked?: boolean;
   /** For controls that open and close something (accordion, select). */
   expanded?: boolean;
@@ -335,6 +404,7 @@ export const Tap = ({
       accessibilityHint={hint}
       // aria-* props: one set that iOS, Android and web (react-native-web) all read.
       aria-selected={selected}
+      aria-pressed={pressed}
       aria-checked={checked}
       aria-expanded={expanded}
       aria-disabled={disabled}

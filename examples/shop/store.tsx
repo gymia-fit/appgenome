@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isStoreId, type StoreId } from './brands';
 import { productById, type CategoryId, type Product } from './catalog';
+import { formatPrice } from '../../src/ui';
 
 /**
  * Bag, wishlist, orders and settings: plain in-memory state. On the web it is
@@ -132,9 +133,13 @@ const load = (): State => {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export const money = (n: number): string => `$${n.toFixed(2).replace(/\.00$/, '')}`;
+/** The shop's currency and number format: what every Price and money() uses. */
+export const MONEY = { currency: 'USD', locale: 'en-US' } as const;
+
+/** $45, $45.50: the library's price format, as text. */
+export const money = (n: number): string => formatPrice(n, MONEY);
 /** Always two decimals: totals, where a missing ".00" would look like a different number format. */
-export const moneyExact = (n: number): string => `$${n.toFixed(2)}`;
+export const moneyExact = (n: number): string => formatPrice(n, { ...MONEY, exact: true });
 
 export type Totals = { subtotal: number; discount: number; shipping: number; total: number; count: number; toFree: number };
 

@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Polyline, Stop } from 'react-native-svg';
 import { useTheme } from '../../runtime/theme';
@@ -108,9 +109,28 @@ export const Gauge = ({ value, size: px, label, sub }: { value: number; size?: n
   );
 };
 
-/** Line chart with soft area fill. */
-export const LineChart = ({ values, height: h, viewWidth = VIEW_WIDTH, showDots = true }: { values: number[]; height?: number; viewWidth?: number; showDots?: boolean }) => {
+/**
+ * Line chart with soft area fill. Give it an `accessibilityLabel` (what the line
+ * says: "Done per day, up from 2 to 5") and it is one image to screen readers;
+ * without one it is decoration. Every chart has its own gradient, so two on one
+ * web page never share one.
+ */
+export const LineChart = ({
+  values,
+  height: h,
+  viewWidth = VIEW_WIDTH,
+  showDots = true,
+  accessibilityLabel,
+}: {
+  values: number[];
+  height?: number;
+  viewWidth?: number;
+  showDots?: boolean;
+  /** What the chart shows, in words. */
+  accessibilityLabel?: string;
+}) => {
   const theme = useTheme();
+  const id = `area${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const height = h ?? theme.ui.chart.md;
   const width = viewWidth;
   if (values.length < 2) return null;
@@ -121,24 +141,32 @@ export const LineChart = ({ values, height: h, viewWidth = VIEW_WIDTH, showDots 
   const pts = values.map((v, i) => [pad + (i / (values.length - 1)) * (width - pad * 2), pad + (1 - (v - min) / span) * (height - pad * 2)] as const);
   const line = pts.map(([x, y]) => `${x},${y}`).join(' ');
   const area = `M ${pts[0]![0]} ${height} L ${pts.map(([x, y]) => `${x} ${y}`).join(' L ')} L ${pts[pts.length - 1]![0]} ${height} Z`;
-  return (
+  const chart = (
     <Svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
       <Defs>
-        <LinearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={theme.colors.accent} stopOpacity={0.35} />
           <Stop offset="1" stopColor={theme.colors.accent} stopOpacity={0} />
         </LinearGradient>
       </Defs>
-      <Path d={area} fill="url(#area)" />
+      <Path d={area} fill={`url(#${id})`} />
       <Polyline points={line} fill="none" stroke={theme.colors.accent} strokeWidth={theme.ui.track.line + theme.system.iconStroke / 4} strokeLinejoin="round" />
       {showDots ? pts.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={i === pts.length - 1 ? 4.5 : 2.5} fill={theme.colors.accent} />) : null}
     </Svg>
   );
+  return accessibilityLabel ? (
+    <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel}>
+      {chart}
+    </View>
+  ) : (
+    <View aria-hidden importantForAccessibility="no-hide-descendants">{chart}</View>
+  );
 };
 
-export const Sparkline = ({ values }: { values: number[] }) => {
+/** A small line without dots (a trend in a stat tile). Decoration unless it has an `accessibilityLabel`. */
+export const Sparkline = ({ values, accessibilityLabel }: { values: number[]; /** What the trend shows, in words. */ accessibilityLabel?: string }) => {
   const theme = useTheme();
-  return <LineChart values={values} height={theme.ui.avatar.sm} viewWidth={VIEW_WIDTH / 2} showDots={false} />;
+  return <LineChart values={values} height={theme.ui.avatar.sm} viewWidth={VIEW_WIDTH / 2} showDots={false} accessibilityLabel={accessibilityLabel} />;
 };
 
 /** Filled share of a capacity, e.g. class spots. */
