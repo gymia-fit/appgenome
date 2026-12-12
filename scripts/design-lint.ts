@@ -24,7 +24,7 @@ const JSON_OUT = args.has('--json');
 /** Where each source rule looks. Component code holds itself to no-literals; everything to the rest. */
 const SCOPES: Readonly<Record<string, readonly string[]>> = {
   // The shop's drawings (art/) and catalogue colourways are data, not interface design (as in tests/shop.test.tsx).
-  'no-literals': ['src/archetypes', 'examples/todo', 'examples/shop/App.tsx', 'examples/shop/nav.tsx', 'examples/shop/ui.tsx', 'examples/shop/screens'],
+  'no-literals': ['src/archetypes', 'src/site', 'examples/todo', 'examples/shop/App.tsx', 'examples/shop/nav.tsx', 'examples/shop/ui.tsx', 'examples/shop/screens'],
   'no-font-scale-lock': ['src', 'examples', 'App.tsx'],
   'placeholder-copy': ['src/archetypes', 'src/site', 'examples/todo', 'examples/shop', 'App.tsx'],
 };

@@ -65,6 +65,8 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'badge', code: 'BD', label: 'Badge', level: 'atom', uses: [], genes: { fill: ['soft', 'solid'], shape: ['pill', 'rounded', 'square'] } },
   { id: 'avatar', code: 'AV', label: 'Avatar', level: 'atom', uses: [], genes: { shape: ['circle', 'squircle', 'square'], fallback: ['initials', 'icon'] } },
   { id: 'divider', code: 'DV', label: 'Divider', level: 'atom', uses: [], genes: { style: ['hairline', 'inset', 'space'] } },
+  // The scrollbar (web; native platforms draw their own over the content): thickness, thumb colour, track and ends.
+  { id: 'scrollbar', code: 'SC', label: 'Scrollbar', level: 'atom', uses: [], genes: { width: ['thin', 'auto'], thumb: ['muted', 'accent'], track: ['none', 'tinted'], shape: ['round', 'square'] } },
   {
     id: 'skeleton',
     code: 'SK',
@@ -1039,6 +1041,8 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
   badge: { fill: byMotion('solid', 'soft', 'soft'), shape: byShape('square', 'rounded', 'pill') },
   avatar: { shape: byShape('square', 'circle', 'circle'), fallback: byDensity('initials', 'initials', 'icon') },
   divider: { style: byDensity('hairline', 'inset', 'space') },
+  // Quiet by default: thin and muted; an energetic brand colours the thumb, a bordered one shows the track, sharp corners stay square.
+  scrollbar: { width: byDensity('thin', 'thin', 'auto'), thumb: byMotion('accent', 'muted', 'muted'), track: byElevation('tinted', 'none', 'none'), shape: byShape('square', 'round', 'round') },
   'step-indicator': {
     style: (i) => (i.motion === 'still' ? 'numbers' : i.shape === 'sharp' ? 'dashes' : i.motion === 'snappy' ? 'dots' : 'bar'),
     marker: (i) => (i.motion === 'still' ? 'solid' : i.shape === 'round' ? 'grow' : i.shape === 'sharp' && i.motion === 'gentle' ? 'sub' : 'stretch'),

@@ -4,6 +4,7 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { NATIVE_DRIVER } from '../archetypes/ui/motion';
 import { Tap } from '../archetypes/ui/primitives';
 import { DAYLIGHTS, WEATHERS, type Daylight, type Weather } from '../engine/ambient';
+import { iconStrokeOf } from '../engine/behaviour';
 import { useReduceMotion } from '../runtime/a11y';
 import { useSiteAmbient } from './ambient';
 import { Btn, Eyebrow, Link, Pill, T, useSite } from './chrome';
@@ -28,6 +29,17 @@ const SNOW_MS = 2_400;
 const FLASH_MS = 2_600;
 /** The sky glyph, in its own units; drawn at `size`. */
 const VB = 32;
+/** Library icons are drawn on a 24 grid; the sky on a 32 one. */
+const GRID = 24;
+/** Lighter strokes for the cloud outline and the rain, as fractions of the icon stroke. */
+const OUTLINE = 0.75;
+const RAIN = 0.8;
+
+/** The brand's icon stroke (system stroke + icon weight gene), in this drawing's units at this size: the sky draws like the library icons. */
+const useStroke = (size: number): number => {
+  const { theme } = useSite();
+  return ((iconStrokeOf(theme.system.iconStroke, theme.genes.icon?.weight) * theme.ui.icon.lg) / size) * (VB / GRID);
+};
 const VIEWBOX = `0 0 ${VB} ${VB}`;
 const DROPS = [9, 15, 21] as const;
 /** Each drop or star starts a fraction of a period after the one before. */
@@ -65,6 +77,7 @@ const Layer = ({ size, style, children }: { size: number; style?: object; childr
 const Sun = ({ size, color, low, moving }: { size: number; color: string; low?: 'rise' | 'set'; moving: boolean }) => {
   const spin = useLoop(SPIN_MS, moving);
   const bob = useLoop(BOB_MS, moving && !!low);
+  const sw = useStroke(size);
   const unit = size / VB;
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   // Dawn climbs, dusk sinks: a few units up or down, and back.
@@ -79,12 +92,12 @@ const Sun = ({ size, color, low, moving }: { size: number; color: string; low?: 
       <Layer size={size} style={{ transform: [{ translateY: lift }, { rotate }] }}>
         {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
           const r = (a * Math.PI) / 180;
-          return <Line key={a} x1={16 + Math.cos(r) * 9} y1={16 + Math.sin(r) * 9} x2={16 + Math.cos(r) * 12} y2={16 + Math.sin(r) * 12} stroke={color} strokeWidth={2} strokeLinecap="round" />;
+          return <Line key={a} x1={16 + Math.cos(r) * 9} y1={16 + Math.sin(r) * 9} x2={16 + Math.cos(r) * 12} y2={16 + Math.sin(r) * 12} stroke={color} strokeWidth={sw} strokeLinecap="round" />;
         })}
       </Layer>
       {low ? (
         <Layer size={size}>
-          <Line x1={3} y1={24} x2={29} y2={24} stroke={color} strokeWidth={2} strokeLinecap="round" />
+          <Line x1={3} y1={24} x2={29} y2={24} stroke={color} strokeWidth={sw} strokeLinecap="round" />
         </Layer>
       ) : null}
     </>
@@ -118,24 +131,26 @@ const Moon = ({ size, color, moving }: { size: number; color: string; moving: bo
 
 const Cloud = ({ size, fill, stroke, moving }: { size: number; fill: string; stroke: string; moving: boolean }) => {
   const drift = useLoop(DRIFT_MS, moving);
+  const sw = useStroke(size);
   const unit = size / VB;
   const translateX = drift.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 2 * unit, 0] });
   return (
     <Layer size={size} style={{ transform: [{ translateX }] }}>
-      <Path d="M9 24h15a5 5 0 0 0 0-10 7 7 0 0 0-13.5 1.5A4.3 4.3 0 0 0 9 24z" fill={fill} stroke={stroke} strokeWidth={1.5} strokeLinejoin="round" />
+      <Path d="M9 24h15a5 5 0 0 0 0-10 7 7 0 0 0-13.5 1.5A4.3 4.3 0 0 0 9 24z" fill={fill} stroke={stroke} strokeWidth={sw * OUTLINE} strokeLinejoin="round" />
     </Layer>
   );
 };
 
 const Fall = ({ size, x, i, ms, color, flake, moving }: { size: number; x: number; i: number; ms: number; color: string; flake?: boolean; moving: boolean }) => {
   const t = useLoop(ms, moving, (ms / STAGGER) * i);
+  const sw = useStroke(size);
   const unit = size / VB;
   const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [0, 6 * unit] });
   const translateX = flake ? t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, unit, 0] }) : 0;
   const opacity = moving ? t.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: [0, 1, 1, 0] }) : 1;
   return (
     <Layer size={size} style={{ opacity, transform: [{ translateY }, { translateX }] }}>
-      {flake ? <Circle cx={x} cy={25} r={1.4} fill={color} /> : <Line x1={x} y1={24} x2={x - 1} y2={27} stroke={color} strokeWidth={1.6} strokeLinecap="round" />}
+      {flake ? <Circle cx={x} cy={25} r={1.4} fill={color} /> : <Line x1={x} y1={24} x2={x - 1} y2={27} stroke={color} strokeWidth={sw * RAIN} strokeLinecap="round" />}
     </Layer>
   );
 };
@@ -152,16 +167,17 @@ const Bolt = ({ size, color, moving }: { size: number; color: string; moving: bo
 
 const Fog = ({ size, color, moving }: { size: number; color: string; moving: boolean }) => {
   const drift = useLoop(DRIFT_MS, moving);
+  const sw = useStroke(size);
   const unit = size / VB;
   const a = drift.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 3 * unit, 0] });
   const b = drift.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -3 * unit, 0] });
   return (
     <>
       <Layer size={size} style={{ transform: [{ translateX: a }] }}>
-        <Line x1={6} y1={26} x2={22} y2={26} stroke={color} strokeWidth={2} strokeLinecap="round" />
+        <Line x1={6} y1={26} x2={22} y2={26} stroke={color} strokeWidth={sw} strokeLinecap="round" />
       </Layer>
       <Layer size={size} style={{ transform: [{ translateX: b }] }}>
-        <Line x1={11} y1={29} x2={27} y2={29} stroke={color} strokeWidth={2} strokeLinecap="round" />
+        <Line x1={11} y1={29} x2={27} y2={29} stroke={color} strokeWidth={sw} strokeLinecap="round" />
       </Layer>
     </>
   );
@@ -244,9 +260,9 @@ export const Sky = () => {
       <Tap label={`Site dressed for ${name}, ${SOURCE_LABEL[source]}. Change`} expanded={open} onPress={() => setOpen((o) => !o)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.inline, minHeight: theme.system.size.chip, paddingHorizontal: sp.inline, borderRadius: theme.shape.chip, borderWidth: theme.system.border.width, borderColor: open ? C.accent : C.border, backgroundColor: C.panel }}>
           <SkyGlyph daylight={ambient.daylight} weather={ambient.weather} size={theme.ui.icon.lg} />
-          <View>
-            <T size={13} bold>{name}</T>
-            <T size={11} faint>{SOURCE_LABEL[source]}</T>
+          <View style={{ flexShrink: 1 }}>
+            <T role="caption" bold>{name}</T>
+            <T role="micro" faint>{SOURCE_LABEL[source]}</T>
           </View>
         </View>
       </Tap>
@@ -266,7 +282,7 @@ export const Sky = () => {
             borderColor: C.border,
           }}
         >
-          <T size={13} muted>Colours, light or dark and motion follow the sky. Layout and type stay the same.</T>
+          <T role="caption" muted>Colours, light or dark and motion follow the sky. Layout and type stay the same.</T>
           <Eyebrow>Time of day</Eyebrow>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.inline }}>
             {DAYLIGHTS.map((d) => <Pill key={d} label={DAYLIGHT_LABEL[d]} active={ambient.daylight === d} onPress={() => preview({ daylight: d })} />)}
@@ -277,9 +293,9 @@ export const Sky = () => {
           </View>
           {/* Secondary: the page under the menu keeps its one main button (design check: one-primary). */}
           <Btn label={status === 'asking' ? 'Finding your sky…' : 'Use my weather'} onPress={locate} />
-          {status === 'denied' ? <T size={12} color={C.bad}>Location is blocked. Pick a sky above instead.</T> : null}
-          {status === 'failed' ? <T size={12} color={C.bad}>Weather is not available right now.</T> : null}
-          <T size={11} faint>Your location is rounded to about 10 km and sent only to Open-Meteo. Nothing is stored.</T>
+          {status === 'denied' ? <T role="micro" color={C.bad}>Location is blocked. Pick a sky above instead.</T> : null}
+          {status === 'failed' ? <T role="micro" color={C.bad}>Weather is not available right now.</T> : null}
+          <T role="micro" faint>Your location is rounded to about 10 km and sent only to Open-Meteo. Nothing is stored.</T>
           {source === 'preview' ? <Link label="Back to the real sky" onPress={followClock} /> : null}
         </View>
       ) : null}

@@ -28,14 +28,15 @@ export type Frame = 'phone' | 'full';
  * background, with a hairline edge and a soft lift; narrower, it fills the
  * window. Either way overlays stay inside it.
  */
-export const AppFrame = ({ children }: { children: ReactNode }) => {
+/** `scope`: marks the frame as a scrollbar scope, so a phone inside a page keeps its own scrollbars. */
+export const AppFrame = ({ children, scope }: { children: ReactNode; scope?: Record<string, unknown> }) => {
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const [host, setHost] = useState<unknown>(null);
   const phone = theme.ui.layout.phone;
   const wide = width > phone;
   return (
-    <View style={{ flex: 1, alignItems: 'center', backgroundColor: wide ? theme.colors.surfaceAlt : theme.colors.bg }}>
+    <View {...scope} style={{ flex: 1, alignItems: 'center', backgroundColor: wide ? theme.colors.surfaceAlt : theme.colors.bg }}>
       <View
         style={[
           { flex: 1, width: '100%', maxWidth: phone, backgroundColor: theme.colors.bg, overflow: 'hidden' },

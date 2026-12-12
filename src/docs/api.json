@@ -1141,6 +1141,897 @@
     "description": "A side menu of grouped links, the kind docs sites and dashboards have. Genes:\nindicator (how the current page stands out: a filled or tinted pill, a bar on\nits left edge, a dot before it, a short bar under it, or bold text alone),\nheader (group titles in small capitals, as titles, or quiet) and rail (a\nhairline between the menu and the page, or none). Rules keep it in the same\nselection language as the tabs and its titles like the section labels.",
     "source": "src/archetypes/ui/sidenav.tsx"
   },
+  "ScrollArea": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "accessibilityActions",
+        "type": "ReadonlyArray<AccessibilityActionInfo> | undefined",
+        "required": false,
+        "description": "Provides an array of custom actions available for accessibility."
+      },
+      {
+        "name": "accessibilityElementsHidden",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "A Boolean value indicating whether the accessibility elements contained within this accessibility element\nare hidden to the screen reader."
+      },
+      {
+        "name": "accessibilityHint",
+        "type": "string | undefined",
+        "required": false,
+        "description": "An accessibility hint helps users understand what will happen when they perform an action on the accessibility element when that result is not obvious from the accessibility label."
+      },
+      {
+        "name": "accessibilityIgnoresInvertColors",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "https://reactnative.dev/docs/accessibility#accessibilityignoresinvertcolorsios"
+      },
+      {
+        "name": "accessibilityLabel",
+        "type": "string | undefined",
+        "required": false,
+        "description": "Overrides the text that's read by the screen reader when the user interacts with the element. By default, the\nlabel is constructed by traversing all the children and accumulating all the Text nodes separated by space."
+      },
+      {
+        "name": "accessibilityLabelledBy",
+        "type": "string | string[] | undefined",
+        "required": false,
+        "description": "Identifies the element that labels the element it is applied to. When the assistive technology focuses on the component with this props,\nthe text is read aloud. The value should should match the nativeID of the related element."
+      },
+      {
+        "name": "accessibilityLanguage",
+        "type": "string | undefined",
+        "required": false,
+        "description": "By using the accessibilityLanguage property, the screen reader will understand which language to use while reading the element's label, value and hint. The provided string value must follow the BCP 47 specification (https://www.rfc-editor.org/info/bcp47).\nhttps://reactnative.dev/docs/accessibility#accessibilitylanguage-ios"
+      },
+      {
+        "name": "accessibilityLargeContentTitle",
+        "type": "string | undefined",
+        "required": false,
+        "description": "When `accessibilityShowsLargeContentViewer` is set, this string will be used as title for the large content viewer.\nhttps://reactnative.dev/docs/accessibility#accessibilitylargecontenttitle"
+      },
+      {
+        "name": "accessibilityLiveRegion",
+        "type": "'none' | 'polite' | 'assertive' | undefined",
+        "required": false,
+        "description": "Indicates to accessibility services whether the user should be notified\nwhen this view changes. Works for Android API >= 19 only."
+      },
+      {
+        "name": "accessibilityRespondsToUserInteraction",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Blocks the user from interacting with the component through keyboard while still allowing\nscreen reader to interact with it if this View is still accessible."
+      },
+      {
+        "name": "accessibilityRole",
+        "type": "AccessibilityRole | undefined",
+        "required": false,
+        "description": "Accessibility Role tells a person using either VoiceOver on iOS or TalkBack on Android the type of element that is focused on."
+      },
+      {
+        "name": "accessibilityShowsLargeContentViewer",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "A Boolean value that indicates whether or not to show the item in the large content viewer.\nAvailable on iOS 13.0+\nhttps://reactnative.dev/docs/accessibility#accessibilityshowslargecontentviewer"
+      },
+      {
+        "name": "accessibilityState",
+        "type": "AccessibilityState | undefined",
+        "required": false,
+        "description": "Accessibility State tells a person using either VoiceOver on iOS or TalkBack on Android the state of the element currently focused on."
+      },
+      {
+        "name": "accessibilityValue",
+        "type": "AccessibilityValue | undefined",
+        "required": false,
+        "description": "Represents the current value of a component. It can be a textual description of a component's value, or for range-based components, such as sliders and progress bars,\nit contains range information (minimum, current, and maximum)."
+      },
+      {
+        "name": "accessibilityViewIsModal",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "A Boolean value indicating whether VoiceOver should ignore the elements within views that are siblings of the receiver."
+      },
+      {
+        "name": "accessible",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true, indicates that the view is an accessibility element.\nBy default, all the touchable elements are accessible."
+      },
+      {
+        "name": "alwaysBounceHorizontal",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true the scroll view bounces horizontally when it reaches the end\neven if the content is smaller than the scroll view itself. The default\nvalue is true when `horizontal={true}` and false otherwise."
+      },
+      {
+        "name": "alwaysBounceVertical",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true the scroll view bounces vertically when it reaches the end\neven if the content is smaller than the scroll view itself. The default\nvalue is false when `horizontal={true}` and true otherwise."
+      },
+      {
+        "name": "aria-busy",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "alias for accessibilityState\n\nsee https://reactnative.dev/docs/accessibility#accessibilitystate"
+      },
+      {
+        "name": "aria-checked",
+        "type": "boolean | 'mixed' | undefined",
+        "required": false
+      },
+      {
+        "name": "aria-disabled",
+        "type": "boolean | undefined",
+        "required": false
+      },
+      {
+        "name": "aria-expanded",
+        "type": "boolean | undefined",
+        "required": false
+      },
+      {
+        "name": "aria-hidden",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "A value indicating whether the accessibility elements contained within\nthis accessibility element are hidden."
+      },
+      {
+        "name": "aria-label",
+        "type": "string | undefined",
+        "required": false,
+        "description": "Alias for accessibilityLabel  https://reactnative.dev/docs/view#accessibilitylabel\nhttps://github.com/facebook/react-native/issues/34424"
+      },
+      {
+        "name": "aria-labelledby",
+        "type": "string | undefined",
+        "required": false,
+        "description": "Identifies the element that labels the element it is applied to. When the assistive technology focuses on the component with this props,\nthe text is read aloud. The value should should match the nativeID of the related element."
+      },
+      {
+        "name": "aria-live",
+        "type": "('polite' | 'assertive' | 'off') | undefined",
+        "required": false,
+        "description": "Indicates to accessibility services whether the user should be notified\nwhen this view changes. Works for Android API >= 19 only."
+      },
+      {
+        "name": "aria-modal",
+        "type": "boolean | undefined",
+        "required": false
+      },
+      {
+        "name": "aria-selected",
+        "type": "boolean | undefined",
+        "required": false
+      },
+      {
+        "name": "aria-valuemax",
+        "type": "AccessibilityValue['max'] | undefined",
+        "required": false
+      },
+      {
+        "name": "aria-valuemin",
+        "type": "AccessibilityValue['min'] | undefined",
+        "required": false
+      },
+      {
+        "name": "aria-valuenow",
+        "type": "AccessibilityValue['now'] | undefined",
+        "required": false
+      },
+      {
+        "name": "aria-valuetext",
+        "type": "AccessibilityValue['text'] | undefined",
+        "required": false
+      },
+      {
+        "name": "automaticallyAdjustContentInsets",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Controls whether iOS should automatically adjust the content inset for scroll views that are placed behind a navigation bar or tab bar/ toolbar.\nThe default value is true."
+      },
+      {
+        "name": "automaticallyAdjustKeyboardInsets",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Controls whether the ScrollView should automatically adjust its contentInset and\nscrollViewInsets when the Keyboard changes its size. The default value is false."
+      },
+      {
+        "name": "automaticallyAdjustsScrollIndicatorInsets",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Controls whether iOS should automatically adjust the scroll indicator\ninsets. The default value is true. Available on iOS 13 and later."
+      },
+      {
+        "name": "bounces",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true the scroll view bounces when it reaches the end of the\ncontent if the content is larger than the scroll view along the axis of\nthe scroll direction. When false it disables all bouncing even if\nthe `alwaysBounce*` props are true. The default value is true."
+      },
+      {
+        "name": "bouncesZoom",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true gestures can drive zoom past min/max and the zoom will animate\nto the min/max value at gesture end otherwise the zoom will not exceed\nthe limits."
+      },
+      {
+        "name": "canCancelContentTouches",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When false once tracking starts won't try to drag if the touch moves.\nThe default value is true."
+      },
+      {
+        "name": "centerContent",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true the scroll view automatically centers the content when the\ncontent is smaller than the scroll view bounds; when the content is\nlarger than the scroll view this property has no effect. The default\nvalue is false."
+      },
+      {
+        "name": "children",
+        "type": "React.ReactNode | undefined",
+        "required": false
+      },
+      {
+        "name": "collapsable",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Views that are only used to layout their children or otherwise don't draw anything\nmay be automatically removed from the native hierarchy as an optimization.\nSet this property to false to disable this optimization and ensure that this View exists in the native view hierarchy."
+      },
+      {
+        "name": "collapsableChildren",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Setting to false prevents direct children of the view from being removed\nfrom the native view hierarchy, similar to the effect of setting\n`collapsable={false}` on each child."
+      },
+      {
+        "name": "contentContainerStyle",
+        "type": "StyleProp<ViewStyle> | undefined",
+        "required": false,
+        "description": "These styles will be applied to the scroll view content container which\nwraps all of the child views. Example:\n\n  return (\n    <ScrollView contentContainerStyle={styles.contentContainer}>\n    </ScrollView>\n  );\n  ...\n  const styles = StyleSheet.create({\n    contentContainer: {\n      paddingVertical: 20\n    }\n  });"
+      },
+      {
+        "name": "contentInset",
+        "type": "Insets | undefined",
+        "required": false,
+        "description": "The amount by which the scroll view content is inset from the edges of the scroll view.\nDefaults to {0, 0, 0, 0}."
+      },
+      {
+        "name": "contentInsetAdjustmentBehavior",
+        "type": "| 'automatic' | 'scrollableAxes' | 'never' | 'always' | undefined",
+        "required": false,
+        "description": "This property specifies how the safe area insets are used to modify the content area of the scroll view.\nThe default value of this property is \"never\"."
+      },
+      {
+        "name": "contentOffset",
+        "type": "PointProp | undefined",
+        "required": false,
+        "description": "Used to manually set the starting scroll offset.\nThe default value is {x: 0, y: 0}"
+      },
+      {
+        "name": "decelerationRate",
+        "type": "'fast' | 'normal' | number | undefined",
+        "required": false,
+        "description": "A floating-point number that determines how quickly the scroll view\ndecelerates after the user lifts their finger. You may also use string\nshortcuts `\"normal\"` and `\"fast\"` which match the underlying iOS settings\nfor `UIScrollViewDecelerationRateNormal` and\n`UIScrollViewDecelerationRateFast` respectively.\n\n - `'normal'`: 0.998 on iOS, 0.985 on Android (the default)\n - `'fast'`: 0.99 on iOS, 0.9 on Android"
+      },
+      {
+        "name": "directionalLockEnabled",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true the ScrollView will try to lock to only vertical or horizontal\nscrolling while dragging.  The default value is false."
+      },
+      {
+        "name": "disableIntervalMomentum",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true, the scroll view stops on the next index (in relation to scroll position at release)\nregardless of how fast the gesture is. This can be used for horizontal pagination when the page\nis less than the width of the ScrollView. The default value is false."
+      },
+      {
+        "name": "disableScrollViewPanResponder",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true, the default JS pan responder on the ScrollView is disabled, and full control over\ntouches inside the ScrollView is left to its child components. This is particularly useful\nif `snapToInterval` is enabled, since it does not follow typical touch patterns. Do not use\nthis on regular ScrollView use cases without `snapToInterval` as it may cause unexpected\ntouches to occur while scrolling. The default value is false."
+      },
+      {
+        "name": "endFillColor",
+        "type": "ColorValue | undefined",
+        "required": false,
+        "description": "Sometimes a scrollview takes up more space than its content fills.\nWhen this is the case, this prop will fill the rest of the\nscrollview with a color to avoid setting a background and creating\nunnecessary overdraw. This is an advanced optimization that is not\nneeded in the general case."
+      },
+      {
+        "name": "fadingEdgeLength",
+        "type": "number | {start: number; end: number} | undefined",
+        "required": false,
+        "description": "Controls the fading effect at the edges of the scroll content.\n\nA value greater than 0 will apply the fading effect, indicating more content is available\nto scroll.\n\nYou can specify a single number to apply the same fading length to both edges.\nAlternatively, use an object with `start` and `end` properties to set different\nfading lengths for the start and end of the scroll content.\n\nThe default value is 0."
+      },
+      {
+        "name": "focusable",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Whether this `View` should be focusable with a non-touch input device, eg. receive focus with a hardware keyboard."
+      },
+      {
+        "name": "hasTVPreferredFocus",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "*(Apple TV only)* May be set to true to force the Apple TV focus engine to move focus to this view."
+      },
+      {
+        "name": "hitSlop",
+        "type": "null | Insets | number | undefined",
+        "required": false,
+        "description": "This defines how far a touch event can start away from the view.\nTypical interface guidelines recommend touch targets that are at least\n30 - 40 points/density-independent pixels. If a Touchable view has\na height of 20 the touchable height can be extended to 40 with\nhitSlop={{top: 10, bottom: 10, left: 0, right: 0}}\nNOTE The touch area never extends past the parent view bounds and\nthe Z-index of sibling views always takes precedence if a touch\nhits two overlapping views."
+      },
+      {
+        "name": "horizontal",
+        "type": "boolean | null | undefined",
+        "required": false,
+        "description": "When true the scroll view's children are arranged horizontally in a row\ninstead of vertically in a column. The default value is false."
+      },
+      {
+        "name": "id",
+        "type": "string | undefined",
+        "required": false,
+        "description": "Used to reference react managed views from native code."
+      },
+      {
+        "name": "importantForAccessibility",
+        "type": "| ('auto' | 'yes' | 'no' | 'no-hide-descendants') | undefined",
+        "required": false,
+        "description": "[Android] Controlling if a view fires accessibility events and if it is reported to accessibility services."
+      },
+      {
+        "name": "indicatorStyle",
+        "type": "'default' | 'black' | 'white' | undefined",
+        "required": false,
+        "description": "The style of the scroll indicators.\n- default (the default), same as black.\n- black, scroll indicator is black. This style is good against\n  a white content background.\n- white, scroll indicator is white. This style is good against\n  a black content background."
+      },
+      {
+        "name": "innerViewRef",
+        "type": "React.RefObject<View> | undefined",
+        "required": false,
+        "description": "A ref to the inner View element of the ScrollView. This should be used\ninstead of calling `getInnerViewRef`."
+      },
+      {
+        "name": "invertStickyHeaders",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "If sticky headers should stick at the bottom instead of the top of the\nScrollView. This is usually used with inverted ScrollViews."
+      },
+      {
+        "name": "isTVSelectable",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "*(Apple TV only)* When set to true, this view will be focusable\nand navigable using the Apple TV remote."
+      },
+      {
+        "name": "keyboardDismissMode",
+        "type": "'none' | 'interactive' | 'on-drag' | undefined",
+        "required": false,
+        "description": "Determines whether the keyboard gets dismissed in response to a drag.\n  - 'none' (the default) drags do not dismiss the keyboard.\n  - 'onDrag' the keyboard is dismissed when a drag begins.\n  - 'interactive' the keyboard is dismissed interactively with the drag\n    and moves in synchrony with the touch; dragging upwards cancels the\n    dismissal."
+      },
+      {
+        "name": "keyboardShouldPersistTaps",
+        "type": "| boolean | 'always' | 'never' | 'handled' | undefined",
+        "required": false,
+        "description": "Determines when the keyboard should stay visible after a tap.\n- 'never' (the default), tapping outside of the focused text input when the keyboard is up dismisses the keyboard. When this happens, children won't receive the tap.\n- 'always', the keyboard will not dismiss automatically, and the scroll view will not catch taps, but children of the scroll view can catch taps.\n- 'handled', the keyboard will not dismiss automatically when the tap was handled by a children, (or captured by an ancestor).\n- false, deprecated, use 'never' instead\n- true, deprecated, use 'always' instead"
+      },
+      {
+        "name": "maintainVisibleContentPosition",
+        "type": "| null | { autoscrollToTopThreshold?: number | null | undefined; minIndexForVisible: nu…",
+        "required": false,
+        "description": "When set, the scroll view will adjust the scroll position so that the first child\nthat is currently visible and at or beyond minIndexForVisible will not change position.\nThis is useful for lists that are loading content in both directions, e.g. a chat thread,\nwhere new messages coming in might otherwise cause the scroll position to jump. A value\nof 0 is common, but other values such as 1 can be used to skip loading spinners or other\ncontent that should not maintain position.\n\nThe optional autoscrollToTopThreshold can be used to make the content automatically scroll\nto the top after making the adjustment if the user was within the threshold of the top\nbefore the adjustment was made. This is also useful for chat-like applications where you\nwant to see new messages scroll into place, but not if the user has scrolled up a ways and\nit would be disruptive to scroll a bunch.\n\nCaveat 1: Reordering elements in the scrollview with this enabled will probably cause\njumpiness and jank. It can be fixed, but there are currently no plans to do so. For now,\ndon't re-order the content of any ScrollViews or Lists that use this feature.\n\nCaveat 2: This uses contentOffset and frame.origin in native code to compute visibility.\nOcclusion, transforms, and other complexity won't be taken into account as to whether\ncontent is \"visible\" or not."
+      },
+      {
+        "name": "maximumZoomScale",
+        "type": "number | undefined",
+        "required": false,
+        "description": "The maximum allowed zoom scale. The default value is 1.0."
+      },
+      {
+        "name": "minimumZoomScale",
+        "type": "number | undefined",
+        "required": false,
+        "description": "The minimum allowed zoom scale. The default value is 1.0."
+      },
+      {
+        "name": "nativeID",
+        "type": "string | undefined",
+        "required": false,
+        "description": "Used to reference react managed views from native code."
+      },
+      {
+        "name": "needsOffscreenAlphaCompositing",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Whether this view needs to rendered offscreen and composited with an alpha in order to preserve 100% correct colors and blending behavior.\nThe default (false) falls back to drawing the component and its children\nwith an alpha applied to the paint used to draw each element instead of rendering the full component offscreen and compositing it back with an alpha value.\nThis default may be noticeable and undesired in the case where the View you are setting an opacity on\nhas multiple overlapping elements (e.g. multiple overlapping Views, or text and a background).\n\nRendering offscreen to preserve correct alpha behavior is extremely expensive\nand hard to debug for non-native developers, which is why it is not turned on by default.\nIf you do need to enable this property for an animation,\nconsider combining it with renderToHardwareTextureAndroid if the view contents are static (i.e. it doesn't need to be redrawn each frame).\nIf that property is enabled, this View will be rendered off-screen once,\nsaved in a hardware texture, and then composited onto the screen with an alpha each frame without having to switch rendering targets on the GPU."
+      },
+      {
+        "name": "nestedScrollEnabled",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Enables nested scrolling for Android API level 21+. Nested scrolling is supported by default on iOS."
+      },
+      {
+        "name": "onAccessibilityAction",
+        "type": "| ((event: AccessibilityActionEvent) => void) | undefined",
+        "required": false,
+        "description": "When `accessible` is true, the system will try to invoke this function when the user performs an accessibility custom action."
+      },
+      {
+        "name": "onAccessibilityEscape",
+        "type": "(() => void) | undefined",
+        "required": false,
+        "description": "When accessible is true, the system will invoke this function when the user performs the escape gesture (scrub with two fingers)."
+      },
+      {
+        "name": "onAccessibilityTap",
+        "type": "(() => void) | undefined",
+        "required": false,
+        "description": "When `accessible` is true, the system will try to invoke this function when the user performs accessibility tap gesture."
+      },
+      {
+        "name": "onBlur",
+        "type": "((e: BlurEvent) => void) | null | undefined",
+        "required": false,
+        "description": "Callback that is called when the view is blurred.\n\nNote: This will only be called if the view is focusable."
+      },
+      {
+        "name": "onContentSizeChange",
+        "type": "| ((contentWidth: number, contentHeight: number) => void) | undefined",
+        "required": false,
+        "description": "Called when scrollable content view of the ScrollView changes.\nHandler function is passed the content width and content height as parameters: (contentWidth, contentHeight)\nIt's implemented using onLayout handler attached to the content container which this ScrollView renders."
+      },
+      {
+        "name": "onFocus",
+        "type": "((e: FocusEvent) => void) | null | undefined",
+        "required": false,
+        "description": "Callback that is called when the view is focused.\n\nNote: This will only be called if the view is focusable."
+      },
+      {
+        "name": "onLayout",
+        "type": "((event: LayoutChangeEvent) => void) | undefined",
+        "required": false,
+        "description": "Invoked on mount and layout changes with\n\n{nativeEvent: { layout: {x, y, width, height}}}."
+      },
+      {
+        "name": "onMagicTap",
+        "type": "(() => void) | undefined",
+        "required": false,
+        "description": "When accessible is true, the system will invoke this function when the user performs the magic tap gesture."
+      },
+      {
+        "name": "onMomentumScrollBegin",
+        "type": "| ((event: NativeSyntheticEvent<NativeScrollEvent>) => void) | undefined",
+        "required": false,
+        "description": "Fires when scroll view has begun moving"
+      },
+      {
+        "name": "onMomentumScrollEnd",
+        "type": "| ((event: NativeSyntheticEvent<NativeScrollEvent>) => void) | undefined",
+        "required": false,
+        "description": "Fires when scroll view has finished moving"
+      },
+      {
+        "name": "onMoveShouldSetResponder",
+        "type": "| ((event: GestureResponderEvent) => boolean) | undefined",
+        "required": false,
+        "description": "Called for every touch move on the View when it is not the responder: does this view want to \"claim\" touch responsiveness?"
+      },
+      {
+        "name": "onMoveShouldSetResponderCapture",
+        "type": "| ((event: GestureResponderEvent) => boolean) | undefined",
+        "required": false,
+        "description": "onStartShouldSetResponder and onMoveShouldSetResponder are called with a bubbling pattern,\nwhere the deepest node is called first.\nThat means that the deepest component will become responder when multiple Views return true for *ShouldSetResponder handlers.\nThis is desirable in most cases, because it makes sure all controls and buttons are usable.\n\nHowever, sometimes a parent will want to make sure that it becomes responder.\nThis can be handled by using the capture phase.\nBefore the responder system bubbles up from the deepest component,\nit will do a capture phase, firing on*ShouldSetResponderCapture.\nSo if a parent View wants to prevent the child from becoming responder on a touch start,\nit should have a onStartShouldSetResponderCapture handler which returns true."
+      },
+      {
+        "name": "onPointerCancel",
+        "type": "((event: PointerEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onPointerCancelCapture",
+        "type": "((event: PointerEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onPointerDown",
+        "type": "((event: PointerEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onPointerDownCapture",
+        "type": "((event: PointerEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onPointerEnter",
+        "type": "((event: PointerEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onPointerEnterCapture",
+        "type": "((event: PointerEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onPointerLeave",
+        "type": "((event: PointerEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onPointerLeaveCapture",
+        "type": "((event: PointerEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onPointerMove",
+        "type": "((event: PointerEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onPointerMoveCapture",
+        "type": "((event: PointerEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onPointerUp",
+        "type": "((event: PointerEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onPointerUpCapture",
+        "type": "((event: PointerEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onResponderEnd",
+        "type": "((event: GestureResponderEvent) => void) | undefined",
+        "required": false,
+        "description": "If the View returns true and attempts to become the responder, one of the following will happen:"
+      },
+      {
+        "name": "onResponderGrant",
+        "type": "((event: GestureResponderEvent) => void) | undefined",
+        "required": false,
+        "description": "The View is now responding for touch events.\nThis is the time to highlight and show the user what is happening"
+      },
+      {
+        "name": "onResponderMove",
+        "type": "((event: GestureResponderEvent) => void) | undefined",
+        "required": false,
+        "description": "The user is moving their finger"
+      },
+      {
+        "name": "onResponderReject",
+        "type": "((event: GestureResponderEvent) => void) | undefined",
+        "required": false,
+        "description": "Something else is the responder right now and will not release it"
+      },
+      {
+        "name": "onResponderRelease",
+        "type": "((event: GestureResponderEvent) => void) | undefined",
+        "required": false,
+        "description": "Fired at the end of the touch, ie \"touchUp\""
+      },
+      {
+        "name": "onResponderStart",
+        "type": "((event: GestureResponderEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onResponderTerminate",
+        "type": "((event: GestureResponderEvent) => void) | undefined",
+        "required": false,
+        "description": "The responder has been taken from the View.\nMight be taken by other views after a call to onResponderTerminationRequest,\nor might be taken by the OS without asking (happens with control center/ notification center on iOS)"
+      },
+      {
+        "name": "onResponderTerminationRequest",
+        "type": "| ((event: GestureResponderEvent) => boolean) | undefined",
+        "required": false,
+        "description": "Something else wants to become responder.\nShould this view release the responder? Returning true allows release"
+      },
+      {
+        "name": "onScroll",
+        "type": "| ((event: NativeSyntheticEvent<NativeScrollEvent>) => void) | undefined",
+        "required": false,
+        "description": "Fires at most once per frame during scrolling."
+      },
+      {
+        "name": "onScrollAnimationEnd",
+        "type": "(() => void) | undefined",
+        "required": false,
+        "description": "Called when a scrolling animation ends."
+      },
+      {
+        "name": "onScrollBeginDrag",
+        "type": "| ((event: NativeSyntheticEvent<NativeScrollEvent>) => void) | undefined",
+        "required": false,
+        "description": "Fires if a user initiates a scroll gesture."
+      },
+      {
+        "name": "onScrollEndDrag",
+        "type": "| ((event: NativeSyntheticEvent<NativeScrollEvent>) => void) | undefined",
+        "required": false,
+        "description": "Fires when a user has finished scrolling."
+      },
+      {
+        "name": "onScrollToTop",
+        "type": "| ((event: NativeSyntheticEvent<NativeScrollEvent>) => void) | undefined",
+        "required": false,
+        "description": "Fires when the scroll view scrolls to top after the status bar has been tapped"
+      },
+      {
+        "name": "onStartShouldSetResponder",
+        "type": "| ((event: GestureResponderEvent) => boolean) | undefined",
+        "required": false,
+        "description": "Does this view want to become responder on the start of a touch?"
+      },
+      {
+        "name": "onStartShouldSetResponderCapture",
+        "type": "| ((event: GestureResponderEvent) => boolean) | undefined",
+        "required": false,
+        "description": "onStartShouldSetResponder and onMoveShouldSetResponder are called with a bubbling pattern,\nwhere the deepest node is called first.\nThat means that the deepest component will become responder when multiple Views return true for *ShouldSetResponder handlers.\nThis is desirable in most cases, because it makes sure all controls and buttons are usable.\n\nHowever, sometimes a parent will want to make sure that it becomes responder.\nThis can be handled by using the capture phase.\nBefore the responder system bubbles up from the deepest component,\nit will do a capture phase, firing on*ShouldSetResponderCapture.\nSo if a parent View wants to prevent the child from becoming responder on a touch start,\nit should have a onStartShouldSetResponderCapture handler which returns true."
+      },
+      {
+        "name": "onTouchCancel",
+        "type": "((event: GestureResponderEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onTouchEnd",
+        "type": "((event: GestureResponderEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onTouchEndCapture",
+        "type": "((event: GestureResponderEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onTouchMove",
+        "type": "((event: GestureResponderEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "onTouchStart",
+        "type": "((event: GestureResponderEvent) => void) | undefined",
+        "required": false
+      },
+      {
+        "name": "overScrollMode",
+        "type": "'auto' | 'always' | 'never' | undefined",
+        "required": false,
+        "description": "Used to override default value of overScroll mode.\n\n  Possible values:\n   - 'auto' - Default value, allow a user to over-scroll this view only if the content is large enough to meaningfully scroll.\n   - 'always' - Always allow a user to over-scroll this view.\n   - 'never' - Never allow a user to over-scroll this view."
+      },
+      {
+        "name": "pagingEnabled",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true the scroll view stops on multiples of the scroll view's size\nwhen scrolling. This can be used for horizontal pagination. The default\nvalue is false."
+      },
+      {
+        "name": "persistentScrollbar",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Causes the scrollbars not to turn transparent when they are not in use. The default value is false."
+      },
+      {
+        "name": "pinchGestureEnabled",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true, ScrollView allows use of pinch gestures to zoom in and out.\nThe default value is true."
+      },
+      {
+        "name": "pointerEvents",
+        "type": "'box-none' | 'none' | 'box-only' | 'auto' | undefined",
+        "required": false,
+        "description": "In the absence of auto property, none is much like CSS's none value. box-none is as if you had applied the CSS class:\n\n.box-none {\n  pointer-events: none;\n}\n.box-none * {\n  pointer-events: all;\n}\n\nbox-only is the equivalent of\n\n.box-only {\n  pointer-events: all;\n}\n.box-only * {\n  pointer-events: none;\n}\n\nBut since pointerEvents does not affect layout/appearance, and we are already deviating from the spec by adding additional modes,\nwe opt to not include pointerEvents on style. On some platforms, we would need to implement it as a className anyways. Using style or not is an implementation detail of the platform."
+      },
+      {
+        "name": "refreshControl",
+        "type": "React.ReactElement<RefreshControlProps> | undefined",
+        "required": false,
+        "description": "A RefreshControl component, used to provide pull-to-refresh\nfunctionality for the ScrollView."
+      },
+      {
+        "name": "removeClippedSubviews",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Experimental: When true offscreen child views (whose `overflow` value is\n`hidden`) are removed from their native backing superview when offscreen.\nThis can improve scrolling performance on long lists. The default value is\nfalse."
+      },
+      {
+        "name": "renderToHardwareTextureAndroid",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Whether this view should render itself (and all of its children) into a single hardware texture on the GPU.\n\nOn Android, this is useful for animations and interactions that only modify opacity, rotation, translation, and/or scale:\nin those cases, the view doesn't have to be redrawn and display lists don't need to be re-executed. The texture can just be\nre-used and re-composited with different parameters. The downside is that this can use up limited video memory, so this prop should be set back to false at the end of the interaction/animation."
+      },
+      {
+        "name": "role",
+        "type": "Role | undefined",
+        "required": false,
+        "description": "Indicates to accessibility services to treat UI component like a specific role."
+      },
+      {
+        "name": "screenReaderFocusable",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Enables the view to be screen reader focusable, not keyboard focusable."
+      },
+      {
+        "name": "scrollEnabled",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When false, the content does not scroll. The default value is true"
+      },
+      {
+        "name": "scrollEventThrottle",
+        "type": "number | undefined",
+        "required": false,
+        "description": "Limits how often scroll events will be fired while scrolling, specified as\na time interval in ms. This may be useful when expensive work is performed\nin response to scrolling. Values <= `16` will disable throttling,\nregardless of the refresh rate of the device."
+      },
+      {
+        "name": "scrollIndicatorInsets",
+        "type": "Insets | undefined",
+        "required": false,
+        "description": "The amount by which the scroll view indicators are inset from the edges of the scroll view.\nThis should normally be set to the same value as the contentInset.\nDefaults to {0, 0, 0, 0}."
+      },
+      {
+        "name": "scrollPerfTag",
+        "type": "string | undefined",
+        "required": false,
+        "description": "Tag used to log scroll performance on this scroll view. Will force\nmomentum events to be turned on (see sendMomentumEvents). This doesn't do\nanything out of the box and you need to implement a custom native\nFpsListener for it to be useful."
+      },
+      {
+        "name": "scrollsToTop",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true the scroll view scrolls to top when the status bar is tapped.\nThe default value is true."
+      },
+      {
+        "name": "scrollToOverflowEnabled",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true, the scroll view can be programmatically scrolled beyond its\ncontent size. The default value is false."
+      },
+      {
+        "name": "scrollViewRef",
+        "type": "React.RefObject<ScrollView> | undefined",
+        "required": false,
+        "description": "A ref to the Native ScrollView component. This ref can be used to call\nall of ScrollView's public methods, in addition to native methods like\nmeasure, measureLayout, etc."
+      },
+      {
+        "name": "shouldRasterizeIOS",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Whether this view should be rendered as a bitmap before compositing.\n\nOn iOS, this is useful for animations and interactions that do not modify this component's dimensions nor its children;\nfor example, when translating the position of a static view, rasterization allows the renderer to reuse a cached bitmap of a static view\nand quickly composite it during each frame.\n\nRasterization incurs an off-screen drawing pass and the bitmap consumes memory.\nTest and measure when using this property."
+      },
+      {
+        "name": "showsHorizontalScrollIndicator",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true, shows a horizontal scroll indicator."
+      },
+      {
+        "name": "showsVerticalScrollIndicator",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true, shows a vertical scroll indicator."
+      },
+      {
+        "name": "snapToAlignment",
+        "type": "'start' | 'center' | 'end' | undefined",
+        "required": false,
+        "description": "When `snapToInterval` is set, `snapToAlignment` will define the relationship of the snapping to the scroll view.\n     - `start` (the default) will align the snap at the left (horizontal) or top (vertical)\n     - `center` will align the snap in the center\n     - `end` will align the snap at the right (horizontal) or bottom (vertical)"
+      },
+      {
+        "name": "snapToEnd",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Use in conjunction with `snapToOffsets`. By default, the end of the list counts as a snap\noffset. Set `snapToEnd` to false to disable this behavior and allow the list to scroll freely\nbetween its end and the last `snapToOffsets` offset. The default value is true."
+      },
+      {
+        "name": "snapToInterval",
+        "type": "number | undefined",
+        "required": false,
+        "description": "When set, causes the scroll view to stop at multiples of the value of `snapToInterval`.\nThis can be used for paginating through children that have lengths smaller than the scroll view.\nUsed in combination with `snapToAlignment` and `decelerationRate=\"fast\"`. Overrides less\nconfigurable `pagingEnabled` prop."
+      },
+      {
+        "name": "snapToOffsets",
+        "type": "number[] | undefined",
+        "required": false,
+        "description": "When set, causes the scroll view to stop at the defined offsets. This can be used for\npaginating through variously sized children that have lengths smaller than the scroll view.\nTypically used in combination with `decelerationRate=\"fast\"`. Overrides less configurable\n`pagingEnabled` and `snapToInterval` props."
+      },
+      {
+        "name": "snapToStart",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "Use in conjunction with `snapToOffsets`. By default, the beginning of the list counts as a\nsnap offset. Set `snapToStart` to false to disable this behavior and allow the list to scroll\nfreely between its start and the first `snapToOffsets` offset. The default value is true."
+      },
+      {
+        "name": "StickyHeaderComponent",
+        "type": "React.ComponentType<any> | undefined",
+        "required": false,
+        "description": "A React Component that will be used to render sticky headers, should be used together with\nstickyHeaderIndices. You may need to set this component if your sticky header uses custom\ntransforms, for example, when you want your list to have an animated and hidable header.\nIf component have not been provided, the default ScrollViewStickyHeader component will be used."
+      },
+      {
+        "name": "stickyHeaderHiddenOnScroll",
+        "type": "boolean | undefined",
+        "required": false,
+        "description": "When true, Sticky header is hidden when scrolling down, and dock at the top when scrolling up."
+      },
+      {
+        "name": "stickyHeaderIndices",
+        "type": "number[] | undefined",
+        "required": false,
+        "description": "An array of child indices determining which children get docked to the\ntop of the screen when scrolling. For example passing\n`stickyHeaderIndices={[0]}` will cause the first child to be fixed to the\ntop of the scroll view. This property is not supported in conjunction\nwith `horizontal={true}`."
+      },
+      {
+        "name": "style",
+        "type": "StyleProp<ViewStyle> | undefined",
+        "required": false,
+        "description": "Style"
+      },
+      {
+        "name": "tabIndex",
+        "type": "0 | -1 | undefined",
+        "required": false,
+        "description": "Indicates whether this `View` should be focusable with a non-touch input device, eg. receive focus with a hardware keyboard.\nSee https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/tabindex\nfor more details.\n\nSupports the following values:\n-  0 (View is focusable)\n- -1 (View is not focusable)"
+      },
+      {
+        "name": "testID",
+        "type": "string | undefined",
+        "required": false,
+        "description": "Used to locate this view in end-to-end tests."
+      },
+      {
+        "name": "tvParallaxMagnification",
+        "type": "number | undefined",
+        "required": false,
+        "description": "*(Apple TV only)* May be used to change the appearance of the Apple TV parallax effect when this view goes in or out of focus.  Defaults to 1.0."
+      },
+      {
+        "name": "tvParallaxShiftDistanceX",
+        "type": "number | undefined",
+        "required": false,
+        "description": "*(Apple TV only)* May be used to change the appearance of the Apple TV parallax effect when this view goes in or out of focus.  Defaults to 2.0."
+      },
+      {
+        "name": "tvParallaxShiftDistanceY",
+        "type": "number | undefined",
+        "required": false,
+        "description": "*(Apple TV only)* May be used to change the appearance of the Apple TV parallax effect when this view goes in or out of focus.  Defaults to 2.0."
+      },
+      {
+        "name": "tvParallaxTiltAngle",
+        "type": "number | undefined",
+        "required": false,
+        "description": "*(Apple TV only)* May be used to change the appearance of the Apple TV parallax effect when this view goes in or out of focus.  Defaults to 0.05."
+      },
+      {
+        "name": "zoomScale",
+        "type": "number | undefined",
+        "required": false,
+        "description": "The current scale of the scroll view content. The default value is 1.0."
+      }
+    ],
+    "description": "A scroll view that wears the brand's scrollbar wherever it sits (a preview\ninside a page in another brand, a panel). AppgenomeProvider already styles\nevery scrollbar of its own screen; use this for an area in another theme.",
+    "source": "src/archetypes/ui/scrollbar.tsx"
+  },
+  "scrollbarCss": {
+    "kind": "function",
+    "props": [],
+    "description": "The CSS for one scope (null: the whole page).",
+    "source": "src/archetypes/ui/scrollbar.tsx"
+  },
+  "scrollbarLook": {
+    "kind": "function",
+    "props": [],
+    "description": "What the brand's scrollbar looks like, from its genes and tokens.",
+    "source": "src/archetypes/ui/scrollbar.tsx"
+  },
   "Accordion": {
     "kind": "component",
     "props": [

@@ -9,7 +9,8 @@ import type { AppSpec } from '../engine/spec';
 import { FONT_OPTIONS, flattenTokens, KNOB_OPTIONS, KNOBS, PROPORTION_STEPS, systemOf, withKnobs, type Change, type Knob, type TokenValue } from '../library/engine';
 import { buildTokenMap, chainOf, COLUMNS, downstream, ids, tokenGroup, upstream, type Column, type MapNode } from '../library/graph';
 import { Themed } from './Themed';
-import { Pill, useSiteSheet, type SiteColors } from './chrome';
+import { Pill, usePageWidth, useSiteSheet, type SiteColors } from './chrome';
+import { Swatch } from '../archetypes/ui/kit';
 import type { Theme } from '../runtime/theme';
 import { EXAMPLES } from './examples';
 import { rulesOfNode, type AttachedRule } from '../library/rules';
@@ -62,7 +63,7 @@ const Val = ({ v }: { v: TokenValue }) => {
   const sp = theme.ui.space;
   return (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.tight }}>
-    {isHex(v) ? <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: String(v), borderWidth: 1, borderColor: C.border }} /> : null}
+    {isHex(v) ? <Swatch color={String(v)} /> : null}
     <Text style={s.mono}>{String(v)}</Text>
   </View>
   );
@@ -71,10 +72,17 @@ const Val = ({ v }: { v: TokenValue }) => {
 
 type Placed = MapNode & { x: number; y: number; w: number };
 
-export const Network = ({ spec, onChange, logo }: { spec: AppSpec; onChange: (next: AppSpec) => void; logo?: ImageSourcePropType }) => {
+export const Network = ({ spec, onChange, logo, used }: {
+  spec: AppSpec;
+  onChange: (next: AppSpec) => void;
+  logo?: ImageSourcePropType;
+  /** The components the app really uses (ids); the network shows only these. All when left out. */
+  used?: readonly string[];
+}) => {
   const { C, theme, s } = useSiteSheet(sheet);
   const sp = theme.ui.space;
   const map = useMemo(() => buildTokenMap(spec), [spec]);
+  const { measure } = usePageWidth();
   const { node: NODE_H, row: ROW, col: COL_W, gap: GAP } = useMemo(() => dimsOf(theme), [theme]);
   const [knob, setKnob] = useState<Knob>('density');
   const [hover, setHover] = useState<string | null>(null);
@@ -99,13 +107,15 @@ export const Network = ({ spec, onChange, logo }: { spec: AppSpec; onChange: (ne
     onChange(next);
   };
 
-  // Only what is active: the chosen input, the tokens it moves and the components that read them.
+  // Only what is active: the chosen input, the tokens it moves that the app's own
+  // components read, and those components. Parts the app never uses stay hidden.
+  const inApp = useMemo(() => new Set((used ?? COMPONENTS.map((c) => c.id)).map((c) => ids.component(c))), [used]);
   const shown = useMemo(() => {
     const input = ids.input(knob);
-    const tokens = new Set(map.edges.filter((e) => e.from === input).map((e) => e.to));
-    const readers = map.edges.filter((e) => tokens.has(e.from)).map((e) => e.to);
-    return new Set([input, ...tokens, ...readers]);
-  }, [map, knob]);
+    const moved = new Set(map.edges.filter((e) => e.from === input).map((e) => e.to));
+    const reads = map.edges.filter((e) => moved.has(e.from) && inApp.has(e.to));
+    return new Set([input, ...reads.map((e) => e.from), ...reads.map((e) => e.to)]);
+  }, [map, knob, inApp]);
 
   // Layout: one column per level, each centred on the tallest.
   const placed = useMemo(() => {
@@ -128,7 +138,7 @@ export const Network = ({ spec, onChange, logo }: { spec: AppSpec; onChange: (ne
   const on = (id: string) => (focus ? focus.has(id) : run ? litByRun(id) : true);
 
   const flat = useMemo(() => flattenTokens(systemOf(spec)), [spec]);
-  const reached = run ? [...run.step.keys()].filter((k) => k.startsWith('c:')).length : 0;
+  const reached = run ? [...run.step.keys()].filter((k) => inApp.has(k)).length : 0;
   const groupsMoved = run ? new Set(run.changes.map((c) => tokenGroup(c.path))).size : 0;
   const hovered = lens ? placed.nodes.get(lens) : undefined;
 
@@ -151,9 +161,9 @@ export const Network = ({ spec, onChange, logo }: { spec: AppSpec; onChange: (ne
             <Text style={s.summary}>
               {run.changes.length === 0
                 ? `${run.label}: already this value, nothing moves.`
-                : `${run.label}: ${run.changes.length} token values in ${groupsMoved} groups changed, reaching ${reached} of ${COMPONENTS.length} components.`}
+                : `${run.label}: ${run.changes.length} token values in ${groupsMoved} groups changed, reaching ${reached} of the ${inApp.size} components this app uses.`}
             </Text>
-            <View style={{ gap: 1, maxWidth: 640 }}>
+            <View style={{ gap: theme.ui.space.hairline, maxWidth: measure }}>
               {run.changes.slice(0, CHANGES_SHOWN).map((ch) => (
                 <View key={ch.path} style={{ flexDirection: 'row', gap: sp.inline, alignItems: 'center' }}>
                   <Text style={[s.mono, { color: C.muted, flex: 1 }]} numberOfLines={1}>{ch.path}</Text>
@@ -166,13 +176,13 @@ export const Network = ({ spec, onChange, logo }: { spec: AppSpec; onChange: (ne
             </View>
           </View>
         ) : (
-          <Text style={s.hint}>{`Showing what ${KNOB_LABEL[knob]} reaches: ${[...shown].filter((k) => k.startsWith('tk:')).length} token groups and ${[...shown].filter((k) => k.startsWith('c:')).length} of ${COMPONENTS.length} components.`} Pick a value: the change plays through the network link by link and the app updates. Hover a block to see what it is made from, what it feeds and the components it reaches; click it to pin it and see every rule attached.</Text>
+          <Text style={s.hint}>{`Showing what ${KNOB_LABEL[knob]} reaches: ${[...shown].filter((k) => k.startsWith('tk:')).length} token groups and ${[...shown].filter((k) => k.startsWith('c:')).length} of the ${inApp.size} components this app uses.`} Pick a value: the change plays through the network link by link and the app updates. Hover a block to see what it is made from, what it feeds and the components it reaches; click it to pin it and see every rule attached.</Text>
         )}
       </View>
 
       <ScrollView horizontal contentContainerStyle={{ paddingBottom: sp.inline }}>
         <View style={{ width: placed.width, height: placed.height + 28 }}>
-          <View style={{ flexDirection: 'row', height: 20 }}>
+          <View style={{ flexDirection: 'row', paddingBottom: theme.ui.space.inline }}>
             {COLUMNS.map((c) => (
               <Text key={c} style={[s.colTitle, { width: COL_W[c], marginRight: GAP }]}>{COLUMN_TITLE[c]}</Text>
             ))}
@@ -313,6 +323,9 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, pinned, onCl
 };
 
 const PINNED_MAX_H = 640;
+/** The rule list's tallest, in body-text lines. */
+const RULES_EMS = 14;
+
 const KIND_LABEL: Readonly<Record<AttachedRule['kind'], string>> = { design: 'Design', motion: 'Motion', proportion: 'Proportion', genome: 'Variants' };
 
 /** The rules attached to the pinned element, own first, each with its source. */
@@ -323,7 +336,7 @@ const RuleList = ({ rules }: { rules: AttachedRule[] }) => {
   <View style={{ gap: sp.inline, borderTopWidth: theme.system.border.width, borderTopColor: C.border, paddingTop: sp.inline }}>
     <Text style={s.label}>{`Rules attached (${rules.length})`}</Text>
     {rules.length === 0 ? <Text style={s.hint}>No rule depends on this element.</Text> : null}
-    <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled>
+    <ScrollView style={{ maxHeight: (theme.type.body.fontSize ?? 0) * RULES_EMS }} nestedScrollEnabled>
       {rules.map((r) => (
         <View key={r.id} style={{ flexDirection: 'row', gap: sp.inline, paddingVertical: sp.tight }}>
           <Text style={{ color: r.message ? C.bad : C.ok, fontSize: theme.type.caption.fontSize }}>{r.message ? '✕' : '✓'}</Text>

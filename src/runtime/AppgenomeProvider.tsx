@@ -1,4 +1,5 @@
 import { useContext, useMemo, type ReactNode } from 'react';
+import { ScrollbarScopeContext, ScrollbarStyle, scrollbarScope, useScrollbarScopeId } from '../archetypes/ui/scrollbar';
 import { Platform, type ImageSourcePropType } from 'react-native';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { findFont, type Catalog } from '../engine/catalog';
@@ -75,6 +76,10 @@ export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform
   const reduceMotion = useReduceMotion();
   const theme = useMemo(() => themeFrom(personalise(ambient ? ambientise(brand, ambient) : brand, { reduceMotion }), catalog), [brand, ambient, reduceMotion, catalog]);
   const parentRules = useContext(RulesContext);
+  // Scrollbars (web): the outermost provider styles the page's; a nested phone frame its own.
+  const nestedScroll = useContext(ScrollbarScopeContext);
+  const scrollId = useScrollbarScopeId();
+  const scrollScope = !nestedScroll ? null : frame === 'phone' ? scrollId : undefined;
   const legacy = typeof designCheck === 'object' ? designCheck : undefined;
   const legacyKey = JSON.stringify(legacy ?? null);
   const resolved = useMemo(
@@ -92,9 +97,12 @@ export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform
       <StringsContext.Provider value={words}>
         <ThemeProvider theme={theme}>
           <RulesContext.Provider value={resolved}>
-            <DesignCheckHost option={designCheck} resolved={resolved}>
-              {frame === 'phone' ? <AppFrame>{children}</AppFrame> : children}
-            </DesignCheckHost>
+            <ScrollbarScopeContext.Provider value>
+              {scrollScope !== undefined ? <ScrollbarStyle scope={scrollScope} /> : null}
+              <DesignCheckHost option={designCheck} resolved={resolved}>
+                {frame === 'phone' ? <AppFrame scope={scrollScope ? scrollbarScope(scrollScope) : undefined}>{children}</AppFrame> : children}
+              </DesignCheckHost>
+            </ScrollbarScopeContext.Provider>
           </RulesContext.Provider>
         </ThemeProvider>
       </StringsContext.Provider>

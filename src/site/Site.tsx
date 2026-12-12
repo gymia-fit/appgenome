@@ -120,12 +120,12 @@ const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: 
       {docs !== null ? <Docs page={docs} go={go} seed={seed} /> : <Landing go={go} seed={seed} />}
       <View style={{ borderTopWidth: line, borderTopColor: C.border, marginTop: theme.ui.space.section }}>
         <View style={bar}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.ui.space.inset }}>
-            <T size={13} faint>MIT licensed · an open-source experiment</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.ui.space.inset, flexShrink: 1, minWidth: 0 }}>
+            <T role="caption" faint>MIT licensed · an open-source experiment</T>
             {/* The site's colours follow the visitor's hour and weather; this says which. */}
             <Sky />
           </View>
-          <Link size={13} label="Source on GitHub" onPress={() => openUrl(SOURCE_URL)} />
+          <Link role="caption" label="Source on GitHub" onPress={() => openUrl(SOURCE_URL)} />
         </View>
       </View>
     </ScrollView>
@@ -145,8 +145,8 @@ const RemixChip = ({ seed, onPress }: { seed: number; onPress: () => void }) => 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.inline, minHeight: theme.system.size.chip, paddingHorizontal: sp.inline, borderRadius: theme.shape.chip, borderWidth: theme.system.border.width, borderColor: C.border, backgroundColor: C.panel }}>
         <Icon name={Dices} size="lg" color={C.accent} />
         <View>
-          <T size={13} bold>Remix</T>
-          <T size={11} faint>{look}</T>
+          <T role="caption" bold>Remix</T>
+          <T role="micro" faint>{look}</T>
         </View>
       </View>
     </Tap>

@@ -937,8 +937,16 @@ const MOTION = 'Both platforms ask for motion that is quick and follows the cont
 const GLYPH = 'SF Symbols and Material Symbols both draw this idea in several ways: the brand decides';
 const CONTENT = 'Depends on the content more than the platform: the brand decides';
 
+/** Why the scrollbar's genes are the brand's everywhere. */
+const SCROLLBAR = 'iOS and Android draw their own scroll indicators over the content; on the web the page styles them (CSS Scrollbars), so it is the brand’s';
+
 export const PLATFORM_OPEN: Readonly<Record<string, string>> = {
   'button.icon': 'Both platforms allow a button with or without an icon',
+  // iOS and Android draw their own overlay scroll indicators; on the web CSS Scrollbars (scrollbar-width, scrollbar-color) hands them to the page.
+  'scrollbar.width': SCROLLBAR,
+  'scrollbar.thumb': SCROLLBAR,
+  'scrollbar.track': SCROLLBAR,
+  'scrollbar.shape': SCROLLBAR,
   'icon-tile.fill': STYLE,
   'checkbox.mark': STYLE,
   'badge.fill': 'Badges here carry labels as well as counts; how loud they are is the brand’s accent budget',
