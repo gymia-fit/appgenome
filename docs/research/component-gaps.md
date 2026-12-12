@@ -1,6 +1,6 @@
 # appgenome: component gaps vs Flutter (Material 3 + Cupertino) and shadcn/ui
 
-Research only, 2026-12-12. Baseline: `gymia-fit/appgenome` at `feat/side-nav` (12f8e5c), files
+Research 2026-12-12; for the build status see §0. Baseline: `gymia-fit/appgenome` at `feat/side-nav` (12f8e5c), files
 `src/engine/components.ts`, `src/engine/behaviour.ts`, `src/docs/content.ts`, `src/ui.ts`.
 No library code was changed.
 
@@ -44,6 +44,49 @@ Found in the browser read and added to the table below: M3 scroll fields; HIG ga
 activity rings, token fields, digit entry, page controls and share sheet (activity view).
 
 Platform shorthand: **W** web, **A** Android, **I** iOS.
+
+## 0. Status: what was built (2026-12-12)
+
+Built on branch `docs/component-gaps`, on top of `feat/platform-design` (abd7c36).
+The research sections below are kept as written. Where the build differs from a
+sketch, this section is the source of truth.
+
+| Rank | Gap | Built as | Notes |
+| ---- | --- | -------- | ----- |
+| 1 | Toast system | `snackbar` genes `place` (bottom, top, corner), `many` (replace, queue), `status` (icon, none); `useSnackbar().show(message, undo?, tone?)` | `many` is replace/queue, not stack/expand. Firm on Android: bottom, one at a time, words only. |
+| 2 | Menu | `menu` organism: `surface` (popover, sheet), `icons` (leading, trailing, none), `destructive` (grouped, red); `<Menu>` | The popover opens in its own layer, so cards don't clip it. No context-menu long-press yet. |
+| 3 | Date, time and wheel pickers | `time-picker` molecule: `style` (wheel, field, slots), `present` (inline, sheet); `<TimePicker>` | No clock dial. Date picking stays on `calendar`. |
+| 4 | Top bar large title | done by the platform work (`top-bar.title`, `top-bar.back`) | — |
+| 5 | Swipe actions | `swipe-row` molecule: `reveal` (icon-label, icon, label), `fill` (solid, tonal); `<SwipeRow>` | The actions are also the row's accessibility actions. |
+| 6 | Pull to refresh | `refresh` atom: `tint` (accent, muted); `<RefreshScroll>` | — |
+| 7 | Chat | `chat` organism: `bubble`, `mine`, `theirs`, `sender`; `<ChatThread>` | Solid bubbles count toward the accent budget. |
+| 8 | Skeleton | `skeleton` atom: `shimmer` (pulse, still), `ends` (round, square) | — |
+| 9 | Carousel | `carousel` organism: `layout` (peek, full), `pager` (steps, none); `<Carousel>` | No autoplay. |
+| 10 | Field suffix | `text-field.unit` (inside, outside); `TextField unit="kg"` | — |
+| 11 | Inset grouped list | `list-row.group` (plain, inset); `<ListGroup>` | — |
+| 12 | Side-nav modes | `nav-rail` organism: `labels` (always, active), `action` (none, fab); `<NavRail>` | The modal drawer mode is not built. |
+| 13 | FAB menu | `fab-menu` molecule: `items` (pills, icons); `<FabMenu>` | A separate component, so `fab` itself is unchanged. |
+| 14 | Data table | `table` organism: `rows` (lines, striped, plain), `header` (sticky, plain); `<DataTable>` | — |
+| 15 | Chart genes | `chart` molecule: `line`, `fill`, `grid`, `dots`; rings follow `progress.ends` | — |
+| 16 | Tooltip | `tooltip` atom: `tone` (inverse, surface); `<Tooltip>` | — |
+| 18–19 | Combobox, command palette | `combobox` (`results`, `multi`), `command` (`place`, `groups`); `<Combobox>`, `<CommandPalette>` | — |
+| 20 | Breadcrumb, pagination | `breadcrumb.separator`, `pagination.style`; `<Breadcrumb>`, `<Pagination>` | Pagination marks the current page the way the tabs do. |
+| 22–23 | Button group, toggle | `button-group.join` (spaced, connected), `toggle.on` (tonal, solid); `<ButtonGroup>`, `<IconToggle>` | — |
+
+**Rules added:** 22 genome rules (toast, inset groups, units, skeleton, chart, menu, time,
+chat, carousel, tooltip, table, separator, rail, connected group) and 26 `PlatformRule`s
+in `src/engine/platform.ts`. Every one cites M3, the HIG or shadcn/ui.
+
+**Not built yet:**
+
+- popover and hover card (17)
+- side sheet and bottom toolbar (21–22)
+- split button
+- the side-nav modal drawer
+- context-menu long-press
+- Kbd, code block and the other docs-only items (24)
+- cross-cutting rules `one-floating-language` and `one-overlay-scrim` (§5). The existing
+  `tooltip-tone-agrees` rule covers part of the first.
 
 ## 1. What appgenome has today
 
