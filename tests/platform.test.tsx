@@ -4,6 +4,7 @@ import { checkGenome, COMPONENTS, defaultGenome, GENOME_RULES, platformGenome } 
 import { PLATFORM_ONLY_OPTIONS, PLATFORM_RULES, PLATFORMS, platformOptions, type DesignPlatform } from '../src/engine/platform';
 import { genomeFor, specFor } from '../src/engine/platform-spec';
 import { createBrand } from '../src/library/brand';
+import { shuffleLibrary } from '../src/library/engine';
 import { themeFrom } from '../src/runtime/theme';
 import { fitnessCatalog } from '../src/domain/fitness/catalog';
 
@@ -26,6 +27,20 @@ describe('platform rules', () => {
       // A rule that forbids options says so.
       if (r.only?.length) expect(r.title, r.id).toMatch(/stronger than brand fit/);
     }
+  });
+
+  it('let remixes vary every part a platform leaves open, not just the first native option', () => {
+    const seen = new Map<string, Set<string>>();
+    for (let seed = 2; seed < 42; seed += 1) {
+      const spec = specFor(shuffleLibrary(seed), 'web');
+      for (const [c, genes] of Object.entries(genomeFor(spec))) for (const [k, v] of Object.entries(genes ?? {})) seen.set(`${c}.${k}`, (seen.get(`${c}.${k}`) ?? new Set()).add(String(v)));
+    }
+    expect(seen.get('side-nav.indicator')!.size).toBeGreaterThanOrEqual(4);
+    expect(seen.get('button.shape')!.size).toBeGreaterThanOrEqual(2);
+    const locked = new Set(PLATFORM_RULES.filter((r) => r.only?.includes('web') && r.native.web!.length === 1).map((r) => `${r.component}.${r.gene}`));
+    const stuck = COMPONENTS.flatMap((d) => Object.entries(d.genes).filter(([k, o]) => o.length > 1 && !locked.has(`${d.id}.${k}`) && seen.get(`${d.id}.${k}`)!.size === 1).map(([k]) => `${d.id}.${k}`));
+    // A few parts follow another part's strict rule; most of the web design must move with the brand.
+    expect(stuck.length, stuck.join(', ')).toBeLessThanOrEqual(8);
   });
 
   it('hold on every platform genome, for many brands', () => {
