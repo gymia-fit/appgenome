@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { C, Link, MAX_W, openUrl, T } from './chrome';
-import { Docs } from './Docs';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { Link, openUrl, SITE_SPEC, SiteProvider, T, usePageWidth, useSite } from './chrome';
+import { Docs, GUIDES } from './Docs';
 import { Landing } from './Landing';
 
 /**
@@ -19,7 +19,18 @@ const read = () => {
   return { page: q.get('p') ?? '', seed: Number.isFinite(seed) && seed > 0 ? Math.floor(seed) : 1 };
 };
 
-export const Site = () => {
+/** The site is generated from its own brand JSON (src/site/brand.json), like the apps it shows. */
+export const Site = () => (
+  <SiteProvider>
+    <SiteBody />
+  </SiteProvider>
+);
+
+const GUIDE_IDS: readonly string[] = GUIDES.map((g) => g.id);
+
+const SiteBody = () => {
+  const { theme, C } = useSite();
+  const { page: pageWidth } = usePageWidth();
   const [{ page, seed }, setState] = useState(read);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
@@ -59,24 +70,28 @@ export const Site = () => {
 
   const docs = page.startsWith('docs/') ? page.slice(5) : null;
 
+  const line = theme.system.border.width;
+  const bar = { width: '100%', maxWidth: pageWidth, alignSelf: 'center', paddingHorizontal: theme.ui.space.gutter, paddingVertical: theme.ui.space.inset, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: theme.ui.space.stack } as const;
+  const guide = docs !== null && GUIDE_IDS.includes(docs);
+
   return (
     <ScrollView ref={scroller} style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={s.nav}>
-        <View style={s.navInner}>
-          <Pressable onPress={() => go('')} accessibilityRole="link">
-            <T size={16} bold>appgenome <T size={16} color={C.accent} bold>ui</T></T>
+      <View style={{ borderBottomWidth: line, borderBottomColor: C.border, backgroundColor: C.bg }}>
+        <View style={bar}>
+          <Pressable onPress={() => go('')} accessibilityRole="link" accessibilityLabel={`${SITE_SPEC.brand.name}, home`}>
+            <T size={16} bold color={C.accent}>{SITE_SPEC.brand.name}</T>
           </Pressable>
-          <View style={{ flexDirection: 'row', gap: 22, alignItems: 'center' }}>
-            <Link label="Docs" active={docs !== null && !['introduction', 'installation', 'provider', 'theming'].includes(docs) ? false : docs !== null} onPress={() => go('docs/introduction')} />
-            <Link label="Components" active={docs !== null && !['introduction', 'installation', 'provider', 'theming'].includes(docs)} onPress={() => go('docs/button')} />
+          <View style={{ flexDirection: 'row', gap: theme.ui.space.inset, alignItems: 'center' }}>
+            <Link label="Docs" active={guide} onPress={() => go('docs/introduction')} />
+            <Link label="Components" active={docs !== null && !guide} onPress={() => go('docs/button')} />
             <Link label="Showcase" onPress={() => go('#showcase')} />
             <Link label="GitHub ↗" onPress={() => openUrl(SOURCE_URL)} />
           </View>
         </View>
       </View>
       {docs !== null ? <Docs page={docs} go={go} seed={seed} /> : <Landing go={go} seed={seed} onShuffle={() => push({ page, seed: seed + 1 }, true)} />}
-      <View style={s.footer}>
-        <View style={s.navInner}>
+      <View style={{ borderTopWidth: line, borderTopColor: C.border, marginTop: theme.ui.space.section }}>
+        <View style={bar}>
           <T size={13} faint>MIT licensed · an open-source experiment</T>
           <Link size={13} label="Source on GitHub" onPress={() => openUrl(SOURCE_URL)} />
         </View>
@@ -84,9 +99,3 @@ export const Site = () => {
     </ScrollView>
   );
 };
-
-const s = StyleSheet.create({
-  nav: { borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: C.bg },
-  navInner: { width: '100%', maxWidth: MAX_W, alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
-  footer: { borderTopWidth: 1, borderTopColor: C.border, marginTop: 40 },
-});

@@ -1,0 +1,27 @@
+{
+  "name": "App Genome",
+  "tagline": "Brand JSON in, app out.",
+  "primary": "#7cb2ff",
+  "scheme": "dark",
+  "vector": {
+    "energy": 0.35,
+    "calm": 0.6,
+    "warmth": 0.3,
+    "minimalism": 0.8,
+    "density": 0.6,
+    "community": 0.3,
+    "premium": 0.7,
+    "playfulness": 0.2
+  },
+  "profile": null,
+  "features": {
+    "body": true,
+    "checkin": true,
+    "classes": true,
+    "coach": true,
+    "community": true,
+    "nutrition": true,
+    "shop": true,
+    "wearables": true
+  }
+}

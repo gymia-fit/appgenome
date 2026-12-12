@@ -11,7 +11,8 @@ import { shuffleLibrary, withKnobs } from '../library/engine';
 import { Themed } from './Themed';
 import { COMPONENT_DOCS, SETUP } from '../docs/content';
 import deps from '../docs/deps.json';
-import { Btn, C, Code, Eyebrow, H, Link, Panel, Section, T } from './chrome';
+import { Btn, Code, Eyebrow, H, Link, Panel, Section, T, useSiteSheet, type SiteColors } from './chrome';
+import type { Theme } from '../runtime/theme';
 import { SHOWCASE, Showcase } from './Showcase';
 
 /** The same small screen in any brand, so only the design differs between previews. */
@@ -38,8 +39,12 @@ export const MiniApp = () => {
   );
 };
 
-const SWAP_COLOURS = ['#e4572e', '#2563eb', '#16a34a'] as const;
-const PREVIEW_W = 300;
+/** The colour-swap demo reuses the showcase brands' own colours on one app. */
+const SWAP_COLOURS = SHOWCASE.map((id) => APPS[id]!.spec.brand.primary);
+/** Preview widths, in body-text lines. */
+const PREVIEW_EMS = 22;
+const THUMB_EMS = 6;
+const WIDE_EMS = 64;
 
 type Mark = 'yes' | 'no' | 'some';
 const COMPARE: { row: string; swap: Mark; ai: Mark; dna: Mark }[] = [
@@ -50,11 +55,14 @@ const COMPARE: { row: string; swap: Mark; ai: Mark; dna: Mark }[] = [
   { row: 'Change one thing without redoing the rest', swap: 'yes', ai: 'no', dna: 'yes' },
   { row: 'Thousands of apps, no designer per app', swap: 'yes', ai: 'some', dna: 'yes' },
 ];
-const MARK: Readonly<Record<Mark, { text: string; color: string }>> = { yes: { text: 'Yes', color: C.ok }, no: { text: 'No', color: C.bad }, some: { text: 'Partly', color: C.warn } };
+const MARK: Readonly<Record<Mark, { text: string; color: (C: SiteColors) => string }>> = { yes: { text: 'Yes', color: (C) => C.ok }, no: { text: 'No', color: (C) => C.bad }, some: { text: 'Partly', color: (C) => C.muted } };
 
 export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; seed: number; onShuffle: () => void }) => {
+  const { C, theme, s } = useSiteSheet(sheet);
+  const em = theme.type.body.fontSize ?? 0;
   const { width } = useWindowDimensions();
-  const wide = width >= 980;
+  const wide = width >= em * WIDE_EMS;
+  const sp = theme.ui.space;
   const hero = useMemo(() => shuffleLibrary(seed), [seed]);
   const base = APPS['corner-gym']!.spec;
   const swaps = useMemo(() => SWAP_COLOURS.map((primary) => ({ ...withKnobs(base, { primary }), components: base.components })), [base]);
@@ -64,24 +72,24 @@ export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; see
     <View>
       {/* Hero */}
       <Section>
-        <View style={[{ gap: 40 }, wide && { flexDirection: 'row', alignItems: 'center' }]}>
-          <View style={{ flex: 1, gap: 20 }}>
+        <View style={[{ gap: sp.section }, wide && { flexDirection: 'row', alignItems: 'center' }]}>
+          <View style={{ flex: 1, gap: sp.gutter }}>
             <Eyebrow>React Native UI library · open source · MIT</Eyebrow>
             <H level={1}>Your brand in.{'\n'}A whole app design out.</H>
             <T size={19} muted>
               {`${COMPONENTS.length} components for React Native and Expo whose tokens, variants and motion are derived from a brand, not picked from a theme. Same brand, same design, every time. Different brands get genuinely different apps.`}
             </T>
-            <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
+            <View style={{ flexDirection: 'row', gap: sp.stack, flexWrap: 'wrap' }}>
               <Btn kind="primary" label="Get started" onPress={() => go('docs/introduction')} />
               <Btn label="See three generated apps" onPress={() => go('#showcase')} />
             </View>
             <Code title="Terminal" code="npx degit gymia-fit/appgenome/src src/appgenome" />
           </View>
-          <View style={{ alignItems: 'center', gap: 12 }}>
-            <Themed spec={hero} width={PREVIEW_W + 40}>
+          <View style={{ alignItems: 'center', gap: sp.stack }}>
+            <Themed spec={hero} width={em * PREVIEW_EMS}>
               <MiniApp />
             </Themed>
-            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <View style={{ flexDirection: 'row', gap: sp.stack, alignItems: 'center' }}>
               <Btn kind="ghost" label="Shuffle the brand" onPress={onShuffle} />
               <T size={12} faint mono>{`seed ${seed}`}</T>
             </View>
@@ -91,11 +99,11 @@ export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; see
 
       {/* Three ways */}
       <Section eyebrow="The problem" title="Three ways to give every customer their own app" intro="A gym chain, a franchise or a platform with thousands of tenants wants each one to feel like its own brand. Today there are two ways to do it, and both fail in a different direction.">
-        <View style={[{ gap: 16 }, wide && { flexDirection: 'row', alignItems: 'stretch' }]}>
-          <Way icon={<Palette color={C.muted} size={22} />} title="Swap the colour" body="White label: one app, the logo and accent changed per customer. Predictable and safe, but every customer gets the same app: same layout, same components, same feel.">
+        <View style={[{ gap: sp.inset }, wide && { flexDirection: 'row', alignItems: 'stretch' }]}>
+          <Way icon={<Palette color={C.muted} size={theme.ui.icon.md} />} title="Swap the colour" body="White label: one app, the logo and accent changed per customer. Predictable and safe, but every customer gets the same app: same layout, same components, same feel.">
             <View style={{ flexDirection: 'row', gap: 6 }}>
-              {swaps.map((sp, i) => (
-                <Themed key={i} spec={sp} width={92}>
+              {swaps.map((sw, i) => (
+                <Themed key={i} spec={sw} width={em * THUMB_EMS}>
                   <Button label="Start" onPress={() => undefined} />
                   <ProgressLine value={0.6} />
                 </Themed>
@@ -103,11 +111,11 @@ export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; see
             </View>
             <T size={13} faint>The same app three times. Only the accent moved.</T>
           </Way>
-          <Way icon={<Dices color={C.muted} size={22} />} title="Generate it with AI" body="Ask a model for a design. Every run gives something new, so you retry until one looks right, and nothing in it is tied to the brand: run it again next month and the app drifts.">
-            <View style={{ gap: 6 }}>
+          <Way icon={<Dices color={C.muted} size={theme.ui.icon.md} />} title="Generate it with AI" body="Ask a model for a design. Every run gives something new, so you retry until one looks right, and nothing in it is tied to the brand: run it again next month and the app drifts.">
+            <View style={{ gap: sp.inline }}>
               {['Run 1: close, but the font is off-brand', 'Run 2: new layout, contrast fails', 'Run 3: different again'].map((x, i) => (
                 <View key={x} style={s.attempt}>
-                  <RefreshCw color={C.faint} size={14} />
+                  <RefreshCw color={C.faint} size={theme.ui.icon.sm} />
                   <T size={13} muted style={{ flex: 1 }}>{x}</T>
                   <T size={12} faint mono>{`#${i + 1}`}</T>
                 </View>
@@ -115,10 +123,10 @@ export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; see
             </View>
             <T size={13} faint>Uncertain by design: the result is a sample, not the brand.</T>
           </Way>
-          <Way highlight icon={<Dna color={C.accent} size={22} />} title="Grow it from brand DNA" body="appgenome measures the brand (colour, style from logo and photo) and derives every token, component variant, motion and the app structure from it, inside rules that cannot be broken. Deterministic, and different per brand.">
+          <Way highlight icon={<Dna color={C.accent} size={theme.ui.icon.md} />} title="Grow it from brand DNA" body="App Genome measures the brand (colour, style from logo and photo) and derives every token, component variant, motion and the app structure from it, inside rules that cannot be broken. Deterministic, and different per brand.">
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {dna.map((sp) => (
-                <Themed key={sp.brand.id} spec={sp} width={92} logo={APPS[sp.brand.id]?.logo} photo={APPS[sp.brand.id]?.photo}>
+                <Themed key={sp.brand.id} spec={sp} width={em * THUMB_EMS} logo={APPS[sp.brand.id]?.logo} photo={APPS[sp.brand.id]?.photo}>
                   <Button label="Start" onPress={() => undefined} />
                   <ProgressLine value={0.6} />
                 </Themed>
@@ -130,12 +138,12 @@ export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; see
         <Panel style={{ padding: 0, gap: 0 }}>
           <View style={[s.tr, { borderTopWidth: 0 }]}>
             <T size={13} faint bold style={s.th}> </T>
-            {['Colour swap', 'AI generated', 'appgenome'].map((h) => <T key={h} size={13} bold style={s.td}>{h}</T>)}
+            {['Colour swap', 'AI generated', 'App Genome'].map((h) => <T key={h} size={13} bold style={s.td}>{h}</T>)}
           </View>
           {COMPARE.map((r) => (
             <View key={r.row} style={s.tr}>
               <T size={14} muted style={s.th}>{r.row}</T>
-              {([r.swap, r.ai, r.dna] as Mark[]).map((m, i) => <T key={i} size={14} bold color={MARK[m].color} style={s.td}>{MARK[m].text}</T>)}
+              {([r.swap, r.ai, r.dna] as Mark[]).map((m, i) => <T key={i} size={14} bold color={MARK[m].color(C)} style={s.td}>{MARK[m].text}</T>)}
             </View>
           ))}
         </Panel>
@@ -150,9 +158,9 @@ export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; see
       {/* Components index */}
       <Section eyebrow="Components" title={`${COMPONENTS.length} components, one brand`} intro="Atoms, molecules and organisms, each documented with live previews, usage and generated prop tables.">
         {(['atom', 'molecule', 'organism'] as const).map((level) => (
-          <View key={level} style={{ gap: 10 }}>
-            <T size={13} faint bold style={{ letterSpacing: 1.2, textTransform: 'uppercase' }}>{`${level}s`}</T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <View key={level} style={{ gap: sp.stack }}>
+            <Eyebrow>{`${level}s`}</Eyebrow>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.inline }}>
               {COMPONENTS.filter((c) => c.level === level).map((c) => (
                 <View key={c.id} style={s.index}>
                   <Link label={c.label} onPress={() => go(`docs/${c.id}`)} />
@@ -166,8 +174,8 @@ export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; see
 
       {/* Quick start */}
       <Section eyebrow="Quick start" title="In your Expo app in two minutes" intro="No npm package yet: copy the source into your project, install what it uses, point an import alias at it.">
-        <View style={[{ gap: 16 }, wide && { flexDirection: 'row' }]}>
-          <View style={{ flex: 1, gap: 12 }}>
+        <View style={[{ gap: sp.inset }, wide && { flexDirection: 'row' }]}>
+          <View style={{ flex: 1, gap: sp.stack }}>
             <Code title="Terminal" code={SETUP.install(deps)} />
             <Code title="tsconfig.json (Expo reads it for Metro too)" code={SETUP.tsconfig} />
           </View>
@@ -183,9 +191,11 @@ export const Landing = ({ go, seed, onShuffle }: { go: (to: string) => void; see
   );
 };
 
-const Way = ({ icon, title, body, children, highlight }: { icon: ReactNode; title: string; body: string; children: ReactNode; highlight?: boolean }) => (
-  <Panel style={[{ flex: 1, gap: 14 }, highlight && { borderColor: C.accent }]}>
-    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+const Way = ({ icon, title, body, children, highlight }: { icon: ReactNode; title: string; body: string; children: ReactNode; highlight?: boolean }) => {
+  const { C, theme } = useSiteSheet(sheet);
+  return (
+  <Panel style={[{ flex: 1, gap: theme.ui.space.stack }, highlight && { borderColor: C.accent, borderWidth: theme.system.border.width }]}>
+    <View style={{ flexDirection: 'row', gap: theme.ui.space.stack, alignItems: 'center' }}>
       {icon}
       <T size={19} bold>{title}</T>
     </View>
@@ -193,12 +203,20 @@ const Way = ({ icon, title, body, children, highlight }: { icon: ReactNode; titl
     <View style={{ flex: 1 }} />
     {children}
   </Panel>
-);
+  );
+};
 
-const s = StyleSheet.create({
-  attempt: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: C.border, borderStyle: 'dashed', borderRadius: 8, padding: 8 },
-  tr: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.border, paddingHorizontal: 20, paddingVertical: 12, alignItems: 'center' },
-  th: { flex: 2.2 },
-  td: { flex: 1, textAlign: 'center' },
-  index: { backgroundColor: C.panel, borderWidth: 1, borderColor: C.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
-});
+/** The comparison table: the question column is this many times an answer column. */
+const QUESTION_SPAN = 2.2;
+
+const sheet = (C: SiteColors, t: Theme) => {
+  const line = t.system.border.width;
+  const sp = t.ui.space;
+  return StyleSheet.create({
+    attempt: { flexDirection: 'row', alignItems: 'center', gap: sp.inline, borderWidth: line, borderColor: C.border, borderStyle: 'dashed', borderRadius: t.shape.field, padding: sp.inline },
+    tr: { flexDirection: 'row', borderTopWidth: line, borderTopColor: C.border, paddingHorizontal: sp.gutter, paddingVertical: sp.stack, alignItems: 'center' },
+    th: { flex: QUESTION_SPAN },
+    td: { flex: 1, textAlign: 'center' },
+    index: { backgroundColor: C.panel, borderWidth: line, borderColor: C.border, borderRadius: t.shape.field, paddingHorizontal: sp.stack, paddingVertical: sp.inline, gap: sp.hairline },
+  });
+};

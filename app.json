@@ -14,7 +14,7 @@
     "web": {
       "bundler": "metro",
       "output": "single",
-      "name": "appgenome studio",
+      "name": "App Genome",
       "description": "Generate structurally different apps from one business-logic core. Four gym apps from one runtime, editable by chat."
     },
     "description": "Generate structurally different apps from one business-logic core. Four gym apps from one runtime, editable by chat."

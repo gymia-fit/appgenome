@@ -9,14 +9,15 @@ import deps from '../docs/deps.json';
 import { BRAND_PROMPT, SKELETON_JSON } from '../library/brand-json';
 import { shuffleLibrary } from '../library/engine';
 import { Themed } from './Themed';
-import { C, Code, H, Link, openUrl, Panel, Pill, T } from './chrome';
+import { Code, Eyebrow, H, Link, openUrl, Panel, Pill, T, useSiteSheet, type SiteColors } from './chrome';
+import type { Theme } from '../runtime/theme';
 import { SHOWCASE } from './Showcase';
 
 type PropDoc = { name: string; type: string; required: boolean; default?: string; description?: string };
 type Api = Record<string, { kind: string; props: PropDoc[]; description?: string; source: string }>;
 const API = api as Api;
 
-const GUIDES = [
+export const GUIDES = [
   { id: 'introduction', label: 'Introduction' },
   { id: 'installation', label: 'Installation' },
   { id: 'generate', label: 'Generate with AI' },
@@ -27,8 +28,11 @@ const GUIDES = [
 const SOURCE = 'https://github.com/gymia-fit/appgenome/blob/main/';
 
 export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => void; seed: number }) => {
+  const { theme, s } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
   const { width } = useWindowDimensions();
-  const wide = width >= 900;
+  const em = theme.type.body.fontSize ?? 0;
+  const wide = width >= em * WIDE_EMS;
   const order = [...GUIDES.map((g) => g.id), ...COMPONENTS.map((c) => c.id)];
   const i = Math.max(0, order.indexOf(page));
   const prev = order[i - 1];
@@ -36,7 +40,7 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
   const title = (id: string) => GUIDES.find((g) => g.id === id)?.label ?? COMPONENTS.find((c) => c.id === id)?.label ?? id;
 
   const nav = (
-    <View style={[s.side, wide && { width: 230 }]}>
+    <View style={[s.side, wide && { width: em * SIDE_EMS }]}>
       <Group title="Getting started">
         {GUIDES.map((g) => <Link key={g.id} label={g.label} active={page === g.id} onPress={() => go(`docs/${g.id}`)} />)}
       </Group>
@@ -50,8 +54,8 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
 
   return (
     <View style={[s.wrap, wide && { flexDirection: 'row' }]}>
-      {wide ? <View style={{ width: 230, flexGrow: 0, flexShrink: 0 }}>{nav}</View> : null}
-      <View style={{ flex: 1, gap: 28, minWidth: 0, maxWidth: 860 }}>
+      {wide ? <View style={{ width: em * SIDE_EMS, flexGrow: 0, flexShrink: 0 }}>{nav}</View> : null}
+      <View style={{ flex: 1, gap: sp.section, minWidth: 0, maxWidth: em * MEASURE_EMS }}>
         {page === 'introduction' ? <Introduction go={go} /> : null}
         {page === 'installation' ? <Installation /> : null}
         {page === 'generate' ? <Generate go={go} /> : null}
@@ -68,16 +72,23 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
   );
 };
 
-const Group = ({ title, children }: { title: string; children: ReactNode }) => (
-  <View style={{ gap: 6 }}>
-    <T size={12} faint bold style={{ letterSpacing: 1.2, textTransform: 'uppercase' }}>{title}</T>
+const Group = ({ title, children }: { title: string; children: ReactNode }) => {
+  const { theme } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
+  return (
+  <View style={{ gap: sp.inline }}>
+    <Eyebrow>{title}</Eyebrow>
     {children}
   </View>
-);
+  );
+};
 
 const Prose = ({ children }: { children: ReactNode }) => <T size={16} muted>{children}</T>;
 
-const Introduction = ({ go }: { go: (to: string) => void }) => (
+const Introduction = ({ go }: { go: (to: string) => void }) => {
+  const { theme } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
+  return (
   <>
     <H>Introduction</H>
     <Prose>appgenome UI is a set of React Native components (Expo and web through react-native-web) that take their whole design from a brand. You give it a colour, and ideally a style measured from a logo and photo; it derives the palette, type scale, spacing, shapes, which variant of each component to use, and how everything moves.</Prose>
@@ -86,11 +97,12 @@ const Introduction = ({ go }: { go: (to: string) => void }) => (
       <T bold>What you get</T>
       <T size={14} muted>{`${COMPONENTS.length} components (atoms, molecules, organisms) · createBrand() to derive a design · AppgenomeProvider to apply it · useTheme() to read every token in your own components.`}</T>
     </Panel>
-    <View style={{ flexDirection: 'row', gap: 16 }}>
+    <View style={{ flexDirection: 'row', gap: sp.inset }}>
       <Link label="Installation →" onPress={() => go('docs/installation')} />
     </View>
   </>
-);
+  );
+};
 
 const Installation = () => (
   <>
@@ -111,7 +123,10 @@ const Installation = () => (
   </>
 );
 
-const Generate = ({ go }: { go: (to: string) => void }) => (
+const Generate = ({ go }: { go: (to: string) => void }) => {
+  const { theme } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
+  return (
   <>
     <H>Generate with AI</H>
     <Prose>A brand is one small JSON object: name, colour, light or dark, eight style numbers, the kind of gym and which features it offers. Nothing else about the app is written by hand. The engine reads the JSON and decides navigation, screens, type, tokens, component variants and motion; the business logic (members, workouts, classes, bookings) is shared and never changes per brand.</Prose>
@@ -126,12 +141,13 @@ const Generate = ({ go }: { go: (to: string) => void }) => (
     <H level={3}>No brand yet: the skeleton</H>
     <Prose>Leave the brand out (or the editor empty) and you get the skeleton: neutral grey, middle values on every style number, every feature on. It is meant to look unfinished, so nobody mistakes it for a design, while the structure and logic are already real.</Prose>
     <Code title="skeleton brand.json" code={`${JSON.stringify(SKELETON_JSON, null, 2)}`} />
-    <View style={{ flexDirection: 'row', gap: 16 }}>
+    <View style={{ flexDirection: 'row', gap: sp.inset }}>
       <Link label="Try it on the home page →" onPress={() => go('')} />
       <Link label="Provider →" onPress={() => go('docs/provider')} />
     </View>
   </>
-);
+  );
+};
 
 const Provider = () => (
   <>
@@ -143,20 +159,24 @@ const Provider = () => (
   </>
 );
 
-const Theming = () => (
+const Theming = () => {
+  return (
   <>
     <H>Theming and tokens</H>
     <Prose>There is no theme file to edit. A design comes from a few inputs: brand colour, light or dark, a style vector (measured from a logo and photo with the genome tool), and optional overrides for type pairing, density, shape, depth, type scale, motion and spacing scale. Every token is derived from those, and so is which variant each component uses.</Prose>
     <Code title="theme.tsx" code={SETUP.theming} />
     <Prose>Use useTheme() to build your own components from the same tokens: colors, type roles, the spacing ladder, radii, elevation, and a motion role for every kind of movement (press, enter, expand, overlay…) whose duration follows how far it travels.</Prose>
   </>
-);
+  );
+};
 
 const PropsTable = ({ name }: { name: string }) => {
+  const { C, theme, s } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
   const doc = API[name];
   if (!doc) return null;
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: sp.inline }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <T size={18} bold mono>{name}</T>
         <Link size={12} label="Source" onPress={() => openUrl(`${SOURCE}${doc.source}`)} />
@@ -182,9 +202,20 @@ const PropsTable = ({ name }: { name: string }) => {
     </View>
   );
 };
+/** Widths in body-text lines: page break point, sidebar, text column, previews. */
+const WIDE_EMS = 56;
+const PAGE_EMS = 74;
+const SIDE_EMS = 14;
+const MEASURE_EMS = 54;
+const PREVIEW_EMS = 24;
+const BRAND_EMS = 19;
+
 const COLS = [{ flex: 1.1 }, { flex: 1.8 }, { flex: 0.8 }, { flex: 2 }] as const;
 
 const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
+  const { theme } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
+  const em = theme.type.body.fontSize ?? 0;
   const def = COMPONENTS.find((c) => c.id === id)!;
   const doc = COMPONENT_DOCS[id]!;
   const [tab, setTab] = useState<'preview' | 'code'>('preview');
@@ -193,22 +224,22 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
   const brands = SHOWCASE.map((x) => APPS[x]!);
   return (
     <>
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: sp.inline }}>
         <T size={13} faint>{`Components · ${def.level}`}</T>
         <H>{def.label}</H>
         <T size={17} muted>{doc.summary}</T>
       </View>
 
-      <View style={{ gap: 10 }}>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ gap: sp.stack }}>
+        <View style={{ flexDirection: 'row', gap: sp.inline }}>
           <Pill label="Preview" active={tab === 'preview'} onPress={() => setTab('preview')} />
           <Pill label="Code" active={tab === 'code'} onPress={() => setTab('code')} />
           {tab === 'preview' ? <Pill label="Replay motion" onPress={() => setReplay((r) => r + 1)} /> : null}
         </View>
         {tab === 'preview' ? (
-          <Panel style={{ alignItems: 'center', paddingVertical: 32 }}>
-            <Themed spec={brand} width={380}>
-              <View key={replay} style={{ gap: 12 }}>
+          <Panel style={{ alignItems: 'center', paddingVertical: sp.section }}>
+            <Themed spec={brand} width={em * PREVIEW_EMS}>
+              <View key={replay} style={{ gap: sp.stack }}>
                 <ComponentPreview id={id} />
               </View>
             </Themed>
@@ -218,27 +249,27 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
         )}
       </View>
 
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: sp.stack }}>
         <T size={20} bold>Import</T>
         <Code title="TypeScript" code={`import { ${doc.exports.join(', ')} } from 'appgenome';`} />
       </View>
 
       {tab === 'preview' ? (
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: sp.stack }}>
           <T size={20} bold>Usage</T>
           <Code title="Example.tsx" code={doc.usage} />
         </View>
       ) : null}
 
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: sp.stack }}>
         <T size={20} bold>Across brands</T>
         <T size={14} muted>You don’t pick a variant: the brand does. The same code in three generated brands:</T>
-        <ScrollView horizontal contentContainerStyle={{ gap: 12 }}>
+        <ScrollView horizontal contentContainerStyle={{ gap: sp.stack }}>
           {brands.map((b) => {
             const genes = completeGenome(b.spec.components, b.spec.tokens)[id] ?? {};
             return (
-              <View key={b.spec.brand.id} style={{ gap: 6 }}>
-                <Themed spec={b.spec} width={300} logo={b.logo} photo={b.photo}>
+              <View key={b.spec.brand.id} style={{ gap: sp.inline }}>
+                <Themed spec={b.spec} width={em * BRAND_EMS} logo={b.logo} photo={b.photo}>
                   <ComponentPreview id={id} />
                 </Themed>
                 <T size={12} faint mono>{`${b.spec.brand.name}: ${Object.entries(genes).map(([g, v]) => `${g} ${v}`).join(' · ') || 'no variants'}`}</T>
@@ -248,12 +279,12 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
         </ScrollView>
       </View>
 
-      <View style={{ gap: 18 }}>
+      <View style={{ gap: sp.inset }}>
         <T size={20} bold>API</T>
         {doc.exports.map((e) => <PropsTable key={e} name={e} />)}
       </View>
 
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: sp.inline }}>
         <T size={20} bold>Accessibility</T>
         <T size={15} muted>{doc.a11y}</T>
       </View>
@@ -261,10 +292,11 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
   );
 };
 
-const s = StyleSheet.create({
-  wrap: { width: '100%', maxWidth: 1180, alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 40, gap: 40 },
-  side: { gap: 22, paddingRight: 12 },
-  pager: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: C.border, paddingTop: 16 },
-  table: { borderWidth: 1, borderColor: C.border, borderRadius: 10, overflow: 'hidden' },
-  tr: { flexDirection: 'row', gap: 12, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.border },
+const sheet = (C: SiteColors, t: Theme) =>
+  StyleSheet.create({
+  wrap: { width: '100%', maxWidth: (t.type.body.fontSize ?? 0) * PAGE_EMS, alignSelf: 'center', paddingHorizontal: t.ui.space.gutter, paddingVertical: t.ui.space.section, gap: t.ui.space.section },
+  side: { gap: t.ui.space.gutter, paddingRight: t.ui.space.stack },
+  pager: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: t.system.border.width, borderTopColor: C.border, paddingTop: t.ui.space.inset },
+  table: { borderWidth: t.system.border.width, borderColor: C.border, borderRadius: t.shape.field, overflow: 'hidden' },
+  tr: { flexDirection: 'row', gap: t.ui.space.stack, paddingHorizontal: t.ui.space.stack, paddingVertical: t.ui.space.inline, borderTopWidth: t.system.border.width, borderTopColor: C.border },
 });

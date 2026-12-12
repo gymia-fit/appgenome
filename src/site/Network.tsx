@@ -9,6 +9,9 @@ import type { AppSpec } from '../engine/spec';
 import { FONT_OPTIONS, flattenTokens, KNOB_OPTIONS, KNOBS, PROPORTION_STEPS, systemOf, withKnobs, type Change, type Knob, type TokenValue } from '../library/engine';
 import { buildTokenMap, chainOf, COLUMNS, downstream, tokenGroup, upstream, type Column, type MapNode } from '../library/graph';
 import { Themed } from './Themed';
+import { Pill, useSiteSheet, type SiteColors } from './chrome';
+import type { Theme } from '../runtime/theme';
+import { APPS, APP_IDS } from '../apps';
 import { rulesOfNode, type AttachedRule } from '../library/rules';
 
 /**
@@ -19,17 +22,6 @@ import { rulesOfNode, type AttachedRule } from '../library/rules';
  * components it reaches rendered in this app's theme.
  */
 
-const C = {
-  panel: '#131720',
-  panelAlt: '#1a1f2a',
-  border: '#252b38',
-  text: '#eef1f6',
-  muted: '#9aa3b2',
-  faint: '#6b7383',
-  edge: '#2a3140',
-  lit: '#6aa6ff',
-  moved: '#f5a524',
-};
 const mono = Platform.select({ web: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', default: 'monospace' });
 
 const ROW = 24;
@@ -53,29 +45,31 @@ const KNOB_LABEL: Readonly<Record<Knob, string>> = {
   motion: 'Motion',
   proportion: 'Spacing scale',
 };
-const COLOURS = ['#e4572e', '#2563eb', '#0f8b8d', '#7c3aed', '#c9a227', '#e11d48', '#16a34a', '#1c1c1c'] as const;
+/** Brand colours to try: the example gyms' own. */
+const COLOURS = APP_IDS.map((id) => APPS[id]!.spec.brand.primary);
 const optionsOf = (k: Knob): readonly (string | number)[] => (k === 'font' ? FONT_OPTIONS : k === 'proportion' ? PROPORTION_STEPS : k === 'primary' ? COLOURS : KNOB_OPTIONS[k]);
 const currentOf = (spec: AppSpec, k: Knob): string | number =>
   k === 'primary' ? spec.brand.primary : k === 'scheme' ? spec.brand.scheme : k === 'proportion' ? spec.tokens.proportion ?? 1 : spec.tokens[k];
 const optionLabel = (k: Knob, o: string | number) => (k === 'font' ? findFont(fitnessCatalog, String(o))?.label ?? String(o) : String(o));
 
 const isHex = (v: TokenValue) => typeof v === 'string' && /^#[0-9a-f]{6,8}$/i.test(v);
-const Val = ({ v }: { v: TokenValue }) => (
-  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+const Val = ({ v }: { v: TokenValue }) => {
+  const { C, theme, s } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
+  return (
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.tight }}>
     {isHex(v) ? <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: String(v), borderWidth: 1, borderColor: C.border }} /> : null}
     <Text style={s.mono}>{String(v)}</Text>
   </View>
-);
+  );
+};
 
-const Pill = ({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" aria-selected={!!active} style={[s.pill, active && s.pillOn]}>
-    <Text style={[s.pillText, active && { color: '#0b0d12', fontWeight: '700' }]}>{label}</Text>
-  </Pressable>
-);
 
 type Placed = MapNode & { x: number; y: number; w: number };
 
 export const Network = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChange: (next: AppSpec) => void; logo?: ImageSourcePropType; photo?: ImageSourcePropType }) => {
+  const { C, theme, s } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
   const map = useMemo(() => buildTokenMap(spec), [spec]);
   const [knob, setKnob] = useState<Knob>('density');
   const [hover, setHover] = useState<string | null>(null);
@@ -125,7 +119,7 @@ export const Network = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChan
   const hovered = lens ? placed.nodes.get(lens) : undefined;
 
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: sp.inset }}>
       <View style={s.toolbar}>
         <Text style={s.label}>Change one input</Text>
         <View style={s.row}>{KNOBS.map((k) => <Pill key={k} label={KNOB_LABEL[k]} active={k === knob} onPress={() => setKnob(k)} />)}</View>
@@ -139,7 +133,7 @@ export const Network = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChan
           )}
         </View>
         {run ? (
-          <View style={{ gap: 6 }}>
+          <View style={{ gap: sp.inline }}>
             <Text style={s.summary}>
               {run.changes.length === 0
                 ? `${run.label}: already this value, nothing moves.`
@@ -147,7 +141,7 @@ export const Network = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChan
             </Text>
             <View style={{ gap: 1, maxWidth: 640 }}>
               {run.changes.slice(0, CHANGES_SHOWN).map((ch) => (
-                <View key={ch.path} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                <View key={ch.path} style={{ flexDirection: 'row', gap: sp.inline, alignItems: 'center' }}>
                   <Text style={[s.mono, { color: C.muted, flex: 1 }]} numberOfLines={1}>{ch.path}</Text>
                   <Val v={ch.before} />
                   <Text style={s.mono}>→</Text>
@@ -162,7 +156,7 @@ export const Network = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChan
         )}
       </View>
 
-      <ScrollView horizontal contentContainerStyle={{ paddingBottom: 8 }}>
+      <ScrollView horizontal contentContainerStyle={{ paddingBottom: sp.inline }}>
         <View style={{ width: placed.width, height: placed.height + 28 }}>
           <View style={{ flexDirection: 'row', height: 20 }}>
             {COLUMNS.map((c) => (
@@ -187,7 +181,7 @@ export const Network = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChan
                   <Path
                     key={`${e.from}>${e.to}`}
                     d={`M${x1},${y1} C${bend},${y1} ${bend},${y2} ${x2},${y2}`}
-                    stroke={lit ? (focus ? C.lit : C.moved) : C.edge}
+                    stroke={lit ? (focus ? C.accent : C.ok) : C.border}
                     strokeOpacity={lit ? 0.9 : focus || run ? 0.25 : 0.6}
                     strokeWidth={lit ? 1.5 : 1}
                     fill="none"
@@ -209,8 +203,8 @@ export const Network = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChan
                   style={[
                     s.node,
                     { left: n.x, top: n.y, width: n.w, opacity: active ? 1 : 0.3 },
-                    moved && { borderColor: C.moved, backgroundColor: '#2a2110' },
-                    lens === n.id && { borderColor: C.lit, backgroundColor: '#14213a' },
+                    moved && { borderColor: C.ok, backgroundColor: C.panelAlt },
+                    lens === n.id && { borderColor: C.accent, backgroundColor: C.panelAlt },
                   ]}
                 >
                   <Text style={[s.nodeText, n.column === 'token' && { fontFamily: mono }]} numberOfLines={1}>{n.column === 'input' ? KNOB_LABEL[n.label as Knob] : n.label}</Text>
@@ -255,6 +249,8 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, photo, pinne
   pinned: boolean;
   onClose: () => void;
 }) => {
+  const { C, theme, s } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
   const rules = useMemo(() => (pinned ? rulesOfNode(map, spec, node.id) : []), [pinned, map, spec, node.id]);
   const reach = [...downstream(map, [node.id])].filter((id) => id.startsWith('c:')).map((id) => id.slice(2));
   const direct = map.edges.filter((e) => e.from === node.id && e.to.startsWith('c:')).map((e) => e.to.slice(2));
@@ -274,7 +270,7 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, photo, pinne
           </Pressable>
         ) : null}
       </View>
-      {!pinned ? <Text style={[s.hint, { color: C.lit }]}>Click to pin and see its rules</Text> : null}
+      {!pinned ? <Text style={[s.hint, { color: C.accent }]}>Click to pin and see its rules</Text> : null}
       <Text style={s.hint}>
         {node.column === 'input'
           ? `Reaches ${reach.length} components.`
@@ -283,7 +279,7 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, photo, pinne
       {values.slice(0, 10).map(([p, v]) => {
         const c = changed.get(p);
         return (
-          <View key={p} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+          <View key={p} style={{ flexDirection: 'row', gap: sp.inline, alignItems: 'center' }}>
             <Text style={[s.mono, { color: C.muted, flex: 1 }]} numberOfLines={1}>{p}</Text>
             {c ? <><Val v={c.before} /><Text style={s.mono}>→</Text></> : null}
             <Val v={v} />
@@ -293,7 +289,7 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, photo, pinne
       {Object.keys(genes).length > 0 ? <Text style={s.mono}>{Object.entries(genes).map(([g, v]) => `${g} ${v}`).join(' · ')}</Text> : null}
       {pinned ? <RuleList rules={rules} /> : null}
       {previews.map((id) => (
-        <View key={id} style={{ gap: 4 }}>
+        <View key={id} style={{ gap: sp.tight }}>
           <Text style={[s.mono, { color: C.faint }]}>{COMPONENTS.find((c) => c.id === id)?.label}</Text>
           <Themed spec={spec} width={INSPECT_W - 24} logo={logo} photo={photo}>
             <ComponentPreview id={id} />
@@ -308,39 +304,41 @@ const PINNED_MAX_H = 640;
 const KIND_LABEL: Readonly<Record<AttachedRule['kind'], string>> = { design: 'Design', motion: 'Motion', proportion: 'Proportion', genome: 'Variants' };
 
 /** The rules attached to the pinned element, own first, each with its source. */
-const RuleList = ({ rules }: { rules: AttachedRule[] }) => (
-  <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 8 }}>
+const RuleList = ({ rules }: { rules: AttachedRule[] }) => {
+  const { C, theme, s } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
+  return (
+  <View style={{ gap: sp.inline, borderTopWidth: theme.system.border.width, borderTopColor: C.border, paddingTop: sp.inline }}>
     <Text style={s.label}>{`Rules attached (${rules.length})`}</Text>
     {rules.length === 0 ? <Text style={s.hint}>No rule depends on this element.</Text> : null}
     <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled>
       {rules.map((r) => (
-        <View key={r.id} style={{ flexDirection: 'row', gap: 6, paddingVertical: 3 }}>
-          <Text style={{ color: r.message ? '#ff7a7a' : '#4cc38a', fontSize: 12 }}>{r.message ? '✕' : '✓'}</Text>
+        <View key={r.id} style={{ flexDirection: 'row', gap: sp.inline, paddingVertical: sp.tight }}>
+          <Text style={{ color: r.message ? C.bad : C.ok, fontSize: theme.type.caption.fontSize }}>{r.message ? '✕' : '✓'}</Text>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: C.text, fontSize: 12 }}>{r.title}</Text>
+            <Text style={{ color: C.text, fontSize: theme.type.caption.fontSize }}>{r.title}</Text>
             <Text style={[s.mono, { color: C.faint }]}>{`${KIND_LABEL[r.kind]} · ${r.via === 'own' ? 'its own' : 'through a token'}${r.message ? ` · ${r.message}` : ''}`}</Text>
           </View>
         </View>
       ))}
     </ScrollView>
   </View>
-);
+  );
+};
 
-const s = StyleSheet.create({
-  toolbar: { backgroundColor: C.panel, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 16, gap: 10 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  label: { color: C.faint, fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' },
-  summary: { color: C.text, fontSize: 14, fontWeight: '600' },
-  hint: { color: C.muted, fontSize: 12, lineHeight: 17 },
-  mono: { color: C.text, fontSize: 11, fontFamily: mono },
-  pill: { paddingHorizontal: 12, minHeight: 30, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: C.border, backgroundColor: C.panelAlt },
-  pillOn: { backgroundColor: C.text, borderColor: C.text },
-  pillText: { color: C.text, fontSize: 12 },
-  dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: C.border },
-  dotOn: { borderColor: C.text, borderWidth: 3 },
-  colTitle: { color: C.faint, fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' },
-  node: { position: 'absolute', height: NODE_H, borderRadius: 5, borderWidth: 1, borderColor: C.border, backgroundColor: C.panel, justifyContent: 'center', paddingHorizontal: 6 },
-  nodeText: { color: C.text, fontSize: 11 },
-  inspect: { position: 'absolute', width: INSPECT_W, backgroundColor: '#0f131b', borderRadius: 12, borderWidth: 1, borderColor: C.lit, padding: 12, gap: 6, zIndex: 10 },
-  inspectTitle: { color: C.text, fontSize: 15, fontWeight: '700' },
+const sheet = (C: SiteColors, t: Theme) =>
+  StyleSheet.create({
+  toolbar: { backgroundColor: C.panel, borderRadius: t.shape.surface, borderWidth: t.system.border.width, borderColor: C.border, padding: t.ui.space.inset, gap: t.ui.space.stack },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: t.ui.space.inline },
+  label: { color: C.faint, fontSize: t.type.micro.fontSize, fontWeight: t.ui.weight.bold, letterSpacing: t.type.label.letterSpacing, textTransform: 'uppercase' },
+  summary: { color: C.text, fontSize: t.type.body.fontSize, fontWeight: t.ui.weight.bold },
+  hint: { color: C.muted, fontSize: t.type.caption.fontSize },
+  mono: { color: C.text, fontSize: t.type.micro.fontSize, fontFamily: mono },
+  dot: { width: t.system.size.chip, height: t.system.size.chip, borderRadius: t.system.size.chip / 2, borderWidth: t.system.border.width * 2, borderColor: C.border },
+  dotOn: { borderColor: C.text, borderWidth: t.system.border.width * 3 },
+  colTitle: { color: C.faint, fontSize: t.type.micro.fontSize, fontWeight: t.ui.weight.bold, letterSpacing: t.type.label.letterSpacing, textTransform: 'uppercase' },
+  node: { position: 'absolute', height: NODE_H, borderRadius: t.shape.field, borderWidth: t.system.border.width, borderColor: C.border, backgroundColor: C.panel, justifyContent: 'center', paddingHorizontal: t.ui.space.inline },
+  nodeText: { color: C.text, fontSize: t.type.micro.fontSize },
+  inspect: { position: 'absolute', width: INSPECT_W, backgroundColor: C.bg, borderRadius: t.shape.surface, borderWidth: t.system.border.width, borderColor: C.accent, padding: t.ui.space.stack, gap: t.ui.space.inline, zIndex: 10 },
+  inspectTitle: { color: C.text, fontSize: t.type.body.fontSize, fontWeight: t.ui.weight.bold },
 });

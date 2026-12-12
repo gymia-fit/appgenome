@@ -1,28 +1,89 @@
-import { useState, type ReactNode } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { createContext, useContext, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
+import { Linking, Platform, Pressable, ScrollView, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Button, Card, Tap, Txt } from '../archetypes/ui/primitives';
+import { fitnessCatalog } from '../domain/fitness/catalog';
+import { brandFromJson, BrandJsonSchema } from '../library/brand-json';
+import { AppgenomeProvider } from '../runtime/AppgenomeProvider';
+import { themeFrom, type Theme } from '../runtime/theme';
+import siteBrand from './brand.json';
 
 /**
- * The website's own look (not part of the library): a dark docs site.
- * Generated brands only appear inside previews.
+ * The website is an appgenome app too: its look comes from src/site/brand.json
+ * through the same engine as the example apps. Nothing here picks a colour,
+ * a size or a radius; it reads them from the site's theme. The site theme has
+ * its own context so the brand previews nested inside a page never restyle
+ * the page around them.
  */
-export const C = {
-  bg: '#0a0c10',
-  panel: '#11141b',
-  panelAlt: '#171b24',
-  border: '#232836',
-  text: '#eef1f6',
-  muted: '#a3abba',
-  faint: '#6b7383',
-  accent: '#7cb2ff',
-  ok: '#4cc38a',
-  bad: '#ff7a7a',
-  warn: '#f5b84a',
+export const SITE_SPEC = brandFromJson(BrandJsonSchema.parse(siteBrand));
+
+const SiteThemeContext = createContext<Theme | null>(null);
+
+export const SiteProvider = ({ children }: { children: ReactNode }) => {
+  const theme = useMemo(() => themeFrom(SITE_SPEC, fitnessCatalog), []);
+  return (
+    <AppgenomeProvider brand={SITE_SPEC}>
+      <SiteThemeContext.Provider value={theme}>{children}</SiteThemeContext.Provider>
+    </AppgenomeProvider>
+  );
 };
+
+/** The site's colours, named for what the pages use them for. */
+export type SiteColors = { bg: string; panel: string; panelAlt: string; border: string; text: string; muted: string; faint: string; accent: string; ok: string; bad: string };
+
+/** The site's theme and its colours (never a nested preview's). */
+export const useSite = (): { theme: Theme; C: SiteColors } => {
+  const theme = useContext(SiteThemeContext);
+  if (!theme) throw new Error('useSite must be used inside <SiteProvider>');
+  const C = useMemo<SiteColors>(
+    () => ({
+      bg: theme.colors.bg,
+      panel: theme.colors.surface,
+      panelAlt: theme.colors.surfaceAlt,
+      border: theme.colors.border,
+      text: theme.colors.text,
+      muted: theme.colors.textMuted,
+      // Hints stay readable: the quietest text the palette guarantees at 4.5:1.
+      faint: theme.colors.textMuted,
+      accent: theme.colors.accentText,
+      ok: theme.colors.success,
+      bad: theme.colors.danger,
+    }),
+    [theme],
+  );
+  return { theme, C };
+};
+
+/**
+ * Styles that read the site theme: `make` is a module-level function of the
+ * site's colours and theme, built once per theme (not per render).
+ */
+export const useSiteSheet = <S,>(make: (C: SiteColors, theme: Theme) => S): { C: SiteColors; theme: Theme; s: S } => {
+  const { C, theme } = useSite();
+  return useMemo(() => ({ C, theme, s: make(C, theme) }), [C, theme, make]);
+};
+
+/** Code is the one face the brand does not choose. */
 export const MONO = Platform.select({ web: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', default: 'monospace' });
-export const MAX_W = 1180;
+/** Page width, in body-text lines: wide enough for a phone beside a table. */
+const PAGE_EMS = 74;
+/** A readable line for prose, in body-text widths. */
+const MEASURE_EMS = 48;
+
+export const usePageWidth = () => {
+  const { theme } = useSite();
+  const em = theme.type.body.fontSize ?? 0;
+  return { page: em * PAGE_EMS, measure: em * MEASURE_EMS };
+};
+
+type Role = NonNullable<ComponentProps<typeof Txt>['variant']>;
+
+/** Old size hints map onto the brand's type roles, so every size on the site comes from its type scale. */
+const roleFor = (size: number, bold?: boolean): Role =>
+  size >= 40 ? 'display' : size >= 24 ? 'title' : size >= 15 ? (bold ? 'headline' : 'body') : size >= 13 ? 'caption' : 'micro';
 
 export const T = ({ children, size = 15, muted, faint, bold, mono, color, style, numberOfLines }: {
   children: ReactNode;
+  /** A hint: picks the type role (display, title, body, caption, micro). */
   size?: number;
   muted?: boolean;
   faint?: boolean;
@@ -31,41 +92,75 @@ export const T = ({ children, size = 15, muted, faint, bold, mono, color, style,
   color?: string;
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
-}) => (
-  <Text numberOfLines={numberOfLines} style={[{ color: color ?? (faint ? C.faint : muted ? C.muted : C.text), fontSize: size, lineHeight: Math.round(size * (size > 28 ? 1.15 : 1.5)), fontWeight: bold ? '700' : '400', fontFamily: mono ? MONO : undefined }, style]}>
-    {children}
-  </Text>
-);
+}) => {
+  const { theme, C } = useSite();
+  return (
+    <Txt
+      variant={roleFor(size, bold)}
+      numberOfLines={numberOfLines}
+      color={color ?? (faint ? C.faint : muted ? C.muted : C.text)}
+      style={[bold ? { fontWeight: theme.ui.weight.bold } : null, mono ? { fontFamily: MONO, letterSpacing: 0, textTransform: 'none' } : null, style]}
+    >
+      {children}
+    </Txt>
+  );
+};
 
-export const H = ({ children, level = 2 }: { children: ReactNode; level?: 1 | 2 | 3 }) => (
-  <T size={level === 1 ? 52 : level === 2 ? 34 : 20} bold style={{ letterSpacing: level === 1 ? -1.5 : -0.6 }}>{children}</T>
-);
+export const H = ({ children, level = 2 }: { children: ReactNode; level?: 1 | 2 | 3 }) => {
+  const { C } = useSite();
+  return (
+    <View accessibilityRole="header">
+      <Txt variant={level === 1 ? 'display' : level === 2 ? 'title' : 'headline'} color={C.text}>
+        {children}
+      </Txt>
+    </View>
+  );
+};
 
-export const Eyebrow = ({ children }: { children: ReactNode }) => (
-  <T size={12} bold color={C.accent} style={{ letterSpacing: 1.4, textTransform: 'uppercase' }}>{children}</T>
-);
+export const Eyebrow = ({ children }: { children: ReactNode }) => {
+  const { C } = useSite();
+  return (
+    <Txt variant="label" color={C.accent}>
+      {children}
+    </Txt>
+  );
+};
 
-export const Btn = ({ label, onPress, kind = 'secondary' }: { label: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'ghost' }) => (
-  <Pressable
-    onPress={onPress}
-    accessibilityRole="button"
-    style={({ pressed }) => [s.btn, kind === 'primary' && s.btnPrimary, kind === 'ghost' && s.btnGhost, pressed && { transform: [{ scale: 0.97 }] }]}
-  >
-    <T size={14} bold color={kind === 'primary' ? C.bg : C.text}>{label}</T>
-  </Pressable>
-);
+/** The library's own button, in the site's brand. */
+export const Btn = ({ label, onPress, kind = 'secondary' }: { label: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'ghost' }) => <Button label={label} onPress={onPress} kind={kind} />;
 
-export const Pill = ({ label, active, onPress, tone }: { label: string; active?: boolean; onPress: () => void; tone?: 'bad' }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" aria-selected={!!active} style={[s.pill, active && s.pillOn, tone === 'bad' && !active && { borderColor: C.bad }]}>
-    <T size={13} color={active ? C.bg : tone === 'bad' ? C.bad : C.text} bold={active}>{label}</T>
-  </Pressable>
-);
+export const Pill = ({ label, active, onPress, tone }: { label: string; active?: boolean; onPress: () => void; tone?: 'bad' }) => {
+  const { theme, C } = useSite();
+  const bad = tone === 'bad' && !active;
+  return (
+    <Tap label={label} selected={!!active} onPress={onPress}>
+      <View
+        style={{
+          minHeight: theme.system.size.chip,
+          paddingHorizontal: theme.ui.space.stack,
+          justifyContent: 'center',
+          borderRadius: theme.shape.chip,
+          borderWidth: theme.system.border.width,
+          borderColor: active ? C.text : bad ? C.bad : C.border,
+          backgroundColor: active ? C.text : C.panelAlt,
+        }}
+      >
+        <T size={13} bold={active} color={active ? C.bg : bad ? C.bad : C.text}>
+          {label}
+        </T>
+      </View>
+    </Tap>
+  );
+};
 
 export const Link = ({ label, onPress, size = 14, active }: { label: string; onPress: () => void; size?: number; active?: boolean }) => {
+  const { C } = useSite();
   const [hover, setHover] = useState(false);
   return (
-    <Pressable onPress={onPress} onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)} accessibilityRole="link">
-      <T size={size} color={hover || active ? C.text : C.muted} bold={active}>{label}</T>
+    <Pressable onPress={onPress} onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)} accessibilityRole="link" aria-current={active ? 'page' : undefined}>
+      <T size={size} color={hover || active ? C.text : C.muted} bold={active}>
+        {label}
+      </T>
     </Pressable>
   );
 };
@@ -78,54 +173,59 @@ const copy = (text: string) => {
 
 /** A code block with a copy button. */
 export const Code = ({ code, title }: { code: string; title?: string }) => {
+  const { theme, C } = useSite();
   const [copied, setCopied] = useState(false);
+  const line = theme.system.border.width;
   return (
-    <View style={s.code}>
-      <View style={s.codeHead}>
-        <T size={12} faint mono>{title ?? ''}</T>
-        <Pressable
+    <View style={{ backgroundColor: C.bg, borderRadius: theme.shape.surface, borderWidth: line, borderColor: C.border, overflow: 'hidden' }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: theme.ui.space.inset, borderBottomWidth: line, borderBottomColor: C.border }}>
+        <T size={12} faint mono>
+          {title ?? ''}
+        </T>
+        <Tap
+          label="Copy code"
           onPress={() => {
             copy(code);
             setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
+            setTimeout(() => setCopied(false), theme.ui.motion.roles.fade.duration + COPIED_MS);
           }}
-          accessibilityRole="button"
-          accessibilityLabel="Copy code"
         >
-          <T size={12} color={copied ? C.ok : C.muted}>{copied ? 'Copied' : 'Copy'}</T>
-        </Pressable>
+          <T size={12} color={copied ? C.ok : C.muted}>
+            {copied ? 'Copied' : 'Copy'}
+          </T>
+        </Tap>
       </View>
-      <ScrollView horizontal contentContainerStyle={{ padding: 16 }}>
-        <T size={13} mono style={{ lineHeight: 20 }}>{code}</T>
+      <ScrollView horizontal contentContainerStyle={{ padding: theme.ui.space.inset }}>
+        <T size={13} mono>
+          {code}
+        </T>
       </ScrollView>
     </View>
   );
 };
+/** How long "Copied" stays, on top of the fade. */
+const COPIED_MS = 1200;
 
-export const Panel = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[s.panel, style]}>{children}</View>;
+/** A raised surface: the library's Card in the site's brand. */
+export const Panel = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <Card style={style}>{children}</Card>;
 
 /** A page section: centred column with an eyebrow, title and intro. */
-export const Section = ({ eyebrow, title, intro, children, onLayout }: { eyebrow?: string; title?: string; intro?: string; children: ReactNode; onLayout?: (y: number) => void }) => (
-  <View style={s.section} onLayout={(e) => onLayout?.(e.nativeEvent.layout.y)}>
-    {eyebrow || title || intro ? (
-      <View style={{ gap: 10, maxWidth: 760 }}>
-        {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-        {title ? <H>{title}</H> : null}
-        {intro ? <T size={17} muted>{intro}</T> : null}
-      </View>
-    ) : null}
-    {children}
-  </View>
-);
-
-const s = StyleSheet.create({
-  btn: { minHeight: 44, paddingHorizontal: 18, borderRadius: 10, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: C.border, backgroundColor: C.panelAlt },
-  btnPrimary: { backgroundColor: C.accent, borderColor: C.accent },
-  btnGhost: { backgroundColor: 'transparent', borderColor: 'transparent' },
-  pill: { paddingHorizontal: 12, minHeight: 32, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: C.border, backgroundColor: C.panelAlt },
-  pillOn: { backgroundColor: C.text, borderColor: C.text },
-  code: { backgroundColor: '#07090d', borderRadius: 12, borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
-  codeHead: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border },
-  panel: { backgroundColor: C.panel, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 20, gap: 12 },
-  section: { width: '100%', maxWidth: MAX_W, alignSelf: 'center', paddingHorizontal: 24, paddingVertical: 56, gap: 28 },
-});
+export const Section = ({ eyebrow, title, intro, children, onLayout }: { eyebrow?: string; title?: string; intro?: string; children: ReactNode; onLayout?: (y: number) => void }) => {
+  const { theme } = useSite();
+  const { page, measure } = usePageWidth();
+  return (
+    <View
+      style={{ width: '100%', maxWidth: page, alignSelf: 'center', paddingHorizontal: theme.ui.space.gutter, paddingVertical: theme.ui.space.section * 2, gap: theme.ui.space.section }}
+      onLayout={(e) => onLayout?.(e.nativeEvent.layout.y)}
+    >
+      {eyebrow || title || intro ? (
+        <View style={{ gap: theme.ui.space.stack, maxWidth: measure }}>
+          {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
+          {title ? <H>{title}</H> : null}
+          {intro ? <T size={17} muted>{intro}</T> : null}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
+};

@@ -6,7 +6,8 @@ import { findFont, findNav, findScreen } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
 import { brandFromJson, parseBrandJson, skeletonBrand } from '../library/brand-json';
 import { AppRuntime } from '../runtime/AppRuntime';
-import { Btn, C, Link, MONO, Panel, Pill, T } from './chrome';
+import { Btn, Eyebrow, Link, MONO, Panel, Pill, T, useSiteSheet, type SiteColors } from './chrome';
+import type { Theme } from '../runtime/theme';
 import { BRAND_FILES, generateFleet, othersBefore } from './fleet';
 import { Network } from './Network';
 
@@ -15,9 +16,21 @@ export const SHOWCASE = ['corner-gym', 'bloom-studio', 'apex-lab'] as const;
 /** The fourth input: no brand at all. */
 const SKELETON = 'skeleton';
 
+/** A device mock-up: an iPhone-sized frame with its bezel and corner. */
 const PHONE_W = 360;
 const PHONE_RATIO = 2.05;
+const PHONE_BEZEL = 10;
+const PHONE_CORNER = 44;
 const LOGO = 64;
+const PHOTO_ASPECT = 1.4;
+/** Widths in body-text lines. */
+const WIDE_EMS = 70;
+const ROW_EMS = 56;
+const EDITOR_EMS = 22;
+const EDITOR_ROWS = 20;
+const FACTS_EMS = 16;
+const FACT_KEY_EMS = 7;
+const CARD_EMS = 14;
 const TYPING_PAUSE_MS = 350;
 const NO_IMAGE: ImageSourcePropType = { uri: '' };
 
@@ -31,8 +44,11 @@ const jsonText = (id: string) => (id === SKELETON ? '' : `${JSON.stringify(BRAND
  * (tokens and rules) stays hidden until asked for.
  */
 export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void }) => {
+  const { C, theme, s } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
+  const em = theme.type.body.fontSize ?? 0;
   const { width } = useWindowDimensions();
-  const wide = width >= 1100;
+  const wide = width >= em * WIDE_EMS;
   const fleet = useMemo(() => generateFleet(), []);
   const [id, setId] = useState<string>(SHOWCASE[0]);
   const [texts, setTexts] = useState<Record<string, string>>(() => Object.fromEntries([...SHOWCASE, SKELETON].map((x) => [x, jsonText(x)])));
@@ -64,7 +80,7 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
   const logo = example ? APPS[id]!.logo : NO_IMAGE;
   const photo = example ? APPS[id]!.photo : NO_IMAGE;
   const edited = texts[id] !== jsonText(id);
-  const phoneW = Math.min(PHONE_W, width - 48);
+  const phoneW = Math.min(PHONE_W, width - sp.gutter * 2);
 
   const pick = (next: string) => {
     setId(next);
@@ -76,20 +92,20 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
   };
 
   return (
-    <View style={{ gap: 24 }}>
+    <View style={{ gap: sp.gutter }}>
       <Pipeline />
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.stack }}>
         {SHOWCASE.map((x) => (
           <InputCard key={x} name={BRAND_FILES[x]!.name} logo={APPS[x]!.logo} photo={APPS[x]!.photo} active={x === id} onPress={() => pick(x)} />
         ))}
         <InputCard name="No brand: skeleton" active={id === SKELETON} onPress={() => pick(SKELETON)} />
       </View>
 
-      <View style={[{ gap: 24, alignItems: 'flex-start' }, wide && { flexDirection: 'row' }]}>
-        <View style={{ gap: 10, width: wide ? 360 : '100%' }}>
+      <View style={[{ gap: sp.gutter, alignItems: 'flex-start' }, wide && { flexDirection: 'row' }]}>
+        <View style={{ gap: sp.stack, width: wide ? em * EDITOR_EMS : '100%' }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <T size={13} faint bold style={s.caps}>{example ? `${id}/brand.json` : 'Your brand JSON'}</T>
+            <Eyebrow>{example ? `${id}/brand.json` : 'Your brand JSON'}</Eyebrow>
             {edited ? <Link label="Reset" onPress={() => setText(jsonText(id))} /> : null}
           </View>
           <TextInput
@@ -102,7 +118,7 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
             placeholder={'Paste the JSON your AI model wrote.\nEmpty = the grey skeleton.'}
             placeholderTextColor={C.faint}
             accessibilityLabel="Brand JSON"
-            style={[s.editor, { height: wide ? Math.round(phoneW * PHONE_RATIO) - 80 : 320 }]}
+            style={[s.editor, { height: wide ? Math.round(phoneW * PHONE_RATIO) - sp.section * 2 : em * EDITOR_ROWS }]}
           />
           {result.errors.length ? (
             <View style={s.errors}>
@@ -120,14 +136,14 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
           <AppRuntime key={`${id}:${spec.fingerprint}`} spec={spec} logo={logo} photo={photo} />
         </View>
 
-        <View style={{ flex: 1, gap: 14, minWidth: 260 }}>
-          <T size={13} faint bold style={s.caps}>What the engine decided</T>
+        <View style={{ flex: 1, gap: sp.inset, minWidth: em * FACTS_EMS }}>
+          <Eyebrow>What the engine decided</Eyebrow>
           <T size={24} bold>{spec.brand.name}</T>
           {spec.brand.tagline ? <T muted>{spec.brand.tagline}</T> : null}
-          <View style={{ gap: 6 }}>
+          <View style={{ gap: sp.inline }}>
             {facts(spec).map(([k, v]) => (
               <View key={k} style={s.fact}>
-                <T size={14} faint style={{ width: 110 }}>{k}</T>
+                <T size={14} faint style={{ width: em * FACT_KEY_EMS }}>{k}</T>
                 <T size={14} style={{ flex: 1 }}>{v}</T>
               </View>
             ))}
@@ -135,7 +151,7 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
           <T size={14} muted>
             None of this is written in the app code. Change a number in the JSON (energy, density, the colour) and the navigation, screens, type and components are decided again.
           </T>
-          <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          <View style={{ flexDirection: 'row', gap: sp.stack, flexWrap: 'wrap' }}>
             <Btn label={network ? 'Hide the network' : 'Show the network'} onPress={() => setNetwork((n) => !n)} />
             {tuned[id] ? <Btn kind="ghost" label="Undo network changes" onPress={() => setTuned((all) => ({ ...all, [id]: undefined }))} /> : null}
           </View>
@@ -155,19 +171,21 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
 
 /** Where things live: the brand is data, the design is the engine's, the logic is shared. */
 const Pipeline = () => {
+  const { theme, s } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
   const { width } = useWindowDimensions();
-  const row = width >= 900;
+  const row = width >= (theme.type.body.fontSize ?? 0) * ROW_EMS;
   const steps: [string, string, string][] = [
     ['1 · Brand JSON', 'Per business', 'Name, colour, eight style numbers, kind of gym, features. An AI model writes it from a logo and a photo.'],
     ['2 · Engine', 'No design by hand', 'Picks navigation, screens, layout, type, tokens, component variants and motion, inside the rules.'],
     ['3 · App', 'Same logic for all', 'One business core (members, workouts, classes, bookings, sessions) drawn by the UI kit in the shape the engine chose.'],
   ];
   return (
-    <View style={[{ gap: 10 }, row && { flexDirection: 'row', alignItems: 'stretch' }]}>
+    <View style={[{ gap: sp.stack }, row && { flexDirection: 'row', alignItems: 'stretch' }]}>
       {steps.map(([title, tag, body], i) => (
-        <View key={title} style={[{ flexDirection: row ? 'row' : 'column', alignItems: row ? 'center' : 'stretch', gap: 10 }, row && { flex: 1 }]}>
+        <View key={title} style={[{ flexDirection: row ? 'row' : 'column', alignItems: row ? 'center' : 'stretch', gap: sp.stack }, row && { flex: 1 }]}>
           <View style={[s.step, row && { flex: 1 }]}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: sp.inline }}>
               <T size={15} bold>{title}</T>
               <T size={12} faint>{tag}</T>
             </View>
@@ -189,28 +207,32 @@ const facts = (spec: AppSpec): [string, string][] => [
   ['Voice', spec.copy.tone],
 ];
 
-const InputCard = ({ name, logo, photo, active, onPress }: { name: string; logo?: ImageSourcePropType; photo?: ImageSourcePropType; active: boolean; onPress: () => void }) => (
+const InputCard = ({ name, logo, photo, active, onPress }: { name: string; logo?: ImageSourcePropType; photo?: ImageSourcePropType; active: boolean; onPress: () => void }) => {
+  const { theme, s } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
+  return (
   <View style={[s.input, active && s.inputOn]}>
-    <View style={{ flexDirection: 'row', gap: 10 }}>
+    <View style={{ flexDirection: 'row', gap: sp.stack }}>
       {logo ? <Image source={logo} style={s.logo} accessibilityIgnoresInvertColors /> : <View style={[s.logo, s.blank]} />}
-      {photo ? <Image source={photo} style={[s.logo, { width: LOGO * 1.4 }]} accessibilityIgnoresInvertColors /> : <View style={[s.logo, s.blank, { width: LOGO * 1.4 }]} />}
+      {photo ? <Image source={photo} style={[s.logo, { width: LOGO * PHOTO_ASPECT }]} accessibilityIgnoresInvertColors /> : <View style={[s.logo, s.blank, { width: LOGO * PHOTO_ASPECT }]} />}
     </View>
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp.inline }}>
       <T size={14} bold>{name}</T>
       <Pill label={active ? 'Showing' : 'Show app'} active={active} onPress={onPress} />
     </View>
   </View>
-);
+  );
+};
 
-const s = StyleSheet.create({
-  caps: { letterSpacing: 1.2, textTransform: 'uppercase' },
-  phone: { borderRadius: 44, overflow: 'hidden', borderWidth: 10, borderColor: '#262b36', backgroundColor: '#000', alignSelf: 'center' },
-  fact: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.border, paddingVertical: 6 },
-  input: { backgroundColor: C.panel, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 14, gap: 12, minWidth: 220, flexGrow: 1 },
+const sheet = (C: SiteColors, t: Theme) =>
+  StyleSheet.create({
+  phone: { borderRadius: PHONE_CORNER, overflow: 'hidden', borderWidth: PHONE_BEZEL, borderColor: C.panelAlt, backgroundColor: C.bg, alignSelf: 'center' },
+  fact: { flexDirection: 'row', borderBottomWidth: t.system.border.width, borderBottomColor: C.border, paddingVertical: t.ui.space.inline },
+  input: { backgroundColor: C.panel, borderRadius: t.shape.surface, borderWidth: t.system.border.width, borderColor: C.border, padding: t.ui.space.inset, gap: t.ui.space.stack, minWidth: (t.type.body.fontSize ?? 0) * CARD_EMS, flexGrow: 1 },
   inputOn: { borderColor: C.accent },
-  logo: { width: LOGO, height: LOGO, borderRadius: 12, backgroundColor: C.panelAlt },
-  blank: { borderWidth: 1, borderStyle: 'dashed', borderColor: C.faint },
-  editor: { fontFamily: MONO, fontSize: 12, lineHeight: 18, color: C.text, backgroundColor: C.panel, borderWidth: 1, borderColor: C.border, borderRadius: 12, padding: 12, textAlignVertical: 'top' },
-  errors: { gap: 4, padding: 10, borderRadius: 10, backgroundColor: '#2a1418' },
-  step: { backgroundColor: C.panel, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 14, gap: 6 },
+  logo: { width: LOGO, height: LOGO, borderRadius: t.shape.surface, backgroundColor: C.panelAlt },
+  blank: { borderWidth: t.system.border.width, borderStyle: 'dashed', borderColor: C.faint },
+  editor: { fontFamily: MONO, fontSize: t.type.caption.fontSize, color: C.text, backgroundColor: C.panel, borderWidth: t.system.border.width, borderColor: C.border, borderRadius: t.shape.surface, padding: t.ui.space.stack, textAlignVertical: 'top' },
+  errors: { gap: t.ui.space.tight, padding: t.ui.space.stack, borderRadius: t.shape.field, backgroundColor: C.panelAlt, borderWidth: t.system.border.width, borderColor: C.bad },
+  step: { backgroundColor: C.panel, borderRadius: t.shape.surface, borderWidth: t.system.border.width, borderColor: C.border, padding: t.ui.space.inset, gap: t.ui.space.inline },
 });

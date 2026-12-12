@@ -22,7 +22,7 @@ export const Themed = ({ spec, children, width = PREVIEW_WIDTH, logo, photo }: {
   return (
     <AppContext.Provider value={app}>
       <ThemeProvider theme={theme}>
-        <View style={{ width, maxWidth: '100%', backgroundColor: theme.colors.bg, padding: theme.ui.space.gutter, gap: theme.ui.space.stack, borderRadius: 16, overflow: 'hidden' }}>{children}</View>
+        <View style={{ width, maxWidth: '100%', backgroundColor: theme.colors.bg, padding: theme.ui.space.gutter, gap: theme.ui.space.stack, borderRadius: theme.shape.surface, overflow: 'hidden' }}>{children}</View>
       </ThemeProvider>
     </AppContext.Provider>
   );
