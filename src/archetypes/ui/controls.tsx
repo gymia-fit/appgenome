@@ -1,7 +1,7 @@
 import { Enter, NATIVE_DRIVER, Selectable, useMotion, framesOf, framesStyle } from './motion';
 import { memo, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, type LayoutChangeEvent, type TextInputProps, type ViewStyle } from 'react-native';
-import { useTheme } from '../../runtime/theme';
+import { useOptionalTheme, useTheme } from '../../runtime/theme';
 import { contrastRatio } from '../../engine/color';
 import { Icon, IconButton, IconTile, Swatch, type IconSource } from './kit';
 import { Button, Divider, Row, Tap, Txt, useStackedFloat } from './primitives';
@@ -337,6 +337,7 @@ export const TextField = ({
   radius,
   onSubmit,
   labelHidden,
+  unit,
   ...input
 }: {
   /** The underlying TextInput: `ref.current?.focus()`. */
@@ -355,6 +356,8 @@ export const TextField = ({
   onSubmit?: () => void;
   /** Search only: the magnifier and placeholder say what it is; the label stays for screen readers. */
   labelHidden?: boolean;
+  /** The value's unit ("kg", "min"): inside the box after the value, or after the box, as the brand's unit gene says. */
+  unit?: string;
 } & TextFieldInputProps) => {
   const theme = useTheme();
   const [focus, setFocus] = useState(false);
@@ -370,9 +373,9 @@ export const TextField = ({
       : style === 'filled'
         ? { backgroundColor: theme.colors.surfaceAlt, borderTopLeftRadius: r, borderTopRightRadius: r, borderBottomWidth: focus || failed ? theme.ui.track.line : theme.ui.track.line / 2, borderBottomColor: line }
         : { borderBottomWidth: focus || failed ? theme.ui.track.line : theme.ui.track.line / 2, borderBottomColor: line };
-  return (
-    <View style={{ gap: theme.ui.space.tight }}>
-      {inside || labelHidden ? null : <Txt variant="label">{label}</Txt>}
+  const unitOutside = unit !== undefined && theme.genes['text-field']?.unit === 'outside';
+  const unitText = unit === undefined ? null : <Txt muted>{unit}</Txt>;
+  const field = (
       <View
         style={[
           {
@@ -397,7 +400,7 @@ export const TextField = ({
             placeholder={inside && !focus && value.length === 0 ? label : placeholder}
             placeholderTextColor={theme.colors.textMuted}
             multiline={multiline}
-            accessibilityLabel={label}
+            accessibilityLabel={unit === undefined ? label : `${label}, ${unit}`}
             accessibilityHint={failed ? errors.join(' ') : undefined}
             aria-invalid={failed || undefined}
             maxFontSizeMultiplier={theme.ui.textScale.body}
@@ -410,8 +413,21 @@ export const TextField = ({
             style={[theme.type.body, { flex: 1, color: theme.colors.text, outlineStyle: 'none' } as object]}
           />
         </View>
+        {unitOutside ? null : unitText}
         {trailing}
       </View>
+  );
+  return (
+    <View style={{ gap: theme.ui.space.tight }}>
+      {inside || labelHidden ? null : <Txt variant="label">{label}</Txt>}
+      {unitOutside ? (
+        <Row gap="inline">
+          <View style={{ flex: 1 }}>{field}</View>
+          {unitText}
+        </Row>
+      ) : (
+        field
+      )}
       {failed ? (
         <View accessibilityLiveRegion="polite" style={{ gap: theme.ui.space.hairline }}>
           {errors.length === 1 ? (
@@ -567,13 +583,17 @@ export const Spinner = ({ label: given }: { /** Read out while it turns. Default
 
 /**
  * In-page tabs. Genes: indicator (full underline, a short bar under the label,
- * a dot at its left, or an accent, tinted or outlined pill), width (tabs fill
- * the row or hug their labels) and track (a hairline baseline, or none).
+ * a dot at its left, an accent, tinted or outlined pill, or on iOS a segmented
+ * control), width (tabs fill the row or hug their labels) and track (a
+ * hairline baseline, or none).
  */
 export const Tabs = <T extends string>({ value, options, onChange, label }: { value: T; options: readonly { value: T; label: string; count?: number }[]; onChange: (v: T) => void; label: string }) => {
   const theme = useTheme();
   const g = theme.genes.tabs ?? {};
   const indicator = g.indicator ?? 'underline';
+  // iOS switches views with a segmented control; a count rides in the segment's label.
+  if (indicator === 'segment')
+    return <Segmented value={value} label={label} onChange={onChange} options={options.map((o) => ({ value: o.value, label: o.count === undefined ? o.label : `${o.label} ${o.count}` }))} />;
   const fill = g.width !== 'hug';
   const pill = indicator === 'pill' || indicator === 'tonal' || indicator === 'outline';
   const line = theme.ui.track.line;
@@ -648,12 +668,17 @@ export const Banner = ({ tone = 'info', title, body, action, onAction }: { tone?
   );
 };
 
+/** What a message reports: plain news, something done, or something that went wrong. */
+export type SnackbarTone = 'info' | 'success' | 'danger';
+const STATUS_ICON = { info: 'info', success: 'success', danger: 'danger' } as const;
+
 /**
- * Snackbar: a brief message about an action just taken, with at most one
- * action (usually Undo). Leaves on its own. On its own it is pinned to the
- * bottom gutter of whatever contains it, raised by `offset` (to clear a bar or
- * a fab). In Page's `snackbar` slot it takes its place in the stack instead:
- * above Page's footer, under its fab.
+ * Snackbar (toast): a brief message about an action just taken, with at most
+ * one action (usually Undo). Leaves on its own. Its genes place it at the
+ * bottom (M3), at the top (iOS-style banner) or in a bottom corner (desktop
+ * toast), with or without a status glyph. Pinned, it keeps `offset` clear of
+ * its edge (a bar or a fab). In Page's `snackbar` slot it takes its place in
+ * the stack instead: above Page's footer, under its fab.
  */
 export const Snackbar = ({
   message,
@@ -661,13 +686,16 @@ export const Snackbar = ({
   onAction,
   onDismiss,
   offset = 0,
+  tone = 'info',
 }: {
   message: string | null;
   action?: string;
   onAction?: () => void;
   onDismiss: () => void;
-  /** Extra room under it when pinned, e.g. the height of a bar it must not cover. Ignored in Page's slot. */
+  /** Extra room at its edge when pinned, e.g. the height of a bar it must not cover. Ignored in Page's slot. */
   offset?: number;
+  /** What it reports; shown as a glyph when the brand's status gene asks for one. */
+  tone?: SnackbarTone;
 }) => {
   const theme = useTheme();
   const stacked = useStackedFloat();
@@ -690,21 +718,33 @@ export const Snackbar = ({
     return () => clearTimeout(id);
   }, [message, leaving]);
   if (message === null && text === null) return null;
-  const inverse = theme.genes.snackbar?.tone !== 'surface';
+  const genes = theme.genes.snackbar;
+  const inverse = genes?.tone !== 'surface';
   const bg = inverse ? theme.colors.text : theme.colors.surface;
   const fg = inverse ? theme.colors.bg : theme.colors.text;
+  const place = genes?.place ?? 'bottom';
+  const edge = theme.ui.space.gutter + offset;
+  const pinned: ViewStyle =
+    place === 'top'
+      ? { position: 'absolute', left: theme.ui.space.gutter, right: theme.ui.space.gutter, top: edge, zIndex: theme.ui.z.overlay }
+      : place === 'corner'
+        ? { position: 'absolute', right: theme.ui.space.gutter, bottom: edge, width: '100%', maxWidth: theme.ui.layout.phone - 2 * theme.ui.space.gutter, zIndex: theme.ui.z.overlay }
+        : { position: 'absolute', left: theme.ui.space.gutter, right: theme.ui.space.gutter, bottom: edge, zIndex: theme.ui.z.overlay };
+  // A top message never rises from below (rule toast-enters-from-its-edge): it fades or scales in.
+  const frames = framesOf(theme, 'overlay', theme.ui.space.section);
+  const glyph = genes?.status !== 'none' ? STATUS_ICON[tone] : null;
+  const glyphColor = tone === 'danger' ? theme.colors.danger : tone === 'success' ? theme.colors.success : fg;
   return (
     <Animated.View
-      accessibilityLiveRegion="polite"
+      accessibilityLiveRegion={tone === 'danger' ? 'assertive' : 'polite'}
       pointerEvents={message === null ? 'none' : 'auto'}
       style={{
-        ...(stacked
-          ? null
-          : { position: 'absolute', left: theme.ui.space.gutter, right: theme.ui.space.gutter, bottom: theme.ui.space.gutter + offset, zIndex: theme.ui.z.overlay }),
-        ...framesStyle(shown, framesOf(theme, 'overlay', theme.ui.space.section)),
+        ...(stacked ? null : pinned),
+        ...framesStyle(shown, frames),
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.stack, paddingLeft: theme.ui.space.inset, paddingRight: theme.ui.space.tight, minHeight: theme.ui.hit + theme.ui.space.inline, borderRadius: theme.shape.surface, backgroundColor: bg, ...theme.lift(3), borderWidth: inverse ? 0 : theme.system.border.width, borderColor: theme.colors.border }}>
+        {glyph ? <Icon name={glyph} size="md" color={glyphColor} /> : null}
         <Txt color={fg} style={{ flex: 1 }}>{text}</Txt>
         {action && onAction ? (
           theme.genes.snackbar?.action === 'button' ? (
@@ -720,14 +760,23 @@ export const Snackbar = ({
   );
 };
 
-/** Snackbar state for a screen: show(message, undo?) and the props to spread. */
+type SnackMessage = { message: string; undo?: () => void; tone?: SnackbarTone };
+
+/**
+ * Snackbar state for a screen: show(message, undo?, tone?) and the props to
+ * spread. A second message replaces the one showing, or waits its turn when the
+ * brand's `many` gene queues them.
+ */
 export const useSnackbar = () => {
-  const [state, setState] = useState<{ message: string; undo?: () => void } | null>(null);
-  const dismiss = useRef(() => setState(null)).current;
+  // May sit above the provider (one snackbar for the whole app): without a theme, a new message replaces the last.
+  const queue = useOptionalTheme()?.genes.snackbar?.many === 'queue';
+  const [items, setItems] = useState<readonly SnackMessage[]>([]);
+  const dismiss = useRef(() => setItems((all) => all.slice(1))).current;
   const strings = useStrings();
+  const head = items[0];
   return {
-    show: (message: string, undo?: () => void) => setState({ message, undo }),
-    props: { message: state?.message ?? null, action: state?.undo ? strings.undo : undefined, onAction: state?.undo, onDismiss: dismiss },
+    show: (message: string, undo?: () => void, tone?: SnackbarTone) => setItems((all) => (queue ? [...all, { message, undo, tone }] : [{ message, undo, tone }])),
+    props: { message: head?.message ?? null, action: head?.undo ? strings.undo : undefined, onAction: head?.undo, onDismiss: dismiss, tone: head?.tone },
   };
 };
 

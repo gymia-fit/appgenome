@@ -243,17 +243,17 @@ export const Example = () => (
     a11y: 'With onPress the card is one button; give it an accessibilityLabel that reads the content.',
   },
   'list-row': {
-    exports: ['ListRow'],
-    summary: 'A row with leading visual, title, subtitle and trailing element. Height follows the brand density.',
-    usage: `import { Badge, Card, IconTile, ListRow } from 'appgenome';
+    exports: ['ListRow', 'ListGroup'],
+    summary: 'A row with leading visual, title, subtitle and trailing element. Height follows the brand density. ListGroup holds rows edge to edge or as an inset card, as the brand’s group gene says.',
+    usage: `import { Badge, IconTile, ListGroup, ListRow } from 'appgenome';
 
 export const Example = () => (
-  <Card list>
+  <ListGroup title="This week">
     <ListRow leading={<IconTile icon="classes" />} title="Classes" subtitle="3 this week" onPress={() => undefined} />
     <ListRow leading={<IconTile icon="coach" />} title="Coach" subtitle="1 new message" trailing={<Badge value={1} />} onPress={() => undefined} last />
-  </Card>
+  </ListGroup>
 );`,
-    a11y: 'Role button when pressable; title and subtitle read together.',
+    a11y: 'Role button when pressable; title and subtitle read together. A titled ListGroup is a list named by its title.',
   },
   'date-tile': {
     exports: ['DateTile'],
@@ -323,21 +323,41 @@ export const Example = () => (
     a11y: 'Danger banners are announced as alerts.',
   },
   snackbar: {
-    exports: ['Snackbar'],
-    summary: 'Short feedback after an action, with an optional undo. Slides with the brand’s overlay motion and dismisses itself.',
-    usage: `import { useState } from 'react';
-import { Button, Snackbar } from 'appgenome';
+    exports: ['Snackbar', 'useSnackbar'],
+    summary: 'Short feedback after an action (a snackbar or toast), with an optional undo. The brand places it at the bottom, the top or a corner, shows a status glyph or not, and replaces or queues a second message.',
+    usage: `import { Button, Snackbar, useSnackbar } from 'appgenome';
 
 export const Example = () => {
-  const [message, setMessage] = useState<string | null>(null);
+  const snack = useSnackbar();
   return (
     <>
-      <Button label="Book class" onPress={() => setMessage('Booked Vinyasa 60, 18:30')} />
-      <Snackbar message={message} action="Undo" onAction={() => undefined} onDismiss={() => setMessage(null)} />
+      <Button label="Book class" onPress={() => snack.show('Booked Vinyasa 60, 18:30', () => undefined, 'success')} />
+      <Snackbar {...snack.props} />
     </>
   );
 };`,
-    a11y: 'Announced politely when it appears.',
+    a11y: 'Announced politely when it appears; a danger message is announced at once. With a screen reader on it stays three times longer.',
+  },
+  skeleton: {
+    exports: ['Skeleton'],
+    summary: 'Placeholders shaped like the page while it loads. They pulse or hold still, and their bars end like the brand’s progress bars.',
+    usage: `import { Skeleton } from 'appgenome';
+
+export const Example = () => <Skeleton blocks={['row', 'row', 'card']} />;`,
+    a11y: 'One busy progress indicator named "Loading"; the blocks themselves are not read.',
+  },
+  chart: {
+    exports: ['LineChart', 'Sparkline', 'Ring'],
+    summary: 'Small charts drawn from tokens. The brand picks a smooth or straight line, an area or none, guide lines or none, and which points get a dot; rings cap like progress bars.',
+    usage: `import { LineChart, Ring, Row } from 'appgenome';
+
+export const Example = () => (
+  <Row gap="inline">
+    <Ring value={0.7} label="70%" />
+    <LineChart values={[3, 4, 3, 5, 6, 5, 7]} accessibilityLabel="Sessions per week, up from 3 to 7" />
+  </Row>
+);`,
+    a11y: 'With an accessibilityLabel a chart is one image that says what it shows; without one it is decoration.',
   },
   accordion: {
     exports: ['Accordion'],
@@ -616,6 +636,282 @@ export const Example = () => {
   );
 };`,
     a11y: 'Modal sheet; Cancel is always there and tapping outside closes it.',
+  },
+  'side-nav': {
+    exports: ['SideNav'],
+    summary: 'A side menu of grouped links (docs, dashboards). How the current page stands out, the group titles and the edge line come from the brand.',
+    usage: `import { useState } from 'react';
+import { SideNav } from 'appgenome';
+
+export const Example = () => {
+  const [page, setPage] = useState('install');
+  return (
+    <SideNav
+      label="Docs"
+      value={page}
+      onChange={setPage}
+      groups={[
+        { title: 'Start here', items: [{ id: 'intro', label: 'Introduction' }, { id: 'install', label: 'Installation' }] },
+        { title: 'Components', items: [{ id: 'button', label: 'Button' }, { id: 'tabs', label: 'Tabs' }] },
+      ]}
+    />
+  );
+};`,
+    a11y: 'A navigation landmark named by `label`; each entry is a link and the current one is announced as selected. Every entry is a full touch target.',
+  },
+  'menu': {
+    exports: ['Menu'],
+    summary: 'What you can do with one thing, behind a "…" button: a popover under it or a bottom sheet, icons before or after the labels, and destructive items set apart.',
+    usage: `import { Menu } from 'appgenome';
+
+export const Example = () => (
+  <Menu
+    label="Class options"
+    items={[
+      { label: 'Share', icon: 'share', onPress: () => undefined },
+      { label: 'Add to calendar', icon: 'calendar', onPress: () => undefined },
+      { label: 'Cancel booking', icon: 'delete', destructive: true, onPress: () => undefined },
+    ]}
+  />
+);`,
+    a11y: 'The trigger is a button named by `label`; the items form a menu and each is a button.',
+  },
+  'fab-menu': {
+    exports: ['FabMenu'],
+    summary: 'One floating button that opens a few related actions above it (log a workout, a meal, a check-in). Actions as labelled pills or small icons with labels beside them.',
+    usage: `import { FabMenu } from 'appgenome';
+
+export const Example = () => (
+  <FabMenu
+    icon="plus"
+    label="Log"
+    actions={[
+      { label: 'Workout', icon: 'train', onPress: () => undefined },
+      { label: 'Meal', icon: 'nutrition', onPress: () => undefined },
+    ]}
+  />
+);`,
+    a11y: 'The main button changes its name to Close while open; every action is a button with its label.',
+  },
+  'time-picker': {
+    exports: ['TimePicker'],
+    summary: 'Asks for a time: spinning wheels, a typed field, or chips of the times on offer; in the page or in a sheet.',
+    usage: `import { useState } from 'react';
+import { TimePicker } from 'appgenome';
+
+export const Example = () => {
+  const [time, setTime] = useState<string | null>('18:30');
+  return <TimePicker label="Class time" value={time} onChange={setTime} slots={['07:00', '12:15', '18:30', '20:00']} />;
+};`,
+    a11y: 'Wheels are adjustable controls: swipe up or down with a screen reader to change the hour or minute.',
+  },
+  'refresh': {
+    exports: ['RefreshScroll'],
+    summary: 'A scroll view that refreshes when pulled down, with the brand’s tint on the spinner.',
+    usage: `import { useState } from 'react';
+import { RefreshScroll, Txt } from 'appgenome';
+
+export const Example = () => {
+  const [busy, setBusy] = useState(false);
+  return (
+    <RefreshScroll refreshing={busy} onRefresh={() => setBusy(false)}>
+      <Txt>Today’s classes</Txt>
+    </RefreshScroll>
+  );
+};`,
+    a11y: 'Pulling is a gesture only: also offer a way to reload that is a button.',
+  },
+  'swipe-row': {
+    exports: ['SwipeRow'],
+    summary: 'A row with actions behind it, revealed by swiping left: glyph and word, glyph or word, in full colour or tinted.',
+    usage: `import { ListRow, SwipeRow } from 'appgenome';
+
+export const Example = () => (
+  <SwipeRow actions={[{ label: 'Cancel', icon: 'delete', destructive: true, onPress: () => undefined }]}>
+    <ListRow title="Vinyasa 60" subtitle="Today, 18:30" />
+  </SwipeRow>
+);`,
+    a11y: 'The actions are also the row’s accessibility actions, so screen reader users reach them without swiping.',
+  },
+  'chat': {
+    exports: ['ChatThread'],
+    summary: 'A conversation with a coach or the gym’s assistant. Bubble shape, how your own messages are filled, whether replies sit in bubbles, and how the speaker is shown come from the brand.',
+    usage: `import { ChatThread } from 'appgenome';
+
+export const Example = () => (
+  <ChatThread
+    label="Coach Sam"
+    messages={[
+      { id: '1', from: 'them', name: 'Sam', text: 'How did the deadlifts feel?' },
+      { id: '2', from: 'me', text: 'Heavy, but clean.' },
+    ]}
+  />
+);`,
+    a11y: 'A log region named by `label`; each message is read with its sender.',
+  },
+  'carousel': {
+    exports: ['Carousel'],
+    summary: 'Pages that snap one at a time: part of the next one showing, or one full page with a pager under it.',
+    usage: `import { Card, Carousel, Txt } from 'appgenome';
+
+export const Example = () => (
+  <Carousel
+    label="Coaches"
+    items={['Sam', 'Priya', 'Jo']}
+    keyOf={(n) => n}
+    renderItem={(n) => (
+      <Card>
+        <Txt variant="headline">{n}</Txt>
+      </Card>
+    )}
+  />
+);`,
+    a11y: 'A region named by `label`; the pager says which step of how many is showing.',
+  },
+  'table': {
+    exports: ['DataTable'],
+    summary: 'A table for the dashboard: rows divided by lines, stripes or space, a header that stays on screen, numbers lined up at the end.',
+    usage: `import { DataTable } from 'appgenome';
+
+type Member = { id: string; name: string; visits: number };
+
+export const Example = () => (
+  <DataTable<Member>
+    label="Members"
+    keyOf={(m) => m.id}
+    rows={[{ id: '1', name: 'Alex Moreno', visits: 12 }, { id: '2', name: 'Sam Lee', visits: 7 }]}
+    columns={[
+      { key: 'name', label: 'Name', value: (m) => m.name },
+      { key: 'visits', label: 'Visits', numeric: true, value: (m) => String(m.visits) },
+    ]}
+  />
+);`,
+    a11y: 'Table, row, column header and cell roles, so screen readers announce the column with each value.',
+  },
+  'command': {
+    exports: ['CommandPalette'],
+    summary: 'Find any page or action by typing (⌘K on the web): near the top of the window or in its middle, results grouped under titles like the side menu’s.',
+    usage: `import { useState } from 'react';
+import { Button, CommandPalette } from 'appgenome';
+
+export const Example = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button label="Search" kind="secondary" onPress={() => setOpen(true)} />
+      <CommandPalette
+        visible={open}
+        onClose={() => setOpen(false)}
+        label="Go to"
+        commands={[
+          { id: 'members', label: 'Members', group: 'Pages', onRun: () => undefined },
+          { id: 'new-class', label: 'New class', group: 'Actions', icon: 'plus', onRun: () => undefined },
+        ]}
+      />
+    </>
+  );
+};`,
+    a11y: 'A modal dialog with a search field; Enter runs the first match and Escape closes it.',
+  },
+  'nav-rail': {
+    exports: ['NavRail'],
+    summary: 'The tab bar on its side, for tablets and narrow windows: labels like the tab bar’s and an optional floating action at the top.',
+    usage: `import { useState } from 'react';
+import { NavRail } from 'appgenome';
+
+export const Example = () => {
+  const [tab, setTab] = useState('home');
+  return (
+    <NavRail
+      label="Main"
+      value={tab}
+      onChange={setTab}
+      items={[
+        { id: 'home', label: 'Home', icon: 'home' },
+        { id: 'classes', label: 'Classes', icon: 'classes' },
+      ]}
+    />
+  );
+};`,
+    a11y: 'A navigation landmark; each entry is a tab and the current one is announced as selected.',
+  },
+  'tooltip': {
+    exports: ['Tooltip'],
+    summary: 'A short hint on hover or keyboard focus, or on a long press on touch screens. Its tone follows the brand’s floating messages.',
+    usage: `import { IconButton, Tooltip } from 'appgenome';
+
+export const Example = () => (
+  <Tooltip label="Export as CSV">
+    <IconButton icon="share" label="Export" onPress={() => undefined} />
+  </Tooltip>
+);`,
+    a11y: 'The hint is also the accessibility hint; never put information only in a tooltip.',
+  },
+  'toggle': {
+    exports: ['IconToggle'],
+    summary: 'An on/off icon button (save, follow, mute): tinted or accent-filled when on.',
+    usage: `import { useState } from 'react';
+import { IconToggle } from 'appgenome';
+
+export const Example = () => {
+  const [saved, setSaved] = useState(false);
+  return <IconToggle icon="heart" label="Save class" value={saved} onChange={setSaved} />;
+};`,
+    a11y: 'A toggle button: read as pressed or not pressed.',
+  },
+  'breadcrumb': {
+    exports: ['Breadcrumb'],
+    summary: 'Where a page sits in the docs or dashboard, separated by chevrons, slashes or dots.',
+    usage: `import { Breadcrumb } from 'appgenome';
+
+export const Example = () => <Breadcrumb label="You are here" items={[{ label: 'Docs', onPress: () => undefined }, { label: 'Components', onPress: () => undefined }, { label: 'Menu' }]} />;`,
+    a11y: 'A navigation landmark; the current page is marked aria-current.',
+  },
+  'pagination': {
+    exports: ['Pagination'],
+    summary: 'Pages of a long list: numbers marked like the tabs, or "Page 2 of 9" with previous and next.',
+    usage: `import { useState } from 'react';
+import { Pagination } from 'appgenome';
+
+export const Example = () => {
+  const [page, setPage] = useState(4);
+  return <Pagination label="Members pages" page={page} count={12} onChange={setPage} />;
+};`,
+    a11y: 'Each number is read as "Page n of m"; the current one is selected.',
+  },
+  'button-group': {
+    exports: ['ButtonGroup'],
+    summary: 'Buttons that belong together, spaced apart or connected in one outline.',
+    usage: `import { ButtonGroup } from 'appgenome';
+
+export const Example = () => (
+  <ButtonGroup label="Timer" buttons={[{ label: 'Pause', onPress: () => undefined }, { label: 'Skip', onPress: () => undefined }]} />
+);`,
+    a11y: 'A group named by `label`; each part is a button.',
+  },
+  'combobox': {
+    exports: ['Combobox'],
+    summary: 'Pick one or several from a long list by typing: matches under the field or in a sheet, picks as chips or a count.',
+    usage: `import { useState } from 'react';
+import { Combobox } from 'appgenome';
+
+export const Example = () => {
+  const [picked, setPicked] = useState<string[]>([]);
+  return (
+    <Combobox
+      label="Exercises"
+      multiple
+      value={picked}
+      onChange={setPicked}
+      options={[
+        { value: 'squat', label: 'Back squat' },
+        { value: 'deadlift', label: 'Deadlift' },
+        { value: 'row', label: 'Barbell row' },
+      ]}
+    />
+  );
+};`,
+    a11y: 'Matches are radios (one) or checkboxes (several) in a list named by the label.',
   },
   'tab-bar': {
     exports: ['TabBar'],

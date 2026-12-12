@@ -1,6 +1,7 @@
 import type { DesignIntent } from './design-rules';
 import { BEHAVIOURS, BEHAVIOUR_FIT, BEHAVIOUR_RULES } from './behaviour';
 import { hashString } from './vector';
+import { nativeOptions, PLATFORM_GENOME_RULES, type DesignPlatform } from './platform';
 
 /**
  * The component genome.
@@ -48,10 +49,36 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'slider', code: 'SL', label: 'Slider', level: 'atom', uses: [], genes: { track: ['thin', 'thick'], thumb: ['round', 'bar'] } },
   { id: 'progress', code: 'PB', label: 'Progress bar', level: 'atom', uses: [], genes: { track: ['thin', 'thick'], ends: ['round', 'square'] } },
   { id: 'spinner', code: 'SP', label: 'Spinner', level: 'atom', uses: [], genes: { style: ['ring', 'dots'] } },
-  { id: 'text-field', code: 'TF', label: 'Text field', level: 'atom', uses: [], genes: { style: ['outlined', 'filled', 'underline'], label: ['above', 'inside'] } },
+  {
+    id: 'text-field',
+    code: 'TF',
+    label: 'Text field',
+    level: 'atom',
+    uses: [],
+    genes: {
+      style: ['outlined', 'filled', 'underline'],
+      label: ['above', 'inside'],
+      /** A unit ("kg", "min") inside the box after the value, or set after the box as its own word. */
+      unit: ['inside', 'outside'],
+    },
+  },
   { id: 'badge', code: 'BD', label: 'Badge', level: 'atom', uses: [], genes: { fill: ['soft', 'solid'], shape: ['pill', 'rounded', 'square'] } },
   { id: 'avatar', code: 'AV', label: 'Avatar', level: 'atom', uses: [], genes: { shape: ['circle', 'squircle', 'square'], fallback: ['initials', 'icon'] } },
   { id: 'divider', code: 'DV', label: 'Divider', level: 'atom', uses: [], genes: { style: ['hairline', 'inset', 'space'] } },
+  {
+    id: 'skeleton',
+    code: 'SK',
+    label: 'Skeleton',
+    level: 'atom',
+    // Its bars end the way progress bars do (rule skeleton-ends-agree).
+    uses: ['progress'],
+    genes: {
+      /** Placeholders breathe (a slow pulse), or hold still. */
+      shimmer: ['pulse', 'still'],
+      /** Text bars with round ends, or square ones. */
+      ends: ['round', 'square'],
+    },
+  },
   {
     id: 'step-indicator',
     code: 'SI',
@@ -76,13 +103,95 @@ export const COMPONENTS: readonly ComponentDef[] = [
   },
   // Added after a survey of shadcn/ui, HeroUI, Mantine, gluestack, Tamagui, React Native Paper and
   // React Native Elements: the mobile components two or more of them ship that this genome lacked.
-  { id: 'fab', code: 'FB', label: 'Floating action button', level: 'atom', uses: [], genes: { shape: ['circle', 'squircle', 'square'], label: ['icon', 'extended'] } },
+  {
+    id: 'fab',
+    code: 'FB',
+    label: 'Floating action button',
+    level: 'atom',
+    uses: [],
+    genes: {
+      shape: ['circle', 'squircle', 'square'],
+      label: ['icon', 'extended'],
+      /** Floating over the content (M3 FAB), or set in the page and the top bar like any main button (iOS). */
+      place: ['float', 'inline'],
+    },
+  },
   { id: 'link', code: 'LK', label: 'Link', level: 'atom', uses: [], genes: { underline: ['always', 'pressed'] } },
   { id: 'rating', code: 'RT', label: 'Rating', level: 'atom', uses: [], genes: { glyph: ['star', 'heart'], empty: ['outline', 'muted'] } },
   { id: 'number-ticker', code: 'NT', label: 'Number ticker', level: 'atom', uses: [], genes: { change: ['count', 'fade'] } },
+  // Added from docs/research/component-gaps.md: what Flutter (Material 3, Cupertino), Apple HIG
+  // and shadcn/ui ship that a gym app, its dashboard and its docs need.
+  { id: 'tooltip', code: 'TT', label: 'Tooltip', level: 'atom', uses: ['snackbar'], genes: { tone: ['inverse', 'surface'] } },
+  { id: 'toggle', code: 'TG', label: 'Icon toggle', level: 'atom', uses: [], genes: { on: ['tonal', 'solid'] } },
+  { id: 'breadcrumb', code: 'BC', label: 'Breadcrumb', level: 'atom', uses: ['text'], genes: { separator: ['chevron', 'slash', 'dot'] } },
+  { id: 'refresh', code: 'RF', label: 'Pull to refresh', level: 'atom', uses: ['spinner'], genes: { tint: ['accent', 'muted'] } },
+  { id: 'button-group', code: 'BG', label: 'Button group', level: 'molecule', uses: ['button'], genes: { join: ['spaced', 'connected'] } },
+  { id: 'pagination', code: 'PG', label: 'Pagination', level: 'molecule', uses: ['tabs', 'button'], genes: { style: ['numbers', 'prev-next'] } },
+  {
+    id: 'time-picker',
+    code: 'TM',
+    label: 'Time picker',
+    level: 'molecule',
+    uses: ['text-field', 'chip-group', 'sheet'],
+    genes: {
+      /** Spinning wheels (iOS, M3 scroll fields), a typed field, or chips of the times on offer. */
+      style: ['wheel', 'field', 'slots'],
+      /** In the page, or in a sheet opened from a field. */
+      present: ['inline', 'sheet'],
+    },
+  },
+  {
+    id: 'swipe-row',
+    code: 'SR',
+    label: 'Swipe actions',
+    level: 'molecule',
+    uses: ['list-row'],
+    genes: {
+      /** What a revealed action shows: its glyph and word, the glyph, or the word. */
+      reveal: ['icon-label', 'icon', 'label'],
+      /** Full-colour actions (iOS), or tinted ones. */
+      fill: ['solid', 'tonal'],
+    },
+  },
+  {
+    id: 'combobox',
+    code: 'CO',
+    label: 'Combobox',
+    level: 'molecule',
+    uses: ['search', 'chip', 'list-row', 'sheet'],
+    genes: {
+      /** Matches listed under the field, or in a sheet. */
+      results: ['inline', 'sheet'],
+      /** Several picked: each as a chip, or a count. */
+      multi: ['chips', 'count'],
+    },
+  },
+  {
+    id: 'fab-menu',
+    code: 'FM',
+    label: 'FAB menu',
+    level: 'molecule',
+    uses: ['fab', 'list-row'],
+    genes: {
+      /** Each action as a labelled pill (M3 FAB menu), or a small round icon with the label beside it. */
+      items: ['pills', 'icons'],
+    },
+  },
   // Molecules: atoms put together.
   { id: 'card', code: 'CD', label: 'Card', level: 'molecule', uses: ['surface', 'text'], genes: { header: ['inline', 'stacked'] } },
-  { id: 'list-row', code: 'LR', label: 'List row', level: 'molecule', uses: ['icon-tile', 'surface'], genes: { divider: ['inset', 'full', 'none'], trailing: ['chevron', 'none'] } },
+  {
+    id: 'list-row',
+    code: 'LR',
+    label: 'List row',
+    level: 'molecule',
+    uses: ['icon-tile', 'surface'],
+    genes: {
+      divider: ['inset', 'full', 'none'],
+      trailing: ['chevron', 'none'],
+      /** A group of rows: edge to edge (M3 lists), or a rounded card inset from the edges (iOS inset grouped). */
+      group: ['plain', 'inset'],
+    },
+  },
   { id: 'date-tile', code: 'DT', label: 'Date tile', level: 'molecule', uses: ['surface'], genes: { layout: ['stacked', 'badge'] } },
   { id: 'section-header', code: 'SH', label: 'Section header', level: 'molecule', uses: ['text', 'button'], genes: { action: ['link', 'chevron'] } },
   {
@@ -108,17 +217,52 @@ export const COMPONENTS: readonly ComponentDef[] = [
     genes: {
       /**
        * The selected tab: a full underline, a short bar under its label (sub), a dot
-       * at the left of its label, or a pill (accent, tinted or outlined).
+       * at the left of its label, a pill (accent, tinted or outlined), or (iOS only)
+       * a segmented control with a sliding thumb.
        */
-      indicator: ['underline', 'pill', 'sub', 'dot', 'tonal', 'outline'],
+      indicator: ['underline', 'pill', 'sub', 'dot', 'tonal', 'outline', 'segment'],
       width: ['fill', 'hug'],
       /** A hairline baseline under the whole row, or none. */
       track: ['line', 'none'],
     },
   },
   { id: 'banner', code: 'BN', label: 'Banner', level: 'molecule', uses: ['surface', 'icon-tile', 'button'], genes: { style: ['tonal', 'bar', 'outlined'] } },
-  { id: 'snackbar', code: 'SN', label: 'Snackbar', level: 'molecule', uses: ['surface', 'button'], genes: { tone: ['inverse', 'surface'], action: ['text', 'button'] } },
+  {
+    id: 'snackbar',
+    code: 'SN',
+    label: 'Snackbar / toast',
+    level: 'molecule',
+    uses: ['surface', 'button'],
+    genes: {
+      tone: ['inverse', 'surface'],
+      action: ['text', 'button'],
+      /** Where it floats in: the bottom (M3 snackbar), the top (iOS-style banner), or a bottom corner (desktop toast). */
+      place: ['bottom', 'top', 'corner'],
+      /** A second message while one shows: it replaces the first (M3), or waits its turn (a queue). */
+      many: ['replace', 'queue'],
+      /** A status glyph (check, warning) before the words, or words alone. */
+      status: ['icon', 'none'],
+    },
+  },
   { id: 'accordion', code: 'AC', label: 'Accordion', level: 'molecule', uses: ['list-row', 'divider'], genes: { icon: ['chevron', 'plus'], open: ['one', 'many'] } },
+  {
+    id: 'chart',
+    code: 'CA',
+    label: 'Chart',
+    level: 'molecule',
+    // Rings and gauges cap their arcs like progress bars; grid lines follow the dividers.
+    uses: ['progress', 'divider'],
+    genes: {
+      /** The line: a smooth curve, or straight segments between points. */
+      line: ['smooth', 'straight'],
+      /** A soft area under the line, or the line alone. */
+      fill: ['area', 'none'],
+      /** Horizontal guide lines behind the data, or none. */
+      grid: ['none', 'lines'],
+      /** Dots on every point, on the latest one only, or none. */
+      dots: ['last', 'all', 'none'],
+    },
+  },
   { id: 'stat-tile', code: 'ST', label: 'Stat tile', level: 'molecule', uses: ['surface', 'text'], genes: { layout: ['stacked', 'inline'], trend: ['arrow', 'spark', 'none'] } },
   { id: 'week-strip', code: 'WS', label: 'Week strip', level: 'molecule', uses: ['surface', 'text'], genes: { today: ['fill', 'ring'], marks: ['dot', 'count'] } },
   { id: 'timeline', code: 'TL', label: 'Timeline', level: 'molecule', uses: ['text', 'divider'], genes: { rail: ['line', 'dots'], time: ['leading', 'above'] } },
@@ -139,14 +283,132 @@ export const COMPONENTS: readonly ComponentDef[] = [
     level: 'organism',
     uses: ['icon-tile', 'button', 'tabs'],
     genes: {
-      /** Tinted pill behind the icon, a line under it, a dot, a line on the bar's top edge, or an accent disc. */
-      indicator: ['pill', 'underline', 'dot', 'topline', 'solid'],
+      /**
+       * Tinted pill behind the icon, a line under it, a dot, a line on the bar's top
+       * edge, an accent disc, or (iOS only) colour with a filled icon and no shape.
+       */
+      indicator: ['pill', 'underline', 'dot', 'topline', 'solid', 'tint'],
       labels: ['always', 'active'],
       /** The active icon stays a line drawing, or is filled in (SF Symbols style). */
       icon: ['outline', 'fill-active'],
     },
   },
-  { id: 'top-bar', code: 'TP', label: 'Top bar', level: 'organism', uses: ['icon-tile', 'text'], genes: { brand: ['logo-name', 'name'] } },
+  {
+    id: 'side-nav',
+    code: 'NV',
+    label: 'Side navigation',
+    level: 'organism',
+    uses: ['text', 'tabs', 'tab-bar'],
+    genes: {
+      /**
+       * The current page: a filled pill, a tinted pill, a bar on its left edge,
+       * a dot before its label, a short bar under it (sub), or only bold text.
+       */
+      indicator: ['pill', 'tonal', 'bar', 'dot', 'sub', 'bold'],
+      /** Group titles: small capitals, a plain title, or quiet small text. */
+      header: ['caps', 'title', 'muted'],
+      /** A hairline down the edge between the menu and the page, or none. */
+      rail: ['line', 'none'],
+    },
+  },
+  {
+    id: 'menu',
+    code: 'MN',
+    label: 'Menu',
+    level: 'organism',
+    uses: ['surface', 'list-row', 'divider', 'sheet'],
+    genes: {
+      /** A popover under its trigger (M3 menu, iOS pull-down, web dropdown), or a bottom sheet. */
+      surface: ['popover', 'sheet'],
+      /** Icons before the items, after them (iOS), or none. */
+      icons: ['leading', 'trailing', 'none'],
+      /** A destructive item in its own group after a divider, or only in red, last. */
+      destructive: ['grouped', 'red'],
+    },
+  },
+  {
+    id: 'chat',
+    code: 'CT',
+    label: 'Chat',
+    level: 'organism',
+    uses: ['surface', 'avatar'],
+    genes: {
+      /** Bubbles: rounded, rounded with a tail on the speaker's side, or squared cards. */
+      bubble: ['rounded', 'tail', 'square'],
+      /** The member's own messages: accent filled, or tinted. */
+      mine: ['tonal', 'solid'],
+      /** The other side (coach, bot): a surface bubble, or plain text (as AI chat apps do). */
+      theirs: ['surface', 'plain'],
+      /** Who speaks: an avatar at each turn, a name over it, or nothing (one-to-one). */
+      sender: ['avatar', 'name', 'none'],
+    },
+  },
+  {
+    id: 'carousel',
+    code: 'CR',
+    label: 'Carousel',
+    level: 'organism',
+    uses: ['card', 'step-indicator'],
+    genes: {
+      /** Pages that show part of the next one, or one full-width page at a time. */
+      layout: ['peek', 'full'],
+      /** The step indicator under it, or none. */
+      pager: ['steps', 'none'],
+    },
+  },
+  {
+    id: 'table',
+    code: 'TA',
+    label: 'Data table',
+    level: 'organism',
+    uses: ['surface', 'divider', 'text'],
+    genes: {
+      /** Rows divided by lines, by alternating tone, or by space alone. */
+      rows: ['lines', 'striped', 'plain'],
+      /** The column titles stay on screen while rows scroll, or scroll away. */
+      header: ['sticky', 'plain'],
+    },
+  },
+  {
+    id: 'command',
+    code: 'CM',
+    label: 'Command palette',
+    level: 'organism',
+    uses: ['dialog', 'search', 'list-row', 'side-nav'],
+    genes: {
+      /** Opens near the top of the window (Spotlight, VS Code), or in its middle. */
+      place: ['top', 'center'],
+      /** Results under group titles (styled like the side menu's), or one list. */
+      groups: ['headers', 'none'],
+    },
+  },
+  {
+    id: 'nav-rail',
+    code: 'NR',
+    label: 'Navigation rail',
+    level: 'organism',
+    uses: ['tab-bar', 'side-nav'],
+    genes: {
+      /** Labels under each icon, or under the current one only. */
+      labels: ['always', 'active'],
+      /** A floating action at its top (M3), or none. */
+      action: ['none', 'fab'],
+    },
+  },
+  {
+    id: 'top-bar',
+    code: 'TP',
+    label: 'Top bar',
+    level: 'organism',
+    uses: ['icon-tile', 'text'],
+    genes: {
+      brand: ['logo-name', 'name'],
+      /** The screen title: in the bar at the left, a large title under the bar (iOS), or centred in the bar. */
+      title: ['inline', 'large', 'center'],
+      /** The way back: a chevron with the word (iOS), or the arrow alone (Android). */
+      back: ['label', 'icon'],
+    },
+  },
   { id: 'shelf', code: 'SV', label: 'Shelf', level: 'organism', uses: ['card', 'section-header'], genes: { peek: ['edge', 'inset'], card: ['wide', 'tall'] } },
   { id: 'sheet', code: 'BS', label: 'Bottom sheet', level: 'organism', uses: ['surface', 'button', 'text'], genes: { handle: ['bar', 'none'], header: ['title', 'title-close'] } },
   { id: 'dialog', code: 'DG', label: 'Dialog', level: 'organism', uses: ['surface', 'button', 'text'], genes: { actions: ['inline', 'stacked'], align: ['start', 'center'] } },
@@ -190,8 +452,9 @@ const CORNERS_FOR: Record<DesignIntent['shape'], readonly string[]> = {
 };
 
 /** Components filled with the accent colour, beyond the one primary button. */
-const ACCENT_FILLS = (g: Genome): number =>
-  [g['icon-tile']?.fill === 'solid', g['date-tile']?.layout === 'badge', g['tab-bar']?.indicator === 'pill', g['tab-bar']?.indicator === 'solid', g.badge?.fill === 'solid', g.tabs?.indicator === 'pill' || g.segmented?.style === 'solid', g['week-strip']?.today === 'fill'].filter(Boolean).length;
+const ACCENT_FILLS = (g: Genome, intent?: DesignIntent): number =>
+  // The M3 navigation bar's pill is the quiet secondary container, not the accent: on Android it is not counted.
+  [g['icon-tile']?.fill === 'solid', g['date-tile']?.layout === 'badge', g['tab-bar']?.indicator === 'pill' && intent?.platform !== 'android', g['tab-bar']?.indicator === 'solid', g.badge?.fill === 'solid', g.tabs?.indicator === 'pill' || g.segmented?.style === 'solid', g['week-strip']?.today === 'fill', g.chat?.mine === 'solid'].filter(Boolean).length;
 
 /**
  * How a control marks its selected item, as a family: a filled shape behind it,
@@ -209,6 +472,12 @@ const SELECTION_FAMILY: Readonly<Record<string, 'fill' | 'line' | 'dot'>> = {
   sub: 'line',
   topline: 'line',
   dot: 'dot',
+  bar: 'line',
+  // Bold text alone is a quiet mark, like a dot: it sits with either family.
+  bold: 'dot',
+  // The iOS segmented look fills the chosen view; the iOS tab bar's colour and filled icon is as quiet as a dot.
+  segment: 'fill',
+  tint: 'dot',
 };
 
 /** Text field styles that suit how a brand separates surfaces (M3: filled on tonal UIs, outlined on bordered ones). */
@@ -257,7 +526,7 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     id: 'accent-budget',
     title: 'Accent fills stay rare: at most one component besides the primary button',
     source: 'https://www.refactoringui.com/ (60-30-10); Apple HIG, Color',
-    check: (g) => (ACCENT_FILLS(g) > 1 ? `${ACCENT_FILLS(g)} accent-filled components` : null),
+    check: (g, intent) => (ACCENT_FILLS(g, intent) > 1 ? `${ACCENT_FILLS(g, intent)} accent-filled components` : null),
   },
   {
     id: 'rows-need-grouping',
@@ -284,18 +553,23 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     id: 'one-selection-language',
     title: 'Segmented controls look like the chips beside them, and in-page tabs like the tab bar',
     source: 'https://developer.apple.com/design/human-interface-guidelines/segmented-controls; https://m3.material.io/components/tabs/guidelines',
-    check: (g) => {
+    check: (g, intent) => {
       const seg = g.segmented?.style;
       if (seg === 'sliding' && g.chip?.fill === 'outline') return 'sliding segments next to outlined chips';
       if (seg === 'outlined' && g.chip?.fill === 'tonal') return 'outlined segments next to tonal chips';
       const bar = g['tab-bar']?.indicator;
       const tabs = g.tabs?.indicator;
+      // Material 3 itself pairs a pill navigation bar and drawer with underlined tabs: on Android the platform wins.
+      const m3 = intent.platform === 'android';
       // A dot is a quiet mark that sits with either family; fills go with fills and lines with lines.
-      if (tabs && bar && bar !== 'dot' && tabs !== 'dot' && SELECTION_FAMILY[tabs] !== SELECTION_FAMILY[bar]) return `${tabs} tabs under a ${bar} tab bar`;
+      if (!m3 && tabs && bar && SELECTION_FAMILY[bar] !== 'dot' && SELECTION_FAMILY[tabs] !== 'dot' && SELECTION_FAMILY[tabs] !== SELECTION_FAMILY[bar]) return `${tabs} tabs under a ${bar} tab bar`;
       if (seg && tabs && seg === 'underline' && SELECTION_FAMILY[tabs] === 'fill') return `underlined segments beside ${tabs} tabs`;
       if (seg === 'solid' && tabs && tabs !== 'pill') return `accent segments beside ${tabs} tabs`;
+      // The side menu marks its page the way the tabs mark theirs.
+      const side = g['side-nav']?.indicator;
+      if (!m3 && side && tabs && SELECTION_FAMILY[side] !== 'dot' && SELECTION_FAMILY[tabs] !== 'dot' && SELECTION_FAMILY[side] !== SELECTION_FAMILY[tabs]) return `${side} side menu beside ${tabs} tabs`;
       // Today in the week strip is marked like the selected tab: filled with a pill, outlined otherwise.
-      if (g['week-strip']?.today === 'fill' && bar && bar !== 'pill') return `filled today under a ${bar} tab bar`;
+      if (g['week-strip']?.today === 'fill' && bar && bar !== 'pill' && bar !== 'tint') return `filled today under a ${bar} tab bar`;
       return null;
     },
   },
@@ -314,7 +588,7 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     title: 'Selection marks follow the brand shape: no dots on sharp brands, no edge lines on round ones',
     source: 'https://m3.material.io/styles/shape/overview-principles',
     check: (g, intent) => {
-      const dots = [g.tabs?.indicator === 'dot' && 'tabs', g['tab-bar']?.indicator === 'dot' && 'tab bar', g.segmented?.mark === 'dot' && 'segments'].filter(Boolean);
+      const dots = [g.tabs?.indicator === 'dot' && 'tabs', g['tab-bar']?.indicator === 'dot' && 'tab bar', g.segmented?.mark === 'dot' && 'segments', g['side-nav']?.indicator === 'dot' && 'side menu'].filter(Boolean);
       if (intent.shape === 'sharp' && dots.length > 0) return `dot marks (${dots.join(', ')}) on a sharp brand`;
       return intent.shape === 'round' && g['tab-bar']?.indicator === 'topline' ? 'an edge line on a round brand' : null;
     },
@@ -339,6 +613,35 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     },
   },
   {
+    id: 'tint-needs-filled-icon',
+    title: 'A tab bar that marks the tab by colour also fills its icon, so colour is never the only sign',
+    source: 'https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html',
+    check: (g) => (g['tab-bar']?.indicator === 'tint' && g['tab-bar']?.icon !== undefined && g['tab-bar'].icon !== 'fill-active' ? 'colour alone marks the tab' : null),
+  },
+  {
+    id: 'side-nav-headers',
+    title: 'Menu group titles look like the section labels: small capitals with capitals, titles with titles',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/consistency',
+    check: (g) => {
+      const h = g['side-nav']?.header;
+      const label = g.text?.label;
+      if (!h || !label || h === 'muted') return null;
+      return h !== label ? `${h} menu groups beside ${label} section labels` : null;
+    },
+  },
+  {
+    id: 'side-nav-rail',
+    title: 'A side menu is set apart the way surfaces are: a line on bordered and tonal brands, space on raised ones',
+    source: 'https://m3.material.io/styles/elevation/applying-elevation',
+    check: (g, intent) => (g['side-nav']?.rail === 'line' && intent.elevation === 'shadow' ? 'a rail line on a raised brand' : null),
+  },
+  {
+    id: 'side-nav-quiet-needs-weight',
+    title: 'Bold-only menus need group titles that stand out: no quiet titles over bold-only items',
+    source: 'https://www.nngroup.com/articles/visual-hierarchy-ux-definition/',
+    check: (g) => (g['side-nav']?.indicator === 'bold' && g['side-nav']?.header === 'muted' ? 'nothing but weight tells groups and the current page apart' : null),
+  },
+  {
     id: 'one-track',
     title: 'Sliders and progress bars share one track weight',
     source: 'https://m3.material.io/components/sliders/specs; https://m3.material.io/components/progress-indicators/specs',
@@ -348,7 +651,7 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     id: 'check-not-radio',
     title: 'A round checkbox shows a check mark, so it never reads as a radio',
     source: 'https://www.nngroup.com/articles/checkboxes-vs-radio-buttons/',
-    check: (g) => (g.checkbox?.shape === 'circle' && g.checkbox.mark !== 'check' ? 'filled round checkbox' : g.checkbox?.shape === 'circle' && g.radio?.style === 'dot' ? 'round checkbox beside dot radios' : null),
+    check: (g) => (g.checkbox?.shape === 'circle' && g.checkbox.mark !== undefined && g.checkbox.mark !== 'check' ? 'filled round checkbox' : g.checkbox?.shape === 'circle' && g.radio?.style === 'dot' ? 'round checkbox beside dot radios' : null),
   },
   {
     id: 'people-not-icons',
@@ -480,7 +783,144 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     source: 'https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell',
     check: (g) => (g['photo-hero']?.align === 'center' && g['photo-hero']?.scrim !== 'band' ? 'centred text over a gradient' : null),
   },
+  {
+    id: 'toast-enters-from-its-edge',
+    title: 'A message slides in from its own edge: a message at the top never rises from below',
+    source: 'https://m3.material.io/styles/motion/transitions/transition-patterns; https://developer.apple.com/design/human-interface-guidelines/motion',
+    check: (g) => (g.snackbar?.place === 'top' && g.motion?.overlay === 'rise' ? 'a top message that rises from below' : null),
+  },
+  {
+    id: 'toast-queue-needs-time',
+    title: 'Queued messages carry no buttons: a second message waits only as long as the first lasts',
+    source: 'https://m3.material.io/components/snackbar/guidelines',
+    check: (g) => (g.snackbar?.many === 'queue' && g.snackbar.action === 'button' ? 'queued messages with action buttons' : null),
+  },
+  {
+    id: 'inset-groups-need-tone',
+    title: 'Inset groups float on a page of a different tone: never on flat surfaces',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/lists-and-tables',
+    check: (g) => (g['list-row']?.group === 'inset' && g.surface?.fill === 'flat' ? 'inset groups on a flat surface' : null),
+  },
+  {
+    id: 'inset-groups-inset-dividers',
+    title: 'Rows in an inset group are divided under their text, not edge to edge',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/lists-and-tables',
+    check: (g) => (g['list-row']?.group === 'inset' && g['list-row'].divider === 'full' ? 'full dividers inside an inset group' : null),
+  },
+  {
+    id: 'unit-fits-field',
+    title: 'A unit outside the field needs a box to sit beside: not after an underline',
+    source: 'https://m3.material.io/components/text-fields/guidelines',
+    check: (g) => (g['text-field']?.unit === 'outside' && g['text-field'].style === 'underline' ? 'a unit after an underline field' : null),
+  },
+  {
+    id: 'skeleton-still',
+    title: 'Still brands hold placeholders still instead of pulsing them',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/motion',
+    check: (g, intent) => (intent.motion === 'still' && g.skeleton?.shimmer === 'pulse' ? 'pulsing placeholders on a still brand' : null),
+  },
+  {
+    id: 'skeleton-ends-agree',
+    title: 'Placeholder bars end the way progress bars do',
+    source: 'https://m3.material.io/styles/shape/overview-principles',
+    check: (g) => (g.skeleton?.ends && g.progress?.ends && g.skeleton.ends !== g.progress.ends ? `${g.skeleton.ends} placeholders beside ${g.progress.ends} progress bars` : null),
+  },
+  {
+    id: 'chart-line-fits-shape',
+    title: 'Sharp brands draw straight lines between points; curves belong to soft and round ones',
+    source: 'https://m3.material.io/styles/shape/overview-principles',
+    check: (g, intent) => (intent.shape === 'sharp' && g.chart?.line === 'smooth' ? 'a smooth curve on a sharp brand' : null),
+  },
+  {
+    id: 'chart-grid-fits-divider',
+    title: 'Grid lines only where the brand draws lines: never among dividers made of space',
+    source: 'https://www.nngroup.com/articles/gestalt-proximity/',
+    check: (g) => (g.chart?.grid === 'lines' && g.divider?.style === 'space' ? 'grid lines among space dividers' : null),
+  },
+  {
+    id: 'chart-ink-budget',
+    title: 'Keep the ink on the data: grid lines, an area and a dot on every point never all at once',
+    source: 'https://www.edwardtufte.com/ (data-ink ratio)',
+    check: (g) => (g.chart?.grid === 'lines' && g.chart.fill === 'area' && g.chart.dots === 'all' ? 'grid, area and every dot together' : null),
+  },
+  {
+    id: 'menu-sheet-leads-with-icons',
+    title: 'A menu in a sheet lists its icons first, like an action sheet; trailing icons belong to popover menus',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/menus; https://m3.material.io/components/menus/specs',
+    check: (g) => (g.menu?.surface === 'sheet' && g.menu.icons === 'trailing' ? 'trailing icons in a sheet menu' : null),
+  },
+  {
+    id: 'menu-popover-lifts',
+    title: 'A popover menu lifts off the page: never on flat, unlined surfaces',
+    source: 'https://m3.material.io/styles/elevation/applying-elevation',
+    check: (g) => (g.menu?.surface === 'popover' && g.surface?.fill === 'flat' ? 'a popover menu on a flat surface' : null),
+  },
+  {
+    id: 'typed-time-inline',
+    title: 'A typed time is typed in place: no sheet just to hold a field',
+    source: 'https://m3.material.io/components/time-pickers/guidelines',
+    check: (g) => (g['time-picker']?.style === 'field' && g['time-picker'].present === 'sheet' ? 'a sheet holding one time field' : null),
+  },
+  {
+    id: 'bubble-shape-family',
+    title: 'Chat bubbles keep the brand shape: no squared bubbles on round brands, no tails on sharp ones',
+    source: 'https://m3.material.io/styles/shape/overview-principles',
+    check: (g, intent) => {
+      const b = g.chat?.bubble;
+      if (b === 'square' && intent.shape === 'round') return 'squared bubbles on a round brand';
+      return b === 'tail' && intent.shape === 'sharp' ? 'tailed bubbles on a sharp brand' : null;
+    },
+  },
+  {
+    id: 'chat-plain-needs-sender',
+    title: 'Plain replies without a bubble need an avatar or name, so turns stay apart',
+    source: 'https://www.nngroup.com/articles/gestalt-proximity/',
+    check: (g) => (g.chat?.theirs === 'plain' && g.chat.sender === 'none' ? 'plain replies with no sender' : null),
+  },
+  {
+    id: 'carousel-full-needs-pager',
+    title: 'One page at a time needs a pager, or nothing says there is more',
+    source: 'https://www.nngroup.com/articles/mobile-carousels/',
+    check: (g) => (g.carousel?.layout === 'full' && g.carousel.pager === 'none' ? 'full pages with no pager' : null),
+  },
+  {
+    id: 'tooltip-tone-agrees',
+    title: 'Tooltips and messages float the same way: one tone for floating text',
+    source: 'https://m3.material.io/components/tooltips/specs',
+    check: (g) => (g.tooltip?.tone && g.snackbar?.tone && g.tooltip.tone !== g.snackbar.tone ? `${g.tooltip.tone} tooltips beside ${g.snackbar.tone} messages` : null),
+  },
+  {
+    id: 'table-stripes-dense',
+    title: 'Stripes are for dense tables: airy brands divide rows with lines or space',
+    source: 'https://www.nngroup.com/articles/zebra-striping-tables/',
+    check: (g, intent) => (g.table?.rows === 'striped' && intent.density === 'airy' ? 'striped rows on an airy brand' : null),
+  },
+  {
+    id: 'table-lines-fit-divider',
+    title: 'Table rows are divided like the rest of the app: no row lines among dividers made of space',
+    source: 'https://www.nngroup.com/articles/gestalt-proximity/',
+    check: (g) => (g.table?.rows === 'lines' && g.divider?.style === 'space' ? 'row lines among space dividers' : null),
+  },
+  {
+    id: 'separator-fits-shape',
+    title: 'Breadcrumb dots only on brands that use round marks: never on sharp ones',
+    source: 'https://m3.material.io/styles/shape/overview-principles',
+    check: (g, intent) => (g.breadcrumb?.separator === 'dot' && intent.shape === 'sharp' ? 'dot separators on a sharp brand' : null),
+  },
+  {
+    id: 'rail-labels-like-tab-bar',
+    title: 'The rail labels its icons the way the tab bar does: one navigation language at every width',
+    source: 'https://m3.material.io/components/navigation-rail/guidelines',
+    check: (g) => (g['nav-rail']?.labels && g['tab-bar']?.labels && g['nav-rail'].labels !== g['tab-bar'].labels ? `${g['nav-rail'].labels} rail labels beside ${g['tab-bar'].labels} tab bar labels` : null),
+  },
+  {
+    id: 'connected-group-fits-shape',
+    title: 'Connected button groups square their inner corners: only on brands whose buttons are not pills',
+    source: 'https://m3.material.io/components/button-groups/guidelines',
+    check: (g) => (g['button-group']?.join === 'connected' && g.button?.shape === 'pill' ? 'a connected group of pill buttons' : null),
+  },
   ...BEHAVIOUR_RULES,
+  ...PLATFORM_GENOME_RULES,
 ];
 
 export const checkGenome = (g: Genome, intent: DesignIntent): string[] => {
@@ -579,7 +1019,7 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
   slider: { track: byDensity('thin', 'thin', 'thick'), thumb: byShape('bar', 'round', 'round') },
   progress: { track: byDensity('thin', 'thin', 'thick'), ends: byShape('square', 'round', 'round') },
   spinner: { style: byMotion('dots', 'ring', 'ring') },
-  'text-field': { style: byElevation('outlined', 'filled', 'filled'), label: byDensity('inside', 'above', 'above') },
+  'text-field': { style: byElevation('outlined', 'filled', 'filled'), label: byDensity('inside', 'above', 'above'), unit: byDensity('inside', 'inside', 'outside') },
   badge: { fill: byMotion('solid', 'soft', 'soft'), shape: byShape('square', 'rounded', 'pill') },
   avatar: { shape: byShape('square', 'circle', 'circle'), fallback: byDensity('initials', 'initials', 'icon') },
   divider: { style: byDensity('hairline', 'inset', 'space') },
@@ -594,7 +1034,7 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
   'week-strip': { today: byShape('ring', 'fill', 'fill'), marks: byDensity('count', 'dot', 'dot') },
   timeline: { rail: byShape('line', 'line', 'dots'), time: byDensity('leading', 'leading', 'above') },
   shelf: { peek: byDensity('inset', 'edge', 'edge'), card: byShape('wide', 'wide', 'tall') },
-  'list-row': { divider: byDensity('full', 'inset', 'none'), trailing: byDensity('chevron', 'chevron', 'none') },
+  'list-row': { divider: byDensity('full', 'inset', 'none'), trailing: byDensity('chevron', 'chevron', 'none'), group: byElevation('plain', 'inset', 'inset') },
   segmented: { style: byElevation('outlined', 'underline', 'sliding'), mark: byElevation('check', 'none', 'none') },
   search: { shape: byShape('field', 'field', 'pill'), clear: byMotion('icon', 'icon', 'text') },
   tabs: {
@@ -604,17 +1044,46 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
     track: byMotion('none', 'line', 'none'),
   },
   banner: { style: byElevation('outlined', 'tonal', 'bar') },
-  snackbar: { tone: byElevation('surface', 'inverse', 'surface'), action: byShape('text', 'text', 'button') },
+  snackbar: {
+    tone: byElevation('surface', 'inverse', 'surface'),
+    action: byShape('text', 'text', 'button'),
+    place: () => 'bottom',
+    many: byMotion('queue', 'replace', 'replace'),
+    status: byDensity('icon', 'icon', 'none'),
+  },
+  skeleton: { shimmer: byMotion('pulse', 'pulse', 'still'), ends: byShape('square', 'round', 'round') },
+  chart: { line: byShape('straight', 'smooth', 'smooth'), fill: byElevation('none', 'area', 'area'), grid: byDensity('lines', 'none', 'none'), dots: byDensity('none', 'last', 'last') },
   accordion: { icon: byShape('plus', 'chevron', 'chevron'), open: byDensity('many', 'one', 'one') },
   'empty-state': { align: byDensity('start', 'center', 'center') },
   sheet: { handle: byShape('none', 'bar', 'bar'), header: byShape('title-close', 'title', 'title') },
   dialog: { actions: byDensity('inline', 'inline', 'stacked'), align: byShape('start', 'start', 'center') },
+  'side-nav': {
+    indicator: (i) => (i.elevation === 'border' ? 'bar' : i.elevation === 'shadow' ? 'pill' : i.motion === 'still' ? 'bold' : 'tonal'),
+    header: byShape('caps', 'title', 'muted'),
+    rail: byElevation('line', 'line', 'none'),
+  },
   'tab-bar': {
     indicator: (i) => (i.motion === 'snappy' ? 'pill' : i.motion === 'gentle' ? 'underline' : i.shape === 'sharp' ? 'topline' : 'dot'),
     labels: byDensity('active', 'always', 'always'),
     icon: (i) => (i.motion === 'gentle' && i.shape !== 'sharp' ? 'fill-active' : 'outline'),
   },
   'photo-hero': { align: byShape('bottom', 'bottom', 'center'), scrim: byShape('gradient', 'gradient', 'band'), aspect: byDensity('wide', 'wide', 'tall') },
+  tooltip: { tone: byElevation('surface', 'inverse', 'surface') },
+  toggle: { on: byMotion('solid', 'tonal', 'tonal') },
+  breadcrumb: { separator: byShape('slash', 'chevron', 'dot') },
+  refresh: { tint: byMotion('accent', 'accent', 'muted') },
+  'button-group': { join: byShape('connected', 'spaced', 'spaced') },
+  pagination: { style: byDensity('numbers', 'numbers', 'prev-next') },
+  'time-picker': { style: byDensity('field', 'wheel', 'slots'), present: byDensity('inline', 'sheet', 'sheet') },
+  'swipe-row': { reveal: byDensity('icon', 'icon-label', 'icon-label'), fill: byElevation('tonal', 'solid', 'solid') },
+  combobox: { results: byDensity('inline', 'inline', 'sheet'), multi: byDensity('count', 'chips', 'chips') },
+  'fab-menu': { items: byShape('icons', 'pills', 'pills') },
+  menu: { surface: byDensity('popover', 'popover', 'sheet'), icons: byDensity('none', 'leading', 'leading'), destructive: byElevation('red', 'grouped', 'grouped') },
+  chat: { bubble: byShape('square', 'tail', 'rounded'), mine: byMotion('solid', 'tonal', 'tonal'), theirs: byDensity('plain', 'surface', 'surface'), sender: byDensity('name', 'avatar', 'avatar') },
+  carousel: { layout: byShape('full', 'peek', 'peek'), pager: byDensity('steps', 'none', 'steps') },
+  table: { rows: byDensity('striped', 'lines', 'plain'), header: byDensity('sticky', 'sticky', 'plain') },
+  command: { place: byDensity('top', 'top', 'center'), groups: byDensity('headers', 'headers', 'none') },
+  'nav-rail': { labels: byDensity('active', 'always', 'always'), action: byMotion('fab', 'none', 'none') },
   ...BEHAVIOUR_FIT,
 };
 
@@ -744,4 +1213,51 @@ export const componentCode = (g: Genome, id: string, seen = new Map<string, stri
 export const genomeCode = (g: Genome): string => {
   const seen = new Map<string, string>();
   return (hashString(GENE_GROUPS.map((c) => componentCode(g, c.id, seen)).join(' ')) >>> 0).toString(36).slice(0, 6);
+};
+
+/**
+ * A brand's genome for one platform. Starts from the brand's own genome and
+ * changes only what the platform asks for: each gene, atoms first, takes the
+ * first option the rules allow from, in order, a pin, the brand's own choice
+ * when the platform counts it native, the platform's native options, the
+ * brand's own choice anyway, its brand fit, then any option. So a part the
+ * platform has no say in keeps the brand's pick, and a rule stronger than
+ * brand fit always wins. Deterministic: same genome and platform, same result.
+ */
+const PLATFORM_RESTARTS = 40;
+
+export const platformGenome = (base: Genome, intent: DesignIntent, platform: DesignPlatform, pins?: Genome): Genome => {
+  const pi: DesignIntent = { ...intent, platform };
+  const pass = (draw: (() => number) | null): Genome => {
+    const g: Genome = {};
+    for (const def of ORDER) {
+      g[def.id] = {};
+      for (const [gene, options] of Object.entries(def.genes)) {
+        const own = base[def.id]?.[gene];
+        const native = nativeOptions(def.id, gene, platform);
+        // A redraw sometimes lets go of the brand's own pick, and tries the rest in a seeded order.
+        const keepOwn = !draw || draw() < FIT_KEEP;
+        const rest = draw ? options.map((o) => [draw(), o] as const).sort((a, b) => a[0] - b[0]).map(([, o]) => o) : options;
+        const order = [pins?.[def.id]?.[gene], keepOwn && own !== undefined && native.includes(own) ? own : undefined, ...native, keepOwn ? own : undefined, BRAND_FIT[def.id]?.[gene]?.(pi), ...rest].filter(
+          (o, i, all): o is string => o !== undefined && options.includes(o) && all.indexOf(o) === i,
+        );
+        // Rules already broken by earlier genes say nothing about this one.
+        const before = new Set(GENOME_RULES.filter((r) => r.check(g, pi) !== null).map((r) => r.id));
+        const fits = (o: string) => {
+          g[def.id]![gene] = o;
+          return GENOME_RULES.every((r) => before.has(r.id) || r.check(g, pi) === null);
+        };
+        g[def.id]![gene] = order.find(fits) ?? order[0]!;
+      }
+    }
+    return g;
+  };
+  const first = pass(null);
+  if (checkGenome(first, pi).length === 0) return first;
+  for (let attempt = 1; attempt <= PLATFORM_RESTARTS; attempt += 1) {
+    const g = pass(seeded(attempt * RESTART_SEED + hashString(platform)));
+    if (checkGenome(g, pi).length === 0) return g;
+  }
+  // Nothing near the brand's genome holds on this platform: grow one for it from scratch.
+  return sampleGenome(pi, seeded(hashString(`${platform}:${genomeCode(base)}`)), true);
 };

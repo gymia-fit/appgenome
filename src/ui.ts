@@ -26,9 +26,10 @@ export { Bars, Button, Card, Chip, Divider, Grid, List, Page, ProgressLine, Row,
 export { Avatar, Badge, Checkbox, RadioGroup, Slider, Spinner, Switch, TextField, type BadgeTone, type TextFieldInputProps } from './archetypes/ui/controls';
 export { Icon, IconButton, IconTile, Pressy, Skeleton, Swatch, type IconName, type IconSource } from './archetypes/ui/kit';
 export { haptic, StepIndicator } from './archetypes/ui/blocks';
+export { SideNav, type SideNavGroup, type SideNavItem } from './archetypes/ui/sidenav';
 // Molecules
-export { Accordion, Banner, EmptyState, SearchField, Segmented, Snackbar, Tabs, useSnackbar } from './archetypes/ui/controls';
-export { DateTile, ListRow, ScreenTitle, SectionHeader, todayLine } from './archetypes/ui/kit';
+export { Accordion, Banner, EmptyState, SearchField, Segmented, Snackbar, Tabs, useSnackbar, type SnackbarTone } from './archetypes/ui/controls';
+export { DateTile, ListGroup, ListRow, ScreenTitle, SectionHeader, todayLine } from './archetypes/ui/kit';
 export { StatTile, Timeline, WeekStrip } from './archetypes/ui/blocks';
 // Organisms
 export { Dialog, Sheet } from './archetypes/ui/controls';
@@ -38,6 +39,31 @@ export { BackButton, Brandmark, TabBar, TopBar, type TabBarItem } from './archet
 // Charts
 export { ActionSheet, AvatarGroup, Calendar, ChipGroup, Fab, formatPrice, Link, NumberStepper, NumberTicker, OtpInput, Price, Rating, Select, type SheetAction } from './archetypes/ui/extended';
 export { LineChart, Ring, Sparkline } from './archetypes/ui/charts';
+// From the component-gaps survey (Flutter, Apple HIG, shadcn/ui)
+export {
+  Breadcrumb,
+  ButtonGroup,
+  Carousel,
+  ChatThread,
+  Combobox,
+  CommandPalette,
+  DataTable,
+  FabMenu,
+  IconToggle,
+  Menu,
+  NavRail,
+  Pagination,
+  RefreshScroll,
+  SwipeRow,
+  TimePicker,
+  Tooltip,
+  type ChatMessage,
+  type Command,
+  type MenuItem,
+  type NavRailItem,
+  type SwipeAction,
+  type TableColumn,
+} from './archetypes/ui/extras';
 // Motion
 export { Enter, Exit, Selectable, Staggered } from './archetypes/ui/motion';
 export { Field, useFieldControl, type FieldProps, type Option } from './archetypes/ui/field';

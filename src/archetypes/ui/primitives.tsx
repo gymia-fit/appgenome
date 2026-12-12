@@ -18,6 +18,7 @@ import { useTheme } from '../../runtime/theme';
 import { weightFix } from '../../runtime/fonts';
 import type { UiTokens } from '../../engine/design-rules';
 import { useMeasuredWidth } from './measure';
+import { usePressFeedback } from './press';
 import { DesignScope, useDesignKind } from '../../runtime/design-registry';
 import { useRules } from '../../runtime/rules-context';
 import { paramOf } from '../../rules/config';
@@ -356,15 +357,18 @@ export const Button = ({
   const bg = kind === 'primary' ? theme.colors.accent : kind === 'danger' ? theme.colors.danger : kind === 'secondary' ? theme.colors.surfaceAlt : 'transparent';
   const onDanger = contrastRatio(theme.colors.surface, theme.colors.danger) >= contrastRatio(theme.colors.text, theme.colors.danger) ? theme.colors.surface : theme.colors.text;
   const fg = kind === 'primary' ? theme.colors.onAccent : kind === 'danger' ? onDanger : kind === 'secondary' ? theme.colors.text : theme.colors.accentText;
+  const feedback = usePressFeedback();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
+      {...feedback.props}
       // The web marks the kind (data-kind) so the design check can count the screen's main buttons.
       {...KIND_DATA[kind]}
       style={({ pressed }) => [
+        feedback.style,
         {
           backgroundColor: bg,
           // The genome's button shape: rounded, pill or square (resolved in the theme).
@@ -373,7 +377,7 @@ export const Button = ({
           alignItems: 'center',
           justifyContent: 'center',
           // Disabled content at the M3 state opacity; pressed dims slightly.
-          opacity: disabled ? theme.system.state.disabledContent : pressed ? theme.ui.pressedOpacity : 1,
+          opacity: disabled ? theme.system.state.disabledContent : pressed ? theme.ui.pressedOpacity : feedback.style?.opacity ?? 1,
           minHeight: theme.system.size.button,
           minWidth: theme.ui.hit,
         },
@@ -425,8 +429,10 @@ export const Tap = ({
   style?: StyleProp<ViewStyle>;
 }) => {
   const theme = useTheme();
+  const feedback = usePressFeedback();
   return (
     <Pressable
+      {...feedback.props}
       accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityHint={hint}
@@ -440,7 +446,8 @@ export const Tap = ({
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
-        { minWidth: theme.ui.hit, minHeight: theme.ui.hit, alignItems: align, justifyContent: 'center', opacity: pressed ? theme.ui.pressedOpacity : 1 },
+        feedback.style,
+        { minWidth: theme.ui.hit, minHeight: theme.ui.hit, alignItems: align, justifyContent: 'center', opacity: pressed ? theme.ui.pressedOpacity : feedback.style?.opacity ?? 1 },
         style,
       ]}
     >

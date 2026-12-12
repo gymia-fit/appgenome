@@ -109,6 +109,34 @@ Each design gets its own logo too: the mark's motif (helix, stack, orbit,
 chevron, grid, petal), part count and angle come from the brand's fingerprint,
 its corner from the brand's shape and its colours from the palette.
 
+## One brand, native on iOS, Android and the web
+
+The brand decides colour, type, shape and mood; the platform decides the
+conventions people already know there. `createBrand()` (and `brandFromJson()`)
+store one genome per platform in `spec.platforms`, derived from the brand's own
+genome, and `AppgenomeProvider` draws the one for the platform it runs on
+(`platform` prop, default `Platform.OS`).
+
+The rules are in [`src/engine/platform.ts`](src/engine/platform.ts), one per
+component part, each with its source (Apple HIG, Material 3, WCAG, NN/g). Per
+platform a rule lists the native options, the platform's own first. Where a
+rule is `only` on a platform it is stronger than brand fit (its title says so):
+an iOS tab bar always keeps labels and fills the active icon, segmented
+controls slide, sheets have a grabber, the main action never floats, back is a
+chevron with a label and screens open with a large title; Android gets the
+Material 3 navigation bar pill, outlined segmented buttons, inverse snackbars,
+an arrow back and a ripple; the web underlines links, puts labels above fields
+and gives sheets a close button. Elsewhere the native option is tried first and
+the brand's own design rules still decide, so a part no platform cares about
+keeps the brand's pick. At run time the web also gets a pointer cursor, a hover
+shade, a focus ring for keyboard users and, on a wide window, a side menu
+instead of the bottom tab bar.
+
+Same brand and platform, same design; `tests/platform.test.tsx` checks the
+rules on many brands. On the website, the switch next to Remix redraws every
+preview and the showcase phone for iOS, Android or the web (`?os=`), and each
+component page says what each platform allows.
+
 ## Same question, different control
 
 Apps ask business questions, not for a switch. `Field` takes the question's

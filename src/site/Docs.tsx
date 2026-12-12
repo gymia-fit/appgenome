@@ -1,19 +1,22 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { APPS } from '../apps';
 import { ComponentPreview } from '../archetypes/previews';
-import { COMPONENTS, completeGenome, GENE_GROUPS } from '../engine/components';
+import { COMPONENTS, GENE_GROUPS } from '../engine/components';
+import { PLATFORM_CONVENTIONS, PLATFORM_LABEL, PLATFORM_RULES, PLATFORMS, platformOptions, platformRuleFor, type DesignPlatform } from '../engine/platform';
+import { genomeFor, specFor } from '../engine/platform-spec';
 import { COMPONENT_DOCS, SETUP } from '../docs/content';
 import api from '../docs/api.json';
 import deps from '../docs/deps.json';
 import { BRAND_PROMPT, SKELETON_JSON } from '../library/brand-json';
 import { Themed } from './Themed';
+import { SideNav } from '../archetypes/ui/sidenav';
 import { RULEBOOK } from '../rules/registry';
 import { CATEGORY_LABEL, CATEGORY_ORDER } from '../rules/types';
 import { useSiteAmbient } from './ambient';
 import { ambientise } from '../engine/ambient';
 import { siteSpecFor } from './chrome';
-import { Block, Bullets, Code, Eyebrow, Link, openUrl, PageTitle, Panel, Pill, Steps, T, usePageWidth, useSiteSheet, type SiteColors } from './chrome';
+import { Block, Bullets, Code, Eyebrow, Link, openUrl, PageTitle, Panel, Pill, Steps, T, usePageWidth, usePreviewPlatform, useSiteSheet, type SiteColors } from './chrome';
 import type { Theme } from '../runtime/theme';
 import { SHOWCASE } from './Showcase';
 import { Variants } from './Variants';
@@ -50,18 +53,18 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
   const next = order[i + 1];
   const title = (id: string) => GUIDES.find((g) => g.id === id)?.label ?? COMPONENTS.find((c) => c.id === id)?.label ?? id;
 
+  // The menu is a library component, so the site's brand decides how it looks (Remix changes it).
   const nav = (
-    <View style={[s.side, wide && { width: em * SIDE_EMS }]}>
-      {(['start', 'design'] as const).map((group) => (
-        <Group key={group} title={GROUP_LABEL[group]}>
-          {GUIDES.filter((g) => g.group === group).map((g) => <Link key={g.id} label={g.label} active={page === g.id} onPress={() => go(`docs/${g.id}`)} />)}
-        </Group>
-      ))}
-      {(['atom', 'molecule', 'organism'] as const).map((level) => (
-        <Group key={level} title={LEVEL_LABEL[level]}>
-          {COMPONENTS.filter((c) => c.level === level).map((c) => <Link key={c.id} label={c.label} active={page === c.id} onPress={() => go(`docs/${c.id}`)} />)}
-        </Group>
-      ))}
+    <View style={wide ? { width: em * SIDE_EMS } : undefined}>
+      <SideNav
+        label="Documentation"
+        value={page}
+        onChange={(id) => go(`docs/${id}`)}
+        groups={[
+          ...(['start', 'design'] as const).map((group) => ({ title: GROUP_LABEL[group], items: GUIDES.filter((g) => g.group === group).map((g) => ({ id: g.id, label: g.label })) })),
+          ...(['atom', 'molecule', 'organism'] as const).map((level) => ({ title: LEVEL_LABEL[level], items: COMPONENTS.filter((c) => c.level === level).map((c) => ({ id: c.id, label: c.label })) })),
+        ]}
+      />
     </View>
   );
 
@@ -83,18 +86,6 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
         </View>
         {!wide ? nav : null}
       </View>
-    </View>
-  );
-};
-
-const Group = ({ title, children }: { title: string; children: ReactNode }) => {
-  const { theme } = useSiteSheet(sheet);
-  const sp = theme.ui.space;
-  return (
-    <View style={{ gap: sp.inline }}>
-      <Eyebrow>{title}</Eyebrow>
-      {/* Each link is a full touch target already: no extra gap between them. */}
-      <View>{children}</View>
     </View>
   );
 };
@@ -220,6 +211,7 @@ const VariantsGuide = ({ seed }: { seed: number }) => {
       <Block title="Pin a variant" intro="Name the component, the part and the option. The rest of the design is chosen again around it, so it still agrees.">
         <Code title="App.tsx" code={SETUP.pin} />
       </Block>
+      <PlatformsGuide />
       <Block title="See it" intro="One form, four brands. Only the controls and the motion differ.">
         <Variants site={site} seed={seed} />
       </Block>
@@ -308,36 +300,106 @@ const Rules = () => {
 
 /* ------------------------------ Components ------------------------------ */
 
+/** What one platform allows for a part, in a few plain words. */
+const platformNote = (component: string, gene: string, options: readonly string[], platform: DesignPlatform): string => {
+  const all = platformOptions(component, gene, options, platform);
+  const native = all.filter((o) => o.status === 'native').map((o) => o.option);
+  const never = all.filter((o) => o.status === 'never').map((o) => o.option);
+  if (never.length > 0 && native.length > 0 && never.length + native.length === options.length) return `only ${native.join(' or ')}`;
+  const prefers = native.length > 0 ? `prefers ${native.join(' or ')}` : 'any';
+  return never.length > 0 ? `${prefers}, never ${never.join(', ')}` : prefers;
+};
+
+const NOTE_SIZE = 12;
+const NOTE_EMS = 36;
+
 /**
  * A component's parts and their options, one row per part. The option this
- * site's own brand uses is marked, so Remix shows the pick moving.
+ * site's brand picks for the platform shown (the switch at the top) is marked,
+ * so Remix and the switch show the pick moving. Under each part: what iOS,
+ * Android and the web allow, and the platform rule behind it.
  */
 const GeneTable = ({ id, seed }: { id: string; seed: number }) => {
   const { C, theme, s } = useSiteSheet(sheet);
   const sp = theme.ui.space;
+  const platform = usePreviewPlatform();
   const def = GENE_GROUPS.find((c) => c.id === id);
   const site = useMemo(() => siteSpecFor(seed), [seed]);
-  const chosen = useMemo(() => completeGenome(site.components, site.tokens)[id] ?? {}, [site, id]);
+  const chosen = useMemo(() => genomeFor(specFor(site, platform))[id] ?? {}, [site, id, platform]);
   if (!def || Object.keys(def.genes).length === 0) return <T size={14} faint>One version only.</T>;
   return (
     <View style={s.table}>
       <View style={[s.tr, { backgroundColor: C.panelAlt, borderTopWidth: 0 }]}>
         <T size={12} faint bold style={{ flex: 1 }}>Part</T>
-        <T size={12} faint bold style={{ flex: 3 }}>Options (this site uses the marked one)</T>
+        <T size={12} faint bold style={{ flex: 3 }}>{`Options (marked: this site on ${PLATFORM_LABEL[platform]})`}</T>
       </View>
-      {Object.entries(def.genes).map(([gene, options]) => (
-        <View key={gene} style={[s.tr, { alignItems: 'center' }]}>
-          <T size={14} mono style={{ flex: 1 }}>{gene}</T>
-          <View style={{ flex: 3, flexDirection: 'row', flexWrap: 'wrap', gap: sp.tight }}>
-            {options.map((o) => (
-              <View key={o} style={[s.option, chosen[gene] === o && { borderColor: C.accent, backgroundColor: C.panelAlt }]}>
-                <T size={13} mono color={chosen[gene] === o ? C.accent : C.muted}>{chosen[gene] === o ? `✓ ${o}` : o}</T>
+      {Object.entries(def.genes).map(([gene, options]) => {
+        const rule = platformRuleFor(id, gene);
+        const never = new Set(platformOptions(id, gene, options, platform).filter((o) => o.status === 'never').map((o) => o.option));
+        return (
+          <View key={gene} style={s.tr}>
+            <T size={14} mono style={{ flex: 1 }}>{gene}</T>
+            <View style={{ flex: 3, gap: sp.inline }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.tight }}>
+                {options.map((o) => (
+                  <View key={o} style={[s.option, chosen[gene] === o && { borderColor: C.accent, backgroundColor: C.panelAlt }, never.has(o) && { borderStyle: 'dashed' }]}>
+                    <T size={13} mono color={chosen[gene] === o ? C.accent : C.muted} style={never.has(o) ? { textDecorationLine: 'line-through' } : undefined}>{chosen[gene] === o ? `✓ ${o}` : o}</T>
+                  </View>
+                ))}
               </View>
-            ))}
+              {/* About 36 ems at this size keeps a note under 75 characters a line. */}
+              <View style={{ gap: sp.hairline, maxWidth: NOTE_SIZE * NOTE_EMS }}>
+                {PLATFORMS.map((p) => (
+                  <T key={p} size={NOTE_SIZE} bold={p === platform} color={p === platform ? C.text : C.muted}>{`${PLATFORM_LABEL[p]}: ${platformNote(id, gene, options, p)}`}</T>
+                ))}
+                {rule ? <T size={NOTE_SIZE} faint>{rule.title}</T> : null}
+              </View>
+            </View>
           </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
+  );
+};
+
+/**
+ * The platform rules, for the platform the switch shows: what it asks of each
+ * component, and what follows it while the app runs. Rules that forbid
+ * options say "stronger than brand fit".
+ */
+const PlatformsGuide = () => {
+  const { theme } = useSiteSheet(sheet);
+  const sp = theme.ui.space;
+  const { measure } = usePageWidth();
+  const platform = usePreviewPlatform();
+  const rules = PLATFORM_RULES.filter((r) => r.native[platform]);
+  const strong = rules.filter((r) => r.only?.includes(platform));
+  const leans = rules.filter((r) => !r.only?.includes(platform));
+  const list = (items: typeof rules) =>
+    items.map((r) => (
+      <View key={r.id} style={{ gap: sp.hairline, maxWidth: measure }}>
+        <T size={14}>{r.title}</T>
+        <View style={{ flexDirection: 'row', gap: sp.inline, alignItems: 'center' }}>
+          <T size={12} faint mono>{`${r.component} · ${r.gene}`}</T>
+          <Link size={12} label="Source" onPress={() => openUrl(r.source.split(';')[0]!.trim())} />
+        </View>
+      </View>
+    ));
+  return (
+    <>
+      <Block
+        title={`On ${PLATFORM_LABEL[platform]}`}
+        intro={`The same brand looks native on iOS, Android and the web. Switch the platform at the top to see the rules change. ${strong.length} rules are stronger than the brand: the brand chooses among what is left.`}
+      >
+        <Eyebrow>Always</Eyebrow>
+        {list(strong)}
+        <Eyebrow>Preferred, if the brand allows it</Eyebrow>
+        {list(leans)}
+      </Block>
+      <Block title="While the app runs">
+        <Bullets items={PLATFORM_CONVENTIONS.map((c) => `${PLATFORM_LABEL[c.platform]}: ${c.title}.`)} />
+      </Block>
+    </>
   );
 };
 
@@ -452,7 +514,6 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
 const sheet = (C: SiteColors, t: Theme) =>
   StyleSheet.create({
     wrap: { width: '100%', maxWidth: (t.type.body.fontSize ?? 0) * PAGE_EMS, alignSelf: 'center', paddingHorizontal: t.ui.space.gutter, paddingVertical: t.ui.space.section, gap: t.ui.space.section },
-    side: { gap: t.ui.space.gutter, paddingRight: t.ui.space.stack },
     pager: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: t.system.border.width, borderTopColor: C.border, paddingTop: t.ui.space.inset },
     table: { borderWidth: t.system.border.width, borderColor: C.border, borderRadius: t.shape.field, overflow: 'hidden' },
     tr: { flexDirection: 'row', gap: t.ui.space.stack, paddingHorizontal: t.ui.space.stack, paddingVertical: t.ui.space.inline, borderTopWidth: t.system.border.width, borderTopColor: C.border },

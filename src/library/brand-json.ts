@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import type { Catalog } from '../engine/catalog';
 import { generateSpec } from '../engine/generate';
+import { withPlatforms } from '../engine/platform-spec';
 import { BrandRuleSettingSchema, type AppSpec } from '../engine/spec';
 import { STYLE_DIMS, vec, type StyleVector } from '../engine/vector';
 
@@ -126,7 +127,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
  * in the same fleet) and the engine keeps this one apart from them.
  */
 export const brandFromJson = (brand: BrandJson, others: readonly AppSpec[] = []): AppSpec =>
-  withRules(brand.rules, generateSpec(
+  withPlatforms(withRules(brand.rules, generateSpec(
     {
       id: slug(brand.name),
       name: brand.name,
@@ -139,7 +140,7 @@ export const brandFromJson = (brand: BrandJson, others: readonly AppSpec[] = [])
     },
     fitnessCatalog,
     others.length ? { others: [...others], diversityWeight: FLEET_DIVERSITY } : {},
-  ));
+  )));
 
 /**
  * The catalogue a design-only brand is generated against: one screen and one

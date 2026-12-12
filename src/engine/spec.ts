@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { STYLE_DIMS, type StyleVector } from './vector';
+import { PLATFORMS } from './platform';
 
 /**
  * AppSpec: the complete, serialisable description of one generated app.
@@ -66,6 +67,8 @@ const RuleLevelSchema = z.enum(['error', 'warn', 'info', 'off']);
 /** One brand rule setting: a level, or a level and params. */
 export const BrandRuleSettingSchema = z.union([RuleLevelSchema, z.tuple([RuleLevelSchema, z.record(z.string(), z.union([z.number(), z.string(), z.array(z.string())]))])]);
 
+const GenomeSchema = z.record(z.string(), z.record(z.string(), z.string()));
+
 export const AppSpecSchema = z.object({
   specVersion: z.literal(1),
   brand: BrandInputSchema.extend({ seed: z.number().int().nonnegative(), scheme: SchemeSchema }),
@@ -90,6 +93,10 @@ export const AppSpecSchema = z.object({
   copy: z.object({ tone: z.string() }),
   /** Component genome (engine/components.ts). Absent = the brand's default genome. */
   components: z.record(z.string(), z.record(z.string(), z.string())).optional(),
+  /** The genome per platform (engine/platform.ts): the same brand, native on iOS, Android and the web. Absent = derived when drawn. */
+  platforms: z.object({ ios: GenomeSchema, android: GenomeSchema, web: GenomeSchema }).partial().optional(),
+  /** The platform this spec is drawn for (AppgenomeProvider sets it). Absent = the brand's own genome, no platform rules. */
+  platform: z.enum(PLATFORMS).optional(),
   locks: z.array(LockSchema),
   fingerprint: z.string(),
   /** The brand's design rules (rules/config.ts BrandRules): may only tighten the library's. Absent = none. */

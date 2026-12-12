@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { controlFor, FIELD_CONTROLS, GLYPH_SHAPE, GLYPH_STYLES, ICON_STROKE_RANGE, ICON_STYLES, iconStrokeOf, MOTION_STYLES, motionFrames, type FieldAsk, type MotionPart } from '../src/engine/behaviour';
 import { checkGenome, defaultGenome, developGenome, sampleGenome, type Genome } from '../src/engine/components';
+import { PLATFORM_ONLY_OPTIONS } from '../src/engine/platform';
 import { TYPE_RATIOS, type DesignIntent } from '../src/engine/design-rules';
 import { seededRandom } from '../src/engine/vector';
 
@@ -49,7 +50,9 @@ describe('behaviour genes', () => {
             seen.set(key, (seen.get(key) ?? new Set()).add(v));
           }
     for (const [gene, options] of Object.entries(FIELD_CONTROLS)) expect([...seen.get(`field.${gene}`)!].sort(), gene).toEqual([...options].sort());
-    for (const [gene, options] of Object.entries(MOTION_STYLES)) expect([...seen.get(`motion.${gene}`)!].sort(), gene).toEqual([...options].sort());
+    // Options made for one platform (the Android ripple) never turn up without one.
+    const neutral = (gene: string, options: readonly string[]) => options.filter((o) => !PLATFORM_ONLY_OPTIONS.motion?.[gene]?.[o]);
+    for (const [gene, options] of Object.entries(MOTION_STYLES)) expect([...seen.get(`motion.${gene}`)!].sort(), gene).toEqual(neutral(gene, options).sort());
     for (const [gene, options] of Object.entries(ICON_STYLES)) expect([...seen.get(`icon.${gene}`)!].sort(), gene).toEqual([...options].sort());
     for (const [gene, options] of Object.entries(GLYPH_STYLES)) expect([...seen.get(`glyph.${gene}`)!].sort(), gene).toEqual([...options].sort());
   });
@@ -235,17 +238,20 @@ describe('pager (step indicator) variants', () => {
 });
 
 describe('selection controls (tabs, segmented, tab bar)', () => {
-  const FAMILY: Record<string, string> = { pill: 'fill', tonal: 'fill', outline: 'fill', solid: 'fill', underline: 'line', sub: 'line', topline: 'line', dot: 'dot' };
+  const FAMILY: Record<string, string> = { pill: 'fill', tonal: 'fill', outline: 'fill', solid: 'fill', underline: 'line', sub: 'line', topline: 'line', bar: 'line', dot: 'dot', bold: 'dot' };
   it('every indicator turns up, and one brand marks selection in one family', () => {
     const seen = new Map<string, Set<string>>();
     for (const intent of INTENTS)
       for (const g of shuffles(intent, 6)) {
-        for (const id of ['tabs', 'segmented', 'tab-bar'])
+        for (const id of ['tabs', 'segmented', 'tab-bar', 'side-nav'])
           for (const [gene, v] of Object.entries(g[id]!)) seen.set(`${id}.${gene}`, (seen.get(`${id}.${gene}`) ?? new Set()).add(v));
         const t = g.tabs!.indicator!;
         const b = g['tab-bar']!.indicator!;
         if (t !== 'dot' && b !== 'dot') expect(FAMILY[t], `${t} tabs, ${b} bar`).toBe(FAMILY[b]);
         if (t === 'underline') expect(g.tabs!.track).toBe('line');
+        const n = g['side-nav']!;
+        if (FAMILY[n.indicator!] !== 'dot' && FAMILY[t] !== 'dot') expect(FAMILY[n.indicator!], `${n.indicator} menu, ${t} tabs`).toBe(FAMILY[t]);
+        if (intent.elevation === 'shadow') expect(n.rail).toBe('none');
         if (g.segmented!.mark === 'check') expect(g.segmented!.style).toBe('outlined');
         if (g['tab-bar']!.icon === 'fill-active') expect(['pill', 'solid']).not.toContain(b);
         if (intent.shape === 'sharp') expect([t, b, g.segmented!.mark]).not.toContain('dot');
@@ -255,5 +261,7 @@ describe('selection controls (tabs, segmented, tab bar)', () => {
     expect(seen.get('segmented.mark')!.size).toBe(3);
     expect(seen.get('tab-bar.indicator')!.size).toBe(5);
     expect(seen.get('tab-bar.icon')!.size).toBe(2);
+    expect(seen.get('side-nav.indicator')!.size).toBe(6);
+    expect(seen.get('side-nav.header')!.size).toBe(3);
   });
 });

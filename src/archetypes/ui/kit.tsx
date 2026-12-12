@@ -97,6 +97,7 @@ import { iconStrokeOf, type GLYPH_STYLES, type GlyphMeaning } from '../../engine
 import { useTheme } from '../../runtime/theme';
 import { Tap, Txt } from './primitives';
 import { framesOf, framesStyle, NATIVE_DRIVER, Selectable } from './motion';
+import { usePressFeedback } from './press';
 
 /**
  * The modern layer on top of the primitives: one line-icon family at one
@@ -325,11 +326,13 @@ export const Pressy = ({
   const theme = useTheme();
   // 0 at rest, 1 pressed; the brand's press style (shrink, dim, sink) maps it.
   const pressed = useRef(new Animated.Value(0)).current;
+  const feedback = usePressFeedback();
   const spring = theme.ui.spring;
   const to = (v: number) =>
     spring.speed === 0 ? pressed.setValue(v) : Animated.spring(pressed, { toValue: v, useNativeDriver: NATIVE_DRIVER, ...spring }).start();
   return (
     <Pressable
+      {...feedback.props}
       onPress={onPress}
       onPressIn={() => to(1)}
       onPressOut={() => to(0)}
@@ -338,7 +341,7 @@ export const Pressy = ({
       aria-selected={accessibilityState?.selected}
       aria-pressed={accessibilityState?.pressed}
       aria-checked={accessibilityState?.checked}
-      style={outer}
+      style={[feedback.style, outer]}
     >
       <Animated.View style={[style, framesStyle(pressed, framesOf(theme, 'press', 0))]}>{children}</Animated.View>
     </Pressable>
@@ -525,6 +528,30 @@ export const ListRow = ({
   );
 };
 
+/**
+ * A group of list rows. The brand's `group` gene draws it edge to edge between
+ * two hairlines (M3 lists), or as a rounded card inset from the page edges
+ * (iOS inset grouped). An optional title sits above it, like a section label.
+ */
+export const ListGroup = ({ title, children }: { title?: string; children: ReactNode }) => {
+  const theme = useTheme();
+  const inset = theme.genes['list-row']?.group === 'inset';
+  return (
+    <View accessibilityRole={title ? 'list' : undefined} accessibilityLabel={title} style={{ gap: theme.ui.space.tight }}>
+      {title ? <Txt variant="label" style={{ paddingHorizontal: inset ? theme.ui.space.inset : 0 }}>{title}</Txt> : null}
+      <View
+        style={
+          inset
+            ? [{ borderRadius: theme.shape.surface, paddingHorizontal: theme.ui.space.inset, overflow: 'hidden' }, theme.surface(1)]
+            : { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border }
+        }
+      >
+        {children}
+      </View>
+    </View>
+  );
+};
+
 /** A date tile for schedule rows. Genes: stacked (tinted) or badge (accent fill). */
 export const DateTile = memo(({ iso }: { iso: string }) => {
   const theme = useTheme();
@@ -649,7 +676,7 @@ export const Skeleton = ({ blocks = ['hero', 'row', 'row', 'card'] }: { blocks?:
   const u = theme.ui;
   const pulse = useRef(new Animated.Value(u.skeleton.min)).current;
   useEffect(() => {
-    if (u.skeleton.pulse === 0) return;
+    if (u.skeleton.pulse === 0 || theme.genes.skeleton?.shimmer === 'still') return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, { toValue: u.skeleton.max, duration: u.skeleton.pulse, useNativeDriver: NATIVE_DRIVER }),
@@ -658,19 +685,20 @@ export const Skeleton = ({ blocks = ['hero', 'row', 'row', 'card'] }: { blocks?:
     );
     loop.start();
     return () => loop.stop();
-  }, [pulse, u.skeleton]);
+  }, [pulse, u.skeleton, theme.genes.skeleton?.shimmer]);
   const height: Record<SkeletonBlock, number> = {
     hero: u.orb.core,
     row: theme.system.size.row2 + 2 * u.space.stack,
     card: u.chart.md + 2 * theme.system.inset,
     chart: u.chart.md,
   };
+  const square = theme.genes.skeleton?.ends === 'square';
   const line = (fraction: `${number}%`, h: number) => (
-    <View style={{ width: fraction, height: h, borderRadius: h / 2, backgroundColor: theme.colors.surfaceAlt }} />
+    <View style={{ width: fraction, height: h, borderRadius: square ? theme.system.radius.sm : h / 2, backgroundColor: theme.colors.surfaceAlt }} />
   );
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading" aria-busy style={{ flex: 1, backgroundColor: theme.colors.bg, padding: u.space.gutter, gap: u.space.inset }}>
-      <Animated.View style={{ opacity: pulse, gap: u.space.inset }}>
+      <Animated.View style={{ opacity: theme.genes.skeleton?.shimmer === 'still' ? u.skeleton.max : pulse, gap: u.space.inset }}>
         {line('45%', theme.type.caption.lineHeight as number)}
         {line('70%', theme.type.display.lineHeight as number)}
         {blocks.map((b, i) => (

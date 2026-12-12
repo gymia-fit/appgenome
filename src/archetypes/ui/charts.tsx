@@ -1,12 +1,33 @@
 import { useId } from 'react';
-import { View } from 'react-native';
-import Svg, { Circle, Defs, G, LinearGradient, Path, Polyline, Stop } from 'react-native-svg';
+import { StyleSheet, View } from 'react-native';
+import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useTheme } from '../../runtime/theme';
 import { Txt } from './primitives';
 
 /** Small SVG charts drawn from tokens. No chart library, no hardcoded colours. */
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+/** Arcs and bars cap the way the brand's progress bars end. */
+const capOf = (ends: string | undefined): 'round' | 'butt' => (ends === 'square' ? 'butt' : 'round');
+
+/** Horizontal guide lines behind a chart: a quarter, half and three quarters up. */
+const GRID_STOPS = [0.25, 0.5, 0.75] as const;
+
+/** A smooth path through the points (Catmull-Rom as cubic Béziers), so the curve passes through every value. */
+const smoothPath = (pts: readonly (readonly [number, number])[]): string => {
+  const d = [`M ${pts[0]![0]} ${pts[0]![1]}`];
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const p0 = pts[i - 1] ?? pts[i]!;
+    const p1 = pts[i]!;
+    const p2 = pts[i + 1]!;
+    const p3 = pts[i + 2] ?? p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d.push(`C ${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${p2[0]} ${p2[1]}`);
+  }
+  return d.join(' ');
+};
 
 /** Progress ring. `value` 0..1 (values above 1 show as full in the warning colour). */
 /** SVG coordinate width for line charts (they scale to 100% of the container); not a screen size. */
@@ -32,7 +53,7 @@ export const Ring = ({ value, size: px, stroke: sw, color, label, sub }: { value
           stroke={over ? theme.colors.danger : color ?? theme.colors.accent}
           strokeWidth={stroke}
           fill="none"
-          strokeLinecap="round"
+          strokeLinecap={capOf(theme.genes.progress?.ends)}
           strokeDasharray={`${c} ${c}`}
           strokeDashoffset={c * (1 - clamp01(value))}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
@@ -66,7 +87,7 @@ export const RingStack = ({ rings, size: px }: { rings: { value: number; color: 
               stroke={ring.value > 1 ? theme.colors.danger : ring.color}
               strokeWidth={stroke}
               fill="none"
-              strokeLinecap="round"
+              strokeLinecap={capOf(theme.genes.progress?.ends)}
               strokeDasharray={`${c} ${c}`}
               strokeDashoffset={c * (1 - clamp01(ring.value))}
               transform={`rotate(-90 ${size / 2} ${size / 2})`}
@@ -98,8 +119,8 @@ export const Gauge = ({ value, size: px, label, sub }: { value: number; size?: n
   return (
     <View style={{ width: size, height: size * 0.86, alignItems: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
-        <Path d={arc(start, start + sweep)} stroke={theme.colors.surfaceAlt} strokeWidth={stroke} fill="none" strokeLinecap="round" />
-        {value > 0 ? <Path d={arc(start, end)} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round" /> : null}
+        <Path d={arc(start, start + sweep)} stroke={theme.colors.surfaceAlt} strokeWidth={stroke} fill="none" strokeLinecap={capOf(theme.genes.progress?.ends)} />
+        {value > 0 ? <Path d={arc(start, end)} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap={capOf(theme.genes.progress?.ends)} /> : null}
       </Svg>
       <View style={{ position: 'absolute', top: size * 0.3, alignItems: 'center' }}>
         <Txt variant="number">{label}</Txt>
@@ -110,7 +131,9 @@ export const Gauge = ({ value, size: px, label, sub }: { value: number; size?: n
 };
 
 /**
- * Line chart with soft area fill. Give it an `accessibilityLabel` (what the line
+ * Line chart. Its genes choose a smooth curve or straight segments, a soft
+ * area under the line or none, guide lines or none, and dots on every point,
+ * the latest only, or none. Give it an `accessibilityLabel` (what the line
  * says: "Done per day, up from 2 to 5") and it is one image to screen readers;
  * without one it is decoration. Every chart has its own gradient, so two on one
  * web page never share one.
@@ -139,8 +162,11 @@ export const LineChart = ({
   const span = max - min || 1;
   const pad = theme.ui.track.thick;
   const pts = values.map((v, i) => [pad + (i / (values.length - 1)) * (width - pad * 2), pad + (1 - (v - min) / span) * (height - pad * 2)] as const);
-  const line = pts.map(([x, y]) => `${x},${y}`).join(' ');
-  const area = `M ${pts[0]![0]} ${height} L ${pts.map(([x, y]) => `${x} ${y}`).join(' L ')} L ${pts[pts.length - 1]![0]} ${height} Z`;
+  const genes = theme.genes.chart;
+  const smooth = genes?.line !== 'straight';
+  const stroke = smooth ? smoothPath(pts) : `M ${pts.map(([x, y]) => `${x} ${y}`).join(' L ')}`;
+  const area = `${stroke} L ${pts[pts.length - 1]![0]} ${height} L ${pts[0]![0]} ${height} Z`;
+  const dots = !showDots ? 'none' : genes?.dots ?? 'last';
   const chart = (
     <Svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
       <Defs>
@@ -149,9 +175,16 @@ export const LineChart = ({
           <Stop offset="1" stopColor={theme.colors.accent} stopOpacity={0} />
         </LinearGradient>
       </Defs>
-      <Path d={area} fill={`url(#${id})`} />
-      <Polyline points={line} fill="none" stroke={theme.colors.accent} strokeWidth={theme.ui.track.line + theme.system.iconStroke / 4} strokeLinejoin="round" />
-      {showDots ? pts.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={i === pts.length - 1 ? 4.5 : 2.5} fill={theme.colors.accent} />) : null}
+      {genes?.grid === 'lines'
+        ? GRID_STOPS.map((f) => <Path key={f} d={`M 0 ${height * f} L ${width} ${height * f}`} stroke={theme.colors.border} strokeWidth={StyleSheet.hairlineWidth} />)
+        : null}
+      {genes?.fill === 'none' ? null : <Path d={area} fill={`url(#${id})`} />}
+      <Path d={stroke} fill="none" stroke={theme.colors.accent} strokeWidth={theme.ui.track.line + theme.system.iconStroke / 4} strokeLinejoin="round" strokeLinecap={capOf(theme.genes.progress?.ends)} />
+      {dots === 'none'
+        ? null
+        : pts.map(([x, y], i) =>
+            dots === 'all' || i === pts.length - 1 ? <Circle key={i} cx={x} cy={y} r={i === pts.length - 1 ? theme.ui.track.thick : theme.ui.track.line} fill={theme.colors.accent} /> : null,
+          )}
     </Svg>
   );
   return accessibilityLabel ? (

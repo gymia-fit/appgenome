@@ -6,9 +6,9 @@ import { Icon } from '../archetypes/ui/kit';
 import { Staggered } from '../archetypes/ui/motion';
 import { Row } from '../archetypes/ui/primitives';
 import { controlFor, GLYPH_STYLES, ICON_STYLES, MOTION_STYLES, type FieldAsk } from '../engine/behaviour';
-import { completeGenome } from '../engine/components';
+import { genomeFor, specFor } from '../engine/platform-spec';
 import type { AppSpec } from '../engine/spec';
-import { Btn, T, useSite } from './chrome';
+import { Btn, T, usePreviewPlatform, useSite } from './chrome';
 import { SHOWCASE } from './Showcase';
 import { PREVIEW_WIDTH, Themed } from './Themed';
 
@@ -55,7 +55,8 @@ const BookingForm = () => {
 
 const Column = ({ title, spec, run }: { title: string; spec: AppSpec; run: number }) => {
   const { theme } = useSite();
-  const genome = useMemo(() => completeGenome(spec.components, spec.tokens), [spec]);
+  const platform = usePreviewPlatform();
+  const genome = useMemo(() => genomeFor(specFor(spec, platform)), [spec, platform]);
   const controls = ASKS.map(({ name, ask }) => `${name}: ${controlFor(genome, ask).control}`).join(' · ');
   const icons = (Object.keys(ICON_STYLES) as (keyof typeof ICON_STYLES)[]).map((k) => genome.icon?.[k] ?? ICON_STYLES[k][0]).join(' · ');
   const glyphs = (['chat', 'profile', 'home', 'progress', 'shop', 'arrows'] as const).map((k) => `${k} ${genome.glyph?.[k] ?? GLYPH_STYLES[k][0]}`).join(' · ');
