@@ -17,45 +17,42 @@ export const HomeFocus = () => {
   const nav = useNav();
   const theme = useTheme();
   const { copy } = useApp();
-  if (!m.ready) return <Skeleton blocks={[260, 88]} />;
-  const size = 200;
+  if (!m.ready) return <Skeleton blocks={['hero', 'row']} />;
+  const orb = theme.ui.orb;
   return (
     <Page>
       <ScreenTitle overline={todayLine()} title={copy.greeting(m.member.name)} />
-      <View style={{ alignItems: 'center', gap: theme.gap(6), paddingTop: theme.gap(6) }}>
+      <View style={{ alignItems: 'center', gap: theme.ui.space.section, paddingTop: theme.ui.space.section }}>
         {blocks.map((id) => {
           switch (id) {
             case 'big-start':
               return m.suggested ? (
-                <View key={id} style={{ alignItems: 'center', gap: theme.gap(3) }}>
+                <View key={id} style={{ alignItems: 'center', gap: theme.ui.space.stack }}>
                   {/* Halo rings: the one thing to do, framed, no extra words. */}
-                  <View style={{ width: size + 56, height: size + 56, borderRadius: (size + 56) / 2, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <View style={{ width: size + 24, height: size + 24, borderRadius: (size + 24) / 2, backgroundColor: `${theme.colors.accent}33`, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: orb.halo, height: orb.halo, borderRadius: orb.halo / 2, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: orb.ring, height: orb.ring, borderRadius: orb.ring / 2, backgroundColor: theme.ui.accentRing, alignItems: 'center', justifyContent: 'center' }}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`${copy.start}: ${m.suggested.title}`}
                     onPress={() => { m.start(m.suggested!.id); nav.go('session'); }}
                     style={({ pressed }) => ({
-                      width: size,
-                      height: size,
-                      borderRadius: size / 2,
+                      width: orb.core,
+                      height: orb.core,
+                      borderRadius: orb.core / 2,
                       backgroundColor: theme.colors.accent,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      transform: [{ scale: pressed ? 0.96 : 1 }],
-                      gap: theme.gap(2),
-                      shadowColor: theme.colors.accent,
-                      shadowOpacity: 0.35,
-                      shadowRadius: 24,
-                      shadowOffset: { width: 0, height: 10 },
+                      transform: [{ scale: pressed ? theme.ui.pressedScale : 1 }],
+                      gap: theme.ui.space.inline,
+                      ...theme.lift('glow'),
                     })}
                   >
-                    <Icon name="session" size={40} color={theme.colors.onAccent} strokeWidth={2.25} />
-                    <Txt color={theme.colors.onAccent} style={{ textAlign: 'center', fontSize: 20, lineHeight: 26, fontWeight: '800' }}>{copy.start}</Txt>
+                    <Icon name="session" size="xl" color={theme.colors.onAccent} />
+                    <Txt variant="headline" color={theme.colors.onAccent} style={{ textAlign: 'center', fontWeight: theme.ui.weight.heavy }}>{copy.start}</Txt>
                   </Pressable>
                   </View>
                   </View>
-                  <Txt variant="title" style={{ marginTop: theme.gap(2) }}>{m.suggested.title}</Txt>
+                  <Txt variant="title" style={{ marginTop: theme.ui.space.inline }}>{m.suggested.title}</Txt>
                   <Txt muted>{m.suggested.minutes} min · {m.suggested.focus}</Txt>
                 </View>
               ) : null;

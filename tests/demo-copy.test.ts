@@ -49,3 +49,15 @@ describe('copy per gym type', () => {
     expect(copyFor('hype').greeting('Alex')).toBe(copyFor('hype', 'crossfit').greeting('Alex'));
   });
 });
+
+describe('archetypes hold no gym-type wording', () => {
+  it('words like "practice" or "WOD" come from copy.ts, never from a screen', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const dir = 'src/archetypes/screens';
+    const leaks = readdirSync(dir).flatMap((f) => {
+      const code = readFileSync(`${dir}/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      return [...code.matchAll(/(['"`>])[^'"`<{]*\b(practi[cs]e|practices|WODs?|on the mat)\b[^'"`<]*/gi)].map((m) => m[0].trim()).filter((t) => !/^['"`][a-z-]+$/.test(t)).map((t) => `${f}: ${t}`);
+    });
+    expect(leaks).toEqual([]);
+  });
+});

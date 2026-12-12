@@ -17,7 +17,7 @@ const Chooser = ({ styles }: { styles: string[] }) => {
     <Page>
       {nav.canGoBack ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={nav.back} style={{ alignSelf: 'flex-start', minHeight: theme.system.size.touch, justifyContent: 'center' }}>
-          <Txt color={theme.colors.accent} style={{ fontWeight: '700' }}>✕ Close</Txt>
+          <Txt color={theme.colors.accent} style={{ fontWeight: theme.ui.weight.bold }}>✕ Close</Txt>
         </Pressable>
       ) : null}
       <Txt variant="display">{copy.pickWorkout}</Txt>
@@ -53,7 +53,7 @@ const Finish = ({ withNote }: { withNote: boolean }) => {
           placeholderTextColor={theme.colors.textMuted}
           multiline
           accessibilityLabel="Session note"
-          style={[theme.type.body, { minHeight: 90, padding: theme.gap(3), borderRadius: theme.radius, backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: 1 }]}
+          style={[theme.type.body, { minHeight: theme.ui.chart.sm, padding: theme.ui.space.stack, borderRadius: theme.shape.surface, backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: 1 }]}
         />
       ) : null}
       <Button label={copy.finish} onPress={() => { void s.finish(note); nav.switchTo('home'); }} />
@@ -68,7 +68,7 @@ const Stepper = ({ label, value, step, onChange, suffix }: { label: string; valu
       accessibilityRole="button"
       accessibilityLabel={`${delta > 0 ? 'Increase' : 'Decrease'} ${label}`}
       onPress={() => onChange(Math.max(0, value + delta))}
-      style={{ width: 52, height: 52, borderRadius: theme.radius, backgroundColor: theme.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: theme.system.size.button, height: theme.system.size.button, borderRadius: theme.shape.button, backgroundColor: theme.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}
     >
       <Txt variant="title">{text}</Txt>
     </Pressable>
@@ -76,9 +76,9 @@ const Stepper = ({ label, value, step, onChange, suffix }: { label: string; valu
   return (
     <Card style={{ flex: 1, alignItems: 'center' }}>
       <Txt variant="label">{label}</Txt>
-      <Row gap={2}>
+      <Row gap="inline">
         {btn('−', -step)}
-        <Txt variant="title" style={{ minWidth: 64, textAlign: 'center' }}>{value}{suffix}</Txt>
+        <Txt variant="title" style={{ minWidth: theme.ui.column.narrow, textAlign: 'center' }}>{value}{suffix}</Txt>
         {btn('+', step)}
       </Row>
     </Card>
@@ -111,19 +111,19 @@ export const SessionHud = () => {
       </Row>
       <ProgressLine value={s.progress} />
       {s.session.phase === 'rest' ? (
-        <Card tone="alt" style={{ alignItems: 'center', paddingVertical: theme.gap(8) }}>
+        <Card tone="alt" style={{ alignItems: 'center', paddingVertical: theme.ui.space.section }}>
           <Txt variant="label">{copy.rest}</Txt>
-          <Txt variant="number" style={{ fontSize: 88, lineHeight: 96 }}>{s.restLeft}</Txt>
+          <Txt variant="number" style={{ fontSize: theme.ui.type.timer.size, lineHeight: theme.ui.type.timer.lineHeight }}>{s.restLeft}</Txt>
           <Button label={copy.skip} kind="secondary" onPress={s.skipRest} />
         </Card>
       ) : (
         <>
           <View>
             <Txt variant="label">Set {s.session.setIndex + 1} of {e.sets}</Txt>
-            <Txt variant="display" style={{ fontSize: 44, lineHeight: 50 }}>{e.name}</Txt>
+            <Txt variant="display" style={{ fontSize: theme.ui.type.timerSub.size, lineHeight: theme.ui.type.timerSub.lineHeight }}>{e.name}</Txt>
             <Txt muted>Target {e.target}{e.timed ? ' s' : ' reps'} · rest {e.restSeconds}s</Txt>
           </View>
-          <Row gap={2}>
+          <Row gap="inline">
             {e.timed ? null : <Stepper label="Load" value={load} step={2.5} onChange={setLoad} suffix="kg" />}
             <Stepper label={e.timed ? 'Seconds' : 'Reps'} value={reps} step={1} onChange={setReps} suffix="" />
           </Row>
@@ -169,7 +169,7 @@ export const SessionFlow = () => {
 
   if (!s.active || !s.session) return <Chooser styles={['flow', 'mobility']} />;
   if (s.session.phase === 'done') return <Finish withNote />;
-  const size = 220;
+  const size = theme.ui.ring.xl;
   return (
     <Page>
       <Row style={{ justifyContent: 'space-between' }}>
@@ -178,18 +178,18 @@ export const SessionFlow = () => {
           <Txt muted>Close</Txt>
         </Pressable>
       </Row>
-      <View style={{ alignItems: 'center', gap: theme.gap(5), paddingVertical: theme.gap(6) }}>
+      <View style={{ alignItems: 'center', gap: theme.ui.space.section, paddingVertical: theme.ui.space.section }}>
         <View
           style={{
             width: size,
             height: size,
             borderRadius: size / 2,
-            borderWidth: 10,
+            borderWidth: theme.ui.ring.stroke,
             borderColor: s.session.phase === 'rest' ? theme.colors.border : theme.colors.accent,
             backgroundColor: theme.colors.accentSoft,
             alignItems: 'center',
             justifyContent: 'center',
-            padding: theme.gap(4),
+            padding: theme.ui.space.inset,
           }}
         >
           {s.session.phase === 'rest' ? (

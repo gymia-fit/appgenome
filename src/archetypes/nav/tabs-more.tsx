@@ -27,27 +27,27 @@ export const TabsMore = () => {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       {!isFlow ? (
-        <TopBar leading={isTab ? <Brandmark size={28} /> : <BackButton />} trailing={!destinations.includes('profile') && atRoot ? <ProfileButton /> : null} />
+        <TopBar leading={isTab ? <Brandmark /> : <BackButton />} trailing={!destinations.includes('profile') && atRoot ? <ProfileButton /> : null} />
       ) : null}
       <View style={{ flex: 1 }}>
         <CurrentScreen />
       </View>
       {moreOpen ? (
-        <Pressable accessibilityLabel="Close more" onPress={() => setMoreOpen(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#0009', justifyContent: 'flex-end' }}>
-          <Pressable onPress={() => undefined} style={{ backgroundColor: theme.colors.surface, borderTopLeftRadius: theme.system.radius.xl + 8, borderTopRightRadius: theme.system.radius.xl + 8, padding: theme.gap(4), paddingTop: theme.gap(2), paddingBottom: theme.gap(24), gap: theme.gap(4) }}>
-            <View style={{ alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: theme.colors.border }} />
+        <Pressable accessibilityLabel="Close more" onPress={() => setMoreOpen(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.ui.overlay, justifyContent: 'flex-end', zIndex: theme.ui.z.overlay }}>
+          <Pressable onPress={() => undefined} style={{ backgroundColor: theme.colors.surface, borderTopLeftRadius: theme.system.radius.xl, borderTopRightRadius: theme.system.radius.xl, padding: theme.ui.space.gutter, paddingTop: theme.ui.space.inline, paddingBottom: theme.ui.space.pageEnd, gap: theme.ui.space.inset }}>
+            <View style={{ alignSelf: 'center', width: theme.ui.sheetHandle.width, height: theme.ui.sheetHandle.height, borderRadius: theme.ui.sheetHandle.height / 2, backgroundColor: theme.colors.border }} />
             <Txt variant="title">More</Txt>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: theme.gap(4) }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: theme.ui.space.inset }}>
               {rest.map((intent) => (
                 <Pressy
                   key={intent}
                   onPress={() => { setMoreOpen(false); nav.switchTo(intent); }}
                   accessibilityLabel={labelOf(intent)}
                   outer={{ width: '33.33%' }}
-                  style={{ alignItems: 'center', gap: theme.gap(2) }}
+                  style={{ alignItems: 'center', gap: theme.ui.space.inline }}
                 >
-                  <IconTile icon={intent} size={56} tone={nav.route.intent === intent ? 'accent' : 'soft'} />
-                  <Txt variant="caption" color={theme.colors.text} style={{ fontWeight: '600' }}>{labelOf(intent)}</Txt>
+                  <IconTile icon={intent} large tone={nav.route.intent === intent ? 'accent' : 'soft'} />
+                  <Txt variant="caption" color={theme.colors.text} style={{ fontWeight: theme.ui.weight.strong }}>{labelOf(intent)}</Txt>
                 </Pressy>
               ))}
             </View>

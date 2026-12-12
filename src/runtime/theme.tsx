@@ -1,7 +1,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import type { TextStyle } from 'react-native';
+import type { TextStyle, ViewStyle } from 'react-native';
 import { ensureContrast, hexToOklch, shift, type ColorTokens } from '../engine/color';
-import { CAPS_TRACKING, systemFor, type DesignSystem } from '../engine/design-rules';
+import { defaultGenome, type Genome } from '../engine/components';
+import { CAPS_TRACKING, systemFor, type DesignSystem, type Shadow, type UiTokens } from '../engine/design-rules';
 import { findFont, typeFitFor, type Catalog, type FontPairingDef } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
 import { familyFor } from './fonts';
@@ -20,6 +21,16 @@ export type Theme = {
   motion: AppSpec['tokens']['motion'];
   /** Every derived size and colour, rules applied (see engine/design-rules.ts). */
   system: DesignSystem;
+  /** Component tokens: spacing roles, sizes, media colours, elevation (engine/design-rules.ts). */
+  ui: UiTokens;
+  /** The app's component genome: which variant of each component it uses (engine/components.ts). */
+  genes: Genome;
+  /** Resolved from the genome, so components never decide a shape or fill themselves. */
+  shape: { button: number; chip: number; tile: number; surface: number };
+  /** Surface style for the genome's fill (outlined / tonal / raised / flat) at an elevation level. */
+  surface: (level?: 0 | 1 | 2 | 3) => ViewStyle;
+  /** Shadow style for an elevation level, or the accent glow for the one primary action. */
+  lift: (level: 0 | 1 | 2 | 3 | 'glow') => ViewStyle;
   /** Three chart colours: the accent and two tints of it, contrast-checked on surface. */
   series: [string, string, string];
   type: {
@@ -32,8 +43,17 @@ export type Theme = {
     headline: TextStyle;
     /** Secondary line under a title, metadata, timestamps. Muted by default. */
     caption: TextStyle;
+    /** Tab labels and badges. */
+    micro: TextStyle;
+    /** A mid-size number inside a card. */
+    stat: TextStyle;
   };
 };
+
+const shadowStyle = (x: Shadow): ViewStyle =>
+  x.opacity === 0
+    ? {}
+    : { shadowColor: x.color, shadowOpacity: x.opacity, shadowRadius: x.radius, shadowOffset: { width: 0, height: x.offsetY }, elevation: x.android };
 
 const FALLBACK_FONT: FontPairingDef = {
   id: 'fallback',
@@ -58,7 +78,31 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
     (font.display.uppercase ? CAPS_TRACKING * size : base) + font.display.letterSpacing;
   // Chart series: same lightness and chroma as the accent, hue rotated, so no series dominates.
   const base = hexToOklch(colors.accent);
+  const ui = system.ui;
+  const genes = spec.components ?? defaultGenome(spec.tokens);
+  const r = system.radius;
+  const shapeRadius = (gene: string | undefined, height: number) =>
+    gene === 'pill' || gene === 'circle' ? height / 2 : gene === 'square' ? Math.min(r.sm, height / 2) : Math.min(r.md, height / 2);
+  const corner = { sm: r.sm, md: r.md, lg: r.lg, xl: r.xl }[genes.surface?.corner as 'sm' | 'md' | 'lg' | 'xl'] ?? r.lg;
+  const lift = (level: 0 | 1 | 2 | 3 | 'glow'): ViewStyle => shadowStyle(level === 'glow' ? ui.glow : ui.elevation[level]);
+  const surface = (level: 0 | 1 | 2 | 3 = 1): ViewStyle => {
+    const fill = genes.surface?.fill;
+    if (fill === 'outlined') return { backgroundColor: colors.surface, borderWidth: system.border.width || 1, borderColor: system.border.subtle };
+    if (fill === 'raised') return { backgroundColor: colors.surface, ...lift(level) };
+    if (fill === 'flat') return { backgroundColor: 'transparent' };
+    return { backgroundColor: level > 1 ? colors.surfaceAlt : colors.surface };
+  };
   return {
+    ui,
+    genes,
+    shape: {
+      button: shapeRadius(genes.button?.shape, system.size.button),
+      chip: shapeRadius(genes.chip?.shape, system.size.chip),
+      tile: shapeRadius(genes['icon-tile']?.shape, ui.leading),
+      surface: corner,
+    },
+    surface,
+    lift,
     scheme: spec.brand.scheme,
     colors,
     radius: system.radius.lg,
@@ -82,6 +126,8 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
       number: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.number.size, lineHeight: t.number.lineHeight, letterSpacing: t.number.letterSpacing, color: colors.text, fontVariant: ['tabular-nums'] },
       headline: { fontFamily: body, fontWeight: '600', fontSize: t.body.size + 1, lineHeight: t.body.lineHeight + 2, color: colors.text },
       caption: { fontFamily: body, fontSize: Math.max(13, t.caption.size), lineHeight: Math.max(13, t.caption.size) + 5, color: colors.textMuted },
+      micro: { fontFamily: body, fontWeight: ui.weight.strong, fontSize: ui.type.micro.size, lineHeight: ui.type.micro.lineHeight, color: colors.textMuted },
+      stat: { fontFamily: display, fontWeight: font.display.weight, fontSize: ui.type.stat.size, lineHeight: ui.type.stat.lineHeight, color: colors.text, fontVariant: ['tabular-nums'] },
     },
   };
 };

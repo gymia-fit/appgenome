@@ -39,8 +39,8 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       return (
         <Card>
           <Row>
-            <IconTile icon="streak" size={44} />
-            <Txt variant="number" color={theme.colors.accent} style={{ fontSize: 32, lineHeight: 36 }}>{m.streak}</Txt>
+            <IconTile icon="streak" />
+            <Txt variant="stat" color={theme.colors.accent}>{m.streak}</Txt>
             <Txt style={{ flex: 1 }}>{copy.streak(m.streak)}</Txt>
           </Row>
         </Card>
@@ -52,19 +52,19 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
             <Txt variant="label">Last 7 days</Txt>
             <Txt variant="label">{m.weekCount}/{m.goalPerWeek} goal</Txt>
           </Row>
-          <Bars values={m.week} labels={weekdayLabels(core.now())} height={56} />
+          <Bars values={m.week} labels={weekdayLabels(core.now())} />
         </Card>
       );
     case 'stats-row':
       return (
-        <Row gap={2}>
+        <Row gap="inline">
           {[
             ['streak', 'Streak', `${m.streak}d`],
             ['progress', 'This week', `${m.weekCount}`],
             ['clock', 'Last', m.lastSession ? `${m.lastSession.minutes}m` : '–'],
           ].map(([icon, label, value]) => (
             <Card key={label} style={{ flex: 1 }}>
-              <Icon name={icon!} size={18} color={theme.colors.accent} />
+              <Icon name={icon!} size="md" color={theme.colors.accent} />
               <Txt variant="title" style={{ fontVariant: ['tabular-nums'] }}>{value}</Txt>
               <Txt variant="caption">{label}</Txt>
             </Card>
@@ -73,9 +73,9 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       );
     case 'next-class':
       return m.nextClass ? (
-        <View style={{ gap: theme.gap(2) }}>
+        <View style={{ gap: theme.ui.space.inline }}>
           <SectionHeader title="Next class" action="Timetable" onAction={() => nav.go('classes')} />
-          <Card style={{ paddingVertical: theme.gap(1) }}>
+          <Card style={{ paddingVertical: theme.ui.space.tight }}>
             <ListRow
               leading={<DateTile iso={m.nextClass.startsAt} />}
               title={m.nextClass.title}
@@ -88,9 +88,9 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
     case 'top-post':
       return m.highlight ? (
         <Card onPress={() => nav.go('community')}>
-          <Row gap={3}>
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt style={{ fontWeight: '800', color: theme.colors.accent }}>{m.highlight.author.slice(0, 1)}</Txt>
+          <Row gap="stack">
+            <View style={{ width: theme.ui.leading, height: theme.ui.leading, borderRadius: theme.shape.tile, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Txt style={{ fontWeight: theme.ui.weight.heavy, color: theme.colors.accent }}>{m.highlight.author.slice(0, 1)}</Txt>
             </View>
             <View style={{ flex: 1 }}>
               <Txt variant="headline">{m.highlight.author}</Txt>
@@ -102,12 +102,12 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       ) : null;
     case 'programs-strip':
       return (
-        <View style={{ gap: theme.gap(2) }}>
+        <View style={{ gap: theme.ui.space.inline }}>
           <SectionHeader title="Programs" action="See all" onAction={() => nav.go('train')} />
-          <Row gap={2}>
+          <Row gap="inline">
             {m.programs.slice(0, 2).map((p) => (
               <Card key={p.id} tone="alt" style={{ flex: 1 }} onPress={() => nav.go('train')}>
-                <IconTile icon="train" size={36} />
+                <IconTile icon="train" />
                 <Txt variant="headline" numberOfLines={2}>{p.title}</Txt>
                 <Txt variant="caption">{p.weeks} weeks</Txt>
               </Card>
@@ -140,7 +140,7 @@ export const HomeDashboard = () => {
 const Section = ({ title, children, action, onAction }: { title: string; children: ReactNode; action?: string; onAction?: () => void }) => {
   const theme = useTheme();
   return (
-    <View style={{ gap: theme.gap(2.5) }}>
+    <View style={{ gap: theme.ui.space.stack }}>
       <SectionHeader title={title} action={action} onAction={onAction} />
       {children}
     </View>
@@ -154,22 +154,22 @@ const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
   switch (id) {
     case 'greeting-hero':
       return (
-        <PhotoHero photo={photo} eyebrow={todayLine()} title={copy.greeting(m.member.name)} meta={spec.brand.tagline} height={300} />
+        <PhotoHero photo={photo} eyebrow={todayLine()} title={copy.greeting(m.member.name)} meta={spec.brand.tagline} />
       );
     case 'practice-card':
       return m.suggested ? (
-        <Section title="Today's practice">
+        <Section title={copy.today}>
           <Card tone="soft" onPress={() => { m.start(m.suggested!.id); nav.go('session'); }} accessibilityLabel={`${copy.start}: ${m.suggested.title}`}>
-            <Row gap={4}>
-              <View style={{ flex: 1, gap: theme.gap(1) }}>
+            <Row gap="inset">
+              <View style={{ flex: 1, gap: theme.ui.space.tight }}>
                 <Txt variant="title">{m.suggested.title}</Txt>
-                <Row gap={1.5}>
-                  <Icon name="clock" size={14} color={theme.colors.textMuted} />
+                <Row gap="inline">
+                  <Icon name="clock" size="sm" color={theme.colors.textMuted} />
                   <Txt variant="caption">{m.suggested.minutes} min · {m.suggested.focus}</Txt>
                 </Row>
               </View>
-              <View accessibilityLabel={copy.start} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="session" size={22} color={theme.colors.onAccent} />
+              <View accessibilityLabel={copy.start} style={{ width: theme.ui.fab, height: theme.ui.fab, borderRadius: theme.shape.button === theme.system.size.button / 2 ? theme.ui.fab / 2 : theme.shape.button, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="session" size="lg" color={theme.colors.onAccent} />
               </View>
             </Row>
           </Card>
@@ -178,15 +178,15 @@ const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
     case 'week-dots':
       return (
         <Section title="This week">
-          <Row gap={2.5}>
+          <Row gap="stack">
             {m.week.map((count, i) => (
               <View
                 key={i}
                 accessibilityLabel={count > 0 ? 'practised' : 'rest day'}
-                style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: count > 0 ? theme.colors.accent : theme.colors.border }}
+                style={{ width: theme.ui.icon.xs, height: theme.ui.icon.xs, borderRadius: theme.ui.icon.xs / 2, backgroundColor: count > 0 ? theme.colors.accent : theme.colors.border }}
               />
             ))}
-            <Txt muted style={{ marginLeft: theme.gap(2) }}>{m.weekCount >= m.goalPerWeek ? `${m.weekCount} this week · goal met` : `${m.weekCount} of ${m.goalPerWeek}`}</Txt>
+            <Txt muted style={{ marginLeft: theme.ui.space.inline }}>{m.weekCount >= m.goalPerWeek ? `${m.weekCount} this week · goal met` : `${m.weekCount} of ${m.goalPerWeek}`}</Txt>
           </Row>
         </Section>
       );
@@ -194,7 +194,7 @@ const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       return (
         <Section title="Upcoming classes" action={m.classes.length > 4 && spec.screens.classes ? 'See all' : undefined} onAction={() => nav.go('classes')}>
           {/* A glance, not the timetable: the next few, then a way to the rest. */}
-          <Card style={{ paddingVertical: theme.gap(1) }}>
+          <Card style={{ paddingVertical: theme.ui.space.tight }}>
             {m.classes.slice(0, 4).map((c, i, all) => (
               <ListRow key={c.id} leading={<DateTile iso={c.startsAt} />} title={c.title} subtitle={`${timeOf(c.startsAt)} · ${c.coach}`} last={i === all.length - 1} />
             ))}
@@ -203,7 +203,7 @@ const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       );
     case 'intention':
       return (
-        <View style={{ paddingVertical: theme.gap(4), alignItems: 'center' }}>
+        <View style={{ paddingVertical: theme.ui.space.inset, alignItems: 'center' }}>
           <Txt variant="title" style={{ textAlign: 'center', fontStyle: 'italic' }}>{copy.intention}</Txt>
         </View>
       );

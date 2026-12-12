@@ -81,6 +81,8 @@ export const AppSpecSchema = z.object({
   }),
   screens: z.record(ScreenSpecSchema),
   copy: z.object({ tone: z.string() }),
+  /** Component genome (engine/components.ts). Absent = the brand's default genome. */
+  components: z.record(z.record(z.string())).optional(),
   locks: z.array(LockSchema),
   fingerprint: z.string(),
 });

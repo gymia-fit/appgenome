@@ -15,7 +15,7 @@ export const RailTop = () => {
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <TopBar leading={atRoot ? <Brandmark /> : <BackButton />} trailing={!spec.navigation.destinations.includes('profile') ? <ProfileButton /> : null} />
       {atRoot ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: theme.gap(2), padding: theme.gap(3) }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: theme.ui.space.inline, padding: theme.ui.space.stack }}>
           {spec.navigation.destinations.map((intent) => (
             <Chip key={intent} label={labelOf(intent)} active={nav.route.intent === intent} onPress={() => nav.switchTo(intent)} />
           ))}

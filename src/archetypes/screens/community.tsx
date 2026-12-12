@@ -19,8 +19,8 @@ export const CommunityLeaderboard = () => {
         {m.board.map((row, i) => (
           <View key={row.name}>
             {i > 0 ? <Divider /> : null}
-            <Row style={{ padding: theme.gap(3.5), backgroundColor: row.me ? theme.colors.accentSoft : 'transparent' }}>
-              <Txt variant="title" style={{ width: 32 }} color={i === 0 ? theme.colors.accent : undefined}>#{i + 1}</Txt>
+            <Row style={{ padding: theme.ui.space.inset, backgroundColor: row.me ? theme.colors.accentSoft : 'transparent' }}>
+              <Txt variant="title" style={{ width: theme.ui.avatar.sm }} color={i === 0 ? theme.colors.accent : undefined}>#{i + 1}</Txt>
               <Txt style={{ flex: 1, fontWeight: row.me ? '700' : '400' }}>{row.name}</Txt>
               <Txt variant="title">{row.sessions}</Txt>
             </Row>
@@ -61,15 +61,15 @@ export const CommunityCircle = () => {
           placeholderTextColor={theme.colors.textMuted}
           accessibilityLabel="Write a post"
           multiline
-          style={[theme.type.body, { minHeight: 60 }]}
+          style={[theme.type.body, { minHeight: theme.system.size.row2 }]}
         />
         <Button label="Share" kind="secondary" disabled={!text.trim()} onPress={() => { void m.createPost(text); setText(''); }} />
       </Card>
       {m.posts.length === 0 ? <Txt muted>{copy.empty}</Txt> : null}
       {m.posts.map((p) => (
-        <Card key={p.id} style={{ gap: theme.gap(3) }}>
+        <Card key={p.id} style={{ gap: theme.ui.space.stack }}>
           <Row>
-            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: theme.ui.avatar.sm, height: theme.ui.avatar.sm, borderRadius: theme.ui.avatar.sm / 2, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
               <Txt variant="title">{p.author[0]}</Txt>
             </View>
             <Txt variant="headline">{p.author}</Txt>

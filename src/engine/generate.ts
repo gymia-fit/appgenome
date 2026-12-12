@@ -1,3 +1,4 @@
+import { sampleGenome } from './components';
 import { intentFrom } from './design-rules';
 import { arrangeBlocks, arrangeDestinations } from './patterns';
 import { derivePalette, type Scheme } from './color';
@@ -29,6 +30,12 @@ export type GenerateOptions = {
   /** Previous version; its locked parts are preserved. */
   previous?: AppSpec;
   diversityWeight?: number;
+  /**
+   * Shuffle: how far below the best score a choice may land (0 = always the best).
+   * Every candidate is still eligible and rule-checked; this only widens the pick,
+   * and it also samples a fresh component genome.
+   */
+  explore?: number;
 };
 
 type Scored<T> = { item: T; score: number };
@@ -43,10 +50,18 @@ const pickBest = <T>(
   items: readonly T[],
   score: (item: T) => number,
   random: () => number,
+  jitter = JITTER,
 ): T | undefined => {
-  const scored: Scored<T>[] = items.map((item) => ({ item, score: score(item) + random() * JITTER }));
-  scored.sort((a, b) => b.score - a.score);
-  return scored[0]?.item;
+  if (jitter <= JITTER) {
+    const scored: Scored<T>[] = items.map((item) => ({ item, score: score(item) + random() * jitter }));
+    scored.sort((a, b) => b.score - a.score);
+    return scored[0]?.item;
+  }
+  // Shuffle: any candidate within `jitter` of the best is a fair pick.
+  const scored = items.map((item) => ({ item, score: score(item) }));
+  const best = Math.max(...scored.map((x) => x.score));
+  const near = scored.filter((x) => x.score >= best - jitter);
+  return near[Math.floor(random() * near.length)]?.item;
 };
 
 const diversityPenalty = (
@@ -103,6 +118,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
   const isLocked = (lock: Lock) => previous !== undefined && locks.has(lock);
   const seed = input.seed ?? hashString(input.id);
   const random = seededRandom(seed);
+  const jitter = options.explore ?? JITTER;
   const v = input.vector;
   const profile = findProfile(catalog, input.profile);
   if (input.profile && !profile) throw new Error(`unknown profile "${input.profile}"`);
@@ -145,6 +161,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
         (n.hiddenCost ?? 0) -
         diversityPenalty(v, others, (o) => o.navigation.archetype === n.id, weight),
       random,
+      jitter,
     );
   if (!nav) throw new Error('catalog has no navigation archetypes');
 
@@ -199,6 +216,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
           (profile?.screens?.[s.id] ?? 0) -
           diversityPenalty(v, others, (o) => o.screens[intent.id]?.archetype === s.id, weight),
         random,
+        jitter,
       );
     if (!archetype) continue;
     const blocks =
@@ -225,6 +243,8 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
     screens,
     copy: { tone },
     locks: [...locks],
+    // A shuffle samples a new genome; otherwise keep the one the owner already has.
+    ...(options.explore ? { components: sampleGenome(intent, random) } : previous?.components ? { components: previous.components } : {}),
   };
   return AppSpecSchema.parse({ ...withoutFingerprint, fingerprint: fingerprintOf(withoutFingerprint) });
 };

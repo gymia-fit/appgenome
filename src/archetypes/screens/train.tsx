@@ -23,29 +23,29 @@ export const TrainList = () => {
   return (
     <Page>
       <ScreenTitle overline={`${m.workouts.length} workouts`} title="Workouts" />
-      <Row gap={2} style={{ flexWrap: 'wrap' }}>
+      <Row gap="inline" style={{ flexWrap: 'wrap' }}>
         {STYLES.map((s) => (
           <Chip key={s} label={s[0]!.toUpperCase() + s.slice(1)} active={s === style} onPress={() => setStyle(s)} />
         ))}
       </Row>
-      <View style={{ gap: theme.gap(2) }}>
+      <View style={{ gap: theme.ui.space.inline }}>
         {list.map((w) => (
           <View key={w.id}>
             <Card onPress={() => setOpen(open === w.id ? null : w.id)} accessibilityLabel={w.title}>
-              <Row gap={3}>
-                <IconTile icon={w.style} size={48} />
-                <View style={{ flex: 1, gap: 2 }}>
+              <Row gap="stack">
+                <IconTile icon={w.style} />
+                <View style={{ flex: 1, gap: theme.ui.space.hairline }}>
                   <Txt variant="headline" numberOfLines={1}>{w.title}</Txt>
                   <Txt variant="caption" numberOfLines={1}>{w.focus}</Txt>
-                  <Row gap={1.5} style={{ marginTop: 2 }}>
-                    <Icon name="clock" size={13} color={theme.colors.textMuted} />
+                  <Row gap="inline" style={{ marginTop: theme.ui.space.hairline }}>
+                    <Icon name="clock" size="sm" color={theme.colors.textMuted} />
                     <Txt variant="caption">{w.minutes} min · {w.level[0]!.toUpperCase() + w.level.slice(1)}</Txt>
                   </Row>
                 </View>
-                <Icon name="next" size={18} color={theme.colors.textMuted} />
+                <Icon name="next" size="md" color={theme.colors.textMuted} />
               </Row>
               {open === w.id ? (
-                <View style={{ gap: theme.gap(2), marginTop: theme.gap(2) }}>
+                <View style={{ gap: theme.ui.space.inline, marginTop: theme.ui.space.inline }}>
                   {w.exercises.map((e) => (
                     <Row key={e.id} style={{ justifyContent: 'space-between' }}>
                       <Txt>{e.name}</Txt>
@@ -72,9 +72,9 @@ export const TrainCollections = () => {
   const { copy } = useApp();
   return (
     <Page>
-      <ScreenTitle title="Practices" />
+      <ScreenTitle title={copy.library} />
       {m.programs.map((p) => (
-        <Card key={p.id} tone="soft" style={{ gap: theme.gap(3) }}>
+        <Card key={p.id} tone="soft" style={{ gap: theme.ui.space.stack }}>
           <Txt variant="label">{p.weeks} weeks</Txt>
           <Txt variant="title">{p.title}</Txt>
           <Txt muted>{p.blurb}</Txt>
@@ -83,13 +83,13 @@ export const TrainCollections = () => {
             if (!w) return null;
             return (
               <Card key={id} onPress={() => { m.start(w.id); nav.go('session'); }} accessibilityLabel={`${copy.start}: ${w.title}`}>
-                <Row gap={3}>
-                  <IconTile icon={w.style} size={40} />
+                <Row gap="stack">
+                  <IconTile icon={w.style} />
                   <View style={{ flex: 1 }}>
                     <Txt variant="headline">{w.title}</Txt>
                     <Txt variant="caption">{w.minutes} min</Txt>
                   </View>
-                  <Icon name="session" size={18} color={theme.colors.accent} />
+                  <Icon name="session" size="md" color={theme.colors.accent} />
                 </Row>
               </Card>
             );

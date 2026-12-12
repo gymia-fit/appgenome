@@ -211,6 +211,35 @@ instead of wrapping. The `display-fit` rule checks that a 24-character
 greeting fits two lines on a 320 pt phone. An app loads only its own faces
 and weights, before its first paint.
 
+## Components and Shuffle
+
+Components never hold a number or a colour of their own. Every size, gap, radius,
+shadow, overlay and type weight is a named token in `DesignSystem.ui`
+(`src/engine/design-rules.ts`): spacing roles (`hairline`, `tight`, `inline`,
+`stack`, `inset`, `gutter`, `section`), one `leading` size for every row visual,
+elevation levels with brand-tinted shadows, on-media colours for text over photos.
+All of them come from the five design intents and the palette, and ten more rules
+check them (spacing hierarchy, 4 pt sizes, concentric radius, icon optical size,
+elevation order, on-photo contrast, sheet dimming, FAB clearance, press feedback).
+`tests/no-literals.test.ts` fails the build if `src/archetypes` contains a numeric
+or hex style literal, a string font weight or `theme.gap(n)`.
+
+Which variant of each component an app uses is its **component genome**
+(`src/engine/components.ts`). Atoms (surface, button, icon tile, chip, section
+label) have only their own genes; molecules (card, list row, date tile, section
+header) and organisms (photo hero, tab bar, top bar) also *use* other components.
+A component's code is its prefix, one letter per gene, and a hash over the codes of
+what it uses, so a new button shape changes the code of every hero and tab bar
+built on it. Seven link rules keep a genome coherent: one shape family across
+buttons, chips and tiles; surfaces that lift the way the brand does; at most one
+accent-filled component besides the primary button; and so on.
+
+**Shuffle** in the studio asks for another layout the rules allow: a new seed lets
+every structural pick land on any candidate close to the best score, and samples a
+new genome atoms-first through the link rules. Colours, fonts, voice and design
+intents stay locked, and the result must pass the validator or another seed is
+tried.
+
 ## Gym types
 
 The owner states one fact outright: what kind of gym it is. A catalog

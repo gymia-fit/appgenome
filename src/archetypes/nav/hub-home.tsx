@@ -28,7 +28,7 @@ export const HubHome = () => {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <TopBar
-        leading={atHome ? <Brandmark size={32} /> : <BackButton label={labelOf(spec.navigation.destinations[0]!)} />}
+        leading={atHome ? <Brandmark /> : <BackButton label={labelOf(spec.navigation.destinations[0]!)} />}
         trailing={
           <>
             {atHome ? <ProfileButton /> : null}
@@ -41,21 +41,21 @@ export const HubHome = () => {
       </View>
       {menuOpen ? (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.colors.bg }}>
-          <TopBar leading={<Brandmark size={32} />} trailing={<IconButton icon="close" label="Close menu" tone="filled" onPress={() => setMenuOpen(false)} />} />
-          <ScrollView contentContainerStyle={{ padding: theme.gap(4), gap: theme.gap(2) }}>
+          <TopBar leading={<Brandmark />} trailing={<IconButton icon="close" label="Close menu" tone="filled" onPress={() => setMenuOpen(false)} />} />
+          <ScrollView contentContainerStyle={{ padding: theme.ui.space.inset, gap: theme.ui.space.inline }}>
             {[spec.navigation.destinations[0]!, ...pages].map((intent, i) => (
               <Pressy
                 key={intent}
                 accessibilityRole="link"
                 accessibilityLabel={labelOf(intent)}
                 onPress={() => (i === 0 ? (setMenuOpen(false), nav.switchTo(intent)) : open(intent))}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: theme.gap(4), padding: theme.gap(3), borderRadius: theme.system.radius.lg, backgroundColor: nav.route.intent === intent ? theme.colors.accentSoft : 'transparent' }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inset, padding: theme.ui.space.stack, borderRadius: theme.system.radius.lg, backgroundColor: nav.route.intent === intent ? theme.colors.accentSoft : 'transparent' }}
               >
-                <IconTile icon={intent} size={48} tone={nav.route.intent === intent ? 'accent' : 'soft'} />
+                <IconTile icon={intent} tone={nav.route.intent === intent ? 'accent' : 'soft'} />
                 <Txt variant="title">{labelOf(intent)}</Txt>
               </Pressy>
             ))}
-            <Txt muted style={{ marginTop: theme.gap(6), paddingHorizontal: theme.gap(3) }}>{spec.brand.tagline}</Txt>
+            <Txt muted style={{ marginTop: theme.ui.space.section, paddingHorizontal: theme.ui.space.stack }}>{spec.brand.tagline}</Txt>
           </ScrollView>
         </View>
       ) : null}

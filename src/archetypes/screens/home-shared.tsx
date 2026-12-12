@@ -58,19 +58,19 @@ const CheckinPass = ({ m }: { m: HomeModel }) => {
   return (
     <Card onPress={() => setOpen((o) => !o)} accessibilityLabel={open ? 'Hide entry pass' : 'Show entry pass'}>
       <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-        <IconTile icon="pass" size={44} />
-        <View style={{ gap: 2, flex: 1 }}>
+        <IconTile icon="pass" />
+        <View style={{ gap: theme.ui.space.hairline, flex: 1 }}>
           <Txt variant="headline">{open ? 'Show this at the desk' : 'Entry pass'}</Txt>
           <Txt variant="caption">{open ? `${m.pass.name} · works offline` : 'Tap to check in · works offline'}</Txt>
         </View>
-        <Icon name="next" size={18} color={theme.colors.textMuted} />
+        <Icon name="next" size="md" color={theme.colors.textMuted} />
       </Row>
       {open ? (
-        <View style={{ alignItems: 'center', gap: theme.gap(2) }}>
-          <View style={{ padding: 12, backgroundColor: '#ffffff', borderRadius: Math.min(theme.radius, 12) }}>
-            <PassGrid code={m.pass.code} size={184} fg="#111111" bg="#ffffff" />
+        <View style={{ alignItems: 'center', gap: theme.ui.space.inline }}>
+          <View style={{ padding: theme.ui.space.stack, backgroundColor: theme.ui.media.codeBg, borderRadius: Math.min(theme.shape.surface, theme.ui.space.stack) }}>
+            <PassGrid code={m.pass.code} size={theme.ui.qr} fg={theme.ui.media.codeFg} bg={theme.ui.media.codeBg} />
           </View>
-          <Txt variant="number" style={{ letterSpacing: 4 }}>{m.pass.code}</Txt>
+          <Txt variant="number" style={{ letterSpacing: theme.ui.codeTracking }}>{m.pass.code}</Txt>
         </View>
       ) : null}
     </Card>
@@ -86,9 +86,9 @@ export const SharedHomeBlock = ({ id, m }: { id: string; m: HomeModel }) => {
     case 'announcement':
       return m.announcement ? (
         <Card tone="soft">
-          <Row gap={2}>
-            <Icon name="news" size={16} color={theme.colors.accent} />
-            <Txt variant="caption" color={theme.colors.accent} style={{ fontWeight: '700' }}>From the gym · {m.announcement.from}</Txt>
+          <Row gap="inline">
+            <Icon name="news" size="sm" color={theme.colors.accent} />
+            <Txt variant="caption" color={theme.colors.accent} style={{ fontWeight: theme.ui.weight.bold }}>From the gym · {m.announcement.from}</Txt>
           </Row>
           <Txt variant="title">{m.announcement.title}</Txt>
           <Txt muted>{m.announcement.body}</Txt>
@@ -101,14 +101,14 @@ export const SharedHomeBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       return (
         <Pressable onPress={() => nav.go('community')} accessibilityRole="button" accessibilityLabel={`${c.title}, ${c.done} of ${c.target}`}>
           <Card>
-            <Row gap={3}>
-              <IconTile icon="challenge" size={44} />
-              <View style={{ flex: 1, gap: 2 }}>
+            <Row gap="stack">
+              <IconTile icon="challenge" />
+              <View style={{ flex: 1, gap: theme.ui.space.hairline }}>
                 <Txt variant="headline" numberOfLines={2}>{c.title}</Txt>
                 <Txt variant="caption">{c.participants} in · {c.daysLeft} days left</Txt>
               </View>
             </Row>
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
+            <View style={{ height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
               <View style={{ width: `${Math.round(share * 100)}%`, height: '100%', backgroundColor: theme.colors.accent }} />
             </View>
             <Txt muted>{c.done} of {c.target} sessions{c.done >= c.target ? ' · done' : ''}</Txt>

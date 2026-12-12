@@ -21,18 +21,18 @@ export const ShopGrid = () => {
           <Txt muted>{m.lastOrder.orderId} · €{m.lastOrder.total}</Txt>
         </Card>
       ) : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.gap(2) }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.ui.space.inline }}>
         {m.products.map((p) => {
           const qty = m.lines.find((l) => l.productId === p.id)?.qty ?? 0;
           return (
             <Card key={p.id} style={{ width: '48%', flexGrow: 1 }}>
-              <View style={{ height: 70, borderRadius: theme.radius, backgroundColor: theme.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ height: theme.system.size.row2, borderRadius: theme.shape.surface, backgroundColor: theme.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
                 <Txt variant="label">{p.tag}</Txt>
               </View>
               <Txt numberOfLines={1}>{p.name}</Txt>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Txt variant="title">€{p.price}</Txt>
-                <Row gap={1.5}>
+                <Row gap="inline">
                   {qty > 0 ? (
                     <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${p.name}`} onPress={() => m.remove(p.id)}>
                       <Txt variant="title">−</Txt>
@@ -61,7 +61,7 @@ export const ProfileSettings = () => {
   const nav = useNav();
   const { spec, logo } = useApp();
   const [confirming, setConfirming] = useState(false);
-  if (!m.member || !m.settings) return <Skeleton blocks={[160, 120, 120]} />;
+  if (!m.member || !m.settings) return <Skeleton blocks={['card', 'card', 'card']} />;
   if (m.accountDeleted) {
     return (
       <Page>
@@ -85,7 +85,7 @@ export const ProfileSettings = () => {
   return (
     <Page>
       <Row>
-        <Image source={logo} style={{ width: 56, height: 56, borderRadius: theme.radius }} accessibilityLabel={`${spec.brand.name} logo`} />
+        <Image source={logo} style={{ width: theme.ui.avatar.md, height: theme.ui.avatar.md, borderRadius: theme.shape.tile }} accessibilityLabel={`${spec.brand.name} logo`} />
         <View style={{ flex: 1 }}>
           <Txt variant="title">{m.member.name}</Txt>
           <Txt muted>Member of {spec.brand.name} since {new Date(m.member.joinedAt).getFullYear()}</Txt>
@@ -98,7 +98,7 @@ export const ProfileSettings = () => {
         <Divider />
         <Row style={{ justifyContent: 'space-between' }}>
           <Txt>Units</Txt>
-          <Row gap={2}>
+          <Row gap="inline">
             <Chip label="kg" active={m.settings.units === 'kg'} onPress={() => void m.update({ units: 'kg' })} />
             <Chip label="lb" active={m.settings.units === 'lb'} onPress={() => void m.update({ units: 'lb' })} />
           </Row>
@@ -110,7 +110,7 @@ export const ProfileSettings = () => {
       {confirming ? (
         <Card>
           <Txt>Delete your account and all your data? This cannot be undone.</Txt>
-          <Row gap={2}>
+          <Row gap="inline">
             <Button label="Cancel" kind="secondary" onPress={() => setConfirming(false)} style={{ flex: 1 }} />
             <Button label="Delete" onPress={() => void m.deleteAccount()} style={{ flex: 1, backgroundColor: theme.colors.danger }} />
           </Row>

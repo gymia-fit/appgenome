@@ -15,9 +15,25 @@ type Copy = {
   cheer: string;
   composer: string;
   intention: string;
+  /** Heading over today's suggested session. */
+  today: string;
+  /** Title of the workout library. */
+  library: string;
+  /** Totals line in the progress journal. */
+  totals: (sessions: number, hours: number) => string;
+  /** Fallback note for a logged session. */
+  sessionNote: (minutes: number) => string;
 };
 
-const COPY: Record<string, Copy> = {
+/** Nouns every tone starts from; gym types override them (yoga says "practice"). */
+const NOUNS: Pick<Copy, 'today' | 'library' | 'totals' | 'sessionNote'> = {
+  today: "Today's workout",
+  library: 'Workouts',
+  totals: (s, h) => `${s} sessions, ${h} hours trained.`,
+  sessionNote: (m) => `${m} minutes.`,
+};
+
+const COPY: Record<string, Omit<Copy, keyof typeof NOUNS> & Partial<typeof NOUNS>> = {
   hype: {
     greeting: (n) => `Let's go, ${n}`,
     start: 'Start now',
@@ -95,6 +111,10 @@ const PROFILE_COPY: Record<string, (tone: string) => Partial<Copy>> = {
     pickWorkout: 'Choose a practice',
     finish: 'Close practice',
     streak: (n) => (tone === 'calm' ? `You have practised ${n} days in a row.` : `${n} days of practice in a row`),
+    today: "Today's practice",
+    library: 'Practices',
+    totals: (s, h) => `${s} practices, ${h} hours on the mat.`,
+    sessionNote: (m) => `${m} minutes of practice.`,
   }),
   crossfit: (tone) => ({
     start: tone === 'calm' ? 'Begin the WOD' : 'Start the WOD',
@@ -104,9 +124,15 @@ const PROFILE_COPY: Record<string, (tone: string) => Partial<Copy>> = {
     doneBody: 'Your score is on the whiteboard.',
     streak: (n) => `${n} WOD days in a row`,
     composer: 'Post your score…',
+    today: "Today's WOD",
+    library: 'WODs',
+    totals: (s, h) => `${s} WODs, ${h} hours in the box.`,
   }),
   pt: () => ({
     pickWorkout: "Your coach's plan",
+    today: "Today's session",
+    library: 'Your plan',
+    totals: (s, h) => `${s} coached sessions, ${h} hours.`,
     doneBody: 'Your coach sees this session and your notes.',
   }),
   bigbox: (tone) => ({
@@ -120,7 +146,7 @@ const PROFILE_COPY: Record<string, (tone: string) => Partial<Copy>> = {
 };
 
 export const copyFor = (tone: string, profile?: string | null): Copy => {
-  const base = COPY[tone] ?? COPY.coach!;
+  const base = { ...NOUNS, ...(COPY[tone] ?? COPY.coach!) };
   const patch = profile ? PROFILE_COPY[profile]?.(tone) : undefined;
   return patch ? { ...base, ...patch } : base;
 };

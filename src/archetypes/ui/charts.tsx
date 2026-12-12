@@ -8,8 +8,16 @@ import { Txt } from './primitives';
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 /** Progress ring. `value` 0..1 (values above 1 show as full in the warning colour). */
-export const Ring = ({ value, size = 64, stroke = 8, color, label, sub }: { value: number; size?: number; stroke?: number; color?: string; label?: string; sub?: string }) => {
+/** SVG coordinate width for line charts (they scale to 100% of the container); not a screen size. */
+const VIEW_WIDTH = 300;
+/** Ring label scales with the ring: a quarter of its diameter, leading a little looser. */
+const RING_LABEL = 4.2;
+const RING_LEADING = 3.6;
+
+export const Ring = ({ value, size: px, stroke: sw, color, label, sub }: { value: number; size?: number; stroke?: number; color?: string; label?: string; sub?: string }) => {
   const theme = useTheme();
+  const size = px ?? theme.ui.ring.sm;
+  const stroke = sw ?? theme.ui.track.thick;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const over = value > 1;
@@ -30,17 +38,18 @@ export const Ring = ({ value, size = 64, stroke = 8, color, label, sub }: { valu
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
-      {label ? <Txt variant="title" style={{ fontSize: size / 4.2, lineHeight: size / 3.6 }}>{label}</Txt> : null}
-      {sub ? <Txt variant="label" style={{ fontSize: 9 }}>{sub}</Txt> : null}
+      {label ? <Txt variant="title" style={{ fontSize: size / RING_LABEL, lineHeight: size / RING_LEADING }}>{label}</Txt> : null}
+      {sub ? <Txt variant="micro">{sub}</Txt> : null}
     </View>
   );
 };
 
 /** Concentric rings, outermost first. */
-export const RingStack = ({ rings, size = 120 }: { rings: { value: number; color: string }[]; size?: number }) => {
+export const RingStack = ({ rings, size: px }: { rings: { value: number; color: string }[]; size?: number }) => {
   const theme = useTheme();
-  const stroke = 9;
-  const gap = 3;
+  const size = px ?? theme.ui.ring.md;
+  const stroke = theme.ui.track.thick;
+  const gap = theme.ui.space.tight;
   return (
     <Svg width={size} height={size}>
       {rings.map((ring, i) => {
@@ -69,9 +78,10 @@ export const RingStack = ({ rings, size = 120 }: { rings: { value: number; color
 };
 
 /** 240-degree gauge, 0..100. */
-export const Gauge = ({ value, size = 150, label, sub }: { value: number; size?: number; label: string; sub?: string }) => {
+export const Gauge = ({ value, size: px, label, sub }: { value: number; size?: number; label: string; sub?: string }) => {
   const theme = useTheme();
-  const stroke = 12;
+  const size = px ?? theme.ui.ring.lg;
+  const stroke = theme.ui.ring.stroke;
   const r = (size - stroke) / 2;
   const cx = size / 2;
   const cy = size / 2;
@@ -99,13 +109,15 @@ export const Gauge = ({ value, size = 150, label, sub }: { value: number; size?:
 };
 
 /** Line chart with soft area fill. */
-export const LineChart = ({ values, height = 120, width = 300, showDots = true }: { values: number[]; height?: number; width?: number; showDots?: boolean }) => {
+export const LineChart = ({ values, height: h, viewWidth = VIEW_WIDTH, showDots = true }: { values: number[]; height?: number; viewWidth?: number; showDots?: boolean }) => {
   const theme = useTheme();
+  const height = h ?? theme.ui.chart.md;
+  const width = viewWidth;
   if (values.length < 2) return null;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
-  const pad = 6;
+  const pad = theme.ui.track.thick;
   const pts = values.map((v, i) => [pad + (i / (values.length - 1)) * (width - pad * 2), pad + (1 - (v - min) / span) * (height - pad * 2)] as const);
   const line = pts.map(([x, y]) => `${x},${y}`).join(' ');
   const area = `M ${pts[0]![0]} ${height} L ${pts.map(([x, y]) => `${x} ${y}`).join(' L ')} L ${pts[pts.length - 1]![0]} ${height} Z`;
@@ -118,21 +130,24 @@ export const LineChart = ({ values, height = 120, width = 300, showDots = true }
         </LinearGradient>
       </Defs>
       <Path d={area} fill="url(#area)" />
-      <Polyline points={line} fill="none" stroke={theme.colors.accent} strokeWidth={2.5} strokeLinejoin="round" />
+      <Polyline points={line} fill="none" stroke={theme.colors.accent} strokeWidth={theme.ui.track.line + theme.system.iconStroke / 4} strokeLinejoin="round" />
       {showDots ? pts.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={i === pts.length - 1 ? 4.5 : 2.5} fill={theme.colors.accent} />) : null}
     </Svg>
   );
 };
 
-export const Sparkline = ({ values, height = 32 }: { values: number[]; height?: number }) => <LineChart values={values} height={height} width={120} showDots={false} />;
+export const Sparkline = ({ values }: { values: number[] }) => {
+  const theme = useTheme();
+  return <LineChart values={values} height={theme.ui.avatar.sm} viewWidth={VIEW_WIDTH / 2} showDots={false} />;
+};
 
 /** Filled share of a capacity, e.g. class spots. */
 export const CapacityBar = ({ used, total }: { used: number; total: number }) => {
   const theme = useTheme();
   const share = total === 0 ? 1 : used / total;
   return (
-    <View style={{ height: 5, borderRadius: 3, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
-      <View style={{ width: `${Math.round(clamp01(share) * 100)}%`, height: 5, backgroundColor: share >= 1 ? theme.colors.danger : share > 0.8 ? theme.colors.accent : theme.colors.success }} />
+    <View style={{ height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
+      <View style={{ width: `${Math.round(clamp01(share) * 100)}%`, height: theme.ui.track.thin, backgroundColor: share >= 1 ? theme.colors.danger : share > 0.8 ? theme.colors.accent : theme.colors.success }} />
     </View>
   );
 };

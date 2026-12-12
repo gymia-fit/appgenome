@@ -1,3 +1,4 @@
+import { checkGenome } from './components';
 import { CONTRAST_RULES, contrastRatio } from './color';
 import { checkPatterns } from './patterns';
 import { checkDesignRules, systemFor } from './design-rules';
@@ -46,6 +47,10 @@ export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
   const features = spec.brand.features;
   if (spec.brand.profile && !findProfile(catalog, spec.brand.profile)) {
     issues.push(err('profile.unknown', 'brand.profile', `unknown business type "${spec.brand.profile}"`));
+  }
+
+  if (spec.components) {
+    for (const problem of checkGenome(spec.components, spec.tokens)) issues.push(err('genome', 'components', problem));
   }
 
   const nav = findNav(catalog, spec.navigation.archetype);

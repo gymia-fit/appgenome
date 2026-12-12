@@ -6,7 +6,8 @@ import { typeFitFor } from '../engine/catalog';
 import { parseInstruction } from '../engine/chat';
 import { structuralDistance } from '../engine/generate';
 import { checkDesignRules, RULES, systemFor, type DesignSystem } from '../engine/design-rules';
-import { applyOps } from '../engine/ops';
+import { applyOps, shuffleSpec } from '../engine/ops';
+import { componentCode, COMPONENTS, defaultGenome, genomeCode, GENOME_RULES, type Genome } from '../engine/components';
 import type { AppSpec } from '../engine/spec';
 import { validateSpec } from '../engine/validate';
 import { STYLE_DIMS } from '../engine/vector';
@@ -170,10 +171,71 @@ const SystemCard = ({ system }: { system: DesignSystem }) => {
 
 /* ---------------- one app, explained ---------------- */
 
+/**
+ * The component genome as a tree: atoms, then what is built from them. A code is
+ * the component's prefix, one letter per gene, and (for composites) a hash over
+ * the codes of what it uses, so a changed atom shows up in every parent.
+ */
+const GenomeCard = ({ genome, before }: { genome: Genome; before: Genome | null }) => {
+  const seen = new Map<string, string>();
+  const old = new Map<string, string>();
+  const code = (id: string) => componentCode(genome, id, seen);
+  const was = (id: string) => (before ? componentCode(before, id, old) : null);
+  const levels = [
+    ['atom', 'Atoms: own genes only'],
+    ['molecule', 'Molecules: built from atoms'],
+    ['organism', 'Organisms: whole regions'],
+  ] as const;
+  return (
+    <View style={s.card}>
+      <Text style={s.cardTitle}>Component genome · {genomeCode(genome)}</Text>
+      <Text style={s.caption}>
+        Each component has genes (its variants). Composite codes include the codes of the parts they use, so changing a button changes every hero built on it. Shuffle samples atoms first, then their parents, through {GENOME_RULES.length} link rules.
+      </Text>
+      {levels.map(([level, title]) => (
+        <View key={level} style={{ gap: 6, marginTop: 6 }}>
+          <Text style={[s.caption, { color: C.text, fontWeight: '700' }]}>{title}</Text>
+          {COMPONENTS.filter((c) => c.level === level).map((c) => {
+            const now = code(c.id);
+            const changed = before !== null && was(c.id) !== now;
+            return (
+              <View key={c.id} style={s.choice}>
+                <Text style={[s.mono, { width: 96, color: changed ? C.accent : C.text, fontWeight: changed ? '700' : '400' }]}>{now}</Text>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[s.caption, { color: C.text }]}>
+                    {c.label}: {Object.entries(genome[c.id] ?? {}).map(([g, v]) => `${g} ${v}`).join(' · ')}
+                  </Text>
+                  {c.uses.length > 0 ? <Text style={[s.caption, { fontSize: 12 }]}>uses {c.uses.map((u) => code(u)).join(', ')}</Text> : null}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      ))}
+      <Text style={[s.caption, { marginTop: 6 }]}>Link rules: {GENOME_RULES.map((g) => g.title.toLowerCase()).join('; ')}.</Text>
+    </View>
+  );
+};
+
 const Showcase = ({ id, spec, onChange, wide, phoneWidth }: { id: string; spec: AppSpec; onChange: (next: AppSpec) => void; wide: boolean; phoneWidth: number }) => {
   const entry = APPS[id]!;
   const [text, setText] = useState('');
   const [log, setLog] = useState<Log[]>([]);
+  const [shuffles, setShuffles] = useState(0);
+  const [before, setBefore] = useState<Genome | null>(null);
+  const genome = spec.components ?? defaultGenome(spec.tokens);
+  const shuffle = () => {
+    const n = shuffles + 1;
+    setBefore(genome);
+    setShuffles(n);
+    // Seed from the brand and the shuffle count: same clicks, same layouts (shareable, testable).
+    onChange(shuffleSpec(spec, fitnessCatalog, (spec.brand.seed ^ (n * 2654435761)) >>> 0));
+  };
+  const reset = () => {
+    setBefore(null);
+    setShuffles(0);
+    onChange(entry.spec);
+  };
   const errors = validateSpec(spec, fitnessCatalog).filter((i) => i.level === 'error');
   const choices = explainSpec(spec, fitnessCatalog);
   const story = STORY[id];
@@ -203,9 +265,23 @@ const Showcase = ({ id, spec, onChange, wide, phoneWidth }: { id: string; spec: 
     <View style={[s.showcase, wide && { flexDirection: 'row', alignItems: 'flex-start' }]}>
       <View style={{ alignItems: 'center', gap: 10 }}>
         <View style={[s.phone, { width: phoneWidth, height: phoneHeight }]}>
-          <AppRuntime key={`${id}:${spec.navigation.archetype}:${spec.navigation.destinations.join(',')}`} spec={spec} logo={entry.logo} photo={entry.photo} />
+          <AppRuntime key={`${id}:${spec.fingerprint}:${genomeCode(genome)}`} spec={spec} logo={entry.logo} photo={entry.photo} />
         </View>
-        <Text style={s.caption}>Live app. Tap around: it is the real runtime with demo data.</Text>
+        <View style={[s.wrap, { gap: 10, justifyContent: 'center' }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Shuffle the layout" onPress={shuffle} style={({ pressed }) => [s.primary, pressed && { transform: [{ scale: 0.97 }] }]}>
+            <Text style={s.primaryText}>⤮ Shuffle layout</Text>
+          </Pressable>
+          {edited ? (
+            <Pressable accessibilityRole="button" onPress={reset} style={s.secondary}>
+              <Text style={s.secondaryText}>Reset</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        <Text style={[s.caption, { textAlign: 'center', maxWidth: phoneWidth }]}>
+          {shuffles > 0
+            ? `Shuffle ${shuffles}: new structure and component genome ${genomeCode(genome)}, same brand. Every rule re-checked.`
+            : 'Live app. Tap around, or shuffle: another layout the rules allow, same brand colours, fonts and voice.'}
+        </Text>
         {Platform.OS === 'web' ? (
           <Text accessibilityRole="link" style={s.link} onPress={() => openUrl(`${window.location.pathname}?app=${id}`)}>
             Open full screen ↗
@@ -240,6 +316,8 @@ const Showcase = ({ id, spec, onChange, wide, phoneWidth }: { id: string; spec: 
         </View>
 
         <SystemCard system={systemFor(spec.tokens, typeFitFor(fitnessCatalog, spec.tokens.font))} />
+
+        <GenomeCard genome={genome} before={before} />
 
         <View style={s.card}>
           <Text style={s.cardTitle}>What it chose, and why</Text>

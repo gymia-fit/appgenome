@@ -1,4 +1,4 @@
-import { apcaContrast, contrastRatio, ensureContrast, hexToOklch, MIN_STATUS_DISTANCE, oklabDistance, TONE_STEP, type ColorTokens, type Hex } from './color';
+import { apcaContrast, contrastRatio, ensureContrast, hexToOklch, MIN_STATUS_DISTANCE, oklabDistance, oklchToHex, TONE_STEP, type ColorTokens, type Hex } from './color';
 import type { StyleVector } from './vector';
 import { findFace, fitSize, FIT } from './fonts';
 
@@ -91,8 +91,77 @@ export type DesignSystem = {
   iconStroke: number;
   /** The display face's measured width per character (em, tracking included), when a real face is known. */
   typeface?: { id: string; caps: boolean; perChar: number };
+  /** Every value a component may use. Archetypes read only these (tests/no-literals.test.ts). */
+  ui: UiTokens;
   colors: ColorTokens;
 };
+
+export type Shadow = { color: Hex; opacity: number; radius: number; offsetY: number; android: number };
+
+/**
+ * Component-level tokens, all derived from the intents and the palette. Names are
+ * roles (what the value is for), never sizes, so a denser or rounder brand changes
+ * the value and every component follows.
+ */
+export type UiTokens = {
+  /** Spacing roles, smallest to largest (rule spacing-hierarchy keeps the order). */
+  space: { hairline: number; tight: number; inline: number; stack: number; inset: number; gutter: number; section: number; pageEnd: number };
+  icon: { xs: number; sm: number; md: number; lg: number; xl: number };
+  /** One size for every leading visual in a row: icon tile, avatar, date tile. */
+  leading: number;
+  avatar: { sm: number; md: number; lg: number };
+  fab: number;
+  /** How far the centre action rises above the tab bar (negative margin). */
+  fabLift: number;
+  tabIndicator: { width: number; height: number };
+  topBar: number;
+  brandmark: number;
+  /** Progress tracks and rules: thin bar, thick bar, timeline line. */
+  track: { thin: number; thick: number; line: number };
+  /** Ring and gauge diameters, and their stroke. */
+  ring: { sm: number; md: number; lg: number; xl: number; stroke: number };
+  /** Check-in code square. */
+  qr: number;
+  /** Fixed label columns in timelines and tables (time, metric name). */
+  column: { narrow: number; wide: number };
+  /** Letter spacing for a code shown to staff (pass ids). */
+  codeTracking: number;
+  dot: number;
+  sheetHandle: { width: number; height: number };
+  /** The one big round start button (home.focus) and its two halo rings. */
+  orb: { core: number; ring: number; halo: number };
+  /** The accent at low strength, for the ring between the orb and its halo. */
+  accentRing: Hex;
+  /** Media blocks as width / height. */
+  heroAspect: { wide: number; tall: number };
+  chart: { sm: number; md: number };
+  /** Elevation levels 0–3; level n is lifted 2n px with a brand-tinted shadow. Border brands get none. */
+  elevation: readonly [Shadow, Shadow, Shadow, Shadow];
+  /** Coloured lift reserved for the single primary action. */
+  glow: Shadow;
+  media: { onMedia: Hex; onMediaMuted: Hex; chip: Hex; scrim: Hex; scrimStrength: number; codeBg: Hex; codeFg: Hex };
+  /** Dimming behind sheets and menus. */
+  overlay: Hex;
+  overlayAlpha: number;
+  pressedScale: number;
+  pressedOpacity: number;
+  skeleton: { min: number; max: number; pulse: number };
+  weight: { regular: '400'; medium: '500'; strong: '600'; bold: '700'; heavy: '800' };
+  spring: { speed: number; bounciness: number };
+  z: { base: number; bar: number; overlay: number; sheet: number };
+  type: { micro: TypeRole; stat: TypeRole; timer: TypeRole; timerSub: TypeRole };
+};
+
+/** Concentric corners: a child inside padding keeps the parent's curve (outer radius minus the gap). */
+export const nestedRadius = (s: DesignSystem, outer: number, padding: number): number =>
+  outer === 0 ? 0 : Math.max(s.radius.sm, outer - padding);
+
+/** A role's radius, capped at a pill for this height. */
+export const radiusFor = (role: number, height: number): number => Math.min(role, height / 2);
+
+/** Hex + alpha (0–1) as #rrggbbaa. */
+const withAlpha = (hex: Hex, alpha: number): Hex =>
+  `${hex.slice(0, 7)}${Math.round(Math.max(0, Math.min(1, alpha)) * 255).toString(16).padStart(2, '0')}` as Hex;
 
 /** What the type scale needs to know about the brand's display face to size headlines that fit. */
 export type TypeFit = { face: string; uppercase: boolean };
@@ -137,6 +206,70 @@ export const MAX_DISPLAY = 40;
 export const CAPS_TRACKING = 0.06;
 export const MAX_TITLE = 28;
 export const MAX_NUMBER = 48;
+
+/** Code passes stay dark-on-white whatever the brand: scanners need it. */
+const CODE_BG = '#ffffff' as Hex;
+const CODE_FG = '#111111' as Hex;
+
+const uiTokens = (
+  intent: DesignIntent,
+  colors: ColorTokens,
+  base: { inset: number; button: number; row2: number; tabBar: number; step: (n: number) => number },
+): UiTokens => {
+  const d = intent.density;
+  const pick = <T,>(compact: T, regular: T, airy: T): T => (d === 'compact' ? compact : d === 'airy' ? airy : regular);
+  const stack = Math.min(pick(8, 12, 16), base.inset - 4);
+  const gutter = Math.max(16, base.inset);
+  const section = pick(24, 32, 40);
+  const leading = pick(40, 48, 48);
+  const fab = base.button + 4;
+  const topBar = pick(56, 56, 64);
+  const bg = hexToOklch(colors.bg);
+  const dark = bg.l < 0.5;
+  // Shadows are a darker, slightly brand-tinted version of the background, never pure black.
+  const shadowColor = oklchToHex({ l: 0.1, c: Math.min(bg.c, 0.03), h: bg.h });
+  const lift = (level: number): Shadow =>
+    intent.elevation !== 'shadow' || level === 0
+      ? { color: shadowColor, opacity: 0, radius: 0, offsetY: 0, android: 0 }
+      : { color: shadowColor, opacity: (dark ? 0.4 : 0.08) + 0.04 * (level - 1), radius: 4 * level + 4, offsetY: 2 * level, android: level * 2 };
+  const onMedia = oklchToHex({ l: 0.98, c: 0.01, h: bg.h });
+  const overlayAlpha = 0.6;
+  const core = pick(168, 200, 216);
+  return {
+    space: { hairline: 2, tight: 4, inline: 8, stack, inset: base.inset, gutter, section, pageEnd: base.tabBar + section },
+    icon: { xs: 12, sm: 16, md: 20, lg: 24, xl: 32 },
+    leading,
+    avatar: { sm: 32, md: leading, lg: leading * 2 },
+    fab,
+    fabLift: -onGrid((fab - base.tabBar / 2) / 2),
+    tabIndicator: { width: 56, height: 32 },
+    topBar,
+    brandmark: onGrid(topBar * 0.55),
+    track: { thin: 4, thick: 8, line: 2 },
+    ring: { sm: leading + 16, md: 2 * leading + 24, lg: 3 * leading + 8, xl: core + 2 * stack, stroke: 8 },
+    qr: core - 16,
+    column: { narrow: 2 * leading - 8, wide: 2 * leading + 8 },
+    codeTracking: 4,
+    dot: 8,
+    sheetHandle: { width: 36, height: 4 },
+    orb: { core, ring: core + 2 * stack, halo: core + 2 * (stack + gutter) },
+    accentRing: withAlpha(colors.accent, 0.2),
+    heroAspect: { wide: 4 / 3, tall: 8 / 7 },
+    chart: { sm: leading + 8, md: leading * 2 + 16 },
+    elevation: [lift(0), lift(1), lift(2), lift(3)],
+    glow: { color: colors.accent, opacity: intent.elevation === 'border' ? 0 : 0.35, radius: 16, offsetY: 6, android: 6 },
+    media: { onMedia, onMediaMuted: withAlpha(onMedia, 0.85), chip: withAlpha(onMedia, 0.16), scrim: shadowColor, scrimStrength: 0.75, codeBg: CODE_BG, codeFg: CODE_FG },
+    overlay: withAlpha(shadowColor, overlayAlpha),
+    overlayAlpha,
+    pressedScale: 0.97,
+    pressedOpacity: 0.88,
+    skeleton: { min: 0.5, max: 1, pulse: intent.motion === 'still' ? 0 : intent.motion === 'gentle' ? 900 : 600 },
+    weight: { regular: '400', medium: '500', strong: '600', bold: '700', heavy: '800' },
+    spring: intent.motion === 'snappy' ? { speed: 40, bounciness: 6 } : intent.motion === 'gentle' ? { speed: 20, bounciness: 2 } : { speed: 0, bounciness: 0 },
+    z: { base: 0, bar: 20, overlay: 30, sheet: 40 },
+    type: { micro: role(11, 0), stat: role(Math.min(base.step(3), 32)), timer: role(pick(72, 88, 96), 0), timerSub: role(pick(36, 44, 48), 0) },
+  };
+};
 
 export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: TypeFit): DesignSystem => {
   const space = SPACING[intent.density];
@@ -195,6 +328,7 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: Ty
     state: { hover: 0.08, focus: 0.1, pressed: 0.1, dragged: 0.16, disabledContent: 0.38, disabledContainer: 0.12 },
     inset,
     iconStroke: intent.shape === 'sharp' ? 2.25 : intent.shape === 'round' ? 1.75 : 2,
+    ui: uiTokens(intent, colors, { inset, button, row2: intent.density === 'compact' ? 64 : 72, tabBar: intent.density === 'compact' ? 56 : 64, step }),
     typeface: face ? { id: face.id, caps: !!fit?.uppercase, perChar: (fit?.uppercase ? face.metrics.caps : face.metrics.mixed) + tracking } : undefined,
     colors,
   };
@@ -361,6 +495,92 @@ export const RULES: readonly DesignRule[] = [
       if (m.short === 0 && m.medium === 0) return null;
       return m.short >= 100 && m.long <= 500 && m.short < m.medium && m.medium < m.long ? null : `durations ${m.short}/${m.medium}/${m.long}`;
     },
+  },
+  {
+    id: 'spacing-hierarchy',
+    title: 'Spacing roles grow from inside out: hairline < tight < inline ≤ stack < inset ≤ gutter < section',
+    source: 'https://www.refactoringui.com/ (start with too much white space); NN/g Gestalt proximity',
+    check: (s) => {
+      const v = s.ui.space;
+      const rising = v.hairline < v.tight && v.tight < v.inline && v.inline <= v.stack && v.stack < v.inset;
+      return rising && v.inset <= v.gutter && v.gutter < v.section && v.section >= 1.5 * v.stack
+        ? null
+        : `space ${v.hairline}/${v.tight}/${v.inline}/${v.stack}/${v.inset}/${v.gutter}/${v.section}`;
+    },
+  },
+  {
+    id: 'size-grid',
+    title: 'Component sizes sit on the 4 pt grid (icons on 2)',
+    source: 'https://m3.material.io/foundations/layout/understanding-layout/spacing',
+    check: (s) => {
+      const u = s.ui;
+      const sizes = [u.leading, u.fab, u.topBar, u.brandmark, u.track.thin, u.track.thick, u.dot, u.avatar.sm, u.avatar.md, u.avatar.lg, u.orb.core, u.orb.ring, u.orb.halo, u.tabIndicator.width, u.tabIndicator.height];
+      const off = sizes.filter((x) => x % GRID !== 0);
+      const icons = Object.values(u.icon).filter((x) => x % 2 !== 0);
+      return off.length === 0 && icons.length === 0 ? null : `off grid: ${[...off, ...icons].join(', ')}`;
+    },
+  },
+  {
+    id: 'leading-consistent',
+    title: 'Every leading visual in a row (icon tile, avatar, date) has one size and fits the row',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/lists-and-tables',
+    check: (s) => (s.ui.avatar.md === s.ui.leading && s.ui.leading <= s.size.row2 - 2 * s.ui.space.tight ? null : `leading ${s.ui.leading} in a ${s.size.row2} row`),
+  },
+  {
+    id: 'icon-optical',
+    title: 'Icons beside text match its line height; control icons leave 8 px each side',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/sf-symbols',
+    check: (s) => {
+      const inline = s.ui.icon.md / s.type.body.size;
+      return inline >= 1 && inline <= 1.5 && s.ui.icon.lg <= s.size.touch - 16 ? null : `icon md ${s.ui.icon.md} vs body ${s.type.body.size}`;
+    },
+  },
+  {
+    id: 'concentric-radius',
+    title: 'A card nested in padding keeps the outer curve (inner = outer − padding)',
+    source: 'https://cloudfour.com/thinks/the-math-behind-nesting-rounded-corners/',
+    check: (s) => {
+      const inner = nestedRadius(s, s.radius.lg, s.ui.space.stack);
+      return inner <= s.radius.lg ? null : `inner ${inner} > outer ${s.radius.lg}`;
+    },
+  },
+  {
+    id: 'elevation-monotonic',
+    title: 'Higher surfaces cast larger, softer shadows; never shadow and border together',
+    source: 'https://m3.material.io/styles/elevation/applying-elevation',
+    check: (s) => {
+      const e = s.ui.elevation;
+      for (let i = 1; i < e.length; i++) if (e[i]!.radius < e[i - 1]!.radius || e[i]!.offsetY < e[i - 1]!.offsetY) return `level ${i} lower than level ${i - 1}`;
+      if (s.intent.elevation === 'border' && e.some((x) => x.opacity > 0)) return 'border brand also casts shadows';
+      return e.every((x) => x.opacity <= 0.6) ? null : 'shadow opacity above 0.6';
+    },
+  },
+  {
+    id: 'on-media-contrast',
+    title: 'Text on photos stays readable over the darkest scrim stop (APCA Lc ≥ 75)',
+    source: 'https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell',
+    check: (s) => {
+      const lc = Math.abs(apcaContrast(s.ui.media.onMedia, s.ui.media.scrim));
+      return lc >= 75 ? null : `on-media Lc ${lc.toFixed(0)}`;
+    },
+  },
+  {
+    id: 'scrim-dim',
+    title: 'Sheets dim what is behind them 40–70%',
+    source: 'https://m3.material.io/components/bottom-sheets/specs',
+    check: (s) => (s.ui.overlayAlpha >= 0.4 && s.ui.overlayAlpha <= 0.7 ? null : `overlay ${s.ui.overlayAlpha}`),
+  },
+  {
+    id: 'fab-clearance',
+    title: 'The centre action is at least 48 px and rises at most half its height',
+    source: 'https://m3.material.io/components/floating-action-button/specs',
+    check: (s) => (s.ui.fab >= 48 && -s.ui.fabLift <= s.ui.fab / 2 ? null : `fab ${s.ui.fab}, lift ${s.ui.fabLift}`),
+  },
+  {
+    id: 'press-feedback',
+    title: 'Pressed controls shrink 2–5%',
+    source: 'https://m3.material.io/foundations/interaction/states/applying-states',
+    check: (s) => (s.ui.pressedScale >= 0.95 && s.ui.pressedScale <= 0.98 ? null : `scale ${s.ui.pressedScale}`),
   },
 ];
 

@@ -172,3 +172,23 @@ export const applyOps = (spec: AppSpec, rawOps: readonly unknown[], catalog: Cat
 };
 
 export const canPublish = (spec: AppSpec, catalog: Catalog): boolean => !hasErrors(validateSpec(spec, catalog));
+
+/** How far below the best score a shuffle may pick (archetype affinities span roughly 0–1). */
+export const SHUFFLE_EXPLORE = 0.3;
+
+/**
+ * Another valid layout for the same brand: a new seed widens every structural pick
+ * and samples a new component genome. Locks still hold, colours, fonts and voice stay.
+ * Tries seeds until the validator finds no error, so a shuffle never ships a broken app.
+ */
+export const shuffleSpec = (spec: AppSpec, catalog: Catalog, seed: number): AppSpec => {
+  // Identity stays put: only structure and component genes move.
+  const identity: Lock[] = ['colors', 'font', 'tone', 'scheme', 'design'];
+  const held = { ...spec, locks: [...new Set([...spec.locks, ...identity])] };
+  for (let i = 0; i < 24; i++) {
+    const raw = generateSpec({ ...spec.brand, seed: (seed + i * 7919) >>> 0 }, catalog, { previous: held, explore: SHUFFLE_EXPLORE });
+    const next = { ...raw, locks: spec.locks };
+    if (!validateSpec(next, catalog).some((x) => x.level === 'error')) return next;
+  }
+  return spec;
+};

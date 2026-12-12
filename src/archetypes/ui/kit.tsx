@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
-import { Animated, Image, Pressable, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Image, Pressable, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
   Activity,
@@ -37,7 +37,14 @@ import { Txt } from './primitives';
  * The modern layer on top of the primitives: one line-icon family at one
  * stroke weight (from the design system), icon buttons, section headers with
  * a way onward, list rows, a photo hero with a scrim, skeleton loading.
+ *
+ * No component here holds a number or a colour of its own: sizes, spacing and
+ * colours come from theme.ui (design-rules.ts), and every visual variant (row
+ * dividers, hero layout, tile shape…) comes from the app's component genome
+ * (theme.genes, engine/components.ts). Shuffle changes the genome, never this file.
  */
+
+export type IconSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 export const ICONS: Record<string, LucideIcon> = {
   home: House,
@@ -68,12 +75,12 @@ export const ICONS: Record<string, LucideIcon> = {
   flow: Sparkles,
 };
 
-export const Icon = ({ name, size, color, strokeWidth }: { name: string; size?: number; color?: string; strokeWidth?: number }) => {
+export const Icon = ({ name, size = 'lg', px, color, strokeWidth }: { name: string; size?: IconSize; px?: number; color?: string; strokeWidth?: number }) => {
   const theme = useTheme();
   const Glyph = ICONS[name] ?? Sparkles;
-  const px = size ?? theme.system.size.icon;
+  const s = px ?? theme.ui.icon[size];
   // Stroke scales with size so small icons don't look heavier than big ones.
-  return <Glyph size={px} color={color ?? theme.colors.text} strokeWidth={strokeWidth ?? (theme.system.iconStroke * 24) / px} />;
+  return <Glyph size={s} color={color ?? theme.colors.text} strokeWidth={strokeWidth ?? (theme.system.iconStroke * theme.ui.icon.lg) / s} />;
 };
 
 /** Pressable that springs down a little under the finger (scale, never opacity alone). */
@@ -97,14 +104,13 @@ export const Pressy = ({
 }) => {
   const theme = useTheme();
   const scale = useRef(new Animated.Value(1)).current;
+  const spring = theme.ui.spring;
   const to = (v: number) =>
-    theme.system.motion.short === 0
-      ? scale.setValue(v)
-      : Animated.spring(scale, { toValue: v, useNativeDriver: false, speed: 40, bounciness: 6 }).start();
+    spring.speed === 0 ? scale.setValue(v) : Animated.spring(scale, { toValue: v, useNativeDriver: false, ...spring }).start();
   return (
     <Pressable
       onPress={onPress}
-      onPressIn={() => to(0.97)}
+      onPressIn={() => to(theme.ui.pressedScale)}
       onPressOut={() => to(1)}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
@@ -126,48 +132,80 @@ export const IconButton = ({
   icon: string;
   label: string;
   onPress: () => void;
-  tone?: 'plain' | 'filled' | 'accent';
+  tone?: 'plain' | 'filled' | 'accent' | 'media';
 }) => {
   const theme = useTheme();
-  const t = theme.system.size.touch;
-  const bg = tone === 'accent' ? theme.colors.accent : tone === 'filled' ? theme.colors.surfaceAlt : 'transparent';
-  const fg = tone === 'accent' ? theme.colors.onAccent : theme.colors.text;
+  const t = theme.system.size.touch - theme.ui.space.tight;
+  const bg = { accent: theme.colors.accent, filled: theme.colors.surfaceAlt, media: theme.ui.media.chip, plain: 'transparent' }[tone];
+  const fg = tone === 'accent' ? theme.colors.onAccent : tone === 'media' ? theme.ui.media.onMedia : theme.colors.text;
   return (
-    <Pressy onPress={onPress} accessibilityLabel={label} style={{ width: t - 4, height: t - 4, borderRadius: t, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={icon} color={fg} size={22} />
+    <Pressy onPress={onPress} accessibilityLabel={label} style={{ width: t, height: t, borderRadius: t / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={icon} color={fg} size="lg" />
     </Pressy>
   );
 };
 
-/** Tinted square holding an icon: the leading visual of a row or tile. */
-export const IconTile = ({ icon, size = 40, tone = 'soft' }: { icon: string; size?: number; tone?: 'soft' | 'accent' | 'alt' }) => {
+/**
+ * The leading visual of a row or tile. Genes: shape (squircle / circle / square)
+ * and fill (soft tint, solid accent, outline). `tone` overrides the fill for
+ * special cases (an alt tile on a tinted card).
+ */
+export const IconTile = ({ icon, large, tone }: { icon: string; large?: boolean; tone?: 'soft' | 'accent' | 'alt' }) => {
   const theme = useTheme();
-  const bg = tone === 'accent' ? theme.colors.accent : tone === 'alt' ? theme.colors.surfaceAlt : theme.colors.accentSoft;
-  const fg = tone === 'accent' ? theme.colors.onAccent : tone === 'alt' ? theme.colors.text : theme.colors.accent;
+  const size = large ? theme.ui.avatar.lg : theme.ui.leading;
+  const fill = tone === 'accent' ? 'solid' : tone === 'alt' ? 'alt' : tone === 'soft' ? 'soft' : theme.genes['icon-tile']?.fill ?? 'soft';
+  const bg = { solid: theme.colors.accent, alt: theme.colors.surfaceAlt, outline: 'transparent', soft: theme.colors.accentSoft }[fill] ?? theme.colors.accentSoft;
+  const fg = fill === 'solid' ? theme.colors.onAccent : fill === 'alt' ? theme.colors.text : theme.colors.accent;
   return (
-    <View style={{ width: size, height: size, borderRadius: Math.min(theme.system.radius.md + 2, size / 2), backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={icon} color={fg} size={Math.round(size * 0.5)} />
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: large ? Math.min(size / 2, theme.shape.tile * 2) : theme.shape.tile,
+        backgroundColor: bg,
+        borderWidth: fill === 'outline' ? theme.system.border.width || StyleSheet.hairlineWidth : 0,
+        borderColor: theme.colors.accent,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Icon name={icon} color={fg} size={large ? 'xl' : 'md'} />
     </View>
   );
 };
 
-/** Section title with an optional way onward ("See all ›"). */
+/**
+ * Section title with an optional way onward. Genes: the label style (text.label:
+ * caps label or title) and the action (link text + chevron, or a lone chevron).
+ */
 export const SectionHeader = ({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) => {
   const theme = useTheme();
+  const caps = theme.genes.text?.label === 'caps';
+  const chevronOnly = theme.genes['section-header']?.action === 'chevron';
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: theme.gap(2) }}>
-      <Txt variant="title">{title}</Txt>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: theme.ui.space.inline }}>
+      <Txt variant={caps ? 'label' : 'title'}>{title}</Txt>
       {action && onAction ? (
-        <Pressable onPress={onAction} accessibilityRole="link" hitSlop={12} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-          <Txt variant="headline" color={theme.colors.accent}>{action}</Txt>
-          <Icon name="next" size={16} color={theme.colors.accent} />
+        <Pressable
+          onPress={onAction}
+          accessibilityRole="link"
+          accessibilityLabel={action}
+          hitSlop={theme.ui.space.stack}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.hairline }}
+        >
+          {chevronOnly ? null : <Txt variant="headline" color={theme.colors.accent}>{action}</Txt>}
+          <Icon name="next" size={chevronOnly ? 'md' : 'sm'} color={theme.colors.accent} />
         </Pressable>
       ) : null}
     </View>
   );
 };
 
-/** One list row: leading visual, title + subtitle, trailing value, chevron when it goes somewhere. */
+/**
+ * One list row: leading visual, title + subtitle, trailing value, chevron when it
+ * goes somewhere. Genes: divider (inset under the text, full width, or none) and
+ * trailing (chevron or none).
+ */
 export const ListRow = ({
   leading,
   title,
@@ -184,49 +222,92 @@ export const ListRow = ({
   last?: boolean;
 }) => {
   const theme = useTheme();
+  const divider = theme.genes['list-row']?.divider ?? 'inset';
+  const line = last || divider === 'none' ? 0 : StyleSheet.hairlineWidth;
+  const chevron = onPress && theme.genes['list-row']?.trailing !== 'none';
   const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.gap(3), minHeight: subtitle ? theme.system.size.row2 : theme.system.size.row }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.ui.space.stack,
+        minHeight: subtitle ? theme.system.size.row2 : theme.system.size.row,
+        borderBottomWidth: divider === 'full' ? line : 0,
+        borderColor: theme.colors.border,
+      }}
+    >
       {leading}
-      {/* Inset separator: starts under the text, not under the leading visual (iOS list style). */}
-      <View style={{ flex: 1, alignSelf: 'stretch', borderBottomWidth: last ? 0 : 1, borderColor: theme.colors.border, paddingVertical: theme.gap(3), flexDirection: 'row', alignItems: 'center', gap: theme.gap(2) }}>
-        <View style={{ flex: 1, gap: 2 }}>
+      {/* Inset divider starts under the text, not under the leading visual (iOS list style). */}
+      <View
+        style={{
+          flex: 1,
+          alignSelf: 'stretch',
+          borderBottomWidth: divider === 'inset' ? line : 0,
+          borderColor: theme.colors.border,
+          paddingVertical: theme.ui.space.stack,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.ui.space.inline,
+        }}
+      >
+        <View style={{ flex: 1, gap: theme.ui.space.hairline }}>
           <Txt variant="headline" numberOfLines={1}>{title}</Txt>
           {subtitle ? <Txt variant="caption" numberOfLines={1}>{subtitle}</Txt> : null}
         </View>
         {trailing}
-        {onPress ? <Icon name="next" size={18} color={theme.colors.textMuted} /> : null}
+        {chevron ? <Icon name="next" size="md" color={theme.colors.textMuted} /> : null}
       </View>
     </View>
   );
   return onPress ? <Pressy onPress={onPress} accessibilityLabel={title}>{body}</Pressy> : body;
 };
 
-/** A date tile: weekday over day number, for schedule rows. */
+/** A date tile for schedule rows. Genes: stacked (tinted) or badge (accent fill). */
 export const DateTile = ({ iso }: { iso: string }) => {
   const theme = useTheme();
   const d = new Date(iso);
+  const badge = theme.genes['date-tile']?.layout === 'badge';
+  const fg = badge ? theme.colors.onAccent : theme.colors.accent;
   return (
-    <View style={{ width: 48, height: 52, borderRadius: theme.system.radius.md + 2, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Txt variant="caption" color={theme.colors.accent} style={{ fontSize: 11, lineHeight: 14, fontWeight: '700', textTransform: 'uppercase' }}>{d.toLocaleDateString('en', { weekday: 'short' })}</Txt>
-      <Txt variant="headline" color={theme.colors.accent} style={{ fontSize: 20, lineHeight: 24, fontWeight: '800' }}>{d.getDate()}</Txt>
+    <View
+      style={{
+        width: theme.ui.leading,
+        height: theme.ui.leading,
+        borderRadius: theme.shape.tile,
+        backgroundColor: badge ? theme.colors.accent : theme.colors.accentSoft,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Txt variant="micro" color={fg} style={{ textTransform: 'uppercase' }}>{d.toLocaleDateString('en', { weekday: 'short' })}</Txt>
+      <Txt variant="headline" color={fg} style={{ fontWeight: theme.ui.weight.heavy }}>{d.getDate()}</Txt>
     </View>
   );
 };
 
-/** Bottom-up scrim so white text is always readable over any photo. */
-const Scrim = ({ strength = 0.75 }: { strength?: number }) => (
-  <Svg style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} width="100%" height="100%" preserveAspectRatio="none">
-    <Defs>
-      <LinearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">
-        <Stop offset="0.2" stopColor="#000" stopOpacity="0" />
-        <Stop offset="1" stopColor="#000" stopOpacity={strength} />
-      </LinearGradient>
-    </Defs>
-    <Rect x="0" y="0" width="100%" height="100%" fill="url(#scrim)" />
-  </Svg>
-);
+/** Scrim so on-media text is always readable over any photo: a bottom gradient or a solid band. */
+const Scrim = ({ band }: { band: boolean }) => {
+  const theme = useTheme();
+  const m = theme.ui.media;
+  if (band) return <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: theme.ui.overlay }} />;
+  return (
+    <Svg style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} width="100%" height="100%" preserveAspectRatio="none">
+      <Defs>
+        <LinearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0.2" stopColor={m.scrim} stopOpacity="0" />
+          <Stop offset="1" stopColor={m.scrim} stopOpacity={m.scrimStrength} />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill="url(#scrim)" />
+    </Svg>
+  );
+};
 
-/** Full-bleed photo card with text on a scrim and one action. */
+/**
+ * Full-bleed photo card with text on a scrim and one action. Genes: align
+ * (bottom-left or centred), scrim (gradient or band), aspect (wide or tall).
+ * Uses the button and chip genes for its action and eyebrow.
+ */
 export const PhotoHero = ({
   photo,
   eyebrow,
@@ -234,7 +315,6 @@ export const PhotoHero = ({
   meta,
   cta,
   onPress,
-  height = 260,
 }: {
   photo: ImageSourcePropType;
   eyebrow?: string;
@@ -242,25 +322,48 @@ export const PhotoHero = ({
   meta?: string;
   cta?: string;
   onPress?: () => void;
-  height?: number;
 }) => {
   const theme = useTheme();
+  const g = theme.genes['photo-hero'] ?? {};
+  const centre = g.align === 'center';
+  const m = theme.ui.media;
+  const ctaIcon = theme.genes.button?.icon !== 'none';
   return (
-    <Pressy onPress={onPress} accessibilityLabel={cta ? `${cta}: ${title}` : title} style={{ height, borderRadius: theme.system.radius.xl + 4, overflow: 'hidden', backgroundColor: theme.colors.surfaceAlt }}>
+    <Pressy
+      onPress={onPress}
+      accessibilityLabel={cta ? `${cta}: ${title}` : title}
+      style={{
+        aspectRatio: g.aspect === 'tall' ? theme.ui.heroAspect.tall : theme.ui.heroAspect.wide,
+        borderRadius: theme.shape.surface,
+        overflow: 'hidden',
+        backgroundColor: theme.colors.surfaceAlt,
+      }}
+    >
       <Image source={photo} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
-      <Scrim />
-      <View style={{ flex: 1, justifyContent: 'flex-end', padding: theme.gap(5), gap: theme.gap(1.5) }}>
+      <Scrim band={g.scrim === 'band'} />
+      <View style={{ flex: 1, justifyContent: centre ? 'center' : 'flex-end', alignItems: centre ? 'center' : 'stretch', padding: theme.ui.space.section, gap: theme.ui.space.inline }}>
         {eyebrow ? (
-          <View style={{ alignSelf: 'flex-start', backgroundColor: '#ffffff26', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-            <Txt variant="caption" color="#fff" style={{ fontWeight: '700' }}>{eyebrow}</Txt>
+          <View style={{ alignSelf: centre ? 'center' : 'flex-start', backgroundColor: m.chip, borderRadius: theme.shape.chip, paddingHorizontal: theme.ui.space.inline, paddingVertical: theme.ui.space.tight }}>
+            <Txt variant="caption" color={m.onMedia} style={{ fontWeight: theme.ui.weight.bold }}>{eyebrow}</Txt>
           </View>
         ) : null}
-        <Txt variant="display" color="#fff" numberOfLines={2}>{title}</Txt>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.gap(3) }}>
-          {meta ? <Txt color="#ffffffd9" style={{ flex: 1 }} numberOfLines={1}>{meta}</Txt> : <View />}
+        <Txt variant="display" color={m.onMedia} numberOfLines={2} style={centre ? { textAlign: 'center' } : null}>{title}</Txt>
+        <View style={{ flexDirection: centre ? 'column' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.ui.space.stack }}>
+          {meta ? <Txt color={m.onMediaMuted} style={centre ? null : { flex: 1 }} numberOfLines={1}>{meta}</Txt> : <View />}
           {cta ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.colors.accent, borderRadius: 999, paddingHorizontal: theme.gap(4), height: 44 }}>
-              <Icon name="session" size={16} color={theme.colors.onAccent} />
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.ui.space.inline,
+                backgroundColor: theme.colors.accent,
+                borderRadius: theme.shape.button,
+                paddingHorizontal: theme.ui.space.inset,
+                height: theme.system.size.touch,
+                ...theme.lift('glow'),
+              }}
+            >
+              {ctaIcon ? <Icon name="session" size="sm" color={theme.colors.onAccent} /> : null}
               <Txt variant="headline" color={theme.colors.onAccent}>{cta}</Txt>
             </View>
           ) : null}
@@ -270,28 +373,41 @@ export const PhotoHero = ({
   );
 };
 
-/** Grey placeholders shaped like the page, pulsing gently, instead of "Loading…". */
-export const Skeleton = ({ blocks = [220, 96, 96, 140] }: { blocks?: number[] }) => {
+/** What a placeholder block stands for, so its size comes from the same tokens as the real thing. */
+export type SkeletonBlock = 'hero' | 'row' | 'card' | 'chart';
+
+/** Placeholders shaped like the page, pulsing gently, instead of "Loading…". */
+export const Skeleton = ({ blocks = ['hero', 'row', 'row', 'card'] }: { blocks?: SkeletonBlock[] }) => {
   const theme = useTheme();
-  const pulse = useRef(new Animated.Value(0.5)).current;
+  const u = theme.ui;
+  const pulse = useRef(new Animated.Value(u.skeleton.min)).current;
   useEffect(() => {
-    if (theme.system.motion.long === 0) return;
+    if (u.skeleton.pulse === 0) return;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: false }),
-        Animated.timing(pulse, { toValue: 0.5, duration: 700, useNativeDriver: false }),
+        Animated.timing(pulse, { toValue: u.skeleton.max, duration: u.skeleton.pulse, useNativeDriver: false }),
+        Animated.timing(pulse, { toValue: u.skeleton.min, duration: u.skeleton.pulse, useNativeDriver: false }),
       ]),
     );
     loop.start();
     return () => loop.stop();
-  }, [pulse, theme.system.motion.long]);
+  }, [pulse, u.skeleton]);
+  const height: Record<SkeletonBlock, number> = {
+    hero: u.orb.core,
+    row: theme.system.size.row2 + 2 * u.space.stack,
+    card: u.chart.md + 2 * theme.system.inset,
+    chart: u.chart.md,
+  };
+  const line = (fraction: `${number}%`, h: number) => (
+    <View style={{ width: fraction, height: h, borderRadius: h / 2, backgroundColor: theme.colors.surfaceAlt }} />
+  );
   return (
-    <View accessibilityLabel="Loading" style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.gap(4), gap: theme.gap(4) }}>
-      <Animated.View style={{ opacity: pulse, gap: theme.gap(4) }}>
-        <View style={{ width: '45%', height: 14, borderRadius: 7, backgroundColor: theme.colors.surfaceAlt }} />
-        <View style={{ width: '70%', height: 28, borderRadius: 8, backgroundColor: theme.colors.surfaceAlt }} />
-        {blocks.map((h, i) => (
-          <View key={i} style={{ height: h, borderRadius: theme.system.radius.lg, backgroundColor: theme.colors.surfaceAlt }} />
+    <View accessibilityLabel="Loading" style={{ flex: 1, backgroundColor: theme.colors.bg, padding: u.space.gutter, gap: u.space.inset }}>
+      <Animated.View style={{ opacity: pulse, gap: u.space.inset }}>
+        {line('45%', theme.type.caption.lineHeight as number)}
+        {line('70%', theme.type.display.lineHeight as number)}
+        {blocks.map((b, i) => (
+          <View key={i} style={{ height: height[b], borderRadius: theme.shape.surface, backgroundColor: theme.colors.surfaceAlt }} />
         ))}
       </Animated.View>
     </View>
@@ -302,9 +418,9 @@ export const Skeleton = ({ blocks = [220, 96, 96, 140] }: { blocks?: number[] })
 export const ScreenTitle = ({ title, overline, right }: { title: string; overline?: string; right?: ReactNode }) => {
   const theme = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: theme.gap(3) }}>
-      <View style={{ flex: 1, gap: 2 }}>
-        {overline ? <Txt variant="caption" style={{ fontWeight: '600' }}>{overline}</Txt> : null}
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: theme.ui.space.stack }}>
+      <View style={{ flex: 1, gap: theme.ui.space.hairline }}>
+        {overline ? <Txt variant="caption" style={{ fontWeight: theme.ui.weight.strong }}>{overline}</Txt> : null}
         <Txt variant="display" numberOfLines={2}>{title}</Txt>
       </View>
       {right}

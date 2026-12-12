@@ -13,7 +13,7 @@ export const ProgressCharts = () => {
   return (
     <Page>
       <ScreenTitle title="Progress" />
-      <Row gap={2}>
+      <Row gap="inline">
         {[
           ['Sessions', m.totalSessions],
           ['Hours', Math.round(m.totalMinutes / 60)],
@@ -21,18 +21,18 @@ export const ProgressCharts = () => {
         ].map(([label, value]) => (
           <Card key={label} style={{ flex: 1 }}>
             <Txt variant="label">{label}</Txt>
-            <Txt variant="number" style={{ fontSize: 32, lineHeight: 38 }}>{value}</Txt>
+            <Txt variant="stat">{value}</Txt>
           </Card>
         ))}
       </Row>
       <Card>
         <Txt variant="label">Weekly volume (kg × reps)</Txt>
-        <Bars values={m.volume} height={110} labels={m.volume.map((_, i) => `W${i + 1}`)} />
+        <Bars values={m.volume} size="md" labels={m.volume.map((_, i) => `W${i + 1}`)} />
       </Card>
       <Card>
         <Txt variant="label">Personal records</Txt>
         {m.records.map((r, i) => (
-          <View key={r.exerciseId} style={{ gap: theme.gap(2) }}>
+          <View key={r.exerciseId} style={{ gap: theme.ui.space.inline }}>
             {i > 0 ? <Divider /> : null}
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt>{r.name}</Txt>
@@ -63,17 +63,17 @@ export const ProgressJournal = () => {
   return (
     <Page>
       <ScreenTitle title="Journal" />
-      <Txt muted>{copy.streak(m.streak)} {m.totalSessions} practices, {Math.round(m.totalMinutes / 60)} hours on the mat.</Txt>
+      <Txt muted>{copy.streak(m.streak)} {copy.totals(m.totalSessions, Math.round(m.totalMinutes / 60))}</Txt>
       {m.history.slice(0, 12).map((h) => (
-        <Row key={h.id} gap={3} style={{ alignItems: 'flex-start' }}>
-          <View style={{ alignItems: 'center', width: 18, paddingTop: 6 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: theme.colors.accent }} />
-            <View style={{ width: 2, height: 60, backgroundColor: theme.colors.border }} />
+        <Row key={h.id} gap="stack" style={{ alignItems: 'flex-start' }}>
+          <View style={{ alignItems: 'center', width: theme.ui.icon.md, paddingTop: theme.ui.space.tight }}>
+            <View style={{ width: theme.ui.dot, height: theme.ui.dot, borderRadius: theme.ui.dot / 2, backgroundColor: theme.colors.accent }} />
+            <View style={{ width: theme.ui.track.line, flex: 1, minHeight: theme.ui.leading, backgroundColor: theme.colors.border }} />
           </View>
-          <View style={{ flex: 1, gap: theme.gap(1) }}>
+          <View style={{ flex: 1, gap: theme.ui.space.tight }}>
             <Txt variant="label">{shortDate(h.finishedAt)}</Txt>
             <Txt variant="title">{h.workoutTitle}</Txt>
-            <Txt muted>{h.note || `${h.minutes} minutes of practice.`}</Txt>
+            <Txt muted>{h.note || copy.sessionNote(h.minutes)}</Txt>
           </View>
         </Row>
       ))}

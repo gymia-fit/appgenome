@@ -19,7 +19,7 @@ export const ClassesTimetable = () => {
         <ScreenTitle title="Classes" />
         <Txt variant="label">{m.mine.filter((c) => c.bookedByMe).length} booked</Txt>
       </Row>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.gap(2) }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.ui.space.inline }}>
         {m.days.map((d) => {
           const date = new Date(`${d.day}T12:00:00Z`);
           const active = d.day === selected?.day;
@@ -30,11 +30,11 @@ export const ClassesTimetable = () => {
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
               onPress={() => setDay(d.day)}
-              style={{ width: 54, paddingVertical: theme.gap(2.5), borderRadius: theme.radius, alignItems: 'center', backgroundColor: active ? theme.colors.accent : theme.colors.surface, borderWidth: theme.borderWidth, borderColor: theme.colors.border }}
+              style={{ width: theme.ui.leading, paddingVertical: theme.ui.space.stack, borderRadius: theme.shape.tile, alignItems: 'center', backgroundColor: active ? theme.colors.accent : theme.colors.surface, borderWidth: theme.borderWidth, borderColor: theme.colors.border }}
             >
               <Txt variant="label" color={active ? theme.colors.onAccent : undefined}>{date.toLocaleDateString('en', { weekday: 'short' })}</Txt>
               <Txt variant="title" color={active ? theme.colors.onAccent : undefined}>{date.getUTCDate()}</Txt>
-              <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: mineToday ? (active ? theme.colors.onAccent : theme.colors.accent) : 'transparent' }} />
+              <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: mineToday ? (active ? theme.colors.onAccent : theme.colors.accent) : 'transparent' }} />
             </Pressable>
           );
         })}
@@ -43,13 +43,13 @@ export const ClassesTimetable = () => {
         const full = c.spotsLeft === 0;
         const label = c.bookedByMe ? 'Cancel' : c.waitlistedByMe ? 'Leave waitlist' : full ? 'Join waitlist' : 'Book';
         return (
-          <Card key={c.id} style={{ gap: theme.gap(2) }}>
+          <Card key={c.id} style={{ gap: theme.ui.space.inline }}>
             <Row style={{ alignItems: 'flex-start' }}>
-              <View style={{ width: 84 }}>
-                <Txt variant="title" numberOfLines={1} style={{ fontSize: 17 }}>{timeOf(c.startsAt)}</Txt>
+              <View style={{ width: theme.ui.column.wide }}>
+                <Txt variant="headline" numberOfLines={1}>{timeOf(c.startsAt)}</Txt>
                 <Txt variant="label">{c.durationMin} min</Txt>
               </View>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: theme.ui.space.hairline }}>
                 <Txt variant="headline">{c.title}</Txt>
                 <Txt muted>{c.coach} · {c.room} · {'●'.repeat(c.intensity)}{'○'.repeat(3 - c.intensity)}</Txt>
               </View>
@@ -58,7 +58,7 @@ export const ClassesTimetable = () => {
             <CapacityBar used={c.booked} total={c.capacity} />
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt variant="label">{full ? 'Full' : `${c.spotsLeft} of ${c.capacity} spots left`}</Txt>
-              <Button label={label} kind={c.bookedByMe || c.waitlistedByMe ? 'secondary' : 'primary'} onPress={() => void m.toggleBooking(c.id)} style={{ paddingVertical: theme.gap(2), minHeight: theme.system.size.touch }} />
+              <Button label={label} kind={c.bookedByMe || c.waitlistedByMe ? 'secondary' : 'primary'} onPress={() => void m.toggleBooking(c.id)} style={{ paddingVertical: theme.ui.space.inline, minHeight: theme.system.size.touch }} />
             </Row>
           </Card>
         );
@@ -78,7 +78,7 @@ const PRESETS = [
 export const NutritionMacros = () => {
   const m = useNutritionModel();
   const theme = useTheme();
-  if (!m.day) return <Skeleton blocks={[160, 120, 120]} />;
+  if (!m.day) return <Skeleton blocks={['card', 'card', 'card']} />;
   const t = m.day.targets;
   const glasses = Math.round(t.waterMl / 250);
   const filled = Math.floor(m.day.waterMl / 250);
@@ -86,17 +86,17 @@ export const NutritionMacros = () => {
     <Page>
       <ScreenTitle title="Nutrition" />
       <Card>
-        <Row gap={4}>
-          <Ring value={m.totals.kcal / t.kcal} size={120} stroke={12} label={String(t.kcal - m.totals.kcal)} sub="kcal left" />
-          <View style={{ flex: 1, gap: theme.gap(2.5) }}>
+        <Row gap="inset">
+          <Ring value={m.totals.kcal / t.kcal} size={theme.ui.ring.md} stroke={theme.ui.ring.stroke} label={String(t.kcal - m.totals.kcal)} sub="kcal left" />
+          <View style={{ flex: 1, gap: theme.ui.space.stack }}>
             {(['protein', 'carbs', 'fat'] as const).map((k, i) => (
-              <View key={k} style={{ gap: 4 }}>
+              <View key={k} style={{ gap: theme.ui.space.tight }}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Txt variant="label">{k}</Txt>
                   <Txt variant="label">{m.totals[k]} / {t[k]} g</Txt>
                 </Row>
-                <View style={{ height: 8, borderRadius: 4, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
-                  <View style={{ width: `${Math.min(100, Math.round((m.totals[k] / t[k]) * 100))}%`, height: 8, backgroundColor: theme.series[i] }} />
+                <View style={{ height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
+                  <View style={{ width: `${Math.min(100, Math.round((m.totals[k] / t[k]) * 100))}%`, height: theme.ui.track.thick, backgroundColor: theme.series[i] }} />
                 </View>
               </View>
             ))}
@@ -108,20 +108,20 @@ export const NutritionMacros = () => {
           <Txt variant="label">Water</Txt>
           <Txt variant="label">{(m.day.waterMl / 1000).toFixed(2)} / {(t.waterMl / 1000).toFixed(1)} L</Txt>
         </Row>
-        <Row gap={1.5} style={{ flexWrap: 'wrap' }}>
+        <Row gap="inline" style={{ flexWrap: 'wrap' }}>
           {Array.from({ length: glasses }, (_, i) => (
             <Pressable
               key={i}
               accessibilityRole="button"
               accessibilityLabel={i < filled ? 'Remove a glass of water' : 'Add a glass of water'}
               onPress={() => void m.addWater(i < filled ? -250 : 250)}
-              style={{ width: 30, height: 38, borderRadius: 6, borderWidth: 2, borderColor: theme.series[1], backgroundColor: i < filled ? theme.series[1] : 'transparent' }}
+              style={{ width: theme.ui.avatar.sm, height: theme.ui.leading - theme.ui.space.inline, borderRadius: theme.system.radius.sm, borderWidth: theme.ui.track.line, borderColor: theme.series[1], backgroundColor: i < filled ? theme.series[1] : 'transparent' }}
             />
           ))}
         </Row>
       </Card>
       <Txt variant="label">Quick add</Txt>
-      <Row gap={2} style={{ flexWrap: 'wrap' }}>
+      <Row gap="inline" style={{ flexWrap: 'wrap' }}>
         {PRESETS.map((p) => (
           <Chip key={p.name} label={`+ ${p.name}`} onPress={() => void m.logMeal(p.name, p)} />
         ))}
@@ -130,8 +130,8 @@ export const NutritionMacros = () => {
         {m.day.meals.map((meal, i) => (
           <View key={meal.id}>
             {i > 0 ? <Divider /> : null}
-            <Row style={{ padding: theme.gap(3.5) }}>
-              <Txt variant="label" numberOfLines={1} style={{ width: 70 }}>{timeOf(meal.at)}</Txt>
+            <Row style={{ padding: theme.ui.space.inset }}>
+              <Txt variant="label" numberOfLines={1} style={{ width: theme.ui.column.narrow }}>{timeOf(meal.at)}</Txt>
               <View style={{ flex: 1 }}>
                 <Txt>{meal.name}</Txt>
                 <Txt variant="caption">P {meal.protein} · C {meal.carbs} · F {meal.fat}</Txt>
@@ -168,7 +168,7 @@ export const BodyMetrics = () => {
   return (
     <Page>
       <ScreenTitle title="Body" />
-      <Row gap={2}>
+      <Row gap="inline">
         {METRICS.map((x) => <Chip key={x.key} label={x.label} active={x.key === metric} onPress={() => setMetric(x.key)} />)}
       </Row>
       <Card>
@@ -179,7 +179,7 @@ export const BodyMetrics = () => {
           </View>
           <Txt variant="title" color={last <= first ? theme.colors.success : theme.colors.danger}>{last - first > 0 ? '+' : ''}{(last - first).toFixed(1)} {def.unit}</Txt>
         </Row>
-        <LineChart values={series} height={140} />
+        <LineChart values={series} height={theme.ui.chart.md} />
         <Row style={{ justifyContent: 'space-between' }}>
           <Txt variant="label">{m.body[0] ? shortDate(m.body[0].date) : ''}</Txt>
           <Txt variant="label">today</Txt>
@@ -187,10 +187,10 @@ export const BodyMetrics = () => {
       </Card>
       <Card>
         <Txt variant="label">Recovery · readiness 14 days</Txt>
-        <LineChart values={m.recovery.map((r) => r.readiness)} height={90} />
+        <LineChart values={m.recovery.map((r) => r.readiness)} height={theme.ui.chart.sm} />
         <Divider />
         <Txt variant="label">Sleep (h)</Txt>
-        <Bars values={m.recovery.map((r) => r.sleepHours)} height={48} />
+        <Bars values={m.recovery.map((r) => r.sleepHours)} />
         <Row style={{ justifyContent: 'space-between' }}>
           <Txt muted>Avg HRV {Math.round(m.recovery.reduce((s, r) => s + r.hrv, 0) / Math.max(1, m.recovery.length))} ms</Txt>
           <Txt muted>Avg sleep {(m.recovery.reduce((s, r) => s + r.sleepHours, 0) / Math.max(1, m.recovery.length)).toFixed(1)} h</Txt>
@@ -226,7 +226,7 @@ export const CoachInbox = () => {
   return (
     <Page>
       <Row>
-        <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: theme.ui.avatar.md, height: theme.ui.avatar.md, borderRadius: theme.ui.avatar.md / 2, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
           <Txt variant="title" color={theme.colors.onAccent}>{m.coach?.name[0] ?? '?'}</Txt>
         </View>
         <View>
@@ -237,18 +237,18 @@ export const CoachInbox = () => {
       {m.messages.map((msg) => {
         const mine = msg.from === 'me';
         return (
-          <View key={msg.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', gap: 2 }}>
-            <View style={{ backgroundColor: mine ? theme.colors.accent : theme.colors.surface, borderRadius: theme.radius + 6, borderWidth: mine ? 0 : theme.borderWidth, borderColor: theme.colors.border, paddingVertical: theme.gap(2.5), paddingHorizontal: theme.gap(3.5) }}>
+          <View key={msg.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', gap: theme.ui.space.hairline }}>
+            <View style={{ backgroundColor: mine ? theme.colors.accent : theme.colors.surface, borderRadius: theme.radius + 6, borderWidth: mine ? 0 : theme.borderWidth, borderColor: theme.colors.border, paddingVertical: theme.ui.space.stack, paddingHorizontal: theme.ui.space.inset }}>
               <Txt color={mine ? theme.colors.onAccent : undefined}>{msg.body}</Txt>
             </View>
-            <Txt variant="label" style={{ alignSelf: mine ? 'flex-end' : 'flex-start', fontSize: 10 }}>{shortDate(msg.at)} {timeOf(msg.at)}</Txt>
+            <Txt variant="label" style={{ alignSelf: mine ? 'flex-end' : 'flex-start', fontSize: theme.type.micro.fontSize, lineHeight: theme.type.micro.lineHeight }}>{shortDate(msg.at)} {timeOf(msg.at)}</Txt>
           </View>
         );
       })}
-      <Row gap={2} style={{ flexWrap: 'wrap' }}>
+      <Row gap="inline" style={{ flexWrap: 'wrap' }}>
         {QUICK.map((q) => <Chip key={q} label={q} onPress={() => send(q)} />)}
       </Row>
-      <Row gap={2}>
+      <Row gap="inline">
         <TextInput
           value={text}
           onChangeText={setText}
@@ -256,7 +256,7 @@ export const CoachInbox = () => {
           placeholder="Message your coach…"
           placeholderTextColor={theme.colors.textMuted}
           accessibilityLabel="Message your coach"
-          style={[theme.type.body, { flex: 1, minHeight: 44, paddingHorizontal: theme.gap(3), borderRadius: theme.radius, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border }]}
+          style={[theme.type.body, { flex: 1, minHeight: theme.system.size.input, paddingHorizontal: theme.ui.space.stack, borderRadius: theme.shape.button, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border }]}
         />
         <Button label="Send" disabled={!text.trim()} onPress={() => send(text)} />
       </Row>

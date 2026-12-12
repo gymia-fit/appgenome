@@ -11,10 +11,13 @@ import {
 } from 'react-native';
 import { useTheme } from '../../runtime/theme';
 import { fontStyle } from '../../runtime/fonts';
+import type { UiTokens } from '../../engine/design-rules';
+
+export type Space = keyof UiTokens['space'];
 
 /** Token-driven primitives. Archetypes compose these; they never hardcode colours. */
 
-type TxtVariant = 'display' | 'title' | 'body' | 'label' | 'number' | 'headline' | 'caption';
+type TxtVariant = 'display' | 'title' | 'body' | 'label' | 'number' | 'headline' | 'caption' | 'micro' | 'stat';
 
 export const Txt = ({
   variant = 'body',
@@ -47,7 +50,7 @@ export const Page = ({ children, padded = true }: { children: ReactNode; padded?
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.colors.bg }}
-      contentContainerStyle={{ padding: padded ? theme.gap(4) : 0, gap: theme.gap(4), paddingBottom: theme.gap(10) }}
+      contentContainerStyle={{ padding: padded ? theme.ui.space.gutter : 0, gap: theme.ui.space.section, paddingBottom: theme.ui.space.pageEnd }}
     >
       {children}
     </ScrollView>
@@ -75,18 +78,12 @@ export const Card = ({
     soft: theme.colors.accentSoft,
   }[tone];
   const sys = theme.system;
-  const raised = tone === 'surface' && sys.intent.elevation === 'shadow';
+  // The genome picks the surface: outlined, tonal, raised or flat. Tinted cards are always filled.
   const base: ViewStyle = {
-    backgroundColor: bg,
-    borderRadius: sys.radius.lg,
-    borderWidth: tone === 'surface' ? sys.border.width : 0,
-    borderColor: sys.border.subtle,
+    ...(tone === 'surface' ? theme.surface(1) : { backgroundColor: bg }),
+    borderRadius: theme.shape.surface,
     padding: sys.inset,
-    gap: sys.space[2],
-    // Shadow elevation: soft and low (level 1); never combined with a border.
-    ...(raised
-      ? { shadowColor: '#000', shadowOpacity: theme.scheme === 'dark' ? 0.4 : 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 }
-      : null),
+    gap: theme.ui.space.stack,
   };
   if (!onPress) return <View style={[base, style]}>{children}</View>;
   return (
@@ -94,7 +91,7 @@ export const Card = ({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => [base, style, pressed ? { opacity: 0.85, transform: [{ scale: 0.99 }] } : null]}
+      style={({ pressed }) => [base, style, pressed ? { opacity: theme.ui.pressedOpacity, transform: [{ scale: theme.ui.pressedScale }] } : null]}
     >
       {children}
     </Pressable>
@@ -126,19 +123,19 @@ export const Button = ({
       style={({ pressed }) => [
         {
           backgroundColor: bg,
-          // Radius from the shape scale, capped at a pill (half the height).
-          borderRadius: Math.min(theme.system.radius.md, theme.system.size.button / 2),
-          paddingHorizontal: theme.system.space[5],
+          // The genome's button shape: rounded, pill or square (resolved in the theme).
+          borderRadius: theme.shape.button,
+          paddingHorizontal: theme.ui.space.gutter,
           alignItems: 'center',
           justifyContent: 'center',
-          // Disabled content at 38% (M3 state rule); pressed dims slightly.
-          opacity: disabled ? 0.38 : pressed ? 0.88 : 1,
+          // Disabled content at the M3 state opacity; pressed dims slightly.
+          opacity: disabled ? theme.system.state.disabledContent : pressed ? theme.ui.pressedOpacity : 1,
           minHeight: theme.system.size.button,
         },
         style,
       ]}
     >
-      <Text style={fontStyle([theme.type.body, { color: fg, fontWeight: '700' }])}>{label}</Text>
+      <Text style={fontStyle([theme.type.body, { color: fg, fontWeight: theme.ui.weight.bold }])}>{label}</Text>
     </Pressable>
   );
 };
@@ -153,9 +150,11 @@ export const Chip = ({ label, active, onPress }: { label: string; active?: boole
       // A 32 px chip still gets a 48 px touch area.
       hitSlop={(theme.system.size.touch - theme.system.size.chip) / 2}
       style={{
-        paddingHorizontal: theme.system.space[3],
-        borderRadius: theme.system.intent.shape === 'sharp' ? theme.system.radius.sm : theme.system.size.chip / 2,
-        backgroundColor: active ? theme.colors.accent : theme.colors.surfaceAlt,
+        paddingHorizontal: theme.ui.space.stack,
+        borderRadius: theme.shape.chip,
+        backgroundColor: active ? theme.colors.accent : theme.genes.chip?.fill === 'outline' ? 'transparent' : theme.colors.surfaceAlt,
+        borderWidth: !active && theme.genes.chip?.fill === 'outline' ? theme.system.border.width || StyleSheet.hairlineWidth : 0,
+        borderColor: theme.system.border.strong,
         minHeight: theme.system.size.chip,
         justifyContent: 'center',
       }}
@@ -165,32 +164,33 @@ export const Chip = ({ label, active, onPress }: { label: string; active?: boole
   );
 };
 
-export const Row = ({ children, gap = 3, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) => {
+export const Row = ({ children, gap = 'stack', style }: { children: ReactNode; gap?: Space; style?: StyleProp<ViewStyle> }) => {
   const theme = useTheme();
-  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap: theme.gap(gap) }, style]}>{children}</View>;
+  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space[gap] }, style]}>{children}</View>;
 };
 
 /** Simple bar chart from numbers, no chart library. */
-export const Bars = ({ values, height = 72, labels }: { values: number[]; height?: number; labels?: string[] }) => {
+export const Bars = ({ values, size = 'sm', labels }: { values: number[]; size?: 'sm' | 'md'; labels?: string[] }) => {
   const theme = useTheme();
+  const height = theme.ui.chart[size];
   const max = Math.max(1, ...values);
   return (
-    <View style={{ gap: theme.gap(1.5) }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', height, gap: theme.gap(1.5) }}>
+    <View style={{ gap: theme.ui.space.inline }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', height, gap: theme.ui.space.inline }}>
         {values.map((v, i) => (
           <View
             key={i}
             style={{
               flex: 1,
-              height: Math.max(4, (v / max) * height),
+              height: Math.max(theme.ui.track.thin, (v / max) * height),
               backgroundColor: v > 0 ? theme.colors.accent : theme.colors.surfaceAlt,
-              borderRadius: Math.min(theme.system.radius.sm, 4),
+              borderRadius: Math.min(theme.system.radius.sm, theme.ui.track.thin),
             }}
           />
         ))}
       </View>
       {labels ? (
-        <View style={{ flexDirection: 'row', gap: theme.gap(1.5) }}>
+        <View style={{ flexDirection: 'row', gap: theme.ui.space.inline }}>
           {labels.map((l, i) => (
             <Text key={i} numberOfLines={1} style={fontStyle([theme.type.label, { flex: 1, textAlign: 'center', letterSpacing: 0 }])}>
               {l}
@@ -210,8 +210,8 @@ export const Divider = () => {
 export const ProgressLine = ({ value }: { value: number }) => {
   const theme = useTheme();
   return (
-    <View style={{ height: 6, backgroundColor: theme.colors.surfaceAlt, borderRadius: 3, overflow: 'hidden' }}>
-      <View style={{ width: `${Math.round(value * 100)}%`, height: 6, backgroundColor: theme.colors.accent }} />
+    <View style={{ height: theme.ui.track.thick, backgroundColor: theme.colors.surfaceAlt, borderRadius: theme.ui.track.thick / 2, overflow: 'hidden' }}>
+      <View style={{ width: `${Math.round(value * 100)}%`, height: theme.ui.track.thick, backgroundColor: theme.colors.accent }} />
     </View>
   );
 };
