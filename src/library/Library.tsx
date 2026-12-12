@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { APPS, APP_IDS } from '../apps';
 import { ComponentPreview } from '../archetypes/previews';
 import { Txt } from '../archetypes/ui/primitives';
 import { fitnessCatalog } from '../domain/fitness/catalog';
@@ -11,10 +10,7 @@ import { COMPONENTS, componentCode, completeGenome, GENOME_RULES } from '../engi
 import { RULES, type DesignSystem } from '../engine/design-rules';
 import { MOTION_RULES, type MotionRole } from '../engine/motion';
 import type { AppSpec } from '../engine/spec';
-import { AppContext } from '../runtime/app-context';
-import { copyFor } from '../runtime/copy';
 import { useFaces } from '../runtime/fonts';
-import { ThemeProvider, themeFrom } from '../runtime/theme';
 import {
   componentSheet,
   experiment,
@@ -34,6 +30,7 @@ import {
   type Knob,
   type TokenValue,
 } from './engine';
+import { Themed } from './Themed';
 
 /**
  * The UI library: one design system you can shuffle, edit and take apart.
@@ -57,7 +54,6 @@ const C = {
   bad: '#ff6b6b',
 };
 const mono = Platform.select({ web: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', default: 'monospace' });
-const PREVIEW_WIDTH = 390;
 const PRIMARY_SWATCHES = ['#e4572e', '#2563eb', '#0f8b8d', '#7c3aed', '#c9a227', '#e11d48', '#16a34a', '#1c1c1c', '#db2777', '#0891b2'] as const;
 
 const KNOB_TEXT: Readonly<Record<Knob, { label: string; what: string }>> = {
@@ -85,21 +81,6 @@ const setUrlSeed = (seed: number) => {
   const u = new URL(window.location.href);
   u.searchParams.set('seed', String(seed));
   window.history.replaceState(null, '', u.toString());
-};
-
-const example = APPS[APP_IDS[0] ?? ''];
-
-/** A generated library rendered as real components: theme + app context (logo and photo from an example gym). */
-const Themed = ({ spec, children, width = PREVIEW_WIDTH }: { spec: AppSpec; children: ReactNode; width?: number }) => {
-  const theme = useMemo(() => themeFrom(spec, fitnessCatalog), [spec]);
-  const app = useMemo(() => ({ spec, copy: copyFor(spec.copy.tone, null), logo: example!.logo, photo: example!.photo }), [spec]);
-  return (
-    <AppContext.Provider value={app}>
-      <ThemeProvider theme={theme}>
-        <View style={{ width, maxWidth: '100%', backgroundColor: theme.colors.bg, padding: theme.ui.space.gutter, gap: theme.ui.space.stack, borderRadius: 16, overflow: 'hidden' }}>{children}</View>
-      </ThemeProvider>
-    </AppContext.Provider>
-  );
 };
 
 /* ------------------------------ Small chrome ------------------------------ */

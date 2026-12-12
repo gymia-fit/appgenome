@@ -1,0 +1,307 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { ComponentPreview, hasPreview } from '../archetypes/previews';
+import { fitnessCatalog } from '../domain/fitness/catalog';
+import { findFont } from '../engine/catalog';
+import { canaliseGenome, COMPONENTS, completeGenome } from '../engine/components';
+import type { AppSpec } from '../engine/spec';
+import { FONT_OPTIONS, flattenTokens, KNOB_OPTIONS, KNOBS, PROPORTION_STEPS, systemOf, withKnobs, type Change, type Knob, type TokenValue } from '../library/engine';
+import { buildTokenMap, chainOf, COLUMNS, downstream, tokenGroup, upstream, type Column, type MapNode } from '../library/graph';
+import { Themed } from '../library/Themed';
+
+/**
+ * The token map of one app: every input, the token groups they move, and the
+ * components that read them, connected. Pick a new value for an input and the
+ * change plays down the chain link by link (the app above updates too); hover
+ * any block to light what it is made from and what it feeds, and to see the
+ * components it reaches rendered in this app's theme.
+ */
+
+const C = {
+  panel: '#131720',
+  panelAlt: '#1a1f2a',
+  border: '#252b38',
+  text: '#eef1f6',
+  muted: '#9aa3b2',
+  faint: '#6b7383',
+  edge: '#2a3140',
+  lit: '#6aa6ff',
+  moved: '#f5a524',
+};
+const mono = Platform.select({ web: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', default: 'monospace' });
+
+const ROW = 24;
+const NODE_H = 20;
+const COL_W: Readonly<Record<Column, number>> = { input: 120, token: 150, atom: 140, molecule: 140, organism: 140 };
+const GAP = 70;
+/** Time between two links of the chain when a change plays. */
+const WAVE_STEP_MS = 260;
+const CHANGES_SHOWN = 14;
+const PREVIEWS_SHOWN = 2;
+
+const COLUMN_TITLE: Readonly<Record<Column, string>> = { input: 'Inputs', token: 'Tokens', atom: 'Atoms', molecule: 'Molecules', organism: 'Organisms' };
+const KNOB_LABEL: Readonly<Record<Knob, string>> = {
+  primary: 'Brand colour',
+  scheme: 'Light / dark',
+  font: 'Type pairing',
+  density: 'Density',
+  shape: 'Shape',
+  elevation: 'Depth',
+  typeRatio: 'Type scale',
+  motion: 'Motion',
+  proportion: 'Spacing scale',
+};
+const COLOURS = ['#e4572e', '#2563eb', '#0f8b8d', '#7c3aed', '#c9a227', '#e11d48', '#16a34a', '#1c1c1c'] as const;
+const optionsOf = (k: Knob): readonly (string | number)[] => (k === 'font' ? FONT_OPTIONS : k === 'proportion' ? PROPORTION_STEPS : k === 'primary' ? COLOURS : KNOB_OPTIONS[k]);
+const currentOf = (spec: AppSpec, k: Knob): string | number =>
+  k === 'primary' ? spec.brand.primary : k === 'scheme' ? spec.brand.scheme : k === 'proportion' ? spec.tokens.proportion ?? 1 : spec.tokens[k];
+const optionLabel = (k: Knob, o: string | number) => (k === 'font' ? findFont(fitnessCatalog, String(o))?.label ?? String(o) : String(o));
+
+const isHex = (v: TokenValue) => typeof v === 'string' && /^#[0-9a-f]{6,8}$/i.test(v);
+const Val = ({ v }: { v: TokenValue }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+    {isHex(v) ? <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: String(v), borderWidth: 1, borderColor: C.border }} /> : null}
+    <Text style={s.mono}>{String(v)}</Text>
+  </View>
+);
+
+const Pill = ({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) => (
+  <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!active }} style={[s.pill, active && s.pillOn]}>
+    <Text style={[s.pillText, active && { color: '#0b0d12', fontWeight: '700' }]}>{label}</Text>
+  </Pressable>
+);
+
+type Placed = MapNode & { x: number; y: number; w: number };
+
+export const TokenMap = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChange: (next: AppSpec) => void; logo?: ImageSourcePropType; photo?: ImageSourcePropType }) => {
+  const map = useMemo(() => buildTokenMap(spec), [spec]);
+  const [knob, setKnob] = useState<Knob>('density');
+  const [hover, setHover] = useState<string | null>(null);
+  const [run, setRun] = useState<{ before: AppSpec; label: string; changes: Change[]; step: Map<string, number> } | null>(null);
+  const [tick, setTick] = useState(0);
+
+  // Play the change: one link of the chain per step.
+  const last = run ? Math.max(...run.step.values()) : 0;
+  useEffect(() => {
+    if (!run || tick >= last) return;
+    const t = setTimeout(() => setTick((n) => n + 1), WAVE_STEP_MS);
+    return () => clearTimeout(t);
+  }, [run, tick, last]);
+
+  const apply = (o: string | number) => {
+    const chain = chainOf(map, spec, knob, o);
+    const moved = withKnobs(spec, { [knob]: o });
+    const next = { ...moved, components: canaliseGenome(spec.components ?? {}, moved.tokens) };
+    setRun({ before: spec, label: `${KNOB_LABEL[knob]} → ${optionLabel(knob, o)}`, changes: chain.changes, step: chain.step });
+    setTick(0);
+    onChange(next);
+  };
+
+  // Layout: one column per level, each centred on the tallest.
+  const placed = useMemo(() => {
+    const out = new Map<string, Placed>();
+    const tallest = Math.max(...COLUMNS.map((c) => map.nodes.filter((n) => n.column === c).length));
+    let x = 0;
+    for (const col of COLUMNS) {
+      const nodes = map.nodes.filter((n) => n.column === col);
+      const top = ((tallest - nodes.length) * ROW) / 2;
+      nodes.forEach((n, i) => out.set(n.id, { ...n, x, y: top + i * ROW, w: COL_W[col] }));
+      x += COL_W[col] + GAP;
+    }
+    return { nodes: out, width: x - GAP, height: tallest * ROW };
+  }, [map]);
+
+  const focus = useMemo(() => (hover ? new Set([...upstream(map, [hover]), ...downstream(map, [hover])]) : null), [map, hover]);
+  const litByRun = (id: string) => !!run && (run.step.get(id) ?? Infinity) <= tick;
+  const on = (id: string) => (focus ? focus.has(id) : run ? litByRun(id) : true);
+
+  const flat = useMemo(() => flattenTokens(systemOf(spec)), [spec]);
+  const reached = run ? [...run.step.keys()].filter((k) => k.startsWith('c:')).length : 0;
+  const groupsMoved = run ? new Set(run.changes.map((c) => tokenGroup(c.path))).size : 0;
+  const hovered = hover ? placed.nodes.get(hover) : undefined;
+
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={s.toolbar}>
+        <Text style={s.label}>Change one input</Text>
+        <View style={s.row}>{KNOBS.map((k) => <Pill key={k} label={KNOB_LABEL[k]} active={k === knob} onPress={() => setKnob(k)} />)}</View>
+        <View style={s.row}>
+          {optionsOf(knob).map((o) =>
+            knob === 'primary' ? (
+              <Pressable key={String(o)} onPress={() => apply(o)} accessibilityRole="button" accessibilityLabel={`Brand colour ${o}`} style={[s.dot, { backgroundColor: String(o) }, currentOf(spec, knob) === o && s.dotOn]} />
+            ) : (
+              <Pill key={String(o)} label={optionLabel(knob, o)} active={currentOf(spec, knob) === o} onPress={() => apply(o)} />
+            ),
+          )}
+        </View>
+        {run ? (
+          <View style={{ gap: 6 }}>
+            <Text style={s.summary}>
+              {run.changes.length === 0
+                ? `${run.label}: already this value, nothing moves.`
+                : `${run.label}: ${run.changes.length} token values in ${groupsMoved} groups changed, reaching ${reached} of ${COMPONENTS.length} components.`}
+            </Text>
+            <View style={{ gap: 1, maxWidth: 640 }}>
+              {run.changes.slice(0, CHANGES_SHOWN).map((ch) => (
+                <View key={ch.path} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                  <Text style={[s.mono, { color: C.muted, flex: 1 }]} numberOfLines={1}>{ch.path}</Text>
+                  <Val v={ch.before} />
+                  <Text style={s.mono}>→</Text>
+                  <Val v={ch.after} />
+                </View>
+              ))}
+              {run.changes.length > CHANGES_SHOWN ? <Text style={[s.mono, { color: C.faint }]}>{`…and ${run.changes.length - CHANGES_SHOWN} more: hover a token to see its own`}</Text> : null}
+            </View>
+          </View>
+        ) : (
+          <Text style={s.hint}>Pick a value: the change plays through the map link by link and the app above updates. Hover any block to see what it is made from, what it feeds, and the components it reaches.</Text>
+        )}
+      </View>
+
+      <ScrollView horizontal contentContainerStyle={{ paddingBottom: 8 }}>
+        <View style={{ width: placed.width, height: placed.height + 28 }}>
+          <View style={{ flexDirection: 'row', height: 20 }}>
+            {COLUMNS.map((c) => (
+              <Text key={c} style={[s.colTitle, { width: COL_W[c], marginRight: GAP }]}>{COLUMN_TITLE[c]}</Text>
+            ))}
+          </View>
+          <View style={{ position: 'relative', height: placed.height }}>
+            <Svg width={placed.width} height={placed.height} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+              {map.edges.map((e) => {
+                const a = placed.nodes.get(e.from);
+                const b = placed.nodes.get(e.to);
+                if (!a || !b) return null;
+                const x1 = a.x + a.w;
+                const y1 = a.y + NODE_H / 2;
+                // Uses-edges within the same column bend around the column's right side.
+                const same = a.column === b.column;
+                const x2 = same ? b.x + b.w : b.x;
+                const y2 = b.y + NODE_H / 2;
+                const bend = same ? x1 + GAP / 2 : (x1 + x2) / 2;
+                const lit = on(e.from) && on(e.to) && (focus !== null || run !== null);
+                return (
+                  <Path
+                    key={`${e.from}>${e.to}`}
+                    d={`M${x1},${y1} C${bend},${y1} ${bend},${y2} ${x2},${y2}`}
+                    stroke={lit ? (focus ? C.lit : C.moved) : C.edge}
+                    strokeOpacity={lit ? 0.9 : focus || run ? 0.25 : 0.6}
+                    strokeWidth={lit ? 1.5 : 1}
+                    fill="none"
+                  />
+                );
+              })}
+            </Svg>
+            {[...placed.nodes.values()].map((n) => {
+              const active = on(n.id);
+              const moved = !!run && !focus && litByRun(n.id);
+              return (
+                <Pressable
+                  key={n.id}
+                  onHoverIn={() => setHover(n.id)}
+                  onHoverOut={() => setHover((h) => (h === n.id ? null : h))}
+                  onPress={() => setHover((h) => (h === n.id ? null : n.id))}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${COLUMN_TITLE[n.column]}: ${n.label}`}
+                  style={[
+                    s.node,
+                    { left: n.x, top: n.y, width: n.w, opacity: active ? 1 : 0.3 },
+                    moved && { borderColor: C.moved, backgroundColor: '#2a2110' },
+                    hover === n.id && { borderColor: C.lit, backgroundColor: '#14213a' },
+                  ]}
+                >
+                  <Text style={[s.nodeText, n.column === 'token' && { fontFamily: mono }]} numberOfLines={1}>{n.column === 'input' ? KNOB_LABEL[n.label as Knob] : n.label}</Text>
+                </Pressable>
+              );
+            })}
+            {hovered ? (
+              <Inspect
+                node={hovered}
+                left={Math.min(hovered.x + hovered.w + 12, placed.width - INSPECT_W)}
+                top={Math.max(0, Math.min(hovered.y - 40, placed.height - 360))}
+                spec={spec}
+                flat={flat}
+                changes={run?.changes ?? []}
+                map={map}
+                logo={logo}
+                photo={photo}
+              />
+            ) : null}
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+};
+
+const INSPECT_W = 320;
+
+/** The panel next to a hovered block: its values, and the components it reaches rendered in this app's theme. */
+const Inspect = ({ node, left, top, spec, flat, changes, map, logo, photo }: {
+  node: Placed;
+  left: number;
+  top: number;
+  spec: AppSpec;
+  flat: Record<string, TokenValue>;
+  changes: Change[];
+  map: ReturnType<typeof buildTokenMap>;
+  logo?: ImageSourcePropType;
+  photo?: ImageSourcePropType;
+}) => {
+  const reach = [...downstream(map, [node.id])].filter((id) => id.startsWith('c:')).map((id) => id.slice(2));
+  const direct = map.edges.filter((e) => e.from === node.id && e.to.startsWith('c:')).map((e) => e.to.slice(2));
+  const previews = (node.id.startsWith('c:') ? [node.id.slice(2)] : direct.length > 0 ? direct : reach).filter(hasPreview).slice(0, PREVIEWS_SHOWN);
+  const group = node.id.startsWith('tk:') ? node.id.slice(3) : null;
+  const values = group ? Object.entries(flat).filter(([p]) => tokenGroup(p) === group) : [];
+  const changed = new Map(changes.map((c) => [c.path, c]));
+  const genes = node.id.startsWith('c:') ? completeGenome(spec.components, spec.tokens)[node.id.slice(2)] ?? {} : {};
+  const made = [...upstream(map, [node.id])].filter((id) => id.startsWith('in:')).map((id) => KNOB_LABEL[id.slice(3) as Knob]);
+  return (
+    <View style={[s.inspect, { left, top }]} pointerEvents="none">
+      <Text style={s.inspectTitle}>{node.column === 'input' ? KNOB_LABEL[node.label as Knob] : node.label}</Text>
+      <Text style={s.hint}>
+        {node.column === 'input'
+          ? `Reaches ${reach.length} components.`
+          : `${made.length > 0 ? `Moved by ${made.join(', ')}. ` : 'Fixed: no input moves it; every library keeps this value. '}${node.column === 'token' ? `Read by ${direct.length} components, reaching ${reach.length}.` : `Feeds ${Math.max(0, reach.length - 1)} more.`}`}
+      </Text>
+      {values.slice(0, 10).map(([p, v]) => {
+        const c = changed.get(p);
+        return (
+          <View key={p} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+            <Text style={[s.mono, { color: C.muted, flex: 1 }]} numberOfLines={1}>{p}</Text>
+            {c ? <><Val v={c.before} /><Text style={s.mono}>→</Text></> : null}
+            <Val v={v} />
+          </View>
+        );
+      })}
+      {Object.keys(genes).length > 0 ? <Text style={s.mono}>{Object.entries(genes).map(([g, v]) => `${g} ${v}`).join(' · ')}</Text> : null}
+      {previews.map((id) => (
+        <View key={id} style={{ gap: 4 }}>
+          <Text style={[s.mono, { color: C.faint }]}>{COMPONENTS.find((c) => c.id === id)?.label}</Text>
+          <Themed spec={spec} width={INSPECT_W - 24} logo={logo} photo={photo}>
+            <ComponentPreview id={id} />
+          </Themed>
+        </View>
+      ))}
+    </View>
+  );
+};
+
+const s = StyleSheet.create({
+  toolbar: { backgroundColor: C.panel, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 16, gap: 10 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  label: { color: C.faint, fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' },
+  summary: { color: C.text, fontSize: 14, fontWeight: '600' },
+  hint: { color: C.muted, fontSize: 12, lineHeight: 17 },
+  mono: { color: C.text, fontSize: 11, fontFamily: mono },
+  pill: { paddingHorizontal: 12, minHeight: 30, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: C.border, backgroundColor: C.panelAlt },
+  pillOn: { backgroundColor: C.text, borderColor: C.text },
+  pillText: { color: C.text, fontSize: 12 },
+  dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: C.border },
+  dotOn: { borderColor: C.text, borderWidth: 3 },
+  colTitle: { color: C.faint, fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' },
+  node: { position: 'absolute', height: NODE_H, borderRadius: 5, borderWidth: 1, borderColor: C.border, backgroundColor: C.panel, justifyContent: 'center', paddingHorizontal: 6 },
+  nodeText: { color: C.text, fontSize: 11 },
+  inspect: { position: 'absolute', width: INSPECT_W, backgroundColor: '#0f131b', borderRadius: 12, borderWidth: 1, borderColor: C.lit, padding: 12, gap: 6, zIndex: 10 },
+  inspectTitle: { color: C.text, fontSize: 15, fontWeight: '700' },
+});

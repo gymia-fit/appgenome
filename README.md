@@ -329,6 +329,21 @@ components.
   before/after renders of the components it reached; and six shuffles drawn
   away from each other, with their pairwise difference.
 
+## The token map
+
+Under the four apps in the studio (`?view=studio`), each app's wiring is drawn
+as a map: inputs → token groups → atoms → molecules → organisms
+(`src/library/graph.ts`, `src/studio/TokenMap.tsx`). No edge is drawn by hand:
+input → token edges come from turning each input through its options and
+seeing which groups move, token → component edges from the tokens each
+component reads, and component → component edges from what each is built
+from. Pick a new value for an input and the change plays down the chain link
+by link (every token value before → after, the app above updates with it);
+hover any block to light what it is made from and what it feeds, with its
+values and the components it reaches rendered in that app's theme. Nine
+token groups (touch-target minimum, z-order, text-scale caps and a few more)
+are constants no input moves; the map says so and a test proves they do not vary.
+
 ## Motion and reach, derived
 
 **Motion** (`engine/motion.ts`). Every component declares the roles it moves with

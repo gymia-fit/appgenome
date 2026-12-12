@@ -14,6 +14,7 @@ import { STYLE_DIMS } from '../engine/vector';
 import { AppRuntime } from '../runtime/AppRuntime';
 import { Skeleton } from '../skeleton/Skeleton';
 import { DIM_NAME, explainSpec } from './explain';
+import { TokenMap } from './TokenMap';
 
 /**
  * Public studio page: explains the idea, then shows one generated app at a
@@ -530,6 +531,19 @@ export const Studio = () => {
             onChange={(next) => setSpecs((all) => ({ ...all, [selected]: next }))}
             wide={wide}
             phoneWidth={phoneWidth}
+          />
+        </Section>
+
+        <Section
+          eyebrow="Token map"
+          title={`How ${specs[selected]!.brand.name} is wired: change one input, watch the chain`}
+          intro="Every block is real: inputs on the left, the token groups they move, then the atoms, molecules and organisms that read them. Links are found by experiment, not drawn by hand. Change an input and the change plays through, link by link, and the app above updates; hover a block to see its values and the components it reaches."
+        >
+          <TokenMap
+            spec={specs[selected]!}
+            onChange={(next) => setSpecs((all) => ({ ...all, [selected]: next }))}
+            logo={APPS[selected]?.logo}
+            photo={APPS[selected]?.photo}
           />
         </Section>
 
