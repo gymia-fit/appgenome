@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { controlFor, FIELD_CONTROLS, ICON_STROKE_RANGE, ICON_STYLES, iconStrokeOf, MOTION_STYLES, motionFrames, type FieldAsk, type MotionPart } from '../src/engine/behaviour';
+import { controlFor, FIELD_CONTROLS, GLYPH_SHAPE, GLYPH_STYLES, ICON_STROKE_RANGE, ICON_STYLES, iconStrokeOf, MOTION_STYLES, motionFrames, type FieldAsk, type MotionPart } from '../src/engine/behaviour';
 import { checkGenome, defaultGenome, developGenome, sampleGenome, type Genome } from '../src/engine/components';
 import { TYPE_RATIOS, type DesignIntent } from '../src/engine/design-rules';
 import { seededRandom } from '../src/engine/vector';
@@ -43,7 +43,7 @@ describe('behaviour genes', () => {
     const seen = new Map<string, Set<string>>();
     for (const intent of INTENTS)
       for (const g of shuffles(intent, 4))
-        for (const group of ['field', 'motion', 'icon'])
+        for (const group of ['field', 'motion', 'icon', 'glyph'])
           for (const [gene, v] of Object.entries(g[group]!)) {
             const key = `${group}.${gene}`;
             seen.set(key, (seen.get(key) ?? new Set()).add(v));
@@ -51,6 +51,25 @@ describe('behaviour genes', () => {
     for (const [gene, options] of Object.entries(FIELD_CONTROLS)) expect([...seen.get(`field.${gene}`)!].sort(), gene).toEqual([...options].sort());
     for (const [gene, options] of Object.entries(MOTION_STYLES)) expect([...seen.get(`motion.${gene}`)!].sort(), gene).toEqual([...options].sort());
     for (const [gene, options] of Object.entries(ICON_STYLES)) expect([...seen.get(`icon.${gene}`)!].sort(), gene).toEqual([...options].sort());
+    for (const [gene, options] of Object.entries(GLYPH_STYLES)) expect([...seen.get(`glyph.${gene}`)!].sort(), gene).toEqual([...options].sort());
+  });
+
+  it('glyphs vary between brands and keep the brand shape and the icon family', () => {
+    const chats = new Set<string>();
+    for (const intent of INTENTS)
+      for (const g of shuffles(intent, 4)) {
+        chats.add(g.glyph!.chat!);
+        for (const [meaning, option] of Object.entries(g.glyph!)) {
+          const shape = (GLYPH_SHAPE as Record<string, Record<string, string>>)[meaning]![option];
+          if (intent.shape === 'sharp') expect(shape, `${option} ${meaning}`).not.toBe('round');
+          if (intent.shape === 'round') expect(shape, `${option} ${meaning}`).not.toBe('square');
+          if (g.icon!.family === 'square') expect(shape, `${option} ${meaning}`).not.toBe('round');
+        }
+        if (g.icon!.family === 'round') expect(g.glyph!.profile).toBe('circle');
+        if (g.icon!.family === 'square') expect(g.glyph!.profile).toBe('square');
+        expect(g.glyph!.play).toBe(g.glyph!.close);
+      }
+    expect(chats.size).toBeGreaterThan(2);
   });
 
   it('icons follow the brand: square ends only when sharp, framed glyphs match the avatars, weights stay readable', () => {
@@ -189,5 +208,52 @@ describe('motion frames', () => {
       const all = MOTION_STYLES[part].map((s) => JSON.stringify(motionFrames(part, s, k)));
       expect(new Set(all).size, part).toBe(all.length);
     }
+  });
+});
+
+describe('pager (step indicator) variants', () => {
+  it('brands draw different pagers, every part turns up, and the designer rules hold', () => {
+    const seen = new Map<string, Set<string>>();
+    const combos = new Set<string>();
+    for (const intent of INTENTS)
+      for (const g of shuffles(intent, 4)) {
+        const p = g['step-indicator']!;
+        combos.add(JSON.stringify(p));
+        for (const [gene, v] of Object.entries(p)) seen.set(gene, (seen.get(gene) ?? new Set()).add(v));
+        if (intent.shape === 'sharp') expect(p.style).not.toBe('dots');
+        if (intent.shape === 'round') expect(p.style).not.toBe('dashes');
+        if (intent.motion === 'still') expect(['stretch', 'grow']).not.toContain(p.marker);
+        if (p.style === 'bar') expect(p.marker).not.toBe('ring');
+        if (p.marker === 'sub') expect(['underline', 'sub']).toContain(g.tabs!.indicator);
+        if (p.marker === 'ring') expect(g.radio!.style).toBe('ring');
+        if ((p.style === 'dots' || p.style === 'dashes') && p.marker === 'solid') expect(p.trail).toBe('current');
+      }
+    for (const gene of ['style', 'marker', 'trail', 'caption']) expect(seen.get(gene)!.size, gene).toBeGreaterThan(1);
+    expect(seen.get('marker')!.size).toBe(5);
+    expect(combos.size).toBeGreaterThan(10);
+  });
+});
+
+describe('selection controls (tabs, segmented, tab bar)', () => {
+  const FAMILY: Record<string, string> = { pill: 'fill', tonal: 'fill', outline: 'fill', solid: 'fill', underline: 'line', sub: 'line', topline: 'line', dot: 'dot' };
+  it('every indicator turns up, and one brand marks selection in one family', () => {
+    const seen = new Map<string, Set<string>>();
+    for (const intent of INTENTS)
+      for (const g of shuffles(intent, 6)) {
+        for (const id of ['tabs', 'segmented', 'tab-bar'])
+          for (const [gene, v] of Object.entries(g[id]!)) seen.set(`${id}.${gene}`, (seen.get(`${id}.${gene}`) ?? new Set()).add(v));
+        const t = g.tabs!.indicator!;
+        const b = g['tab-bar']!.indicator!;
+        if (t !== 'dot' && b !== 'dot') expect(FAMILY[t], `${t} tabs, ${b} bar`).toBe(FAMILY[b]);
+        if (t === 'underline') expect(g.tabs!.track).toBe('line');
+        if (g.segmented!.mark === 'check') expect(g.segmented!.style).toBe('outlined');
+        if (g['tab-bar']!.icon === 'fill-active') expect(['pill', 'solid']).not.toContain(b);
+        if (intent.shape === 'sharp') expect([t, b, g.segmented!.mark]).not.toContain('dot');
+      }
+    expect(seen.get('tabs.indicator')!.size).toBe(6);
+    expect(seen.get('segmented.style')!.size).toBe(4);
+    expect(seen.get('segmented.mark')!.size).toBe(3);
+    expect(seen.get('tab-bar.indicator')!.size).toBe(5);
+    expect(seen.get('tab-bar.icon')!.size).toBe(2);
   });
 });

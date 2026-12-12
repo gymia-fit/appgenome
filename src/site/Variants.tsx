@@ -5,7 +5,7 @@ import { Field } from '../archetypes/ui/field';
 import { Icon } from '../archetypes/ui/kit';
 import { Staggered } from '../archetypes/ui/motion';
 import { Row } from '../archetypes/ui/primitives';
-import { controlFor, ICON_STYLES, MOTION_STYLES, type FieldAsk } from '../engine/behaviour';
+import { controlFor, GLYPH_STYLES, ICON_STYLES, MOTION_STYLES, type FieldAsk } from '../engine/behaviour';
 import { completeGenome } from '../engine/components';
 import type { AppSpec } from '../engine/spec';
 import { Btn, T, useSite } from './chrome';
@@ -23,8 +23,8 @@ const FOCUS = [
   { value: 'core', label: 'Core' },
 ];
 
-/** Icons whose drawing shows the icon gene: the framed ones change form, all change weight and ends. */
-const ICON_ROW = ['home', 'profile', 'community', 'coach', 'classes', 'more'] as const;
+/** Icons whose drawing shows the icon and glyph genes: each meaning takes the brand's form, all change weight and ends. */
+const ICON_ROW = ['home', 'coach', 'profile', 'community', 'classes', 'progress', 'shop', 'bell', 'settings', 'more'] as const;
 
 /** The questions the booking form asks, for the captions under each preview. */
 const ASKS: { name: string; ask: FieldAsk }[] = [
@@ -58,6 +58,7 @@ const Column = ({ title, spec, run }: { title: string; spec: AppSpec; run: numbe
   const genome = useMemo(() => completeGenome(spec.components, spec.tokens), [spec]);
   const controls = ASKS.map(({ name, ask }) => `${name}: ${controlFor(genome, ask).control}`).join(' · ');
   const icons = (Object.keys(ICON_STYLES) as (keyof typeof ICON_STYLES)[]).map((k) => genome.icon?.[k] ?? ICON_STYLES[k][0]).join(' · ');
+  const glyphs = (['chat', 'profile', 'home', 'progress', 'shop', 'arrows'] as const).map((k) => `${k} ${genome.glyph?.[k] ?? GLYPH_STYLES[k][0]}`).join(' · ');
   const motion = (['enter', 'press', 'select'] as const).map((p) => `${p} ${genome.motion?.[p] ?? MOTION_STYLES[p][0]}`).join(' · ');
   return (
     <View style={{ width: PREVIEW_WIDTH, maxWidth: '100%', gap: theme.ui.space.inline }}>
@@ -68,6 +69,7 @@ const Column = ({ title, spec, run }: { title: string; spec: AppSpec; run: numbe
       <T size={12} muted>{controls}</T>
       <T size={12} faint>{`Moves: ${motion}`}</T>
       <T size={12} faint>{`Icons: ${icons}`}</T>
+      <T size={12} faint>{`Glyphs: ${glyphs}`}</T>
     </View>
   );
 };

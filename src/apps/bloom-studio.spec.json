@@ -212,8 +212,16 @@
     "divider": {
       "style": "space"
     },
+    "tabs": {
+      "indicator": "underline",
+      "width": "fill",
+      "track": "line"
+    },
     "step-indicator": {
-      "style": "dots"
+      "style": "dots",
+      "marker": "stretch",
+      "trail": "fill",
+      "caption": "none"
     },
     "fab": {
       "shape": "square",
@@ -243,15 +251,12 @@
       "action": "link"
     },
     "segmented": {
-      "style": "sliding"
+      "style": "sliding",
+      "mark": "none"
     },
     "search": {
       "shape": "pill",
       "clear": "icon"
-    },
-    "tabs": {
-      "indicator": "underline",
-      "width": "fill"
     },
     "banner": {
       "style": "outlined"
@@ -318,7 +323,8 @@
     },
     "tab-bar": {
       "indicator": "underline",
-      "labels": "always"
+      "labels": "always",
+      "icon": "outline"
     },
     "top-bar": {
       "brand": "logo-name"
@@ -349,8 +355,26 @@
       "weight": "light",
       "ends": "round",
       "family": "round"
+    },
+    "glyph": {
+      "chat": "bubble",
+      "profile": "circle",
+      "people": "soft",
+      "more": "circle",
+      "home": "house",
+      "progress": "line",
+      "shop": "bag",
+      "classes": "check",
+      "arrows": "chevron",
+      "play": "circle",
+      "close": "circle",
+      "alerts": "ring",
+      "settings": "cog",
+      "delete": "lid",
+      "news": "megaphone",
+      "nutrition": "crossed"
     }
   },
   "locks": [],
-  "fingerprint": "fdd60d06"
+  "fingerprint": "cc81d068"
 }

@@ -192,11 +192,11 @@
       "style": "ring"
     },
     "slider": {
-      "track": "thin",
+      "track": "thick",
       "thumb": "bar"
     },
     "progress": {
-      "track": "thin",
+      "track": "thick",
       "ends": "square"
     },
     "spinner": {
@@ -211,35 +211,43 @@
       "shape": "rounded"
     },
     "avatar": {
-      "shape": "squircle",
-      "fallback": "initials"
+      "shape": "circle",
+      "fallback": "icon"
     },
     "divider": {
       "style": "hairline"
     },
+    "tabs": {
+      "indicator": "sub",
+      "width": "hug",
+      "track": "none"
+    },
     "step-indicator": {
-      "style": "dots"
+      "style": "dashes",
+      "marker": "stretch",
+      "trail": "current",
+      "caption": "count"
     },
     "fab": {
       "shape": "square",
       "label": "icon"
     },
     "link": {
-      "underline": "pressed"
+      "underline": "always"
     },
     "rating": {
-      "glyph": "heart",
-      "empty": "outline"
+      "glyph": "star",
+      "empty": "muted"
     },
     "number-ticker": {
       "change": "count"
     },
     "card": {
-      "header": "inline"
+      "header": "stacked"
     },
     "list-row": {
-      "divider": "inset",
-      "trailing": "chevron"
+      "divider": "full",
+      "trailing": "none"
     },
     "date-tile": {
       "layout": "stacked"
@@ -248,22 +256,19 @@
       "action": "chevron"
     },
     "segmented": {
-      "style": "outlined"
+      "style": "outlined",
+      "mark": "check"
     },
     "search": {
       "shape": "field",
       "clear": "icon"
     },
-    "tabs": {
-      "indicator": "underline",
-      "width": "hug"
-    },
     "banner": {
-      "style": "bar"
+      "style": "outlined"
     },
     "snackbar": {
-      "tone": "inverse",
-      "action": "button"
+      "tone": "surface",
+      "action": "text"
     },
     "accordion": {
       "icon": "plus",
@@ -275,17 +280,17 @@
     },
     "week-strip": {
       "today": "ring",
-      "marks": "dot"
+      "marks": "count"
     },
     "timeline": {
       "rail": "line",
-      "time": "above"
+      "time": "leading"
     },
     "empty-state": {
       "align": "center"
     },
     "number-stepper": {
-      "layout": "split",
+      "layout": "inline",
       "buttons": "tonal"
     },
     "otp-input": {
@@ -297,24 +302,24 @@
       "header": "title-close"
     },
     "select": {
-      "trigger": "field",
-      "mark": "radio"
+      "trigger": "chip",
+      "mark": "check"
     },
     "chip-group": {
-      "layout": "wrap",
+      "layout": "scroll",
       "selected": "check"
     },
     "avatar-group": {
       "overlap": "spaced",
-      "overflow": "none"
+      "overflow": "count"
     },
     "calendar": {
       "selected": "ring",
-      "weekdays": "letter"
+      "weekdays": "short"
     },
     "action-sheet": {
-      "layout": "grid",
-      "cancel": "separate"
+      "layout": "list",
+      "cancel": "inline"
     },
     "photo-hero": {
       "align": "bottom",
@@ -323,13 +328,14 @@
     },
     "tab-bar": {
       "indicator": "underline",
-      "labels": "always"
+      "labels": "always",
+      "icon": "outline"
     },
     "top-bar": {
       "brand": "logo-name"
     },
     "shelf": {
-      "peek": "inset",
+      "peek": "edge",
       "card": "wide"
     },
     "dialog": {
@@ -337,7 +343,7 @@
       "align": "start"
     },
     "field": {
-      "toggle": "switch",
+      "toggle": "checkbox",
       "pick": "radio",
       "multi": "checks",
       "amount": "stepper"
@@ -345,7 +351,7 @@
     "motion": {
       "enter": "rise",
       "press": "dim",
-      "select": "settle",
+      "select": "fade",
       "expand": "fade",
       "overlay": "rise",
       "stagger": "together"
@@ -353,9 +359,27 @@
     "icon": {
       "weight": "bold",
       "ends": "square",
-      "family": "square"
+      "family": "plain"
+    },
+    "glyph": {
+      "chat": "square",
+      "profile": "plain",
+      "people": "plain",
+      "more": "vertical",
+      "home": "dashboard",
+      "progress": "bars",
+      "shop": "store",
+      "classes": "days",
+      "arrows": "chevron",
+      "play": "plain",
+      "close": "plain",
+      "alerts": "bell",
+      "settings": "sliders",
+      "delete": "plain",
+      "news": "paper",
+      "nutrition": "crossed"
     }
   },
   "locks": [],
-  "fingerprint": "2ec23279"
+  "fingerprint": "0f30aa18"
 }

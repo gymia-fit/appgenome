@@ -209,8 +209,16 @@
     "divider": {
       "style": "space"
     },
+    "tabs": {
+      "indicator": "underline",
+      "width": "fill",
+      "track": "line"
+    },
     "step-indicator": {
-      "style": "numbers"
+      "style": "numbers",
+      "marker": "stretch",
+      "trail": "fill",
+      "caption": "none"
     },
     "fab": {
       "shape": "squircle",
@@ -240,15 +248,12 @@
       "action": "link"
     },
     "segmented": {
-      "style": "underline"
+      "style": "underline",
+      "mark": "none"
     },
     "search": {
       "shape": "field",
       "clear": "text"
-    },
-    "tabs": {
-      "indicator": "underline",
-      "width": "fill"
     },
     "banner": {
       "style": "outlined"
@@ -315,7 +320,8 @@
     },
     "tab-bar": {
       "indicator": "underline",
-      "labels": "always"
+      "labels": "always",
+      "icon": "fill-active"
     },
     "top-bar": {
       "brand": "name"
@@ -346,8 +352,26 @@
       "weight": "light",
       "ends": "round",
       "family": "plain"
+    },
+    "glyph": {
+      "chat": "bubble",
+      "profile": "plain",
+      "people": "plain",
+      "more": "dots",
+      "home": "house",
+      "progress": "bars",
+      "shop": "bag",
+      "classes": "check",
+      "arrows": "chevron",
+      "play": "plain",
+      "close": "plain",
+      "alerts": "ring",
+      "settings": "gear",
+      "delete": "lid",
+      "news": "paper",
+      "nutrition": "crossed"
     }
   },
   "locks": [],
-  "fingerprint": "17846ee1"
+  "fingerprint": "1dff06fd"
 }

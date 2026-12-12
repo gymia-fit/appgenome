@@ -229,6 +229,77 @@ export const ICON_STYLES = {
   family: ['plain', 'round', 'square'],
 } as const;
 
+/**
+ * How each meaning is drawn. A meaning keeps its idea in every brand (chat is
+ * a speech bubble, home a house), but the bubble can be round, square, typing,
+ * lined or a pair. Every option is a gene: the genome picks one per brand, the
+ * rules keep it in the brand's shape, and a designer can pin any of them in the
+ * spec (`components.glyph.chat: 'pair'`) like any other gene.
+ */
+export const GLYPH_STYLES = {
+  /** Chat and coach messages. */
+  chat: ['bubble', 'square', 'dots', 'text', 'pair'],
+  /** The member's own profile. */
+  profile: ['plain', 'soft', 'circle', 'square'],
+  /** People, community. */
+  people: ['plain', 'soft'],
+  /** The "more" entry. */
+  more: ['dots', 'vertical', 'circle', 'grid'],
+  home: ['house', 'dashboard'],
+  progress: ['trend', 'line', 'bars'],
+  shop: ['bag', 'store', 'cart'],
+  /** Classes and the calendar. */
+  classes: ['days', 'check', 'plain'],
+  /** Back and next. */
+  arrows: ['chevron', 'arrow'],
+  /** Start a session. */
+  play: ['plain', 'circle'],
+  close: ['plain', 'circle'],
+  /** Notifications. */
+  alerts: ['bell', 'ring'],
+  settings: ['gear', 'cog', 'sliders'],
+  /** Delete and trash. */
+  delete: ['lid', 'plain'],
+  news: ['megaphone', 'paper'],
+  nutrition: ['fork', 'crossed'],
+} as const;
+
+export type GlyphMeaning = keyof typeof GLYPH_STYLES;
+
+/**
+ * The outline each option has: `round` and `square` draw a circle or a square
+ * around (or as) the glyph, `soft` rounds its parts; the rest are open shapes
+ * that fit any brand.
+ */
+export const GLYPH_SHAPE: { readonly [M in GlyphMeaning]: Readonly<Partial<Record<(typeof GLYPH_STYLES)[M][number], 'round' | 'square' | 'soft'>>> } = {
+  chat: { bubble: 'round', dots: 'round', square: 'square', text: 'square', pair: 'square' },
+  profile: { soft: 'soft', circle: 'round', square: 'square' },
+  people: { soft: 'soft' },
+  more: { circle: 'round', grid: 'square' },
+  home: { dashboard: 'square' },
+  progress: {},
+  shop: {},
+  classes: {},
+  arrows: {},
+  play: { circle: 'round' },
+  close: { circle: 'round' },
+  alerts: {},
+  settings: {},
+  delete: {},
+  news: {},
+  nutrition: {},
+};
+
+/** Which form a framed meaning takes in each icon family (the family gene is the designer's one switch for all of them). */
+const FAMILY_FORM: Readonly<Record<'plain' | 'round' | 'square', Readonly<Partial<Record<GlyphMeaning, readonly string[]>>>>> = {
+  plain: { profile: ['plain', 'soft'], more: ['dots', 'vertical'] },
+  round: { profile: ['circle'], people: ['soft'], more: ['circle'] },
+  square: { profile: ['square'], people: ['plain'], more: ['grid'] },
+};
+
+const glyphShapeOf = (meaning: GlyphMeaning, option: string | undefined): 'round' | 'square' | 'soft' | undefined =>
+  option === undefined ? undefined : (GLYPH_SHAPE[meaning] as Readonly<Record<string, 'round' | 'square' | 'soft'>>)[option];
+
 const WEIGHT_SHARE: Readonly<Record<string, number>> = { light: 0.8, regular: 1, bold: 1.2 };
 /** The icon-stroke design rule's range: thinner disappears, thicker clogs small glyphs. */
 export const ICON_STROKE_RANGE = [1.5, 2.5] as const;
@@ -257,6 +328,7 @@ export const BEHAVIOURS: readonly ComponentDef[] = [
   },
   { id: 'motion', code: 'MO', label: 'Motion styles', level: 'atom', uses: [], genes: MOTION_STYLES },
   { id: 'icon', code: 'IC', label: 'Icon style', level: 'atom', uses: [], genes: ICON_STYLES },
+  { id: 'glyph', code: 'GL', label: 'Icon glyphs', level: 'atom', uses: ['icon'], genes: GLYPH_STYLES },
 ];
 
 const m = (g: Genome) => g.motion ?? {};
@@ -354,6 +426,45 @@ export const BEHAVIOUR_RULES: readonly GenomeRule[] = [
     },
   },
   {
+    id: 'glyph-fits-shape',
+    title: 'Glyph outlines follow the brand shape: no circles on sharp brands, no squares on round ones',
+    source: 'https://m3.material.io/styles/icons/designing-icons',
+    check: (g, intent) => {
+      const off = (Object.keys(GLYPH_STYLES) as GlyphMeaning[]).filter((k) => {
+        const s = glyphShapeOf(k, g.glyph?.[k]);
+        return (s === 'round' && intent.shape === 'sharp') || (s === 'square' && intent.shape === 'round');
+      });
+      return off.length > 0 ? `${off.map((k) => `${g.glyph?.[k]} ${k}`).join(', ')} on a ${intent.shape} brand` : null;
+    },
+  },
+  {
+    id: 'glyph-fits-family',
+    title: 'One icon family: framed glyphs take its frame, and nothing round sits in a square family or square in a round one',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/icons',
+    check: (g) => {
+      const f = (g.icon?.family ?? 'plain') as keyof typeof FAMILY_FORM;
+      const off = (Object.keys(GLYPH_STYLES) as GlyphMeaning[]).filter((k) => {
+        const v = g.glyph?.[k];
+        if (v === undefined) return false;
+        const form = FAMILY_FORM[f]?.[k];
+        if (form && !form.includes(v)) return true;
+        const s = glyphShapeOf(k, v);
+        return (f === 'round' && s === 'square') || (f === 'square' && (s === 'round' || s === 'soft'));
+      });
+      return off.length > 0 ? `${off.map((k) => `${g.glyph?.[k]} ${k}`).join(', ')} in a ${f} family` : null;
+    },
+  },
+  {
+    id: 'glyph-one-frame',
+    title: 'Play and close share one form: both circled or both bare',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/consistency',
+    check: (g) => {
+      const p = g.glyph?.play;
+      const c = g.glyph?.close;
+      return p !== undefined && c !== undefined && p !== c ? `${p} play beside ${c} close` : null;
+    },
+  },
+  {
     id: 'field-one-language',
     title: 'One way of choosing: chips with chips, rows with rows',
     source: 'https://developer.apple.com/design/human-interface-guidelines/consistency',
@@ -391,6 +502,24 @@ export const BEHAVIOUR_FIT: Readonly<Record<string, Readonly<Record<string, Fit>
     weight: byDensity('bold', 'regular', 'light'),
     ends: byShape('square', 'round', 'round'),
     family: byShape('square', 'plain', 'round'),
+  },
+  glyph: {
+    chat: byShape('square', 'bubble', 'bubble'),
+    profile: byShape('square', 'plain', 'circle'),
+    people: byShape('plain', 'plain', 'soft'),
+    more: byShape('grid', 'dots', 'circle'),
+    home: byDensity('dashboard', 'house', 'house'),
+    progress: byDensity('bars', 'trend', 'line'),
+    shop: byElevation('store', 'bag', 'bag'),
+    classes: byDensity('days', 'days', 'check'),
+    arrows: byShape('arrow', 'chevron', 'chevron'),
+    play: byShape('plain', 'plain', 'circle'),
+    close: byShape('plain', 'plain', 'circle'),
+    alerts: byDensity('bell', 'bell', 'ring'),
+    settings: byShape('sliders', 'gear', 'cog'),
+    delete: byShape('plain', 'lid', 'lid'),
+    news: byDensity('paper', 'megaphone', 'megaphone'),
+    nutrition: byElevation('fork', 'fork', 'crossed'),
   },
 };
 

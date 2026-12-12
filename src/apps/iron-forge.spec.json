@@ -219,8 +219,16 @@
     "divider": {
       "style": "hairline"
     },
+    "tabs": {
+      "indicator": "underline",
+      "width": "fill",
+      "track": "line"
+    },
     "step-indicator": {
-      "style": "bar"
+      "style": "dashes",
+      "marker": "sub",
+      "trail": "fill",
+      "caption": "count"
     },
     "fab": {
       "shape": "squircle",
@@ -250,15 +258,12 @@
       "action": "link"
     },
     "segmented": {
-      "style": "underline"
+      "style": "underline",
+      "mark": "none"
     },
     "search": {
       "shape": "field",
       "clear": "text"
-    },
-    "tabs": {
-      "indicator": "underline",
-      "width": "fill"
     },
     "banner": {
       "style": "outlined"
@@ -325,7 +330,8 @@
     },
     "tab-bar": {
       "indicator": "underline",
-      "labels": "always"
+      "labels": "always",
+      "icon": "outline"
     },
     "top-bar": {
       "brand": "logo-name"
@@ -356,8 +362,26 @@
       "weight": "bold",
       "ends": "square",
       "family": "square"
+    },
+    "glyph": {
+      "chat": "square",
+      "profile": "square",
+      "people": "plain",
+      "more": "grid",
+      "home": "dashboard",
+      "progress": "bars",
+      "shop": "store",
+      "classes": "days",
+      "arrows": "chevron",
+      "play": "plain",
+      "close": "plain",
+      "alerts": "bell",
+      "settings": "gear",
+      "delete": "plain",
+      "news": "paper",
+      "nutrition": "fork"
     }
   },
   "locks": [],
-  "fingerprint": "87a5a067"
+  "fingerprint": "c48b8b0d"
 }

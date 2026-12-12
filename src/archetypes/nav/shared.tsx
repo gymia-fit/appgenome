@@ -118,8 +118,9 @@ export type TabBarItem = {
 /**
  * Bottom tab bar: line icons with labels, the selected tab marked by shape plus
  * colour (never colour alone). Genes: indicator (tinted pill behind the icon,
- * underline, or dot) and labels (always shown, or only on the active tab — the
- * rules allow that only with the pill). An item's `badge` sits on its icon's
+ * underline, dot, a line on the bar's top edge, or an accent disc), labels
+ * (always shown, or only on the active tab — the rules allow that only with a
+ * pill or disc) and icon (the active one stays a line drawing or is filled in). An item's `badge` sits on its icon's
  * corner and is part of the tab's accessible name ("Bag, 2 items").
  */
 /** react-native-web turns dataSet into data-* attributes; native ignores it. */
@@ -132,6 +133,8 @@ export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactN
   const ind = theme.ui.tabIndicator;
   const indicator = theme.genes['tab-bar']?.indicator ?? 'pill';
   const labels = theme.genes['tab-bar']?.labels ?? 'always';
+  const filledIcon = theme.genes['tab-bar']?.icon === 'fill-active';
+  const line = theme.ui.track.line;
   const pill = Math.min(theme.shape.chip, ind.height / 2);
   const tab = (it: (typeof items)[number]) => (
     <Pressable
@@ -142,6 +145,10 @@ export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactN
       onPress={it.onPress}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.ui.space.tight, minHeight: theme.system.size.tabBar }}
     >
+      {indicator === 'topline' ? (
+        // On the bar's top edge, over the hairline: the tab is lit from above.
+        <View style={{ position: 'absolute', top: -theme.ui.space.tight, width: ind.width, height: line, backgroundColor: it.active ? theme.colors.accent : 'transparent' }} />
+      ) : null}
       <View
         style={{
           width: ind.width,
@@ -150,11 +157,19 @@ export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactN
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: it.active && indicator === 'pill' ? theme.colors.accentSoft : 'transparent',
-          borderBottomWidth: indicator === 'underline' ? theme.ui.track.line : 0,
+          borderBottomWidth: indicator === 'underline' ? line : 0,
           borderColor: it.active ? theme.colors.accent : 'transparent',
         }}
       >
-        <Icon name={it.icon} size="lg" color={it.active ? theme.colors.accentText : theme.colors.textMuted} />
+        {it.active && indicator === 'solid' ? (
+          <View style={{ position: 'absolute', width: ind.height, height: ind.height, borderRadius: ind.height / 2, backgroundColor: theme.colors.accent }} />
+        ) : null}
+        <Icon
+          name={it.icon}
+          size="lg"
+          color={it.active ? (indicator === 'solid' ? theme.colors.onAccent : theme.colors.accentText) : theme.colors.textMuted}
+          fill={it.active && filledIcon ? theme.colors.accentSoft : undefined}
+        />
         {it.badge === undefined || it.badge === '' ? null : (
           // On the icon's top corner, half over it; the tab's name already says it, so it is hidden from screen readers.
           <View
