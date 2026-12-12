@@ -1,5 +1,5 @@
-import { sampleGenome } from './components';
-import { intentFrom } from './design-rules';
+import { canaliseGenome, developGenome, sampleGenome } from './components';
+import { intentFrom, PROPORTION } from './design-rules';
 import { arrangeBlocks, arrangeDestinations } from './patterns';
 import { derivePalette, type Scheme } from './color';
 import {
@@ -46,6 +46,24 @@ const JITTER = 0.02;
 
 const OVERFLOW_PENALTY = 0.15;
 
+/**
+ * Developmental noise: identical twins share genes but not fingerprints. A
+ * gym's seed adds small, bounded variation on top of its brand, from its own
+ * random stream (so the archetype picks above are untouched):
+ *  - block order: an affinity nudge of at most this much;
+ *  - proportion: spacing scale moves at most this far from what density implies.
+ */
+const BLOCK_NOISE = 0.12;
+const PROPORTION_NOISE = 0.04;
+const NOISE_SALT = 0x9e3779b9;
+const GENOME_SALT = 0x85ebca6b;
+
+/** Spacing scale from the brand: airier brands breathe more inside their density band, plus noise. */
+const proportionFor = (density: number, noise: () => number): number => {
+  const raw = 1 + (0.5 - density) * 0.12 + (noise() * 2 - 1) * PROPORTION_NOISE;
+  return Math.round(Math.min(PROPORTION.max, Math.max(PROPORTION.min, raw)) * 100) / 100;
+};
+
 const pickBest = <T>(
   items: readonly T[],
   score: (item: T) => number,
@@ -85,12 +103,13 @@ export const orderBlocks = (
   vector: StyleVector,
   features: Record<string, boolean>,
   bonus: Readonly<Record<string, number>> = {},
+  noise?: () => number,
 ): string[] => {
   const eligible = (archetype.blocks ?? []).filter((b) => featureOn(features, b.requiresFeature));
   const pinned = eligible.filter((b) => b.pinned);
   const rest = eligible
     .filter((b) => !b.pinned)
-    .map((b): Scored<BlockDef> => ({ item: b, score: affinity(vector, b.vector) + (bonus[b.id] ?? 0) }))
+    .map((b): Scored<BlockDef> => ({ item: b, score: affinity(vector, b.vector) + (bonus[b.id] ?? 0) + (noise ? (noise() * 2 - 1) * BLOCK_NOISE : 0) }))
     .sort((a, b) => b.score - a.score)
     .map((s) => s.item);
   const minBlocks = archetype.minBlocks ?? 2;
@@ -106,6 +125,8 @@ export const fingerprintOf = (spec: Omit<AppSpec, 'fingerprint'>): string => {
     font: spec.tokens.font,
     colors: spec.tokens.colors,
     tone: spec.copy.tone,
+    proportion: spec.tokens.proportion ?? 1,
+    components: spec.components ?? null,
   });
   return hashString(structure).toString(16).padStart(8, '0');
 };
@@ -118,6 +139,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
   const isLocked = (lock: Lock) => previous !== undefined && locks.has(lock);
   const seed = input.seed ?? hashString(input.id);
   const random = seededRandom(seed);
+  const noise = seededRandom((seed ^ NOISE_SALT) >>> 0);
   const jitter = options.explore ?? JITTER;
   const v = input.vector;
   const profile = findProfile(catalog, input.profile);
@@ -230,27 +252,37 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
         ? prevScreen.blocks
         : arrangeBlocks(
             intent.id,
-            orderBlocks(archetype, v, features, profile?.blocks),
+            orderBlocks(archetype, v, features, profile?.blocks, noise),
             patterns,
             (archetype.blocks ?? []).filter((b) => b.pinned).map((b) => b.id),
           );
     screens[intent.id] = { archetype: archetype.id, blocks };
   }
 
-  const font = isLocked('font') && previous ? previous.tokens.font : pickBest(catalog.fonts, (f) => affinity(v, f.vector), random)?.id;
-  const tone = isLocked('tone') && previous ? previous.copy.tone : pickBest(catalog.tones, (t) => affinity(v, t.vector), random)?.id;
+  const font = isLocked('font') && previous
+    ? previous.tokens.font
+    : pickBest(catalog.fonts, (f) => affinity(v, f.vector) - diversityPenalty(v, others, (o) => o.tokens.font === f.id, weight), random)?.id;
+  const tone = isLocked('tone') && previous
+    ? previous.copy.tone
+    : pickBest(catalog.tones, (t) => affinity(v, t.vector) - diversityPenalty(v, others, (o) => o.copy.tone === t.id, weight), random)?.id;
+  const proportion = isLocked('design') && previous?.tokens.proportion !== undefined ? previous.tokens.proportion : proportionFor(v.density, noise);
   if (!font || !tone) throw new Error('catalog needs at least one font pairing and one tone');
 
   const withoutFingerprint: Omit<AppSpec, 'fingerprint'> = {
     specVersion: 1,
     brand: { ...input, features, seed, scheme },
-    tokens: { colors, font, ...intent },
+    tokens: { colors, font, ...intent, proportion },
     navigation: { archetype: nav.id, destinations, primaryAction },
     screens,
     copy: { tone },
     locks: [...locks],
-    // A shuffle samples a new genome; otherwise keep the one the owner already has.
-    ...(options.explore ? { components: sampleGenome(intent, random) } : previous?.components ? { components: previous.components } : {}),
+    // A shuffle samples a new genome; an existing app keeps its own; a new one develops one from its seed.
+    // A redesign (new intents) regrows only the genes that no longer fit.
+    components: options.explore
+      ? sampleGenome(intent, random)
+      : previous?.components
+        ? canaliseGenome(previous.components, intent)
+        : developGenome(intent, seededRandom((seed ^ GENOME_SALT) >>> 0)),
   };
   return AppSpecSchema.parse({ ...withoutFingerprint, fingerprint: fingerprintOf(withoutFingerprint) });
 };

@@ -321,15 +321,15 @@ const ORDER: readonly ComponentDef[] = (() => {
  * genes chosen so far; `random` null means "take the first allowed option", which
  * gives the brand's default genome.
  */
-export const sampleGenome = (intent: DesignIntent, random: (() => number) | null): Genome => {
+export const sampleGenome = (intent: DesignIntent, random: (() => number) | null, prefer = false): Genome => {
   // Rules link components chosen at different times (in-page tabs and the tab bar), so a
   // greedy pass can paint itself into a corner. Restart with seeded draws until it holds:
   // still deterministic, and every genome that comes out keeps every rule.
-  const first = sampleOnce(intent, random);
+  const first = sampleOnce(intent, random, prefer);
   if (checkGenome(first, intent).length === 0) return first;
   for (let attempt = 1; attempt <= MAX_RESTARTS; attempt += 1) {
     const draw = seeded(attempt * RESTART_SEED + (random ? Math.floor(random() * RESTART_SEED) : 0));
-    const g = sampleOnce(intent, draw, random === null);
+    const g = sampleOnce(intent, draw, random === null || prefer);
     if (checkGenome(g, intent).length === 0) return g;
   }
   return first;
@@ -458,8 +458,35 @@ export const completeGenome = (stored: Genome | undefined, intent: DesignIntent)
   return first;
 };
 
+/**
+ * Canalisation: when the design intents change under a genome ("no borders"),
+ * development pulls it back to a valid form instead of failing. Genes that
+ * still fit are kept; components whose brand-fit option moved are regrown
+ * first, then any other component, one at a time, until every rule holds.
+ */
+export const canaliseGenome = (stored: Genome, intent: DesignIntent): Genome => {
+  const whole = completeGenome(stored, intent);
+  if (checkGenome(whole, intent).length === 0) return whole;
+  const moved = ORDER.filter((def) => Object.entries(BRAND_FIT[def.id] ?? {}).some(([gene, fit]) => stored[def.id]?.[gene] !== undefined && stored[def.id]![gene] !== fit(intent)));
+  const kept: Genome = { ...stored };
+  for (const def of [...moved, ...ORDER.filter((d) => !moved.includes(d))]) {
+    delete kept[def.id];
+    const g = completeGenome(kept, intent);
+    if (checkGenome(g, intent).length === 0) return g;
+  }
+  return defaultGenome(intent);
+};
+
 /** The genome an app without one gets: the first option the rules allow. */
 export const defaultGenome = (intent: DesignIntent): Genome => sampleGenome(intent, null);
+
+/**
+ * A gym's own genome, like a person's: mostly what its design intents call for
+ * (brand fit, kept three times in four), the rest drawn from its seed. Two gyms
+ * with the same intents no longer share every component, and every gene still
+ * keeps every link rule. Same seed, same genome.
+ */
+export const developGenome = (intent: DesignIntent, random: () => number): Genome => sampleGenome(intent, random, true);
 
 /**
  * A component's code: its prefix, one letter per gene (the option's index), and a

@@ -1,12 +1,15 @@
 import { checkGenome, completeGenome } from './components';
 import { CONTRAST_RULES, contrastRatio } from './color';
 import { checkPatterns } from './patterns';
+import { checkViability } from './plan';
 import { checkDesignRules, systemFor } from './design-rules';
 import { featureOn, findFont, findIntent, findNav, findProfile, findScreen, patternsFor, type Catalog, typeFitFor } from './catalog';
 import { AppSpecSchema, type AppSpec } from './spec';
 
 export type Issue = {
   level: 'error' | 'warning';
+  /** Breaks the body plan (engine/plan.ts): never publishable, never forced. */
+  lethal?: true;
   code: string;
   message: string;
   path: string;
@@ -142,6 +145,8 @@ export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
   })) {
     issues.push(v.level === 'error' ? err(`pattern.${v.rule}`, v.path, v.message) : warn(`pattern.${v.rule}`, v.path, v.message));
   }
+
+  for (const v of checkViability(spec, catalog)) issues.push({ ...err(v.code, v.path, v.message), lethal: true });
 
   if (!findFont(catalog, spec.tokens.font)) issues.push(err('font.unknown', 'tokens.font', `unknown font pairing "${spec.tokens.font}"`));
   if (!catalog.tones.some((t) => t.id === spec.copy.tone)) issues.push(err('tone.unknown', 'copy.tone', `unknown tone "${spec.copy.tone}"`));

@@ -1,3 +1,4 @@
+import { canaliseGenome } from './components';
 import { z } from 'zod';
 import { derivePalette } from './color';
 import { findNav, findProfile, findScreen, type Catalog } from './catalog';
@@ -77,7 +78,8 @@ export const applyOp = (spec: AppSpec, op: Op, catalog: Catalog): AppSpec => {
       const colors = change.elevation && change.elevation !== spec.tokens.elevation && !spec.locks.includes('colors')
         ? derivePalette(spec.brand.primary, spec.brand.scheme, spec.brand.vector.warmth, { elevation: change.elevation })
         : tokens.colors;
-      return withLock({ ...spec, tokens: { ...tokens, colors } }, 'design');
+      const components = spec.components ? canaliseGenome(spec.components, tokens) : undefined;
+      return withLock({ ...spec, tokens: { ...tokens, colors }, ...(components ? { components } : {}) }, 'design');
     }
     case 'setProfile': {
       // A new kind of business: swap the old type's default features for the new one's,

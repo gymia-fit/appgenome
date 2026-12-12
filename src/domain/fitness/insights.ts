@@ -247,3 +247,15 @@ const KG_TO_LB = 2.20462;
 
 /** A load stored in kilograms, in the member's units: whole pounds, or kilograms to the half. */
 export const loadIn = (kg: number, units: 'kg' | 'lb'): number => (units === 'lb' ? Math.round(kg * KG_TO_LB) : Math.round(kg * 2) / 2);
+
+/** What the app needs to know about the member's moment to adapt (engine/plastic.ts). */
+export const memberContext = (history: readonly SessionLog[], classes: readonly GymClass[], now: number) => {
+  const today = new Date(now).toDateString();
+  const last = history.reduce((max, h) => Math.max(max, Date.parse(h.finishedAt)), -Infinity);
+  return {
+    hour: new Date(now).getHours(),
+    daysSinceLastSession: Number.isFinite(last) ? Math.floor((now - last) / DAY) : null,
+    sessionsLogged: history.length,
+    classToday: classes.some((c) => c.bookedByMe && new Date(c.startsAt).toDateString() === today),
+  };
+};

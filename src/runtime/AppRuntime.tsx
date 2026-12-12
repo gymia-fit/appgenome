@@ -15,6 +15,8 @@ import { NavProvider } from './router';
 import { ComponentGallery } from '../archetypes/gallery';
 import { ThemeProvider, themeFrom } from './theme';
 import { personalise } from '../engine/personalise';
+import { adapt } from '../engine/plastic';
+import { memberContext } from '../domain/fitness/insights';
 
 /** The system's reduce-motion setting, live. */
 const useReduceMotion = (): boolean => {
@@ -69,9 +71,19 @@ export const AppRuntime = ({
   const appearance = useSyncExternalStore(core.subscribe, () => core.getState().data?.settings.appearance ?? 'brand', () => 'brand' as const);
   const onboarded = useSyncExternalStore(core.subscribe, () => core.getState().data?.member.onboarded ?? true, () => true);
   const reduceMotion = useReduceMotion();
+  // The member's moment (time of day, time away, a class today, how new they are), as a stable key.
+  const moment = useSyncExternalStore(
+    core.subscribe,
+    () => {
+      const d = core.getState().data;
+      return d ? JSON.stringify(memberContext(d.history, d.classes, Date.now())) : '';
+    },
+    () => '',
+  );
+  const lived = useMemo(() => (moment ? adapt(spec, fitnessCatalog, JSON.parse(moment)) : spec), [spec, moment]);
   const shown = useMemo(() => personalise(spec, { appearance, reduceMotion }), [spec, appearance, reduceMotion]);
   const theme = useMemo(() => themeFrom(shown, fitnessCatalog), [shown]);
-  const app = useMemo(() => ({ spec, copy: copyFor(spec.copy.tone, spec.brand.profile), logo, photo }), [spec, logo, photo]);
+  const app = useMemo(() => ({ spec: lived, copy: copyFor(spec.copy.tone, spec.brand.profile), logo, photo }), [lived, spec, logo, photo]);
   const Nav = NAV_RENDERERS[spec.navigation.archetype];
   const pairing = findFont(fitnessCatalog, spec.tokens.font);
   // Hold the first paint until the brand's faces are in, so it never flashes the fallback.

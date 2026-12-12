@@ -33,6 +33,10 @@ export type NavArchetypeDef = {
   supportsPrimaryAction: boolean;
   /** Score cost for hiding destinations behind a hub, More sheet or scrolling rail (0 = all visible). */
   hiddenCost?: number;
+  /** Destinations past this index sit behind a "More" tap. */
+  visibleSlots?: number;
+  /** Switching section goes back through home first (a hub). */
+  viaHome?: boolean;
   aliases?: readonly string[];
 };
 
@@ -43,6 +47,10 @@ export type BlockDef = {
   requiresFeature?: string;
   /** Pinned blocks always render first, in declaration order. */
   pinned?: boolean;
+  /** Intents this block links to with one tap (the body plan walks these). */
+  emits?: readonly string[];
+  /** How the block responds to the member's moment (engine/plastic.ts). */
+  plastic?: Plasticity;
   aliases?: readonly string[];
 };
 
@@ -55,6 +63,8 @@ export type ScreenArchetypeDef = {
   minBlocks?: number;
   /** Only offered when the tenant has this feature (e.g. data the layout depends on). */
   requiresFeature?: string;
+  /** Intents every instance of this screen links to with one tap, whatever its blocks. */
+  links?: readonly string[];
   aliases?: readonly string[];
 };
 
@@ -117,6 +127,30 @@ export type Catalog = {
   patterns?: readonly PatternRule[];
   /** Kinds of business this catalog knows (optional). */
   profiles?: readonly ProfileDef[];
+  /** What every app of this domain must have and how few taps its core journeys take (engine/plan.ts). */
+  plan?: BodyPlan;
+};
+
+/**
+ * The body plan: like the vertebrate plan (one head, two arms), the organs
+ * every app has and the journeys that must stay short. Everything else may
+ * vary; breaking these is lethal, not a style warning.
+ */
+/**
+ * Plasticity: one genotype, different phenotypes by environment. A block moves
+ * up at the moments it serves (`boost`), and waits until the member has logged
+ * enough sessions to make it meaningful (`matureAfter`): heterochrony, features
+ * arriving at the right stage of the member's life with the app.
+ */
+export type Moment = 'morning' | 'evening' | 'lapsed' | 'classDay' | 'newcomer';
+export type Plasticity = { boost?: Partial<Record<Moment, number>>; matureAfter?: number };
+
+export type BodyPlan = {
+  organs: readonly string[];
+  /** Intents every navigation's chrome links to from home (e.g. the profile button). */
+  chrome?: readonly string[];
+  /** `from: '*'` means from every top-level destination. */
+  journeys: readonly { id: string; from: string; to: string; maxTaps: number; why: string }[];
 };
 
 export const findIntent = (catalog: Catalog, id: string) => catalog.intents.find((i) => i.id === id);

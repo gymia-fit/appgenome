@@ -74,6 +74,8 @@ export const AppSpecSchema = z.object({
     elevation: z.enum(['border', 'tone', 'shadow']),
     typeRatio: z.union([z.literal(1.125), z.literal(1.2), z.literal(1.25), z.literal(1.333)]),
     motion: z.enum(['snappy', 'gentle', 'still']),
+    /** Allometry: all spacing scaled together (design-rules PROPORTION). Absent = 1. */
+    proportion: z.number().min(0.85).max(1.2).optional(),
   }),
   navigation: z.object({
     archetype: z.string(),

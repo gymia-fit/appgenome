@@ -53,7 +53,8 @@
     "shape": "sharp",
     "elevation": "border",
     "typeRatio": 1.25,
-    "motion": "still"
+    "motion": "still",
+    "proportion": 0.94
   },
   "navigation": {
     "archetype": "tabs.more",
@@ -81,12 +82,12 @@
         "checkin-pass",
         "next-class",
         "streak",
-        "stats-row",
-        "week-bars",
         "programs-strip",
+        "week-bars",
+        "stats-row",
         "program-next",
-        "announcement",
-        "badge-shelf"
+        "badge-shelf",
+        "announcement"
       ]
     },
     "train": {
@@ -161,6 +162,141 @@
   "copy": {
     "tone": "coach"
   },
+  "components": {
+    "surface": {
+      "fill": "outlined",
+      "corner": "md"
+    },
+    "button": {
+      "shape": "rounded",
+      "icon": "none"
+    },
+    "icon-tile": {
+      "shape": "squircle",
+      "fill": "outline"
+    },
+    "chip": {
+      "shape": "rounded",
+      "fill": "outline"
+    },
+    "text": {
+      "label": "caps"
+    },
+    "switch": {
+      "track": "rounded",
+      "thumb": "plain"
+    },
+    "checkbox": {
+      "shape": "rounded",
+      "mark": "check"
+    },
+    "radio": {
+      "style": "ring"
+    },
+    "slider": {
+      "track": "thin",
+      "thumb": "bar"
+    },
+    "progress": {
+      "track": "thin",
+      "ends": "square"
+    },
+    "spinner": {
+      "style": "ring"
+    },
+    "text-field": {
+      "style": "outlined",
+      "label": "inside"
+    },
+    "badge": {
+      "fill": "soft",
+      "shape": "rounded"
+    },
+    "avatar": {
+      "shape": "squircle",
+      "fallback": "initials"
+    },
+    "divider": {
+      "style": "hairline"
+    },
+    "step-indicator": {
+      "style": "bar"
+    },
+    "card": {
+      "header": "stacked"
+    },
+    "list-row": {
+      "divider": "full",
+      "trailing": "chevron"
+    },
+    "date-tile": {
+      "layout": "badge"
+    },
+    "section-header": {
+      "action": "chevron"
+    },
+    "segmented": {
+      "style": "outlined"
+    },
+    "search": {
+      "shape": "field",
+      "clear": "text"
+    },
+    "tabs": {
+      "indicator": "underline",
+      "width": "hug"
+    },
+    "banner": {
+      "style": "outlined"
+    },
+    "snackbar": {
+      "tone": "surface",
+      "action": "text"
+    },
+    "accordion": {
+      "icon": "plus",
+      "open": "many"
+    },
+    "stat-tile": {
+      "layout": "inline",
+      "trend": "spark"
+    },
+    "week-strip": {
+      "today": "ring",
+      "marks": "count"
+    },
+    "timeline": {
+      "rail": "line",
+      "time": "leading"
+    },
+    "empty-state": {
+      "align": "start"
+    },
+    "photo-hero": {
+      "align": "bottom",
+      "scrim": "gradient",
+      "aspect": "wide"
+    },
+    "tab-bar": {
+      "indicator": "underline",
+      "labels": "always"
+    },
+    "top-bar": {
+      "brand": "name"
+    },
+    "shelf": {
+      "peek": "inset",
+      "card": "wide"
+    },
+    "sheet": {
+      "handle": "bar",
+      "header": "title-close"
+    },
+    "dialog": {
+      "actions": "inline",
+      "align": "start"
+    }
+  },
   "locks": [],
-  "fingerprint": "5962dced"
+  "fingerprint": "d2e2cc57"
 }

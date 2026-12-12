@@ -7,6 +7,8 @@
  *   AppSpec --(validator)--> src/apps/<id>.spec.json
  * and regenerates src/apps/index.ts, the registry the runtime loads.
  */
+import { phenotypeDistance } from '../src/engine/phenotype';
+import { qualityOf } from '../src/engine/quality';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fitnessCatalog } from '../src/domain/fitness/catalog';
@@ -67,12 +69,17 @@ for (const id of ids) {
 }
 
 if (issued.length > 1) {
-  console.log('\nstructural distance');
+  console.log('\ndistance          structural  phenotype (structure blocks genome proportions voice)');
   for (let i = 0; i < issued.length; i += 1) {
     for (let j = i + 1; j < issued.length; j += 1) {
-      console.log(`  ${issued[i]!.brand.id} <-> ${issued[j]!.brand.id}: ${structuralDistance(issued[i]!, issued[j]!).toFixed(2)}`);
+      const [a, b] = [issued[i]!, issued[j]!];
+      const p = phenotypeDistance(a, b, fitnessCatalog);
+      const parts = [p.structure, p.blocks, p.genome, p.proportions, p.voice].map((x) => x.toFixed(2)).join(' ');
+      console.log(`  ${a.brand.id} <-> ${b.brand.id}: ${structuralDistance(a, b).toFixed(2)}  ${p.total.toFixed(2)} (${parts})`);
     }
   }
+  console.log('\nquality');
+  for (const spec of issued) console.log(`  ${spec.brand.id.padEnd(14)} ${qualityOf(spec, fitnessCatalog).score.toFixed(2)}`);
 }
 
 // Registry: static requires so Metro bundles each brand's images.

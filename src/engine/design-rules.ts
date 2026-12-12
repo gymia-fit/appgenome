@@ -302,8 +302,21 @@ const uiTokens = (
   };
 };
 
-export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: TypeFit): DesignSystem => {
-  const space = SPACING[intent.density];
+/** Allometry bounds: a brand's spacing may grow or shrink this much around its density's scale. */
+export const PROPORTION = { min: 0.9, max: 1.12 } as const;
+
+/**
+ * Proportion scales every gap together (allometry: one size variable, all parts
+ * in step), snapped to the 4 pt grid. Touch targets and type sizes are not
+ * scaled: they have floors of their own.
+ */
+const scaledSpacing = (density: Density, proportion: number): readonly number[] => {
+  const p = Math.min(PROPORTION.max, Math.max(PROPORTION.min, proportion));
+  return SPACING[density].map((x) => (x === 0 ? 0 : Math.max(4, Math.round((x * p) / 4) * 4)));
+};
+
+export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: TypeFit, proportion = 1): DesignSystem => {
+  const space = scaledSpacing(intent.density, proportion);
   const shapes = SHAPES[intent.shape];
   const r = intent.typeRatio;
   const step = (n: number) => BODY_SIZE * r ** n;
@@ -660,9 +673,10 @@ export const checkDesignRules = (system: DesignSystem, scheme: 'dark' | 'light')
   });
 
 /** The design system for stored spec tokens. */
-export const systemFor = (tokens: DesignIntent & { colors: ColorTokens }, fit?: TypeFit): DesignSystem =>
+export const systemFor = (tokens: DesignIntent & { colors: ColorTokens; proportion?: number }, fit?: TypeFit): DesignSystem =>
   designSystem(
     { density: tokens.density, shape: tokens.shape, elevation: tokens.elevation, typeRatio: tokens.typeRatio, motion: tokens.motion },
     tokens.colors,
     fit,
+    tokens.proportion ?? 1,
   );

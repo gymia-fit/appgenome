@@ -277,6 +277,32 @@ new genome atoms-first through the link rules. Colours, fonts, voice and design
 intents stay locked, and the result must pass the validator or another seed is
 tried.
 
+## Same body plan, different bodies
+
+Every person has one head and two arms, and no two people look alike. Biology
+gets there with a fixed body plan, variation through regulation (how much,
+where, when) rather than new parts, and strong selection against changes to
+essential organs. The generator now follows the same split:
+
+| Biology | Here |
+|---|---|
+| Body plan; missing limbs are rare because limb genes also build vital organs ([developmental constraint](https://en.wikipedia.org/wiki/Developmental_constraint)) | `engine/plan.ts`: organs every app has, and core journeys with a tap limit (home to a running workout in 2 taps, legal pages in 3, every flow has a way out). It walks the links screens really render (`links`, block `emits`) and the navigation's tap cost. Breaking it is **lethal**: an error that no option overrides |
+| Polygenic traits, [developmental noise](https://en.wikipedia.org/wiki/Developmental_noise) (twins differ) | each gym develops its own component genome from its seed (brand fit kept 3 times in 4); small seeded noise in block order |
+| [Allometry](https://en.wikipedia.org/wiki/Allometry): parts scale together | `tokens.proportion` scales all spacing at once, snapped to the 4 pt grid; touch and type floors are not scaled |
+| [Canalisation](https://en.wikipedia.org/wiki/Canalisation_(genetics)) | a redesign ("no borders") keeps the genes that still fit and regrows the rest (`canaliseGenome`) |
+| [Recombination](https://en.wikipedia.org/wiki/Genetic_recombination) | `engine/breed.ts`: a child app takes each module whole from one parent (navigation with destinations, a screen with its blocks, a component with its genes); development fills the rest; children that fail the gate are not born |
+| [Plasticity](https://en.wikipedia.org/wiki/Phenotypic_plasticity) and [heterochrony](https://en.wikipedia.org/wiki/Heterochrony) | `engine/plastic.ts`: at runtime, home blocks move by the member's moment (morning, evening, a class today, back after time away) and stats wait until a member has sessions; pinned blocks never move and the stored spec is never written |
+| [Face perception](https://en.wikipedia.org/wiki/Face_perception): same layout, identity in the details | `engine/phenotype.ts` measures difference by layer (structure, blocks, genome, proportions, voice) and only over parts that can vary |
+| [Fluctuating asymmetry](https://en.wikipedia.org/wiki/Fluctuating_asymmetry) as a quality signal | `engine/quality.ts` scores 0..1: warnings, contrast margin above AA, component coherence, journey length, visible destinations; any error scores 0 |
+
+Measured: across 500 random gyms, distinct component genomes went from 51 to
+500, and the mean distance to the most similar app rose from 0.075 to 0.124.
+The four example apps' closest pair is now 0.47 apart (genome alone 0.11 to
+0.23); every one passes the body plan, and quality ranges 0.78 to 0.85.
+`npm run forge` prints both distances and quality per app. Tests:
+`tests/biology.test.ts` (lethal probes, 600 random gyms viable, children
+viable, plasticity viable in 54 member contexts).
+
 ## What real gym apps have (gap review)
 
 A review against Strong, Hevy, Nike Training Club, Peloton, Strava, ClassPass,
