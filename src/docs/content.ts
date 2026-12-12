@@ -697,6 +697,29 @@ export const App = () => (
     <Accent />
   </AppgenomeProvider>
 );`,
+  pin: `import { AppgenomeProvider, Button, Page, StepIndicator, createBrand } from 'appgenome';
+
+// Let the engine choose everything, but pin the parts you have decided.
+// Component id, then part, then option (each component page lists them).
+const brand = createBrand({
+  name: 'North Gym',
+  primary: '#2f6fdb',
+  components: {
+    'step-indicator': { style: 'dots', marker: 'sub' },
+    glyph: { chat: 'pair' },
+  },
+});
+
+export default function App() {
+  return (
+    <AppgenomeProvider brand={brand}>
+      <Page>
+        <StepIndicator step={0} count={3} />
+        <Button label="Next" onPress={() => undefined} />
+      </Page>
+    </AppgenomeProvider>
+  );
+}`,
   fromJson: `import { AppgenomeProvider, Button, Page, Txt, brandFromJson, BrandJsonSchema } from 'appgenome';
 import brandJson from './brand.json'; // what the AI model wrote
 

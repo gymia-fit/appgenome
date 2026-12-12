@@ -25,7 +25,7 @@ describe('docs', () => {
     const dir = join(ROOT, 'node_modules/.cache/docs-snippets');
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
-    const snippets: Record<string, string> = { ...Object.fromEntries(Object.entries(COMPONENT_DOCS).map(([id, d]) => [id, d.usage])), 'setup-provider': SETUP.provider, 'setup-theming': SETUP.theming, 'setup-from-json': SETUP.fromJson };
+    const snippets: Record<string, string> = { ...Object.fromEntries(Object.entries(COMPONENT_DOCS).map(([id, d]) => [id, d.usage])), 'setup-provider': SETUP.provider, 'setup-theming': SETUP.theming, 'setup-from-json': SETUP.fromJson, 'setup-pin': SETUP.pin };
     writeFileSync(join(dir, 'brand.json'), JSON.stringify(SKELETON_JSON));
     const files = Object.entries(snippets).map(([id, code]) => {
       const f = join(dir, `${id}.tsx`);

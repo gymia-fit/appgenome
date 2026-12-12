@@ -101,10 +101,9 @@ const SiteBody = ({ page, seed, go, push, scroller }: { page: string; seed: numb
           </View>
           {/* Wraps on a phone, so the last link keeps the gutter instead of touching the edge. */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.ui.space.inset, alignItems: 'center', flexShrink: 1, maxWidth: '100%' }}>
+            <Link label="Try it" onPress={() => go('#try')} />
             <Link label="Docs" active={guide} onPress={() => go('docs/introduction')} />
             <Link label="Components" active={docs !== null && !guide} onPress={() => go('docs/button')} />
-            <Link label="Showcase" onPress={() => go('#showcase')} />
-            <Link label="Examples" onPress={() => go('#examples')} />
             <Link label="GitHub ↗" onPress={() => openUrl(SOURCE_URL)} />
           </View>
         </View>
