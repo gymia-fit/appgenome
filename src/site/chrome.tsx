@@ -1,12 +1,13 @@
 import { createContext, useContext, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, ScrollView, useWindowDimensions, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import { Button, Card, Tap, Txt } from '../archetypes/ui/primitives';
+import { Button, Card, Chip, Tap, Txt } from '../archetypes/ui/primitives';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { brandFromJson, BrandJsonSchema } from '../library/brand-json';
 import { AppgenomeProvider } from '../runtime/AppgenomeProvider';
 import { themeFrom, type Theme } from '../runtime/theme';
 import { ambientise } from '../engine/ambient';
 import { personalise } from '../engine/personalise';
+import { specFor } from '../engine/platform-spec';
 import { useReduceMotion } from '../runtime/a11y';
 import { AmbientProvider, useSiteAmbient } from './ambient';
 import siteBrand from './brand.json';
@@ -97,7 +98,8 @@ export const siteSpecFor = (seed: number): AppSpec => {
 const SiteThemed = ({ seed, children }: { seed: number; children: ReactNode }) => {
   const { ambient } = useSiteAmbient();
   const reduceMotion = useReduceMotion();
-  const spec = useMemo(() => siteSpecFor(seed), [seed]);
+  // The site is a web page: its own parts use the brand's web design, like the library components on it.
+  const spec = useMemo(() => specFor(siteSpecFor(seed), 'web'), [seed]);
   const theme = useMemo(() => themeFrom(personalise(ambientise(spec, ambient), { reduceMotion }), fitnessCatalog), [spec, ambient, reduceMotion]);
   return (
     <AppgenomeProvider brand={spec} ambient={ambient}>
@@ -209,9 +211,11 @@ export const Eyebrow = ({ children }: { children: ReactNode }) => {
 /** The library's own button, in the site's brand. */
 export const Btn = ({ label, onPress, kind = 'secondary' }: { label: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'ghost' }) => <Button label={label} onPress={onPress} kind={kind} />;
 
+/** A choice or a small action: the library's chip, so its shape and fill follow the brand. */
 export const Pill = ({ label, active, onPress, tone }: { label: string; active?: boolean; onPress: () => void; tone?: 'bad' }) => {
   const { theme, C } = useSite();
   const bad = tone === 'bad' && !active;
+  if (!bad) return <Chip label={label} active={active} onPress={onPress} />;
   return (
     <Tap label={label} selected={!!active} onPress={onPress}>
       <View
@@ -233,9 +237,18 @@ export const Pill = ({ label, active, onPress, tone }: { label: string; active?:
   );
 };
 
+/**
+ * A text link. The current page among links (the header) is marked the way the
+ * brand's tabs mark theirs: a line under it, a tinted pill, a dot, or bold alone.
+ * Hover underlines it when the brand underlines links only on interaction.
+ */
 export const Link = ({ label, onPress, size = 14, active }: { label: string; onPress: () => void; size?: number; active?: boolean }) => {
   const { C, theme } = useSite();
   const [hover, setHover] = useState(false);
+  const mark = theme.genes.tabs?.indicator ?? 'underline';
+  const line = mark === 'underline' || mark === 'sub' || mark === 'segment' ? 'line' : mark === 'dot' ? 'dot' : mark === 'pill' || mark === 'tonal' || mark === 'outline' ? 'pill' : 'bold';
+  const underline = hover && theme.genes.link?.underline !== 'none';
+  const pad = active && line === 'pill' ? theme.ui.space.inline : 0;
   return (
     <Pressable
       onPress={onPress}
@@ -246,9 +259,26 @@ export const Link = ({ label, onPress, size = 14, active }: { label: string; onP
       // The touch area is the hit size (rule hit-area), like the library's Tap; the text stays its size inside.
       style={{ minHeight: theme.ui.hit, minWidth: theme.ui.hit, justifyContent: 'center', alignSelf: 'flex-start' }}
     >
-      <T size={size} color={hover || active ? C.text : C.muted} bold={active}>
-        {label}
-      </T>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.ui.space.tight,
+          paddingHorizontal: pad,
+          borderRadius: theme.shape.chip,
+          backgroundColor: active && line === 'pill' ? theme.colors.accentSoft : 'transparent',
+          borderWidth: active && mark === 'outline' ? theme.system.border.width : 0,
+          borderColor: C.accent,
+        }}
+      >
+        {active && line === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: C.accent }} /> : null}
+        <View>
+          <T size={size} color={active && line !== 'bold' ? theme.colors.accentText : hover || active ? C.text : C.muted} bold={active} style={underline ? { textDecorationLine: 'underline' } : undefined}>
+            {label}
+          </T>
+          {active && line === 'line' ? <View style={{ height: theme.ui.track.line, borderRadius: theme.ui.track.line / 2, backgroundColor: C.accent }} /> : null}
+        </View>
+      </View>
     </Pressable>
   );
 };
@@ -329,13 +359,16 @@ export const Steps = ({ steps, stacked }: { steps: readonly { title: string; bod
   const sp = theme.ui.space;
   const row = !stacked && width >= (theme.type.body.fontSize ?? 0) * STEPS_ROW_EMS;
   const dot = theme.ui.avatar.sm;
+  const tileFill = theme.genes['icon-tile']?.fill ?? 'soft';
+  const tileBg = tileFill === 'solid' ? C.accent : tileFill === 'outline' ? 'transparent' : tileFill === 'alt' ? C.panelAlt : theme.colors.accentSoft;
   return (
     <View style={[{ gap: sp.stack }, row && { flexDirection: 'row', alignItems: 'stretch' }]}>
       {steps.map((st, i) => (
         <Card key={st.title} style={row ? { flex: 1 } : undefined}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.stack }}>
-            <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <T size={14} bold color={theme.colors.onAccent}>{String(i + 1)}</T>
+            {/* The number sits in the brand's icon tile: its shape and fill. */}
+            <View style={{ width: dot, height: dot, borderRadius: Math.min(dot / 2, theme.shape.tile), backgroundColor: tileBg, borderWidth: tileFill === 'outline' ? theme.system.border.width : 0, borderColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <T size={14} bold color={tileFill === 'solid' ? theme.colors.onAccent : theme.colors.accentText}>{String(i + 1)}</T>
             </View>
             <T size={17} bold style={{ flex: 1 }}>{st.title}</T>
           </View>

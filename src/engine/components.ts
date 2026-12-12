@@ -454,7 +454,8 @@ const CORNERS_FOR: Record<DesignIntent['shape'], readonly string[]> = {
 /** Components filled with the accent colour, beyond the one primary button. */
 const ACCENT_FILLS = (g: Genome, intent?: DesignIntent): number =>
   // The M3 navigation bar's pill is the quiet secondary container, not the accent: on Android it is not counted.
-  [g['icon-tile']?.fill === 'solid', g['date-tile']?.layout === 'badge', g['tab-bar']?.indicator === 'pill' && intent?.platform !== 'android', g['tab-bar']?.indicator === 'solid', g.badge?.fill === 'solid', g.tabs?.indicator === 'pill' || g.segmented?.style === 'solid', g['week-strip']?.today === 'fill', g.chat?.mine === 'solid'].filter(Boolean).length;
+  // A pill tab bar is drawn in the soft accent tint (the M3 secondary container), so it is not counted.
+  [g['icon-tile']?.fill === 'solid', g['date-tile']?.layout === 'badge', g['tab-bar']?.indicator === 'solid', g.badge?.fill === 'solid', g.tabs?.indicator === 'pill' || g.segmented?.style === 'solid', g['week-strip']?.today === 'fill', g.chat?.mine === 'solid'].filter(Boolean).length;
 
 /**
  * How a control marks its selected item, as a family: a filled shape behind it,
@@ -534,9 +535,13 @@ export const GENOME_RULES: readonly GenomeRule[] = [
   },
   {
     id: 'accent-budget',
-    title: 'Accent fills stay rare: at most one component besides the primary button',
+    title: 'Accent fills stay rare: one component besides the primary button, two on energetic (snappy) brands',
     source: 'https://www.refactoringui.com/ (60-30-10); Apple HIG, Color',
-    check: (g, intent) => (ACCENT_FILLS(g, intent) > 1 ? `${ACCENT_FILLS(g, intent)} accent-filled components` : null),
+    check: (g, intent) => {
+      const max = intent.motion === 'snappy' ? 2 : 1;
+      const n = ACCENT_FILLS(g, intent);
+      return n > max ? `${n} accent-filled components (at most ${max})` : null;
+    },
   },
   {
     id: 'rows-need-grouping',
@@ -578,8 +583,8 @@ export const GENOME_RULES: readonly GenomeRule[] = [
       // The side menu marks its page the way the tabs mark theirs.
       const side = g['side-nav']?.indicator;
       if (!m3 && side && tabs && SELECTION_FAMILY[side] !== 'dot' && SELECTION_FAMILY[tabs] !== 'dot' && SELECTION_FAMILY[side] !== SELECTION_FAMILY[tabs]) return `${side} side menu beside ${tabs} tabs`;
-      // Today in the week strip is marked like the selected tab: filled with a pill, outlined otherwise.
-      if (g['week-strip']?.today === 'fill' && bar && bar !== 'pill' && bar !== 'tint') return `filled today under a ${bar} tab bar`;
+      // Today in the week strip is marked like the selected tab: a fill goes with any but a line-marked tab bar.
+      if (g['week-strip']?.today === 'fill' && bar && SELECTION_FAMILY[bar] === 'line') return `filled today under a ${bar} tab bar`;
       return null;
     },
   },
@@ -690,7 +695,7 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     id: 'dismissible-sheet',
     title: 'A sheet without a grabber has a close button',
     source: 'https://developer.apple.com/design/human-interface-guidelines/sheets',
-    check: (g) => (g.sheet?.handle === 'none' && g.sheet.header !== 'title-close' ? 'sheet with no grabber and no close' : null),
+    check: (g) => (g.sheet?.handle === 'none' && g.sheet.header !== undefined && g.sheet.header !== 'title-close' ? 'sheet with no grabber and no close' : null),
   },
   {
     id: 'spacing-dividers-need-surface',
@@ -792,7 +797,7 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     id: 'centered-hero-band',
     title: 'Centred hero text sits on a band, not a fading gradient',
     source: 'https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell',
-    check: (g) => (g['photo-hero']?.align === 'center' && g['photo-hero']?.scrim !== 'band' ? 'centred text over a gradient' : null),
+    check: (g) => (g['photo-hero']?.align === 'center' && g['photo-hero']?.scrim !== undefined && g['photo-hero'].scrim !== 'band' ? 'centred text over a gradient' : null),
   },
   {
     id: 'toast-enters-from-its-edge',

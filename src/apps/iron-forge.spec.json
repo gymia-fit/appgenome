@@ -280,7 +280,7 @@
       "selected": "check"
     },
     "sheet": {
-      "handle": "bar",
+      "handle": "none",
       "header": "title-close"
     },
     "time-picker": {
@@ -466,11 +466,11 @@
     }
   },
   "locks": [],
-  "fingerprint": "685c123a",
+  "fingerprint": "6d5392cd",
   "platforms": {
     "ios": {
       "surface": {
-        "fill": "flat",
+        "fill": "tonal",
         "corner": "md"
       },
       "button": {
@@ -493,8 +493,8 @@
         "thumb": "plain"
       },
       "checkbox": {
-        "shape": "rounded",
-        "mark": "fill"
+        "shape": "circle",
+        "mark": "check"
       },
       "radio": {
         "style": "ring"
@@ -547,11 +547,11 @@
         "place": "inline"
       },
       "link": {
-        "underline": "pressed"
+        "underline": "always"
       },
       "rating": {
         "glyph": "heart",
-        "empty": "muted"
+        "empty": "outline"
       },
       "number-ticker": {
         "change": "count"
@@ -559,7 +559,7 @@
       "snackbar": {
         "tone": "inverse",
         "action": "text",
-        "place": "bottom",
+        "place": "top",
         "many": "replace",
         "status": "icon"
       },
@@ -570,13 +570,13 @@
         "on": "tonal"
       },
       "breadcrumb": {
-        "separator": "slash"
+        "separator": "chevron"
       },
       "refresh": {
         "tint": "muted"
       },
       "button-group": {
-        "join": "spaced"
+        "join": "connected"
       },
       "pagination": {
         "style": "numbers"
@@ -594,13 +594,13 @@
         "present": "inline"
       },
       "list-row": {
-        "divider": "inset",
+        "divider": "full",
         "trailing": "chevron",
         "group": "plain"
       },
       "swipe-row": {
         "reveal": "icon",
-        "fill": "solid"
+        "fill": "tonal"
       },
       "search": {
         "shape": "field",
@@ -627,7 +627,7 @@
         "mark": "none"
       },
       "banner": {
-        "style": "outlined"
+        "style": "tonal"
       },
       "accordion": {
         "icon": "plus",
@@ -652,11 +652,11 @@
         "time": "leading"
       },
       "empty-state": {
-        "align": "center"
+        "align": "start"
       },
       "number-stepper": {
         "layout": "inline",
-        "buttons": "outline"
+        "buttons": "tonal"
       },
       "otp-input": {
         "cell": "underline",
@@ -694,12 +694,12 @@
         "rail": "line"
       },
       "menu": {
-        "surface": "sheet",
+        "surface": "popover",
         "icons": "none",
         "destructive": "red"
       },
       "chat": {
-        "bubble": "square",
+        "bubble": "rounded",
         "mine": "tonal",
         "theirs": "plain",
         "sender": "name"
@@ -709,7 +709,7 @@
         "pager": "steps"
       },
       "table": {
-        "rows": "lines",
+        "rows": "striped",
         "header": "sticky"
       },
       "dialog": {
@@ -823,7 +823,7 @@
         "shape": "rounded"
       },
       "avatar": {
-        "shape": "circle",
+        "shape": "squircle",
         "fallback": "initials"
       },
       "divider": {
@@ -850,7 +850,7 @@
         "place": "inline"
       },
       "link": {
-        "underline": "always"
+        "underline": "pressed"
       },
       "rating": {
         "glyph": "heart",
@@ -882,7 +882,7 @@
         "join": "connected"
       },
       "pagination": {
-        "style": "prev-next"
+        "style": "numbers"
       },
       "chip-group": {
         "layout": "wrap",
@@ -890,7 +890,7 @@
       },
       "sheet": {
         "handle": "bar",
-        "header": "title-close"
+        "header": "title"
       },
       "time-picker": {
         "style": "field",
@@ -914,7 +914,7 @@
         "multi": "count"
       },
       "fab-menu": {
-        "items": "pills"
+        "items": "icons"
       },
       "card": {
         "header": "stacked"
@@ -927,13 +927,13 @@
       },
       "segmented": {
         "style": "outlined",
-        "mark": "check"
+        "mark": "none"
       },
       "banner": {
-        "style": "tonal"
+        "style": "outlined"
       },
       "accordion": {
-        "icon": "plus",
+        "icon": "chevron",
         "open": "many"
       },
       "chart": {
@@ -943,8 +943,8 @@
         "dots": "none"
       },
       "stat-tile": {
-        "layout": "inline",
-        "trend": "spark"
+        "layout": "stacked",
+        "trend": "arrow"
       },
       "week-strip": {
         "today": "ring",
@@ -955,7 +955,7 @@
         "time": "leading"
       },
       "empty-state": {
-        "align": "center"
+        "align": "start"
       },
       "number-stepper": {
         "layout": "inline",
@@ -1002,7 +1002,7 @@
         "destructive": "red"
       },
       "chat": {
-        "bubble": "rounded",
+        "bubble": "square",
         "mine": "tonal",
         "theirs": "plain",
         "sender": "name"
@@ -1012,7 +1012,7 @@
         "pager": "steps"
       },
       "table": {
-        "rows": "striped",
+        "rows": "lines",
         "header": "sticky"
       },
       "dialog": {
@@ -1089,14 +1089,14 @@
       },
       "chip": {
         "shape": "rounded",
-        "fill": "outline"
+        "fill": "tonal"
       },
       "text": {
-        "label": "caps"
+        "label": "title"
       },
       "switch": {
         "track": "rounded",
-        "thumb": "icon"
+        "thumb": "plain"
       },
       "checkbox": {
         "shape": "rounded",
@@ -1138,14 +1138,14 @@
       },
       "tabs": {
         "indicator": "underline",
-        "width": "hug",
+        "width": "fill",
         "track": "line"
       },
       "step-indicator": {
-        "style": "dashes",
+        "style": "numbers",
         "marker": "sub",
         "trail": "fill",
-        "caption": "count"
+        "caption": "none"
       },
       "fab": {
         "shape": "squircle",
@@ -1163,14 +1163,14 @@
         "change": "count"
       },
       "snackbar": {
-        "tone": "inverse",
+        "tone": "surface",
         "action": "text",
         "place": "bottom",
         "many": "replace",
         "status": "icon"
       },
       "tooltip": {
-        "tone": "inverse"
+        "tone": "surface"
       },
       "toggle": {
         "on": "tonal"
@@ -1213,7 +1213,7 @@
         "clear": "text"
       },
       "combobox": {
-        "results": "inline",
+        "results": "sheet",
         "multi": "count"
       },
       "fab-menu": {
@@ -1274,7 +1274,7 @@
       },
       "avatar-group": {
         "overlap": "spaced",
-        "overflow": "count"
+        "overflow": "none"
       },
       "calendar": {
         "selected": "fill",
@@ -1296,7 +1296,7 @@
       },
       "side-nav": {
         "indicator": "bar",
-        "header": "caps",
+        "header": "title",
         "rail": "line"
       },
       "menu": {

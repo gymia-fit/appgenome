@@ -223,7 +223,7 @@
       "ends": "square"
     },
     "tabs": {
-      "indicator": "sub",
+      "indicator": "pill",
       "width": "hug",
       "track": "none"
     },
@@ -278,7 +278,7 @@
       "selected": "check"
     },
     "sheet": {
-      "handle": "bar",
+      "handle": "none",
       "header": "title-close"
     },
     "time-picker": {
@@ -371,17 +371,17 @@
       "cancel": "inline"
     },
     "photo-hero": {
-      "align": "bottom",
-      "scrim": "gradient",
+      "align": "center",
+      "scrim": "band",
       "aspect": "wide"
     },
     "tab-bar": {
-      "indicator": "underline",
-      "labels": "always",
+      "indicator": "pill",
+      "labels": "active",
       "icon": "outline"
     },
     "side-nav": {
-      "indicator": "bar",
+      "indicator": "tonal",
       "header": "muted",
       "rail": "line"
     },
@@ -413,7 +413,7 @@
       "groups": "headers"
     },
     "nav-rail": {
-      "labels": "always",
+      "labels": "active",
       "action": "fab"
     },
     "top-bar": {
@@ -464,7 +464,7 @@
     }
   },
   "locks": [],
-  "fingerprint": "c826aa7b",
+  "fingerprint": "f526767e",
   "platforms": {
     "ios": {
       "surface": {
@@ -498,12 +498,12 @@
         "style": "ring"
       },
       "slider": {
-        "track": "thin",
+        "track": "thick",
         "thumb": "round"
       },
       "progress": {
-        "track": "thin",
-        "ends": "square"
+        "track": "thick",
+        "ends": "round"
       },
       "spinner": {
         "style": "ring"
@@ -522,15 +522,15 @@
         "fallback": "icon"
       },
       "divider": {
-        "style": "inset"
+        "style": "hairline"
       },
       "skeleton": {
         "shimmer": "pulse",
-        "ends": "square"
+        "ends": "round"
       },
       "tabs": {
         "indicator": "segment",
-        "width": "fill",
+        "width": "hug",
         "track": "none"
       },
       "step-indicator": {
@@ -545,7 +545,7 @@
         "place": "inline"
       },
       "link": {
-        "underline": "pressed"
+        "underline": "always"
       },
       "rating": {
         "glyph": "star",
@@ -568,16 +568,16 @@
         "on": "solid"
       },
       "breadcrumb": {
-        "separator": "chevron"
+        "separator": "slash"
       },
       "refresh": {
-        "tint": "accent"
+        "tint": "muted"
       },
       "button-group": {
-        "join": "connected"
+        "join": "spaced"
       },
       "pagination": {
-        "style": "numbers"
+        "style": "prev-next"
       },
       "chip-group": {
         "layout": "scroll",
@@ -592,17 +592,17 @@
         "present": "inline"
       },
       "list-row": {
-        "divider": "full",
+        "divider": "inset",
         "trailing": "chevron",
         "group": "plain"
       },
       "swipe-row": {
         "reveal": "icon",
-        "fill": "solid"
+        "fill": "tonal"
       },
       "search": {
         "shape": "field",
-        "clear": "text"
+        "clear": "icon"
       },
       "combobox": {
         "results": "inline",
@@ -618,14 +618,14 @@
         "layout": "stacked"
       },
       "section-header": {
-        "action": "link"
+        "action": "chevron"
       },
       "segmented": {
         "style": "sliding",
         "mark": "none"
       },
       "banner": {
-        "style": "outlined"
+        "style": "tonal"
       },
       "accordion": {
         "icon": "plus",
@@ -639,7 +639,7 @@
       },
       "stat-tile": {
         "layout": "stacked",
-        "trend": "arrow"
+        "trend": "none"
       },
       "week-strip": {
         "today": "ring",
@@ -677,8 +677,8 @@
         "cancel": "separate"
       },
       "photo-hero": {
-        "align": "bottom",
-        "scrim": "gradient",
+        "align": "center",
+        "scrim": "band",
         "aspect": "wide"
       },
       "tab-bar": {
@@ -687,7 +687,7 @@
         "icon": "fill-active"
       },
       "side-nav": {
-        "indicator": "pill",
+        "indicator": "tonal",
         "header": "muted",
         "rail": "line"
       },
@@ -697,7 +697,7 @@
         "destructive": "red"
       },
       "chat": {
-        "bubble": "rounded",
+        "bubble": "square",
         "mine": "tonal",
         "theirs": "plain",
         "sender": "name"
@@ -707,7 +707,7 @@
         "pager": "steps"
       },
       "table": {
-        "rows": "lines",
+        "rows": "striped",
         "header": "sticky"
       },
       "dialog": {
@@ -720,7 +720,7 @@
       },
       "nav-rail": {
         "labels": "always",
-        "action": "none"
+        "action": "fab"
       },
       "top-bar": {
         "brand": "logo-name",
@@ -806,7 +806,7 @@
       },
       "progress": {
         "track": "thick",
-        "ends": "square"
+        "ends": "round"
       },
       "spinner": {
         "style": "ring"
@@ -829,12 +829,12 @@
       },
       "skeleton": {
         "shimmer": "pulse",
-        "ends": "square"
+        "ends": "round"
       },
       "tabs": {
         "indicator": "sub",
-        "width": "hug",
-        "track": "line"
+        "width": "fill",
+        "track": "none"
       },
       "step-indicator": {
         "style": "dashes",
@@ -848,7 +848,7 @@
         "place": "float"
       },
       "link": {
-        "underline": "pressed"
+        "underline": "always"
       },
       "rating": {
         "glyph": "star",
@@ -868,10 +868,10 @@
         "tone": "inverse"
       },
       "toggle": {
-        "on": "solid"
+        "on": "tonal"
       },
       "breadcrumb": {
-        "separator": "slash"
+        "separator": "chevron"
       },
       "refresh": {
         "tint": "accent"
@@ -887,7 +887,7 @@
         "selected": "check"
       },
       "sheet": {
-        "handle": "bar",
+        "handle": "none",
         "header": "title-close"
       },
       "time-picker": {
@@ -957,14 +957,14 @@
       },
       "number-stepper": {
         "layout": "inline",
-        "buttons": "tonal"
+        "buttons": "outline"
       },
       "otp-input": {
         "cell": "box",
         "group": "none"
       },
       "select": {
-        "trigger": "field",
+        "trigger": "chip",
         "mark": "check"
       },
       "avatar-group": {
@@ -980,13 +980,13 @@
         "cancel": "inline"
       },
       "photo-hero": {
-        "align": "bottom",
-        "scrim": "gradient",
+        "align": "center",
+        "scrim": "band",
         "aspect": "wide"
       },
       "tab-bar": {
         "indicator": "pill",
-        "labels": "always",
+        "labels": "active",
         "icon": "fill-active"
       },
       "side-nav": {
@@ -1010,7 +1010,7 @@
         "pager": "steps"
       },
       "table": {
-        "rows": "plain",
+        "rows": "striped",
         "header": "sticky"
       },
       "dialog": {
@@ -1022,7 +1022,7 @@
         "groups": "headers"
       },
       "nav-rail": {
-        "labels": "always",
+        "labels": "active",
         "action": "fab"
       },
       "top-bar": {
@@ -1105,7 +1105,7 @@
       },
       "slider": {
         "track": "thick",
-        "thumb": "bar"
+        "thumb": "round"
       },
       "progress": {
         "track": "thick",
@@ -1135,15 +1135,15 @@
         "ends": "square"
       },
       "tabs": {
-        "indicator": "sub",
+        "indicator": "pill",
         "width": "hug",
         "track": "none"
       },
       "step-indicator": {
-        "style": "dashes",
+        "style": "numbers",
         "marker": "stretch",
         "trail": "current",
-        "caption": "count"
+        "caption": "none"
       },
       "fab": {
         "shape": "square",
@@ -1155,7 +1155,7 @@
       },
       "rating": {
         "glyph": "star",
-        "empty": "muted"
+        "empty": "outline"
       },
       "number-ticker": {
         "change": "count"
@@ -1194,7 +1194,7 @@
         "header": "title-close"
       },
       "time-picker": {
-        "style": "field",
+        "style": "wheel",
         "present": "inline"
       },
       "list-row": {
@@ -1224,7 +1224,7 @@
         "layout": "stacked"
       },
       "section-header": {
-        "action": "link"
+        "action": "chevron"
       },
       "segmented": {
         "style": "outlined",
@@ -1283,17 +1283,17 @@
         "cancel": "inline"
       },
       "photo-hero": {
-        "align": "bottom",
-        "scrim": "gradient",
+        "align": "center",
+        "scrim": "band",
         "aspect": "wide"
       },
       "tab-bar": {
-        "indicator": "underline",
+        "indicator": "pill",
         "labels": "always",
         "icon": "outline"
       },
       "side-nav": {
-        "indicator": "bar",
+        "indicator": "tonal",
         "header": "muted",
         "rail": "line"
       },
@@ -1326,7 +1326,7 @@
       },
       "nav-rail": {
         "labels": "always",
-        "action": "none"
+        "action": "fab"
       },
       "top-bar": {
         "brand": "logo-name",
