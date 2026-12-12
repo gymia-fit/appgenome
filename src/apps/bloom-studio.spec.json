@@ -668,7 +668,7 @@
         "weekdays": "letter"
       },
       "action-sheet": {
-        "layout": "grid",
+        "layout": "list",
         "cancel": "separate"
       },
       "photo-hero": {
@@ -687,7 +687,7 @@
         "rail": "none"
       },
       "menu": {
-        "surface": "sheet",
+        "surface": "popover",
         "icons": "none",
         "destructive": "red"
       },
@@ -728,7 +728,7 @@
       },
       "field": {
         "toggle": "switch",
-        "pick": "segmented",
+        "pick": "chips",
         "multi": "chips",
         "amount": "slider"
       },
@@ -743,13 +743,13 @@
       "icon": {
         "weight": "light",
         "ends": "round",
-        "family": "plain"
+        "family": "round"
       },
       "glyph": {
         "chat": "bubble",
-        "profile": "plain",
+        "profile": "circle",
         "people": "soft",
-        "more": "dots",
+        "more": "circle",
         "home": "house",
         "progress": "line",
         "shop": "bag",

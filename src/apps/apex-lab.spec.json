@@ -669,7 +669,7 @@
         "overflow": "count"
       },
       "calendar": {
-        "selected": "ring",
+        "selected": "fill",
         "weekdays": "letter"
       },
       "action-sheet": {
@@ -687,7 +687,7 @@
         "icon": "fill-active"
       },
       "side-nav": {
-        "indicator": "tonal",
+        "indicator": "pill",
         "header": "muted",
         "rail": "line"
       },
@@ -707,7 +707,7 @@
         "pager": "steps"
       },
       "table": {
-        "rows": "plain",
+        "rows": "lines",
         "header": "sticky"
       },
       "dialog": {
@@ -1000,13 +1000,13 @@
         "destructive": "red"
       },
       "chat": {
-        "bubble": "square",
+        "bubble": "rounded",
         "mine": "tonal",
         "theirs": "plain",
         "sender": "name"
       },
       "carousel": {
-        "layout": "full",
+        "layout": "peek",
         "pager": "steps"
       },
       "table": {

@@ -495,6 +495,7 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
     component: 'calendar',
     gene: 'selected',
     native: { ios: ['fill'], android: ['fill'] },
+    only: ['ios', 'android'],
   }),
   rule({
     id: 'platform-calendar',
@@ -511,6 +512,7 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
     component: 'action-sheet',
     gene: 'layout',
     native: { ios: ['list'] },
+    only: ['ios'],
   }),
   rule({
     id: 'platform-action-sheet',

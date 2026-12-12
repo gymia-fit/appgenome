@@ -675,7 +675,7 @@
         "weekdays": "letter"
       },
       "action-sheet": {
-        "layout": "grid",
+        "layout": "list",
         "cancel": "separate"
       },
       "photo-hero": {
@@ -689,7 +689,7 @@
         "icon": "fill-active"
       },
       "side-nav": {
-        "indicator": "pill",
+        "indicator": "tonal",
         "header": "caps",
         "rail": "line"
       },
@@ -709,7 +709,7 @@
         "pager": "steps"
       },
       "table": {
-        "rows": "striped",
+        "rows": "lines",
         "header": "sticky"
       },
       "dialog": {
@@ -730,12 +730,12 @@
         "back": "label"
       },
       "shelf": {
-        "peek": "inset",
+        "peek": "edge",
         "card": "wide"
       },
       "field": {
         "toggle": "switch",
-        "pick": "radio",
+        "pick": "segmented",
         "multi": "checks",
         "amount": "stepper"
       },

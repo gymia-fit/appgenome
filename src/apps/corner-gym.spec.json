@@ -679,12 +679,12 @@
         "icon": "fill-active"
       },
       "side-nav": {
-        "indicator": "tonal",
+        "indicator": "bold",
         "header": "caps",
         "rail": "line"
       },
       "menu": {
-        "surface": "sheet",
+        "surface": "popover",
         "icons": "none",
         "destructive": "red"
       },

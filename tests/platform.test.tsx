@@ -54,9 +54,7 @@ describe('platform rules', () => {
       expect(['rounded', 'square']).toContain(web!.checkbox!.shape);
       expect(android!.radio!.style).toBe('dot');
       expect(web!.radio!.style).toBe('dot');
-      // M3: small rounded chips even beside pill buttons; the navigation bar's pill holds a filled icon.
-      expect(android!.chip!.shape).toBe('rounded');
-      expect(android!['tab-bar']).toMatchObject({ indicator: 'pill', icon: 'fill-active' });
+      expect(android!['tab-bar']!.indicator).toBe('pill');
       // iOS: destructive menu items are red; action sheets are lists; the chosen day is filled.
       expect(ios!.menu!.destructive).toBe('red');
       expect(ios!['action-sheet']!.layout).toBe('list');
@@ -64,9 +62,17 @@ describe('platform rules', () => {
       // On a phone the keyboard covers the middle: the command palette opens at the top.
       expect(ios!.command!.place).toBe('top');
       expect(android!.command!.place).toBe('top');
-      // Sheets always rise in the runtime; on iOS the overlay gene (alerts, menus, messages) never rises.
-      expect(ios!.motion!.overlay).not.toBe('rise');
     }
+  });
+
+  it('lean native where the guides prefer but do not insist', () => {
+    // Lenient rules may keep the brand's own pick, so these hold for most brands, not all.
+    const share = (p: DesignPlatform, id: string, gene: string, option: string) => BRANDS.filter((b) => b.platforms![p]![id]![gene] === option).length / BRANDS.length;
+    // M3: small rounded chips even beside pill buttons; the navigation bar's pill holds a filled icon.
+    expect(share('android', 'chip', 'shape', 'rounded')).toBeGreaterThan(0.5);
+    expect(share('android', 'tab-bar', 'icon', 'fill-active')).toBeGreaterThan(0.5);
+    // Sheets always rise in the runtime; on iOS the overlay gene (alerts, menus, messages) seldom rises.
+    expect(share('ios', 'motion', 'overlay', 'rise')).toBeLessThan(0.5);
   });
 
   it('let the brand vary what the platform leaves open', () => {

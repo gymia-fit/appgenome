@@ -69,8 +69,8 @@ Wrong or missing against the guides:
 | \`motion.overlay\` | iOS "rise", which other rules never let happen (0/120) | iOS scale or fade; Android fade or rise; web fade or scale | Sheets always rise in the runtime; this gene moves alerts, menus and messages. iOS alerts grow in (HIG alerts). |
 | \`menu.destructive\` | no rule | only red on iOS | iOS draws a destructive menu item in red (HIG menus). |
 | \`menu.surface\` | popover everywhere | Android: popover or bottom sheet | M3 allows a bottom sheet in place of a menu on phones. |
-| \`calendar.selected\` | no rule | fill on iOS and Android | Calendar and the M3 date picker fill the chosen day; a ring marks today. |
-| \`action-sheet.layout\` | no rule | list on iOS | iOS action sheets are a list of buttons; a grid of icons is the share sheet. |
+| \`calendar.selected\` | no rule | only fill on iOS and Android | Calendar and the M3 date picker fill the chosen day; a ring marks today. |
+| \`action-sheet.layout\` | no rule | only a list on iOS | iOS action sheets are a list of buttons; a grid of icons is the share sheet. |
 | \`search.shape\` | no rule | pill on Android | The M3 search bar is fully rounded. |
 | \`tabs.track\` | no rule | line on Android | M3 tabs sit on a full-width divider. |
 | \`slider.track\`, \`progress.track\` | no rule | thin on iOS | The system slider and progress view are thin. |
