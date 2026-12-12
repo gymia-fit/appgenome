@@ -21,7 +21,8 @@
     "docs": "tsx scripts/docs.ts",
     "apps": "tsx scripts/apps.ts",
     "design-check": "tsx scripts/design-check.ts",
-    "design-lint": "tsx scripts/design-lint.ts"
+    "design-lint": "tsx scripts/design-lint.ts",
+    "platform-matrix": "tsx scripts/platform-matrix.ts"
   },
   "dependencies": {
     "@expo-google-fonts/anton": "0.4.2",

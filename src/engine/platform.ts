@@ -68,19 +68,27 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
   }),
   rule({
     id: 'platform-button-shape',
-    title: 'Buttons: rounded rectangles or capsules on iOS, full pills on Android (M3), rounded on the web',
+    title: 'Buttons: rounded rectangles or capsules on iOS, full pills on Android (M3, unless the brand is sharp); the web has no one shape, so the brand decides',
     source: `${HIG}buttons; ${M3}buttons/specs`,
     component: 'button',
     gene: 'shape',
-    native: { ios: ['rounded', 'pill'], android: ['pill'], web: ['rounded', 'square'] },
+    native: { ios: ['rounded', 'pill'], android: ['pill'] },
   }),
   rule({
     id: 'platform-icon-tile',
-    title: 'Icon tiles: rounded squares on iOS (Settings), circles on Android (M3 list leading icons)',
+    title: 'Icon tiles: rounded squares on iOS (Settings), circles on Android (M3 list leading icons); the web leaves it to the brand',
     source: `${HIG}app-icons; ${M3}lists/specs`,
     component: 'icon-tile',
     gene: 'shape',
-    native: { ios: ['squircle'], android: ['circle'], web: ['square', 'squircle'] },
+    native: { ios: ['squircle'], android: ['circle'] },
+  }),
+  rule({
+    id: 'platform-chip-shape',
+    title: 'Chips: capsules or rounded on iOS; on Android the M3 chip keeps its small rounded corners, even beside pill buttons; the web leaves it to the brand',
+    source: `${M3}chips/specs; ${HIG}token-fields`,
+    component: 'chip',
+    gene: 'shape',
+    native: { ios: ['pill', 'rounded'], android: ['rounded'] },
   }),
   rule({
     id: 'platform-chip-fill',
@@ -118,19 +126,29 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
   }),
   rule({
     id: 'platform-checkbox',
-    title: 'Checks: round on iOS (Reminders, Mail), the M3 rounded box on Android, a square box on the web',
-    source: `${HIG}toggles; ${M3}checkbox/specs`,
+    title: 'Checks: round on iOS (Reminders, Mail); a box on Android (M3) and the web, where a round one reads as a radio button',
+    source: `${HIG}toggles; ${M3}checkbox/specs; https://www.nngroup.com/articles/checkboxes-vs-radio-buttons/`,
     component: 'checkbox',
     gene: 'shape',
     native: { ios: ['circle'], android: ['rounded', 'square'], web: ['square', 'rounded'] },
+    only: ['android', 'web'],
   }),
   rule({
     id: 'platform-radio',
-    title: 'Radios: a ring with a dot on Android and the web; iOS has none, so a quiet ring stands in',
+    title: 'Radios: a ring with a dot on Android (M3) and the web; iOS has none, so a quiet ring stands in',
     source: `${M3}radio-button/specs; https://html.spec.whatwg.org/multipage/input.html#radio-button-state-(type=radio)`,
     component: 'radio',
     gene: 'style',
     native: { ios: ['ring'], android: ['dot'], web: ['dot'] },
+    only: ['android', 'web'],
+  }),
+  rule({
+    id: 'platform-slider-track',
+    title: 'iOS sliders run on a thin track (the system slider); Android and the web leave the weight to the brand',
+    source: `${HIG}sliders`,
+    component: 'slider',
+    gene: 'track',
+    native: { ios: ['thin'] },
   }),
   rule({
     id: 'platform-slider-thumb',
@@ -140,6 +158,14 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
     gene: 'thumb',
     native: { ios: ['round'], android: ['bar', 'round'], web: ['round'] },
     only: ['ios'],
+  }),
+  rule({
+    id: 'platform-progress-track',
+    title: 'iOS progress bars are thin (the system progress view); Android and the web leave the weight to the brand',
+    source: `${HIG}progress-indicators`,
+    component: 'progress',
+    gene: 'track',
+    native: { ios: ['thin'] },
   }),
   rule({
     id: 'platform-progress-ends',
@@ -186,11 +212,11 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
   }),
   rule({
     id: 'platform-avatar',
-    title: 'People are round on iOS and Android (Contacts, M3 avatars)',
+    title: 'People are round on iOS and Android (Contacts, M3 avatars); the web leaves it to the brand',
     source: `${HIG}images; ${M3}lists/specs`,
     component: 'avatar',
     gene: 'shape',
-    native: { ios: ['circle'], android: ['circle'], web: ['circle', 'square'] },
+    native: { ios: ['circle'], android: ['circle'] },
   }),
   rule({
     id: 'platform-divider',
@@ -244,22 +270,14 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
   }),
   rule({
     id: 'platform-number-ticker',
-    title: 'Numbers roll on iOS (numeric text transition); Android and the web fade them',
-    source: `${HIG}motion; https://m3.material.io/styles/motion/transitions/transition-patterns`,
+    title: 'Numbers roll on iOS (numeric text transition); Android and the web leave it to the brand',
+    source: `${HIG}motion`,
     component: 'number-ticker',
     gene: 'change',
-    native: { ios: ['count'], android: ['fade'], web: ['fade'] },
+    native: { ios: ['count'] },
   }),
 
   /* ----------------------------- Molecules ----------------------------- */
-  rule({
-    id: 'platform-card-header',
-    title: 'Card titles: stacked on iOS, inline with the action on Android and the web',
-    source: `${HIG}layout; ${M3}cards/guidelines`,
-    component: 'card',
-    gene: 'header',
-    native: { ios: ['stacked'], android: ['inline'], web: ['inline'] },
-  }),
   rule({
     id: 'platform-row-chevron',
     title: 'iOS rows that open a screen show a chevron; Android rows go without (M3 lists)',
@@ -276,14 +294,6 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
     component: 'list-row',
     gene: 'divider',
     native: { ios: ['inset', 'none'], android: ['full', 'none'], web: ['full', 'inset'] },
-  }),
-  rule({
-    id: 'platform-date-tile',
-    title: 'Dates: day over number on iOS (Calendar)',
-    source: `${HIG}date-pickers`,
-    component: 'date-tile',
-    gene: 'layout',
-    native: { ios: ['stacked'], android: ['stacked'], web: ['stacked'] },
   }),
   rule({
     id: 'platform-section-action',
@@ -311,6 +321,14 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
     native: { ios: ['none'], android: ['check'], web: ['none', 'check'] },
   }),
   rule({
+    id: 'platform-search-shape',
+    title: 'The M3 search bar is a full pill; iOS and the web leave the search field’s shape to the brand',
+    source: `${M3}search/specs`,
+    component: 'search',
+    gene: 'shape',
+    native: { android: ['pill'] },
+  }),
+  rule({
     id: 'platform-search',
     title: 'Search: "Cancel" in words on iOS, a clear icon on Android and the web',
     source: `${HIG}search-fields; ${M3}search/guidelines`,
@@ -334,6 +352,14 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
     component: 'tabs',
     gene: 'width',
     native: { ios: ['fill'], android: ['fill'], web: ['hug'] },
+  }),
+  rule({
+    id: 'platform-tabs-track',
+    title: 'M3 tabs sit on a full-width line; iOS uses a segmented control, which has its own track',
+    source: `${M3}tabs/specs`,
+    component: 'tabs',
+    gene: 'track',
+    native: { android: ['line'], web: ['line', 'none'] },
   }),
   rule({
     id: 'platform-banner',
@@ -363,11 +389,11 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
   }),
   rule({
     id: 'platform-accordion',
-    title: 'Expanding rows: a chevron on Android and the web; a plus on iOS, where chevrons open screens',
-    source: `${M3}lists/guidelines; https://www.nngroup.com/articles/accordion-icons/`,
+    title: 'Expanding rows: a chevron on Android (M3 expand icon); a plus on iOS, where a chevron at the end of a row opens a screen; either on the web',
+    source: `${M3}lists/guidelines; ${HIG}disclosure-controls; https://www.nngroup.com/articles/accordion-icons/`,
     component: 'accordion',
     gene: 'icon',
-    native: { ios: ['plus'], android: ['chevron'], web: ['chevron'] },
+    native: { ios: ['plus'], android: ['chevron'], web: ['chevron', 'plus'] },
   }),
   rule({
     id: 'platform-stat-tile',
@@ -463,12 +489,28 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
 
   /* ----------------------------- Organisms ----------------------------- */
   rule({
+    id: 'platform-calendar-selected',
+    title: 'The chosen day is a filled circle on iOS and Android (Calendar, M3 date picker); a ring marks today there',
+    source: `${HIG}date-pickers; ${M3}date-pickers/specs`,
+    component: 'calendar',
+    gene: 'selected',
+    native: { ios: ['fill'], android: ['fill'] },
+  }),
+  rule({
     id: 'platform-calendar',
     title: 'Weekday heads: one letter on iOS and Android (Calendar, M3 date picker), short names on the web',
     source: `${HIG}date-pickers; ${M3}date-pickers/specs`,
     component: 'calendar',
     gene: 'weekdays',
     native: { ios: ['letter'], android: ['letter'], web: ['short'] },
+  }),
+  rule({
+    id: 'platform-action-sheet-layout',
+    title: 'iOS action sheets are a list of buttons; a grid of icons is the share sheet, something else',
+    source: `${HIG}action-sheets; ${HIG}activity-views`,
+    component: 'action-sheet',
+    gene: 'layout',
+    native: { ios: ['list'] },
   }),
   rule({
     id: 'platform-action-sheet',
@@ -507,11 +549,11 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
   }),
   rule({
     id: 'platform-tab-bar-icon',
-    title: 'The active iOS tab shows its filled icon (SF Symbols fill variant)',
-    source: `${HIG}tab-bars`,
+    title: 'The active tab shows its filled icon on iOS (SF Symbols fill variant) and Android (M3 navigation bar); the web leaves it to the brand',
+    source: `${HIG}tab-bars; ${M3}navigation-bar/specs`,
     component: 'tab-bar',
     gene: 'icon',
-    native: { ios: ['fill-active'], android: ['outline'], web: ['outline'] },
+    native: { ios: ['fill-active'], android: ['fill-active'] },
     only: ['ios'],
   }),
   rule({
@@ -606,20 +648,20 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
   }),
   rule({
     id: 'platform-motion-press',
-    title: 'Android answers a touch with a ripple (M3 state layer); iOS dims or shrinks what you touch',
+    title: 'Android answers a touch with a ripple (M3 state layer); iOS dims or shrinks what you touch; the web leaves the press to the brand (hover and focus follow it anyway)',
     source: `https://m3.material.io/foundations/interaction/states/state-layers; ${HIG}buttons`,
     component: 'motion',
     gene: 'press',
-    native: { ios: ['dim', 'shrink'], android: ['ripple'], web: ['dim', 'shrink'] },
+    native: { ios: ['dim', 'shrink'], android: ['ripple'] },
     only: ['android'],
   }),
   rule({
     id: 'platform-motion-overlay',
-    title: 'Sheets rise from the bottom on phones; web dialogs fade in',
-    source: `${HIG}sheets; https://m3.material.io/styles/motion/transitions/transition-patterns`,
+    title: 'Sheets always rise from the bottom. Alerts grow in on iOS; M3 dialogs fade in and snackbars slide up; web dialogs fade or grow in',
+    source: `${HIG}alerts; ${HIG}sheets; https://m3.material.io/styles/motion/transitions/transition-patterns`,
     component: 'motion',
     gene: 'overlay',
-    native: { ios: ['rise'], android: ['rise', 'fade'], web: ['fade', 'scale'] },
+    native: { ios: ['scale', 'fade'], android: ['fade', 'rise'], web: ['fade', 'scale'] },
   }),
   rule({
     id: 'platform-icon-ends',
@@ -742,11 +784,11 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
   }),
   rule({
     id: 'platform-refresh-tint',
-    title: 'Pull to refresh: the grey system spinner on iOS, the accent disc on Android (M3)',
+    title: 'Pull to refresh: the grey system spinner on iOS, the accent disc on Android (M3); a mouse does not pull, so the web leaves it to the brand',
     source: `${HIG}progress-indicators; ${M3}progress-indicators/guidelines`,
     component: 'refresh',
     gene: 'tint',
-    native: { ios: ['muted'], android: ['accent'], web: ['accent'] },
+    native: { ios: ['muted'], android: ['accent'] },
   }),
   rule({
     id: 'platform-button-group',
@@ -822,11 +864,20 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
   }),
   rule({
     id: 'platform-menu-surface',
-    title: 'Menus open as popovers on every platform (iOS pull-down, M3 menu, web dropdown)',
-    source: `${HIG}pull-down-buttons; ${M3}menus/guidelines`,
+    title: 'Menus open as popovers (iOS pull-down, web dropdown); Android may also use the M3 bottom sheet in their place',
+    source: `${HIG}pull-down-buttons; ${M3}menus/guidelines; ${M3}bottom-sheets/guidelines`,
     component: 'menu',
     gene: 'surface',
-    native: { ios: ['popover'], android: ['popover'], web: ['popover'] },
+    native: { ios: ['popover'], android: ['popover', 'sheet'], web: ['popover'] },
+  }),
+  rule({
+    id: 'platform-menu-destructive',
+    title: 'iOS menus show a destructive item in red (the system does it)',
+    source: `${HIG}menus`,
+    component: 'menu',
+    gene: 'destructive',
+    native: { ios: ['red'], web: ['red', 'grouped'] },
+    only: ['ios'],
   }),
   rule({
     id: 'platform-chat-bubble',
@@ -854,11 +905,12 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
   }),
   rule({
     id: 'platform-command',
-    title: 'Command palettes open near the top of the window (Spotlight, ⌘K)',
-    source: `https://ui.shadcn.com/docs/components/command; ${HIG}search-fields`,
+    title: 'On a phone a command palette opens at the top, above the keyboard (like Spotlight); on the web near the top or in the middle (⌘K)',
+    source: `https://ui.shadcn.com/docs/components/command; ${HIG}search-fields; ${HIG}virtual-keyboards`,
     component: 'command',
     gene: 'place',
-    native: { ios: ['top'], android: ['top'], web: ['top'] },
+    native: { ios: ['top'], android: ['top'], web: ['top', 'center'] },
+    only: ['ios', 'android'],
   }),
   rule({
     id: 'platform-nav-rail',
@@ -869,6 +921,83 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
     native: { ios: ['none'], android: ['fab', 'none'], web: ['none'] },
   }),
 ];
+
+/**
+ * The parts no platform has a say in, each with the reason: here the brand
+ * decides on iOS, Android and the web alike. Together with PLATFORM_RULES this
+ * names every gene once, so a new gene has to be placed on one side or the
+ * other (a test checks it). A rule that covers only some platforms leaves the
+ * others to the brand in the same way.
+ */
+const STYLE = 'Neither the HIG nor Material 3 fixes it: a style choice, so the brand decides';
+const CHART = 'Swift Charts and M3 data visualisation allow both: the brand decides';
+const MOTION = 'Both platforms ask for motion that is quick and follows the content, not one movement: the brand decides';
+const GLYPH = 'SF Symbols and Material Symbols both draw this idea in several ways: the brand decides';
+const CONTENT = 'Depends on the content more than the platform: the brand decides';
+
+export const PLATFORM_OPEN: Readonly<Record<string, string>> = {
+  'button.icon': 'Both platforms allow a button with or without an icon',
+  'icon-tile.fill': STYLE,
+  'checkbox.mark': STYLE,
+  'badge.fill': 'Badges here carry labels as well as counts; how loud they are is the brand’s accent budget',
+  'avatar.fallback': 'Contacts and M3 both show initials or a person glyph',
+  'skeleton.shimmer': 'Neither the HIG nor Material 3 has a placeholder animation of its own',
+  'step-indicator.marker': STYLE,
+  'step-indicator.trail': STYLE,
+  'step-indicator.caption': CONTENT,
+  'fab.label': 'M3 has the plain and the extended (labelled) floating button; on iOS it is an ordinary button',
+  'rating.glyph': CONTENT,
+  'combobox.multi': STYLE,
+  'card.header': 'Neither the HIG nor M3 cards fix where the title sits beside the action',
+  'date-tile.layout': 'No platform has a date tile of its own',
+  'accordion.open': CONTENT,
+  'chart.line': CHART,
+  'chart.fill': CHART,
+  'chart.dots': CHART,
+  'stat-tile.trend': CONTENT,
+  'week-strip.marks': STYLE,
+  'timeline.rail': STYLE,
+  'number-stepper.layout': STYLE,
+  'otp-input.cell': 'Digit entry on iOS and code fields on Android come in both looks',
+  'avatar-group.overlap': STYLE,
+  'photo-hero.align': CONTENT,
+  'photo-hero.scrim': 'A legibility choice the contrast rules make, not the platform',
+  'side-nav.header': STYLE,
+  'side-nav.rail': STYLE,
+  'chat.mine': 'Messages and M3 both tint your own messages; how strongly is the brand’s accent budget',
+  'chat.theirs': STYLE,
+  'chat.sender': CONTENT,
+  'carousel.pager': 'Whether a pager shows follows the carousel layout (rule carousel-full-needs-pager), not the platform',
+  'table.header': CONTENT,
+  'command.groups': CONTENT,
+  'nav-rail.labels': 'M3 rails show labels always or only for the chosen place; iOS has no rail',
+  'top-bar.brand': 'Brand identity, not platform convention',
+  'shelf.card': CONTENT,
+  'field.multi': 'Both platforms allow checks or chips for several choices',
+  'field.amount': 'Both platforms have steppers and sliders: the size of the range decides',
+  'motion.enter': MOTION,
+  'motion.select': MOTION,
+  'motion.expand': MOTION,
+  'motion.stagger': MOTION,
+  'icon.weight': 'SF Symbols and Material Symbols both come in several weights, matched to the text',
+  'glyph.chat': GLYPH,
+  'glyph.profile': GLYPH,
+  'glyph.people': GLYPH,
+  'glyph.home': GLYPH,
+  'glyph.progress': GLYPH,
+  'glyph.shop': GLYPH,
+  'glyph.classes': GLYPH,
+  'glyph.play': GLYPH,
+  'glyph.close': GLYPH,
+  'glyph.alerts': GLYPH,
+  'glyph.settings': GLYPH,
+  'glyph.delete': GLYPH,
+  'glyph.news': GLYPH,
+  'glyph.nutrition': GLYPH,
+};
+
+/** Why a platform has no say in a gene: its own reason when no rule names that platform. */
+export const openReason = (component: string, gene: string): string | undefined => PLATFORM_OPEN[`${component}.${gene}`];
 
 /**
  * Options that exist on one platform only: the iOS segmented look for tabs and
@@ -950,5 +1079,7 @@ export const PLATFORM_CONVENTIONS: readonly { platform: DesignPlatform; title: s
   { platform: 'web', title: 'A visible focus ring when you move with the keyboard', source: 'https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html' },
   { platform: 'web', title: 'On a wide window the tabs become a side menu: no bottom tab bar on a desktop', source: 'https://m3.material.io/foundations/layout/applying-layout/window-size-classes' },
   { platform: 'android', title: 'A ripple spreads from your finger on everything you press', source: 'https://m3.material.io/foundations/interaction/states/state-layers' },
+  { platform: 'android', title: 'The system back gesture closes the open sheet or dialog first', source: 'https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture' },
+  { platform: 'web', title: 'Escape closes the open sheet or dialog, and the keyboard stays inside it while it is open', source: 'https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/' },
   { platform: 'ios', title: 'The main action sits in the top bar instead of floating over the screen', source: `${HIG}toolbars` },
 ];

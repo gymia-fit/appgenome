@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { checkGenome, COMPONENTS, defaultGenome, GENOME_RULES, platformGenome } from '../src/engine/components';
-import { PLATFORM_ONLY_OPTIONS, PLATFORM_RULES, PLATFORMS, platformOptions, type DesignPlatform } from '../src/engine/platform';
+import { checkGenome, COMPONENTS, defaultGenome, GENE_GROUPS, GENOME_RULES, platformGenome } from '../src/engine/components';
+import { PLATFORM_ONLY_OPTIONS, PLATFORM_OPEN, PLATFORM_RULES, PLATFORMS, platformOptions, type DesignPlatform } from '../src/engine/platform';
 import { genomeFor, specFor } from '../src/engine/platform-spec';
 import { createBrand } from '../src/library/brand';
 import { shuffleLibrary } from '../src/library/engine';
@@ -18,15 +18,65 @@ const strongOn = (p: DesignPlatform) => PLATFORM_RULES.filter((r) => r.only?.inc
 describe('platform rules', () => {
   it('cover every component, each with a source', () => {
     const covered = new Set(PLATFORM_RULES.map((r) => r.component));
-    for (const c of COMPONENTS) expect(covered.has(c.id), c.id).toBe(true);
+    for (const c of COMPONENTS) expect(covered.has(c.id) || Object.keys(c.genes).every((g) => PLATFORM_OPEN[`${c.id}.${g}`]), c.id).toBe(true);
     for (const r of PLATFORM_RULES) {
       expect(r.source, r.id).toMatch(/^https:\/\//);
-      const def = [...COMPONENTS].find((c) => c.id === r.component);
-      const options = def?.genes[r.gene] ?? (r.component === 'field' || r.component === 'motion' || r.component === 'icon' || r.component === 'glyph' ? undefined : []);
-      for (const list of Object.values(r.native)) for (const o of list) if (options) expect(options, `${r.id}: ${o}`).toContain(o);
       // A rule that forbids options says so.
       if (r.only?.length) expect(r.title, r.id).toMatch(/stronger than brand fit/);
     }
+    for (const reason of Object.values(PLATFORM_OPEN)) expect(reason.length).toBeGreaterThan(0);
+  });
+
+  it('place every part: a platform rule, or a reason it is left to the brand, never both', () => {
+    const ruled = new Map<string, number>();
+    for (const r of PLATFORM_RULES) ruled.set(`${r.component}.${r.gene}`, (ruled.get(`${r.component}.${r.gene}`) ?? 0) + 1);
+    const genes = GENE_GROUPS.flatMap((c) => Object.keys(c.genes).map((g) => `${c.id}.${g}`));
+    for (const gene of genes) {
+      const open = PLATFORM_OPEN[gene] !== undefined;
+      expect(open || ruled.has(gene), `${gene} has neither a platform rule nor a reason`).toBe(true);
+      expect(open && ruled.has(gene), `${gene} is both ruled and open`).toBe(false);
+      expect(ruled.get(gene) ?? 0, `${gene} has two rules`).toBeLessThanOrEqual(1);
+    }
+    for (const key of [...Object.keys(PLATFORM_OPEN), ...ruled.keys()]) expect(genes, key).toContain(key);
+    for (const r of PLATFORM_RULES) {
+      const options = GENE_GROUPS.find((c) => c.id === r.component)!.genes[r.gene]!;
+      for (const list of Object.values(r.native)) for (const o of list) expect(options, `${r.id}: ${o}`).toContain(o);
+      // A strong rule names the options on every platform it binds.
+      for (const p of r.only ?? []) expect(r.native[p]?.length, `${r.id} on ${p}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('follow the platform guides where they are firm', () => {
+    for (const brand of BRANDS) {
+      const { ios, android, web } = brand.platforms! as Record<DesignPlatform, Record<string, Record<string, string>>>;
+      // M3 and the web: a round checkbox reads as a radio; radios have a dot.
+      expect(['rounded', 'square']).toContain(android!.checkbox!.shape);
+      expect(['rounded', 'square']).toContain(web!.checkbox!.shape);
+      expect(android!.radio!.style).toBe('dot');
+      expect(web!.radio!.style).toBe('dot');
+      // M3: small rounded chips even beside pill buttons; the navigation bar's pill holds a filled icon.
+      expect(android!.chip!.shape).toBe('rounded');
+      expect(android!['tab-bar']).toMatchObject({ indicator: 'pill', icon: 'fill-active' });
+      // iOS: destructive menu items are red; action sheets are lists; the chosen day is filled.
+      expect(ios!.menu!.destructive).toBe('red');
+      expect(ios!['action-sheet']!.layout).toBe('list');
+      expect(ios!.calendar!.selected).toBe('fill');
+      // On a phone the keyboard covers the middle: the command palette opens at the top.
+      expect(ios!.command!.place).toBe('top');
+      expect(android!.command!.place).toBe('top');
+      // Sheets always rise in the runtime; on iOS the overlay gene (alerts, menus, messages) never rises.
+      expect(ios!.motion!.overlay).not.toBe('rise');
+    }
+  });
+
+  it('let the brand vary what the platform leaves open', () => {
+    const distinct = (p: DesignPlatform, id: string, gene: string) => new Set(BRANDS.map((b) => b.platforms![p]![id]![gene])).size;
+    // Parts the web has no convention for: they change from brand to brand there.
+    for (const [id, gene] of [['button', 'shape'], ['chip', 'shape'], ['icon-tile', 'shape'], ['motion', 'press'], ['command', 'place'], ['accordion', 'icon']] as const)
+      expect(distinct('web', id, gene), `web ${id}.${gene}`).toBeGreaterThan(1);
+    // Parts no platform rules: they change on every platform.
+    for (const [id, gene] of [['card', 'header'], ['date-tile', 'layout'], ['icon', 'weight']] as const)
+      for (const p of PLATFORMS) expect(distinct(p, id, gene), `${p} ${id}.${gene}`).toBeGreaterThan(1);
   });
 
   it('let remixes vary every part a platform leaves open, not just the first native option', () => {
