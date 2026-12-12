@@ -226,6 +226,7 @@ const Showcase = ({ id, spec, onChange, wide, phoneWidth }: { id: string; spec: 
   const [log, setLog] = useState<Log[]>([]);
   const [shuffles, setShuffles] = useState(0);
   const [before, setBefore] = useState<Genome | null>(null);
+  const [view, setView] = useState<'app' | 'gallery'>('app');
   const genome = spec.components ?? defaultGenome(spec.tokens);
   const shuffle = () => {
     const n = shuffles + 1;
@@ -267,8 +268,15 @@ const Showcase = ({ id, spec, onChange, wide, phoneWidth }: { id: string; spec: 
   return (
     <View style={[s.showcase, wide && { flexDirection: 'row', alignItems: 'flex-start' }]}>
       <View style={{ alignItems: 'center', gap: 10 }}>
+        <View accessibilityRole="tablist" style={[s.wrap, { gap: 6 }]}>
+          {(['app', 'gallery'] as const).map((v) => (
+            <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: view === v }} onPress={() => setView(v)} style={[s.secondary, view === v && { borderColor: C.text, backgroundColor: C.text }]}>
+              <Text style={[s.secondaryText, view === v && { color: C.bg }]}>{v === 'app' ? 'App' : 'Components'}</Text>
+            </Pressable>
+          ))}
+        </View>
         <View style={[s.phone, { width: phoneWidth, height: phoneHeight }]}>
-          <AppRuntime key={`${id}:${spec.fingerprint}:${genomeCode(genome)}`} spec={spec} logo={entry.logo} photo={entry.photo} />
+          <AppRuntime key={`${id}:${spec.fingerprint}:${genomeCode(genome)}:${view}`} spec={spec} logo={entry.logo} photo={entry.photo} view={view} />
         </View>
         <View style={[s.wrap, { gap: 10, justifyContent: 'center' }]}>
           <Pressable accessibilityRole="button" accessibilityLabel="Shuffle the layout" onPress={shuffle} style={({ pressed }) => [s.primary, pressed && { transform: [{ scale: 0.97 }] }]}>

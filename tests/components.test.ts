@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkGenome, componentCode, COMPONENTS, defaultGenome, GENOME_RULES, sampleGenome } from '../src/engine/components';
+import { BRAND_FIT, checkGenome, completeGenome, componentCode, COMPONENTS, defaultGenome, GENOME_RULES, sampleGenome, type Genome } from '../src/engine/components';
 import type { DesignIntent } from '../src/engine/design-rules';
 import { seededRandom } from '../src/engine/vector';
 
@@ -46,6 +46,56 @@ describe('component genome', () => {
     const g = defaultGenome(intent);
     expect(checkGenome({ ...g, surface: { ...g.surface!, fill: 'raised' } }, intent).join()).toMatch(/surface-fits-elevation/);
     expect(checkGenome({ ...g, chip: { ...g.chip!, shape: 'pill' } }, intent).join()).toMatch(/shape-family/);
+  });
+});
+
+describe('elementary controls', () => {
+  it('ships the controls every UI kit has, each with at least one gene', () => {
+    const ids = new Set(COMPONENTS.map((c) => c.id));
+    for (const id of ['switch', 'checkbox', 'radio', 'slider', 'progress', 'spinner', 'text-field', 'badge', 'avatar', 'divider', 'segmented', 'search', 'tabs', 'banner', 'snackbar', 'accordion', 'empty-state', 'sheet', 'dialog']) {
+      expect(ids.has(id), id).toBe(true);
+      expect(Object.keys(COMPONENTS.find((c) => c.id === id)!.genes).length, id).toBeGreaterThan(0);
+    }
+  });
+
+  it('the control rules catch what they are for', () => {
+    const intent = INTENTS[13]!;
+    const g = defaultGenome(intent);
+    const broken = (patch: Genome) => checkGenome({ ...g, ...patch }, intent).join();
+    expect(broken({ slider: { ...g.slider!, track: 'thin' }, progress: { ...g.progress!, track: 'thick' } })).toMatch(/one-track/);
+    expect(broken({ 'list-row': { ...g['list-row']!, trailing: 'chevron' }, accordion: { ...g.accordion!, icon: 'chevron' } })).toMatch(/disclosure-vs-navigation/);
+    expect(broken({ sheet: { handle: 'none', header: 'title' } })).toMatch(/dismissible-sheet/);
+    expect(broken({ checkbox: { shape: 'circle', mark: 'fill' } })).toMatch(/check-not-radio/);
+  });
+
+  it('defaults follow the brand: most brand-fit choices survive the rules, and opposite brands differ', () => {
+    let kept = 0;
+    let total = 0;
+    for (const intent of INTENTS) {
+      const g = defaultGenome(intent);
+      for (const [id, genes] of Object.entries(BRAND_FIT)) {
+        for (const [gene, want] of Object.entries(genes)) {
+          total += 1;
+          if (g[id]?.[gene] === want(intent)) kept += 1;
+        }
+      }
+    }
+    console.log(`brand fit kept ${kept}/${total} (${Math.round((kept / total) * 100)}%)`);
+    expect(kept / total).toBeGreaterThan(0.75);
+    const sharp = defaultGenome({ density: 'compact', shape: 'sharp', elevation: 'border', typeRatio: 1.25, motion: 'snappy' });
+    const round = defaultGenome({ density: 'airy', shape: 'round', elevation: 'shadow', typeRatio: 1.25, motion: 'gentle' });
+    const differ = COMPONENTS.filter((c) => JSON.stringify(sharp[c.id]) !== JSON.stringify(round[c.id])).length;
+    expect(differ).toBeGreaterThan(COMPONENTS.length / 2);
+  });
+
+  it('a genome saved before a component existed is completed without changing what it had', () => {
+    for (const intent of INTENTS) {
+      const full = sampleGenome(intent, seededRandom(3));
+      const old: Genome = Object.fromEntries(['surface', 'button', 'icon-tile', 'chip', 'text', 'card', 'list-row', 'tab-bar'].map((id) => [id, full[id]!]));
+      const done = completeGenome(old, intent);
+      expect(checkGenome(done, intent), JSON.stringify(intent)).toEqual([]);
+      for (const id of Object.keys(old)) expect(done[id]).toEqual(old[id]);
+    }
   });
 });
 

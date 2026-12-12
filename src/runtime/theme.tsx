@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { TextStyle, ViewStyle } from 'react-native';
 import { ensureContrast, hexToOklch, shift, type ColorTokens } from '../engine/color';
-import { defaultGenome, type Genome } from '../engine/components';
+import { completeGenome, type Genome } from '../engine/components';
 import { CAPS_TRACKING, systemFor, type DesignSystem, type Shadow, type UiTokens } from '../engine/design-rules';
 import { findFont, typeFitFor, type Catalog, type FontPairingDef } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
@@ -26,7 +26,20 @@ export type Theme = {
   /** The app's component genome: which variant of each component it uses (engine/components.ts). */
   genes: Genome;
   /** Resolved from the genome, so components never decide a shape or fill themselves. */
-  shape: { button: number; chip: number; tile: number; surface: number };
+  shape: {
+    button: number;
+    chip: number;
+    tile: number;
+    surface: number;
+    /** Selection controls and small elements, from their genes. */
+    checkbox: number;
+    badge: number;
+    field: number;
+    search: number;
+    switchTrack: number;
+    /** Avatar corner for a given avatar size. */
+    avatar: (size: number) => number;
+  };
   /** Surface style for the genome's fill (outlined / tonal / raised / flat) at an elevation level. */
   surface: (level?: 0 | 1 | 2 | 3) => ViewStyle;
   /** Shadow style for an elevation level, or the accent glow for the one primary action. */
@@ -79,7 +92,7 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
   // Chart series: same lightness and chroma as the accent, hue rotated, so no series dominates.
   const base = hexToOklch(colors.accent);
   const ui = system.ui;
-  const genes = spec.components ?? defaultGenome(spec.tokens);
+  const genes = completeGenome(spec.components, spec.tokens);
   const r = system.radius;
   const shapeRadius = (gene: string | undefined, height: number) =>
     gene === 'pill' || gene === 'circle' ? height / 2 : gene === 'square' ? Math.min(r.sm, height / 2) : Math.min(r.md, height / 2);
@@ -100,6 +113,14 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
       chip: shapeRadius(genes.chip?.shape, system.size.chip),
       tile: shapeRadius(genes['icon-tile']?.shape, ui.leading),
       surface: corner,
+      // A rounded checkbox is a soft square (a quarter-ish of its side on the 4 pt grid), never a circle unless the gene says so.
+      checkbox: genes.checkbox?.shape === 'circle' ? ui.icon.md / 2 : genes.checkbox?.shape === 'square' ? ui.space.hairline : ui.space.tight,
+      badge: shapeRadius(genes.badge?.shape, ui.icon.md),
+      field: Math.min(r.md, system.size.input / 2),
+      search: genes.search?.shape === 'pill' ? system.size.input / 2 : Math.min(r.md, system.size.input / 2),
+      switchTrack: genes.switch?.track === 'rounded' ? ui.space.inline : ui.icon.xl / 2,
+      avatar: (size: number) =>
+        genes.avatar?.shape === 'square' ? Math.min(r.sm, size / 2) : genes.avatar?.shape === 'squircle' ? Math.round((shapeRadius(genes['icon-tile']?.shape, ui.leading) / ui.leading) * size) : size / 2,
     },
     surface,
     lift,

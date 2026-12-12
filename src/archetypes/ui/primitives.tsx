@@ -9,6 +9,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { contrastRatio } from '../../engine/color';
 import { useTheme } from '../../runtime/theme';
 import { fontStyle } from '../../runtime/fonts';
 import type { UiTokens } from '../../engine/design-rules';
@@ -107,13 +108,15 @@ export const Button = ({
 }: {
   label: string;
   onPress: () => void;
-  kind?: 'primary' | 'secondary' | 'ghost';
+  /** danger: a destructive confirm, filled with the danger colour and labelled with the verb. */
+  kind?: 'primary' | 'secondary' | 'ghost' | 'danger';
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }) => {
   const theme = useTheme();
-  const bg = kind === 'primary' ? theme.colors.accent : kind === 'secondary' ? theme.colors.surfaceAlt : 'transparent';
-  const fg = kind === 'primary' ? theme.colors.onAccent : kind === 'secondary' ? theme.colors.text : theme.colors.accentText;
+  const bg = kind === 'primary' ? theme.colors.accent : kind === 'danger' ? theme.colors.danger : kind === 'secondary' ? theme.colors.surfaceAlt : 'transparent';
+  const onDanger = contrastRatio(theme.colors.surface, theme.colors.danger) >= contrastRatio(theme.colors.text, theme.colors.danger) ? theme.colors.surface : theme.colors.text;
+  const fg = kind === 'primary' ? theme.colors.onAccent : kind === 'danger' ? onDanger : kind === 'secondary' ? theme.colors.text : theme.colors.accentText;
   return (
     <Pressable
       accessibilityRole="button"
@@ -152,14 +155,16 @@ export const Tap = ({
   onPress,
   role = 'button',
   selected,
+  checked,
   align = 'center',
   style,
 }: {
   children: ReactNode;
   label?: string;
   onPress?: () => void;
-  role?: 'button' | 'link' | 'tab';
+  role?: 'button' | 'link' | 'tab' | 'switch' | 'checkbox' | 'radio';
   selected?: boolean;
+  checked?: boolean;
   align?: 'center' | 'flex-start' | 'flex-end' | 'stretch';
   style?: StyleProp<ViewStyle>;
 }) => {
@@ -168,7 +173,7 @@ export const Tap = ({
     <Pressable
       accessibilityRole={role}
       accessibilityLabel={label}
-      accessibilityState={selected === undefined ? undefined : { selected }}
+      accessibilityState={selected === undefined && checked === undefined ? undefined : { selected, checked }}
       onPress={onPress}
       style={({ pressed }) => [
         { minWidth: theme.ui.hit, minHeight: theme.ui.hit, alignItems: align, justifyContent: 'center', opacity: pressed ? theme.ui.pressedOpacity : 1 },
@@ -239,16 +244,26 @@ export const Bars = ({ values, size = 'sm', labels }: { values: number[]; size?:
   );
 };
 
+/** Divider gene: a full hairline, a hairline inset from the leading edge, or plain space. */
 export const Divider = () => {
   const theme = useTheme();
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.border }} />;
+  const style = theme.genes.divider?.style;
+  if (style === 'space') return <View style={{ height: theme.ui.space.inline }} />;
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.border, marginLeft: style === 'inset' ? theme.ui.space.inset : 0 }} />;
 };
 
-export const ProgressLine = ({ value }: { value: number }) => {
+/** Progress gene: thin or thick track (one weight with the slider), round or square ends. */
+export const ProgressLine = ({ value, color }: { value: number; color?: string }) => {
   const theme = useTheme();
+  const h = theme.genes.progress?.track === 'thin' ? theme.ui.track.thin : theme.ui.track.thick;
+  const radius = theme.genes.progress?.ends === 'square' ? 0 : h / 2;
   return (
-    <View style={{ height: theme.ui.track.thick, backgroundColor: theme.colors.surfaceAlt, borderRadius: theme.ui.track.thick / 2, overflow: 'hidden' }}>
-      <View style={{ width: `${Math.round(value * 100)}%`, height: theme.ui.track.thick, backgroundColor: theme.colors.accent }} />
+    <View
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(Math.min(1, Math.max(0, value)) * 100) }}
+      style={{ height: h, backgroundColor: theme.colors.surfaceAlt, borderRadius: radius, overflow: 'hidden' }}
+    >
+      <View style={{ width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%`, height: '100%', borderRadius: radius, backgroundColor: color ?? theme.colors.accent }} />
     </View>
   );
 };

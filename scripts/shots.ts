@@ -164,15 +164,16 @@ const main = async () => {
     const id = spec.brand.id;
     mkdirSync(join(OUT, id), { recursive: true });
     report[id] = {};
-    for (const screen of Object.keys(spec.screens)) {
+    // Every screen, then the component gallery (all of the genome's components, long page).
+    for (const screen of [...Object.keys(spec.screens), 'gallery']) {
       await page.goto(`${BASE}/?app=${id}&screen=${screen}`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1200);
       const findings: Finding[] = [];
-      for (let n = 1; n <= PAGES; n++) {
+      for (let n = 1; n <= (screen === 'gallery' ? PAGES * 4 : PAGES); n++) {
         await page.screenshot({ path: join(OUT, id, `${screen}-${n}.png`) });
         findings.push(...(await page.evaluate(audit)));
         if (!(await scrollBy(page, HEIGHT - 160))) break;
-        await page.waitForTimeout(250);
+        await page.waitForTimeout(500);
       }
       const seen = new Set<string>();
       report[id]![screen] = findings.filter((f) => (seen.has(f.check + f.detail) ? false : (seen.add(f.check + f.detail), true)));

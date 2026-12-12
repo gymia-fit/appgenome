@@ -221,7 +221,7 @@ export const createMemoryBackend = (options: MemoryBackendOptions = {}): Fitness
     history: seedHistory(t, library.workouts.length > 1 ? library.workouts.slice(1) : library.workouts),
     posts: demo.posts.map((p, i) => ({ id: `post-${i + 1}`, author: p.author, body: p.body, cheers: p.cheers, cheeredByMe: i === 1, createdAt: new Date(t - [2, 9, 24, 48][i % 4]! * 3_600_000).toISOString() })),
     products: demo.products.map((p, i) => ({ id: `pr-${i + 1}`, ...p })),
-    settings: { reminders: true, units: 'kg', shareActivity: true },
+    settings: { reminders: true, units: 'kg', shareActivity: true, reminderTime: 'evening', notify: { classes: true, coach: true, challenges: false } },
     nutrition: seedNutrition(t),
     body: seedBody(t),
     recovery: seedRecovery(t),

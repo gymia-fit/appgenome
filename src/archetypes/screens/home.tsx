@@ -7,6 +7,7 @@ import { useTheme } from '../../runtime/theme';
 import { SharedHomeBlock } from './home-shared';
 import { Bars, Card, Page, Row, Txt, timeOf, weekdayLabels } from '../ui/primitives';
 import { DateTile, Icon, IconTile, ListRow, PhotoHero, ScreenTitle, SectionHeader, Skeleton, todayLine } from '../ui/kit';
+import { Avatar } from '../ui/controls';
 
 type HomeModel = Extract<ReturnType<typeof useHomeModel>, { ready: true }>;
 
@@ -89,9 +90,7 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       return m.highlight ? (
         <Card onPress={() => nav.go('community')}>
           <Row gap="stack">
-            <View style={{ width: theme.ui.leading, height: theme.ui.leading, borderRadius: theme.shape.tile, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt style={{ fontWeight: theme.ui.weight.heavy, color: theme.colors.accentText }}>{m.highlight.author.slice(0, 1)}</Txt>
-            </View>
+            <Avatar name={m.highlight.author} />
             <View style={{ flex: 1 }}>
               <Txt variant="headline">{m.highlight.author}</Txt>
               <Txt variant="caption">Top of the board · {m.highlight.cheers} {copy.cheer.toLowerCase()}</Txt>

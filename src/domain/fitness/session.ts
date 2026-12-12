@@ -85,7 +85,7 @@ export const sessionProgress = (state: SessionState): number => {
 export const restRemaining = (state: SessionState, now: number): number =>
   state.phase === 'rest' && state.restEndsAt !== null ? Math.max(0, Math.ceil((state.restEndsAt - now) / 1000)) : 0;
 
-export const toLog = (state: SessionState, now: number, note: string): SessionLog => ({
+export const toLog = (state: SessionState, now: number, note: string, effort?: number): SessionLog => ({
   id: `log-${now}`,
   workoutId: state.workout.id,
   workoutTitle: state.workout.title,
@@ -94,4 +94,5 @@ export const toLog = (state: SessionState, now: number, note: string): SessionLo
   volume: state.sets.reduce((sum, s) => sum + (s.load ?? 0) * s.value, 0),
   sets: state.sets,
   note,
+  ...(effort === undefined ? {} : { effort: Math.min(10, Math.max(1, Math.round(effort))) }),
 });

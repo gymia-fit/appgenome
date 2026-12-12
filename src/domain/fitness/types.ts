@@ -51,6 +51,8 @@ export type SessionLog = {
   volume: number;
   sets: CompletedSet[];
   note: string;
+  /** Session RPE, 1 (very easy) to 10 (max effort), if the member rated it. */
+  effort?: number;
 };
 
 export type Member = { id: string; name: string; joinedAt: string; goalPerWeek: number };
@@ -68,7 +70,17 @@ export type Product = { id: string; name: string; price: number; tag: string };
 
 export type CartLine = { productId: string; qty: number };
 
-export type Settings = { reminders: boolean; units: 'kg' | 'lb'; shareActivity: boolean };
+export type ReminderTime = 'morning' | 'midday' | 'evening';
+export type NotifyTopic = 'classes' | 'coach' | 'challenges';
+export type Settings = {
+  reminders: boolean;
+  units: 'kg' | 'lb';
+  shareActivity: boolean;
+  /** When the workout reminder arrives. */
+  reminderTime: ReminderTime;
+  /** Which kinds of news the member is notified about. */
+  notify: Record<NotifyTopic, boolean>;
+};
 
 export type Macros = { kcal: number; protein: number; carbs: number; fat: number };
 

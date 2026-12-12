@@ -7,6 +7,7 @@ import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Chip, Page, Row, Txt } from '../ui/primitives';
 import { Icon, IconTile, ScreenTitle } from '../ui/kit';
+import { EmptyState, SearchField } from '../ui/controls';
 
 const STYLES: (Workout['style'] | 'all')[] = ['all', 'strength', 'conditioning', 'mobility', 'flow'];
 
@@ -19,15 +20,27 @@ export const TrainList = () => {
   const { copy } = useApp();
   const [style, setStyle] = useState<(typeof STYLES)[number]>('all');
   const [open, setOpen] = useState<string | null>(null);
-  const list = m.workouts.filter((w) => style === 'all' || w.style === style);
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const list = m.workouts.filter((w) => (style === 'all' || w.style === style) && (!q || `${w.title} ${w.focus}`.toLowerCase().includes(q)));
   return (
     <Page>
       <ScreenTitle overline={`${m.workouts.length} workouts`} title="Workouts" />
+      <SearchField label="Search workouts" value={query} onChangeText={setQuery} />
       <Row gap="inline" style={{ flexWrap: 'wrap' }}>
         {STYLES.map((s) => (
           <Chip key={s} label={s[0]!.toUpperCase() + s.slice(1)} active={s === style} onPress={() => setStyle(s)} />
         ))}
       </Row>
+      {list.length === 0 ? (
+        <EmptyState
+          icon="search"
+          title="No workouts match"
+          body={q ? `Nothing for “${query.trim()}”${style === 'all' ? '' : ` in ${style}`}.` : `No ${style} workouts yet.`}
+          action="Show all workouts"
+          onAction={() => { setQuery(''); setStyle('all'); }}
+        />
+      ) : null}
       <View style={{ gap: theme.ui.space.inline }}>
         {list.map((w) => (
           <View key={w.id}>

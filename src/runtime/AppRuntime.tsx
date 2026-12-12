@@ -12,6 +12,7 @@ import type { AppSpec } from '../engine/spec';
 import { AppContext } from './app-context';
 import { copyFor } from './copy';
 import { NavProvider } from './router';
+import { ComponentGallery } from '../archetypes/gallery';
 import { ThemeProvider, themeFrom } from './theme';
 import { findFont } from '../engine/catalog';
 import { useFaces } from './fonts';
@@ -27,6 +28,7 @@ export const AppRuntime = ({
   photo,
   backend,
   initialScreen,
+  view = 'app',
 }: {
   spec: AppSpec;
   logo: ImageSourcePropType;
@@ -34,6 +36,8 @@ export const AppRuntime = ({
   backend?: FitnessBackend;
   /** Open on this screen (deep link). A destination opens as its tab; anything else is pushed over home. */
   initialScreen?: string;
+  /** 'gallery' shows every component of the genome instead of the app. */
+  view?: 'app' | 'gallery';
 }) => {
   const profile = spec.brand.profile;
   // Example apps show their own kind of gym's content; a real app passes its backend.
@@ -55,7 +59,9 @@ export const AppRuntime = ({
         <ThemeProvider theme={theme}>
           <StatusBar style={spec.brand.scheme === 'dark' ? 'light' : 'dark'} />
           <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-            {!fontsReady ? null : Nav ? (
+            {!fontsReady ? null : view === 'gallery' ? (
+              <ComponentGallery />
+            ) : Nav ? (
               <NavProvider initial={spec.navigation.destinations[0] ?? fitnessCatalog.homeIntent} open={initialScreen && spec.screens[initialScreen] ? initialScreen : undefined} roots={spec.navigation.destinations}>
                 <Nav />
               </NavProvider>

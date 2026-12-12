@@ -230,9 +230,46 @@ label) have only their own genes; molecules (card, list row, date tile, section
 header) and organisms (photo hero, tab bar, top bar) also *use* other components.
 A component's code is its prefix, one letter per gene, and a hash over the codes of
 what it uses, so a new button shape changes the code of every hero and tab bar
-built on it. Seven link rules keep a genome coherent: one shape family across
+built on it. Link rules keep a genome coherent: one shape family across
 buttons, chips and tiles; surfaces that lift the way the brand does; at most one
 accent-filled component besides the primary button; and so on.
+
+### Elementary controls
+
+The genome also covers the controls every mainstream kit ships (compared against
+[Material 3](https://m3.material.io/components), [shadcn/ui](https://ui.shadcn.com/docs/components)
+and [gluestack-ui](https://gluestack.io/ui/docs/components/all-components)), in
+`src/archetypes/ui/controls.tsx`:
+
+| Level | Components (genes) |
+|---|---|
+| Atoms | switch (track, thumb), checkbox (shape, mark), radio (style), slider (track, thumb), progress (track, ends), spinner (style), text field (style, label), badge (fill, shape), avatar (shape, fallback), divider (style) |
+| Molecules | segmented control (style), search field (shape, clear), in-page tabs (indicator, width), banner (style), snackbar (tone, action), accordion (icon, open), empty state (align) |
+| Organisms | bottom sheet (handle, header), dialog (actions, align) |
+
+Ten more link rules, each with its source, keep them coherent with the rest:
+fields fit the brand's elevation; segmented controls and tabs speak the same
+selection language as chips and the tab bar; a slider and a progress bar share one
+track; a checkbox never looks like a radio; avatars are never icon tiles; an
+accordion does not use the navigation chevron when list rows do; a snackbar
+separates from the page; a sheet always shows how to dismiss it; spacing dividers
+only inside surfaces; still brands get no bouncing dots.
+
+The default genome is not the first allowed option any more: `BRAND_FIT` maps the
+design intents to the option a brand points at (a sharp, dense, bordered brand gets
+square checkboxes, inside labels and outlined banners; a round, airy one gets
+pills, round checks and centred empty states), and the rules still decide. 90% of
+those preferences survive the rules across all 27 intent combinations, and opposite
+brands differ in more than half their components. A genome stored before a
+component existed is completed (`completeGenome`) without changing what it had.
+
+The screens use them for real: settings (switches, reminder time radio, notify
+checkboxes, kg/lb segmented, delete with a destructive dialog), search with an empty
+state on Train, a snackbar with Undo after booking, tabs on Body, text fields in
+coach chat and community, a session effort slider (RPE 1 to 10) and a confirm
+before discarding a workout. **Components** above the phone in the studio (or
+`/?app=<id>&screen=gallery`) shows every component of that app's genome with its
+code and genes; shuffle and watch them all change.
 
 **Shuffle** in the studio asks for another layout the rules allow: a new seed lets
 every structural pick land on any candidate close to the best score, and samples a

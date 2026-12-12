@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useBodyModel, useClassesModel, useCoachModel, useNutritionModel } from '../../domain/fitness/models';
 import { useTheme } from '../../runtime/theme';
 import { CapacityBar, LineChart, Ring } from '../ui/charts';
 import { Bars, Button, Card, Chip, Divider, Page, Row, Txt, shortDate, timeOf } from '../ui/primitives';
+import { Avatar, Badge, Snackbar, Tabs, TextField, useSnackbar } from '../ui/controls';
 import { Skeleton, ScreenTitle } from '../ui/kit';
 
 /* ---------- classes.timetable: day strip, capacity, book / waitlist ---------- */
@@ -13,11 +14,16 @@ export const ClassesTimetable = () => {
   const theme = useTheme();
   const [day, setDay] = useState<string | null>(null);
   const selected = m.days.find((d) => d.day === day) ?? m.days[0];
+  const snack = useSnackbar();
   return (
+    <View style={{ flex: 1 }}>
     <Page>
       <Row style={{ justifyContent: 'space-between' }}>
         <ScreenTitle title="Classes" />
-        <Txt variant="label">{m.mine.filter((c) => c.bookedByMe).length} booked</Txt>
+        <Row gap="tight">
+          <Txt variant="label">Booked</Txt>
+          <Badge value={m.mine.filter((c) => c.bookedByMe).length} />
+        </Row>
       </Row>
       {/* A week fills the row: tiles share the width, never narrower than a touch area. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, gap: theme.ui.space.tight }}>
@@ -59,12 +65,24 @@ export const ClassesTimetable = () => {
             <CapacityBar used={c.booked} total={c.capacity} />
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt variant="label">{full ? 'Full' : `${c.spotsLeft} of ${c.capacity} spots left`}</Txt>
-              <Button label={label} kind={c.bookedByMe || c.waitlistedByMe ? 'secondary' : 'primary'} onPress={() => void m.toggleBooking(c.id)} style={{ paddingVertical: theme.ui.space.inline, minHeight: theme.system.size.touch }} />
+              {/* One primary per screen: a list of classes gets quiet buttons; the snackbar confirms and offers Undo. */}
+              <Button
+                label={label}
+                kind={c.bookedByMe || c.waitlistedByMe ? 'ghost' : 'secondary'}
+                onPress={() => {
+                  void m.toggleBooking(c.id);
+                  const verb = c.bookedByMe ? 'Cancelled' : c.waitlistedByMe ? 'Left the waitlist for' : full ? 'On the waitlist for' : 'Booked';
+                  snack.show(`${verb} ${c.title}, ${timeOf(c.startsAt)}`, () => void m.toggleBooking(c.id));
+                }}
+                style={{ paddingVertical: theme.ui.space.inline, minHeight: theme.system.size.touch }}
+              />
             </Row>
           </Card>
         );
       })}
     </Page>
+    <Snackbar {...snack.props} />
+    </View>
   );
 };
 
@@ -176,9 +194,7 @@ export const BodyMetrics = () => {
   return (
     <Page>
       <ScreenTitle title="Body" />
-      <Row gap="inline">
-        {METRICS.map((x) => <Chip key={x.key} label={x.label} active={x.key === metric} onPress={() => setMetric(x.key)} />)}
-      </Row>
+      <Tabs label="Body metric" value={metric} onChange={setMetric} options={METRICS.map((x) => ({ value: x.key, label: x.label }))} />
       <Card>
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <View>
@@ -234,9 +250,7 @@ export const CoachInbox = () => {
   return (
     <Page>
       <Row>
-        <View style={{ width: theme.ui.avatar.md, height: theme.ui.avatar.md, borderRadius: theme.ui.avatar.md / 2, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt variant="title" color={theme.colors.onAccent}>{m.coach?.name[0] ?? '?'}</Txt>
-        </View>
+        <Avatar name={m.coach?.name ?? 'Coach'} />
         <View>
           <Txt variant="title">{m.coach?.name}</Txt>
           <Txt muted>{m.coach?.role} · replies within a day</Txt>
@@ -246,7 +260,7 @@ export const CoachInbox = () => {
         const mine = msg.from === 'me';
         return (
           <View key={msg.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', gap: theme.ui.space.hairline }}>
-            <View style={{ backgroundColor: mine ? theme.colors.accent : theme.colors.surface, borderRadius: theme.radius + 6, borderWidth: mine ? 0 : theme.borderWidth, borderColor: theme.colors.border, paddingVertical: theme.ui.space.stack, paddingHorizontal: theme.ui.space.inset }}>
+            <View style={{ backgroundColor: mine ? theme.colors.accent : theme.colors.surface, borderRadius: theme.shape.surface, borderWidth: mine ? 0 : theme.borderWidth, borderColor: theme.colors.border, paddingVertical: theme.ui.space.stack, paddingHorizontal: theme.ui.space.inset }}>
               <Txt color={mine ? theme.colors.onAccent : undefined}>{msg.body}</Txt>
             </View>
             <Txt variant="label" style={{ alignSelf: mine ? 'flex-end' : 'flex-start', fontSize: theme.type.micro.fontSize, lineHeight: theme.type.micro.lineHeight }}>{shortDate(msg.at)} {timeOf(msg.at)}</Txt>
@@ -256,16 +270,10 @@ export const CoachInbox = () => {
       <Row gap="inline" style={{ flexWrap: 'wrap' }}>
         {QUICK.map((q) => <Chip key={q} label={q} onPress={() => send(q)} />)}
       </Row>
-      <Row gap="inline">
-        <TextInput
-          value={text}
-          onChangeText={setText}
-          onSubmitEditing={() => send(text)}
-          placeholder="Message your coach…"
-          placeholderTextColor={theme.colors.textMuted}
-          accessibilityLabel="Message your coach"
-          style={[theme.type.body, { flex: 1, minHeight: theme.system.size.input, paddingHorizontal: theme.ui.space.stack, borderRadius: theme.shape.button, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border }]}
-        />
+      <Row gap="inline" style={{ alignItems: 'flex-end' }}>
+        <View style={{ flex: 1 }}>
+          <TextField label="Message your coach" value={text} onChangeText={setText} onSubmit={() => text.trim() && send(text)} placeholder="Ask about your plan…" />
+        </View>
         <Button label="Send" disabled={!text.trim()} onPress={() => send(text)} />
       </Row>
     </Page>

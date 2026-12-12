@@ -1,4 +1,4 @@
-import { checkGenome } from './components';
+import { checkGenome, completeGenome } from './components';
 import { CONTRAST_RULES, contrastRatio } from './color';
 import { checkPatterns } from './patterns';
 import { checkDesignRules, systemFor } from './design-rules';
@@ -50,7 +50,7 @@ export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
   }
 
   if (spec.components) {
-    for (const problem of checkGenome(spec.components, spec.tokens)) issues.push(err('genome', 'components', problem));
+    for (const problem of checkGenome(completeGenome(spec.components, spec.tokens), spec.tokens)) issues.push(err('genome', 'components', problem));
   }
 
   const nav = findNav(catalog, spec.navigation.archetype);

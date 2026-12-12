@@ -1,25 +1,24 @@
 import { useState } from 'react';
-import { Image, Switch, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { useProfileModel, useShopModel } from '../../domain/fitness/models';
 import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
-import { Button, Card, Chip, Divider, Page, Row, Tap, Txt } from '../ui/primitives';
-import { Icon, Skeleton, ScreenTitle } from '../ui/kit';
+import { Button, Card, Divider, Page, Row, Tap, Txt } from '../ui/primitives';
+import { Icon, SectionHeader, Skeleton, ScreenTitle } from '../ui/kit';
+import { Accordion, Avatar, Badge, Banner, Checkbox, Dialog, RadioGroup, Segmented, Spinner, Switch } from '../ui/controls';
 
 /* ---------- shop.grid ---------- */
 
 export const ShopGrid = () => {
   const m = useShopModel();
   const theme = useTheme();
+  const [paying, setPaying] = useState(false);
   return (
     <Page>
-      <ScreenTitle title="Shop" />
+      <ScreenTitle title="Shop" right={m.count > 0 ? <Badge value={m.count} /> : undefined} />
       {m.lastOrder ? (
-        <Card tone="soft">
-          <Txt variant="title">Order placed</Txt>
-          <Txt muted>{m.lastOrder.orderId} · €{m.lastOrder.total}</Txt>
-        </Card>
+        <Banner tone="success" title="Order placed" body={`${m.lastOrder.orderId} · €${m.lastOrder.total}. Pick it up at the front desk.`} />
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.ui.space.inline }}>
         {m.products.map((p) => {
@@ -49,7 +48,20 @@ export const ShopGrid = () => {
           );
         })}
       </View>
-      {m.count > 0 ? <Button label={`Checkout · ${m.count} items · €${m.total}`} onPress={() => void m.checkout()} /> : null}
+      {paying ? (
+        <Row gap="inline" style={{ justifyContent: 'center', minHeight: theme.system.size.button }}>
+          <Spinner label="Placing order" />
+          <Txt muted>Placing your order…</Txt>
+        </Row>
+      ) : m.count > 0 ? (
+        <Button
+          label={`Checkout · ${m.count} items · €${m.total}`}
+          onPress={() => {
+            setPaying(true);
+            void m.checkout().finally(() => setPaying(false));
+          }}
+        />
+      ) : null}
     </Page>
   );
 };
@@ -71,54 +83,73 @@ export const ProfileSettings = () => {
       </Page>
     );
   }
-  const toggle = (label: string, value: boolean, onChange: (v: boolean) => void) => (
-    <Row style={{ justifyContent: 'space-between' }}>
-      <Txt>{label}</Txt>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        accessibilityLabel={label}
-        trackColor={{ true: theme.colors.accent, false: theme.colors.surfaceAlt }}
-        thumbColor={theme.colors.surface}
-      />
-    </Row>
-  );
+  const st = m.settings;
   return (
     <Page>
       <Row>
-        <Image source={logo} style={{ width: theme.ui.avatar.md, height: theme.ui.avatar.md, borderRadius: theme.shape.tile }} accessibilityLabel={`${spec.brand.name} logo`} />
+        <Avatar name={m.member.name} size="lg" />
         <View style={{ flex: 1 }}>
           <Txt variant="title">{m.member.name}</Txt>
-          <Txt muted>Member of {spec.brand.name} since {new Date(m.member.joinedAt).getFullYear()}</Txt>
+          <Row gap="tight">
+            <Image source={logo} style={{ width: theme.ui.icon.md, height: theme.ui.icon.md, borderRadius: theme.ui.space.tight }} accessibilityLabel={`${spec.brand.name} logo`} />
+            <Txt muted>Member since {new Date(m.member.joinedAt).getFullYear()}</Txt>
+          </Row>
         </View>
       </Row>
+      <SectionHeader title="Reminders" />
       <Card>
-        {toggle('Workout reminders', m.settings.reminders, (v) => void m.update({ reminders: v }))}
+        <Switch label="Workout reminders" hint="A nudge on the days you usually train" value={st.reminders} onChange={(v) => void m.update({ reminders: v })} />
+        {/* Progressive disclosure: the time only matters while reminders are on. */}
+        {st.reminders ? (
+          <>
+            <Divider />
+            <RadioGroup
+              label="Reminder time"
+              value={st.reminderTime}
+              onChange={(v) => void m.update({ reminderTime: v })}
+              options={[
+                { value: 'morning', label: 'Morning, 7:00' },
+                { value: 'midday', label: 'Midday, 12:00' },
+                { value: 'evening', label: 'Evening, 18:00' },
+              ]}
+            />
+          </>
+        ) : null}
+      </Card>
+      <SectionHeader title="Notify me about" />
+      <Card>
+        <Checkbox label="Class changes and waitlist spots" checked={st.notify.classes} onChange={(v) => void m.update({ notify: { ...st.notify, classes: v } })} />
+        <Checkbox label="Messages from my coach" checked={st.notify.coach} onChange={(v) => void m.update({ notify: { ...st.notify, coach: v } })} />
+        <Checkbox label="New challenges" checked={st.notify.challenges} onChange={(v) => void m.update({ notify: { ...st.notify, challenges: v } })} />
+      </Card>
+      <SectionHeader title="Privacy and units" />
+      <Card>
+        <Switch label="Share activity with members" value={st.shareActivity} onChange={(v) => void m.update({ shareActivity: v })} />
         <Divider />
-        {toggle('Share activity with members', m.settings.shareActivity, (v) => void m.update({ shareActivity: v }))}
-        <Divider />
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Txt>Units</Txt>
-          <Row gap="inline">
-            <Chip label="kg" active={m.settings.units === 'kg'} onPress={() => void m.update({ units: 'kg' })} />
-            <Chip label="lb" active={m.settings.units === 'lb'} onPress={() => void m.update({ units: 'lb' })} />
-          </Row>
-        </Row>
+        <Segmented
+          label="Units"
+          value={st.units}
+          onChange={(v) => void m.update({ units: v })}
+          options={[
+            { value: 'kg', label: 'Kilograms' },
+            { value: 'lb', label: 'Pounds' },
+          ]}
+        />
       </Card>
       <Card onPress={() => nav.go('legal')} accessibilityLabel="Privacy and terms">
         <Txt>Privacy & terms</Txt>
       </Card>
-      {confirming ? (
-        <Card>
-          <Txt>Delete your account and all your data? This cannot be undone.</Txt>
-          <Row gap="inline">
-            <Button label="Cancel" kind="secondary" onPress={() => setConfirming(false)} style={{ flex: 1 }} />
-            <Button label="Delete" onPress={() => void m.deleteAccount()} style={{ flex: 1, backgroundColor: theme.colors.danger }} />
-          </Row>
-        </Card>
-      ) : (
-        <Button label="Delete account" kind="ghost" onPress={() => setConfirming(true)} />
-      )}
+      <Button label="Delete account" kind="ghost" onPress={() => setConfirming(true)} />
+      {/* Irreversible: a dialog names the consequence, Cancel is the quiet default, the confirm says the verb. */}
+      <Dialog
+        visible={confirming}
+        title="Delete your account?"
+        body="Your workouts, posts and settings are removed for good. This cannot be undone."
+        confirm="Delete account"
+        destructive
+        onConfirm={() => { setConfirming(false); void m.deleteAccount(); }}
+        onCancel={() => setConfirming(false)}
+      />
       <Txt variant="label" style={{ textAlign: 'center' }}>Built with appgenome · {spec.fingerprint}</Txt>
     </Page>
   );
@@ -126,10 +157,18 @@ export const ProfileSettings = () => {
 
 export const LegalBasic = () => {
   const { spec } = useApp();
+  const name = spec.brand.name;
   return (
     <Page>
       <ScreenTitle title="Privacy & terms" />
-      <Txt>{spec.brand.name} stores your workouts, posts and settings to run the app. You can export or delete them at any time from Profile.</Txt>
+      <Accordion
+        items={[
+          { title: 'What we store', body: `${name} stores your workouts, posts, body measurements and settings, only to run the app for you.` },
+          { title: 'Who can see it', body: 'Your coach sees your workouts. Other members see your posts, and your activity only if you share it in Profile.' },
+          { title: 'Export your data', body: 'Ask the front desk or write to the gym for a copy of everything we hold about you.' },
+          { title: 'Delete your account', body: 'Profile, Delete account removes your data for good. It cannot be undone.' },
+        ]}
+      />
       <Txt muted>This is placeholder text for the example app. A real gym publishes its own policy here.</Txt>
     </Page>
   );

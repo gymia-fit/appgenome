@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSessionModel, useTrainModel } from '../../domain/fitness/models';
 import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
-import { Button, Card, Page, ProgressLine, Row, Txt } from '../ui/primitives';
+import { Button, Card, Page, ProgressLine, Row, Tap, Txt } from '../ui/primitives';
+import { Dialog, Slider, TextField } from '../ui/controls';
 import { IconButton } from '../ui/kit';
 
 /** Shown by both session archetypes when nothing is running yet. */
@@ -36,8 +37,8 @@ const Finish = ({ withNote }: { withNote: boolean }) => {
   const s = useSessionModel();
   const nav = useNav();
   const { copy } = useApp();
-  const theme = useTheme();
   const [note, setNote] = useState('');
+  const [effort, setEffort] = useState(EFFORT_DEFAULT);
   return (
     <Page>
       <Txt variant="display">{copy.doneTitle}</Txt>
@@ -46,19 +47,34 @@ const Finish = ({ withNote }: { withNote: boolean }) => {
         <Txt variant="label">Sets logged</Txt>
         <Txt variant="number">{s.session?.sets.length ?? 0}</Txt>
       </Card>
-      {withNote ? (
-        <TextInput
-          value={note}
-          onChangeText={setNote}
-          placeholder="How did it feel?"
-          placeholderTextColor={theme.colors.textMuted}
-          multiline
-          accessibilityLabel="Session note"
-          style={[theme.type.body, { minHeight: theme.ui.chart.sm, padding: theme.ui.space.stack, borderRadius: theme.shape.surface, backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderWidth: 1 }]}
-        />
-      ) : null}
-      <Button label={copy.finish} onPress={() => { void s.finish(note); nav.switchTo('home'); }} />
+      {/* Session RPE (Foster's 1-10 scale): one tap-free number coaches already use to plan load. */}
+      <Card>
+        <Slider label="How hard was it?" value={effort} min={1} max={10} onChange={setEffort} format={(v) => `${v} · ${EFFORT_WORDS[v] ?? ''}`} />
+      </Card>
+      {withNote ? <TextField label="Note" value={note} onChangeText={setNote} placeholder="How did it feel?" multiline /> : null}
+      <Button label={copy.finish} onPress={() => { void s.finish(note, effort); nav.switchTo('home'); }} />
     </Page>
+  );
+};
+
+const EFFORT_DEFAULT = 6;
+const EFFORT_WORDS: Record<number, string> = { 1: 'Very easy', 2: 'Easy', 3: 'Moderate', 4: 'Somewhat hard', 5: 'Hard', 6: 'Hard', 7: 'Very hard', 8: 'Very hard', 9: 'Near max', 10: 'Max' };
+
+/** Ending a workout drops the sets logged so far: confirm, and say so. */
+const EndConfirm = ({ visible, onCancel }: { visible: boolean; onCancel: () => void }) => {
+  const s = useSessionModel();
+  const nav = useNav();
+  return (
+    <Dialog
+      visible={visible}
+      title="Stop and discard?"
+      body={`${s.session?.sets.length ?? 0} logged sets will not be saved.`}
+      confirm="Discard"
+      cancel="Keep going"
+      destructive
+      onConfirm={() => { onCancel(); s.abandon(); nav.back(); }}
+      onCancel={onCancel}
+    />
   );
 };
 
@@ -91,9 +107,9 @@ const Stepper = ({ label, value, step, onChange, suffix }: { label: string; valu
 export const SessionHud = () => {
   const s = useSessionModel();
   const theme = useTheme();
-  const nav = useNav();
   const { copy } = useApp();
   const [load, setLoad] = useState(40);
+  const [ending, setEnding] = useState(false);
   const [reps, setReps] = useState(5);
   useEffect(() => {
     if (s.exercise) setReps(s.exercise.target);
@@ -106,10 +122,11 @@ export const SessionHud = () => {
     <Page>
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt variant="label">{s.session.workout.title}</Txt>
-        <Pressable accessibilityRole="button" onPress={() => { s.abandon(); nav.back(); }}>
+        <Tap label="End" onPress={() => setEnding(true)} align="flex-end">
           <Txt variant="label" color={theme.colors.danger}>End</Txt>
-        </Pressable>
+        </Tap>
       </Row>
+      <EndConfirm visible={ending} onCancel={() => setEnding(false)} />
       <ProgressLine value={s.progress} />
       {s.session.phase === 'rest' ? (
         <Card tone="alt" style={{ alignItems: 'center', paddingVertical: theme.ui.space.section }}>
@@ -132,9 +149,9 @@ export const SessionHud = () => {
         </>
       )}
       {s.nextExercise ? <Txt muted>Next: {s.nextExercise.name}</Txt> : null}
-      <Pressable accessibilityRole="button" onPress={s.skipExercise}>
+      <Tap label="Skip exercise" onPress={s.skipExercise} align="flex-start" style={{ alignSelf: 'flex-start' }}>
         <Txt variant="label">Skip exercise</Txt>
-      </Pressable>
+      </Tap>
     </Page>
   );
 };
@@ -147,6 +164,7 @@ export const SessionFlow = () => {
   const nav = useNav();
   const { copy } = useApp();
   const [held, setHeld] = useState(0);
+  const [ending, setEnding] = useState(false);
   const [running, setRunning] = useState(false);
   const e = s.exercise;
 
@@ -175,10 +193,11 @@ export const SessionFlow = () => {
     <Page>
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt muted>{s.session.workout.title}</Txt>
-        <Pressable accessibilityRole="button" onPress={() => { s.abandon(); nav.back(); }}>
+        <Tap label="Close" onPress={() => (s.session && s.session.sets.length > 0 ? setEnding(true) : (s.abandon(), nav.back()))} align="flex-end">
           <Txt muted>Close</Txt>
-        </Pressable>
+        </Tap>
       </Row>
+      <EndConfirm visible={ending} onCancel={() => setEnding(false)} />
       <View style={{ alignItems: 'center', gap: theme.ui.space.section, paddingVertical: theme.ui.space.section }}>
         <View
           style={{

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { useCommunityModel } from '../../domain/fitness/models';
 import { useApp } from '../../runtime/app-context';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Divider, Page, Row, Tap, Txt } from '../ui/primitives';
+import { Avatar, TextField } from '../ui/controls';
 import { ScreenTitle } from '../ui/kit';
 
 /* ---------- community.leaderboard: rank first, then the wall ---------- */
@@ -54,24 +55,14 @@ export const CommunityCircle = () => {
     <Page>
       <ScreenTitle title="The circle" />
       <Card tone="soft">
-        <TextInput
-          value={text}
-          onChangeText={setText}
-          placeholder={copy.composer}
-          placeholderTextColor={theme.colors.textMuted}
-          accessibilityLabel="Write a post"
-          multiline
-          style={[theme.type.body, { minHeight: theme.system.size.row2 }]}
-        />
+        <TextField label="Write a post" value={text} onChangeText={setText} placeholder={copy.composer} multiline />
         <Button label="Share" kind="secondary" disabled={!text.trim()} onPress={() => { void m.createPost(text); setText(''); }} />
       </Card>
       {m.posts.length === 0 ? <Txt muted>{copy.empty}</Txt> : null}
       {m.posts.map((p) => (
         <Card key={p.id} style={{ gap: theme.ui.space.stack }}>
           <Row>
-            <View style={{ width: theme.ui.avatar.sm, height: theme.ui.avatar.sm, borderRadius: theme.ui.avatar.sm / 2, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt variant="title">{p.author[0]}</Txt>
-            </View>
+            <Avatar name={p.author} size="sm" />
             <Txt variant="headline">{p.author}</Txt>
           </Row>
           <Txt>{p.body}</Txt>

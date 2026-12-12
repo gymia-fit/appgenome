@@ -4,6 +4,13 @@ import { Animated, Image, Pressable, StyleSheet, View, type ImageSourcePropType,
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
   Activity,
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  Info,
+  Minus,
+  Plus,
+  Search,
   Backpack,
   CupSoda,
   Shirt,
@@ -77,6 +84,14 @@ export const ICONS: Record<string, LucideIcon> = {
   conditioning: Zap,
   mobility: Activity,
   flow: Sparkles,
+  // Controls.
+  search: Search,
+  expand: ChevronDown,
+  plus: Plus,
+  minus: Minus,
+  info: Info,
+  success: CircleCheck,
+  danger: CircleAlert,
   // Shop product kinds (the catalogue's `tag`).
   'product-pass': Ticket,
   'product-fuel': CupSoda,

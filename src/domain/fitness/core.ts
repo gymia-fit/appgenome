@@ -63,13 +63,13 @@ export const createFitnessCore = (backend: FitnessBackend, clock: () => number =
     skipRest: () => dispatchSession({ type: 'skipRest' }),
     skipExercise: () => dispatchSession({ type: 'skipExercise' }),
     tick: () => dispatchSession({ type: 'tick', now: clock() }),
-    finishSession: async (note = '') => {
+    finishSession: async (note = '', effort?: number) => {
       const session = state.session;
       if (!session || session.sets.length === 0) {
         set({ session: null });
         return null;
       }
-      const log = toLog(session, clock(), note);
+      const log = toLog(session, clock(), note, effort);
       patchData((d) => ({ history: [log, ...d.history] }));
       set({ session: null });
       await backend.saveSession(log);

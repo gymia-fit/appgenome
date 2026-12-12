@@ -46,7 +46,7 @@ export const ProgressCharts = () => {
         {m.history.slice(0, 6).map((h) => (
           <Row key={h.id} style={{ justifyContent: 'space-between' }}>
             <Txt numberOfLines={1} style={{ flex: 1 }}>{h.workoutTitle}</Txt>
-            <Txt muted>{shortDate(h.finishedAt)} · {h.minutes}m</Txt>
+            <Txt muted>{shortDate(h.finishedAt)} · {h.minutes}m{h.effort ? ` · RPE ${h.effort}` : ''}</Txt>
           </Row>
         ))}
       </Card>
@@ -73,7 +73,7 @@ export const ProgressJournal = () => {
           <View style={{ flex: 1, gap: theme.ui.space.tight }}>
             <Txt variant="label">{shortDate(h.finishedAt)}</Txt>
             <Txt variant="title">{h.workoutTitle}</Txt>
-            <Txt muted>{h.note || copy.sessionNote(h.minutes)}</Txt>
+            <Txt muted>{h.note || copy.sessionNote(h.minutes)}{h.effort ? ` Effort ${h.effort}/10.` : ''}</Txt>
           </View>
         </Row>
       ))}
