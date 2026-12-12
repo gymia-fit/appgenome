@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
@@ -48,5 +48,26 @@ describe('docs', () => {
   it('the public entry never reaches the demo apps, the website or fitness demo data', () => {
     const { files } = importGraph(join(ROOT, 'src/ui.ts'));
     for (const f of files) expect(f, f).not.toMatch(/src\/(apps|site|studio|skeleton)\/|archetypes\/screens|domain\/fitness\/(demo|backend|session)/);
+  });
+
+  it('the folders the install deletes (site, apps, skeleton) are imported by nothing that stays', () => {
+    const removed = /^src\/(site|apps|skeleton)\//;
+    const kept = (readdirSync(join(ROOT, 'src'), { recursive: true }) as string[])
+      .map((f) => `src/${f.replace(/\\/g, '/')}`)
+      .filter((f) => /\.tsx?$/.test(f) && !removed.test(f));
+    const offenders = kept.filter((f) => {
+      const code = readFileSync(join(ROOT, f), 'utf8');
+      const dir = f.split('/').slice(0, -1);
+      return [...code.matchAll(/from '(\.[^']+)'/g)].some(([, spec = '']) => {
+        const parts = [...dir];
+        for (const seg of spec.split('/')) seg === '..' ? parts.pop() : seg !== '.' && parts.push(seg);
+        return removed.test(`${parts.join('/')}/`);
+      });
+    });
+    expect(offenders).toEqual([]);
+  });
+
+  it('the install steps delete exactly those folders', () => {
+    expect(SETUP.install({})).toContain('npx rimraf src/appgenome/site src/appgenome/apps src/appgenome/skeleton');
   });
 });

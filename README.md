@@ -23,8 +23,12 @@ Not on npm yet: copy the source, install what it imports, alias it.
 
 ```bash
 npx degit gymia-fit/appgenome/src src/appgenome
-npx expo install $(node -p "Object.keys(require('./src/appgenome/docs/deps.json')).join(' ')")
+npx rimraf src/appgenome/site src/appgenome/apps src/appgenome/skeleton   # website + demo apps
+npx expo install $(node -p "Object.entries(require('./src/appgenome/docs/deps.json')).map(([n,v])=>/^expo-|^react-native-svg$/.test(n)?n:n+'@'+v).join(' ')")
 ```
+
+Tested in a fresh `create-expo-app` (Expo SDK 58, React Native 0.88, zod 4, TypeScript
+strict): typechecks, bundles for web and Android, renders. Works with zod 3 or 4.
 
 ```jsonc
 // tsconfig.json (Expo reads paths for Metro too)

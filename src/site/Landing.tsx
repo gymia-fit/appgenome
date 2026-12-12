@@ -8,7 +8,7 @@ import { Button, Card, Chip, ProgressLine, Row, Txt } from '../archetypes/ui/pri
 import { COMPONENTS } from '../engine/components';
 import type { AppSpec } from '../engine/spec';
 import { shuffleLibrary, withKnobs } from '../library/engine';
-import { Themed } from '../library/Themed';
+import { Themed } from './Themed';
 import { COMPONENT_DOCS, SETUP } from '../docs/content';
 import deps from '../docs/deps.json';
 import { Btn, C, Code, Eyebrow, H, Link, Panel, Section, T } from './chrome';

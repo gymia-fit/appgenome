@@ -8,7 +8,7 @@ import { canaliseGenome, COMPONENTS, completeGenome } from '../engine/components
 import type { AppSpec } from '../engine/spec';
 import { FONT_OPTIONS, flattenTokens, KNOB_OPTIONS, KNOBS, PROPORTION_STEPS, systemOf, withKnobs, type Change, type Knob, type TokenValue } from '../library/engine';
 import { buildTokenMap, chainOf, COLUMNS, downstream, tokenGroup, upstream, type Column, type MapNode } from '../library/graph';
-import { Themed } from '../library/Themed';
+import { Themed } from './Themed';
 import { rulesOfNode, type AttachedRule } from '../library/rules';
 
 /**

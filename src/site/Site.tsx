@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { C, Link, MAX_W, openUrl, T } from './chrome';
 import { Docs } from './Docs';
@@ -21,7 +21,7 @@ const read = () => {
 
 export const Site = () => {
   const [{ page, seed }, setState] = useState(read);
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
     if (!web) return;

@@ -25,7 +25,7 @@ export const BrandInputSchema = z.object({
   scheme: SchemeSchema.nullable().default(null),
   vector: StyleVectorSchema,
   seed: z.number().int().nonnegative().optional(),
-  features: z.record(z.boolean()).default({}),
+  features: z.record(z.string(), z.boolean()).default({}),
   /** Kind of business (catalog profile id); null = style only. */
   profile: z.string().nullable().default(null),
   assets: z
@@ -82,10 +82,10 @@ export const AppSpecSchema = z.object({
     destinations: z.array(z.string()).min(1).max(12),
     primaryAction: z.string().nullable(),
   }),
-  screens: z.record(ScreenSpecSchema),
+  screens: z.record(z.string(), ScreenSpecSchema),
   copy: z.object({ tone: z.string() }),
   /** Component genome (engine/components.ts). Absent = the brand's default genome. */
-  components: z.record(z.record(z.string())).optional(),
+  components: z.record(z.string(), z.record(z.string(), z.string())).optional(),
   locks: z.array(LockSchema),
   fingerprint: z.string(),
 });

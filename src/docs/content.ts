@@ -490,10 +490,20 @@ export const Example = () => (
   },
 };
 
+/** Packages whose version Expo chooses for the app's SDK. */
+const EXPO_MANAGED = (name: string) => name.startsWith('expo-') || name === 'react-native-svg';
+
 /** The getting-started snippets, compiled by the same test. */
 export const SETUP = {
   install: (deps: Record<string, string>) =>
-    `# 1. Copy the library into your project (no npm package yet)\nnpx degit gymia-fit/appgenome/src src/appgenome\n\n# 2. Install what it uses\nnpx expo install ${Object.keys(deps).join(' ')}`,
+    [
+      '# 1. Copy the library into your project (no npm package yet)',
+      'npx degit gymia-fit/appgenome/src src/appgenome',
+      '# 2. Drop the website and demo apps that come with it',
+      'npx rimraf src/appgenome/site src/appgenome/apps src/appgenome/skeleton',
+      '# 3. Install what it uses (Expo picks its own packages for your SDK; the rest at tested versions)',
+      `npx expo install ${Object.entries(deps).map(([name, version]) => (EXPO_MANAGED(name) ? name : `${name}@${version}`)).join(' ')}`,
+    ].join('\n'),
   tsconfig: `{
   "compilerOptions": {
     "paths": { "appgenome": ["./src/appgenome/ui.ts"] }

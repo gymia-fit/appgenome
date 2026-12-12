@@ -7,7 +7,7 @@ import { COMPONENT_DOCS, SETUP } from '../docs/content';
 import api from '../docs/api.json';
 import deps from '../docs/deps.json';
 import { shuffleLibrary } from '../library/engine';
-import { Themed } from '../library/Themed';
+import { Themed } from './Themed';
 import { C, Code, H, Link, openUrl, Panel, Pill, T } from './chrome';
 import { SHOWCASE } from './Showcase';
 

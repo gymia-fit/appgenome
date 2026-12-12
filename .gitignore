@@ -10,4 +10,5 @@ Thumbs.db
 !.env.example
 native/genome/target/
 .pages-preview/
+.consumer-preview/
 shots/
