@@ -500,14 +500,24 @@ const has = (g: Genome, id: string, gene: string) => g[id]?.[gene] !== undefined
 export const GENOME_RULES: readonly GenomeRule[] = [
   {
     id: 'shape-family',
-    title: 'Buttons, chips and icon tiles share one shape family, and it fits the brand',
+    title: 'Buttons, chips and icon tiles share one shape family, and it fits the brand (a shape the platform itself sets, like M3 pill buttons beside rounded chips, is left out)',
     source: 'https://m3.material.io/styles/shape/overview-principles',
     check: (g, intent) => {
-      const shapes = [g.button?.shape, g.chip?.shape, g['icon-tile']?.shape, g.badge?.shape, g.checkbox?.shape === 'circle' ? undefined : g.checkbox?.shape, g.search?.shape].filter((x): x is string => !!x).map((x) => SHAPE_FAMILY[x]!);
-      const families = new Set(shapes);
+      const parts: readonly (readonly [string, string | undefined])[] = [
+        ['button', g.button?.shape],
+        ['chip', g.chip?.shape],
+        ['icon-tile', g['icon-tile']?.shape],
+        ['badge', g.badge?.shape],
+        ['checkbox', g.checkbox?.shape === 'circle' ? undefined : g.checkbox?.shape],
+        ['search', g.search?.shape],
+      ];
+      // The platform's own shapes mix the way the platform mixes them: M3 sets pill buttons beside 8 dp chips and boxes.
+      const platformOwn = (id: string, v: string) => intent.platform !== undefined && nativeOptions(id, 'shape', intent.platform).includes(v);
+      const shapes = parts.filter((p): p is readonly [string, string] => !!p[1]);
+      const families = new Set(shapes.filter(([id, v]) => !platformOwn(id, v)).map(([, v]) => SHAPE_FAMILY[v]!));
       if (families.size > 1) return `mixed shapes ${[...families].join(' + ')}`;
-      const family = shapes[0];
-      return family && !FAMILIES_FOR[intent.shape].includes(family) ? `${family} shapes on a ${intent.shape} brand` : null;
+      const family = shapes.map(([, v]) => SHAPE_FAMILY[v]!).find((f) => !FAMILIES_FOR[intent.shape].includes(f));
+      return family ? `${family} shapes on a ${intent.shape} brand` : null;
     },
   },
   {
@@ -605,11 +615,12 @@ export const GENOME_RULES: readonly GenomeRule[] = [
   },
   {
     id: 'tab-bar-filled-icon',
-    title: 'A filled active icon needs a clear background: not on a tinted pill or an accent disc',
-    source: 'https://developer.apple.com/design/human-interface-guidelines/tab-bars',
-    check: (g) => {
+    title: 'A filled active icon needs a clear background: not on a tinted pill or an accent disc (except Android’s own M3 navigation bar, whose quiet pill holds a filled icon)',
+    source: 'https://developer.apple.com/design/human-interface-guidelines/tab-bars; https://m3.material.io/components/navigation-bar/specs',
+    check: (g, intent) => {
       const b = g['tab-bar'];
-      return b?.icon === 'fill-active' && (b.indicator === 'pill' || b.indicator === 'solid') ? `filled icon on a ${b.indicator}` : null;
+      const m3 = intent.platform === 'android' && b?.indicator === 'pill';
+      return b?.icon === 'fill-active' && !m3 && (b.indicator === 'pill' || b.indicator === 'solid') ? `filled icon on a ${b.indicator}` : null;
     },
   },
   {

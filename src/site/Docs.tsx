@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { APPS } from '../apps';
 import { ComponentPreview } from '../archetypes/previews';
 import { COMPONENTS, GENE_GROUPS } from '../engine/components';
-import { PLATFORM_CONVENTIONS, PLATFORM_LABEL, PLATFORM_RULES, PLATFORMS, platformOptions, platformRuleFor, type DesignPlatform } from '../engine/platform';
+import { openReason, PLATFORM_CONVENTIONS, PLATFORM_LABEL, PLATFORM_OPEN, PLATFORM_RULES, PLATFORMS, platformOptions, platformRuleFor, type DesignPlatform } from '../engine/platform';
 import { genomeFor, specFor } from '../engine/platform-spec';
 import { COMPONENT_DOCS, SETUP } from '../docs/content';
 import api from '../docs/api.json';
@@ -306,7 +306,7 @@ const platformNote = (component: string, gene: string, options: readonly string[
   const native = all.filter((o) => o.status === 'native').map((o) => o.option);
   const never = all.filter((o) => o.status === 'never').map((o) => o.option);
   if (never.length > 0 && native.length > 0 && never.length + native.length === options.length) return `only ${native.join(' or ')}`;
-  const prefers = native.length > 0 ? `prefers ${native.join(' or ')}` : 'any';
+  const prefers = native.length > 0 ? `prefers ${native.join(' or ')}` : 'left to the brand';
   return never.length > 0 ? `${prefers}, never ${never.join(', ')}` : prefers;
 };
 
@@ -352,7 +352,7 @@ const GeneTable = ({ id, seed }: { id: string; seed: number }) => {
                 {PLATFORMS.map((p) => (
                   <T key={p} size={NOTE_SIZE} bold={p === platform} color={p === platform ? C.text : C.muted}>{`${PLATFORM_LABEL[p]}: ${platformNote(id, gene, options, p)}`}</T>
                 ))}
-                {rule ? <T size={NOTE_SIZE} faint>{rule.title}</T> : null}
+                {rule ? <T size={NOTE_SIZE} faint>{rule.title}</T> : <T size={NOTE_SIZE} faint>{openReason(id, gene) ?? 'Left to the brand on every platform.'}</T>}
               </View>
             </View>
           </View>
@@ -389,7 +389,7 @@ const PlatformsGuide = () => {
     <>
       <Block
         title={`On ${PLATFORM_LABEL[platform]}`}
-        intro={`The same brand looks native on iOS, Android and the web. Switch the platform at the top to see the rules change. ${strong.length} rules are stronger than the brand: the brand chooses among what is left.`}
+        intro={`The same brand looks native on iOS, Android and the web. Switch the platform at the top to see the rules change. ${strong.length} rules are stronger than the brand: the brand chooses among what is left. ${Object.keys(PLATFORM_OPEN).length} parts have no platform rule at all, so the brand alone decides them.`}
       >
         <Eyebrow>Always</Eyebrow>
         {list(strong)}
