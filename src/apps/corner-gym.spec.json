@@ -503,7 +503,7 @@
       "text-field": {
         "style": "filled",
         "label": "above",
-        "unit": "outside"
+        "unit": "inside"
       },
       "badge": {
         "fill": "solid",
@@ -549,7 +549,7 @@
       "snackbar": {
         "tone": "inverse",
         "action": "text",
-        "place": "bottom",
+        "place": "top",
         "many": "replace",
         "status": "icon"
       },
@@ -563,7 +563,7 @@
         "separator": "chevron"
       },
       "refresh": {
-        "tint": "accent"
+        "tint": "muted"
       },
       "button-group": {
         "join": "spaced"
@@ -580,13 +580,13 @@
         "header": "title"
       },
       "time-picker": {
-        "style": "field",
+        "style": "wheel",
         "present": "inline"
       },
       "list-row": {
         "divider": "inset",
         "trailing": "chevron",
-        "group": "plain"
+        "group": "inset"
       },
       "swipe-row": {
         "reveal": "icon-label",
@@ -626,7 +626,7 @@
       "chart": {
         "line": "smooth",
         "fill": "area",
-        "grid": "none",
+        "grid": "lines",
         "dots": "last"
       },
       "stat-tile": {
@@ -684,7 +684,7 @@
         "rail": "line"
       },
       "menu": {
-        "surface": "sheet",
+        "surface": "popover",
         "icons": "none",
         "destructive": "grouped"
       },
@@ -707,7 +707,7 @@
         "align": "center"
       },
       "command": {
-        "place": "center",
+        "place": "top",
         "groups": "none"
       },
       "nav-rail": {
@@ -734,7 +734,7 @@
         "press": "shrink",
         "select": "settle",
         "expand": "rise",
-        "overlay": "rise",
+        "overlay": "fade",
         "stagger": "cascade"
       },
       "icon": {
@@ -806,7 +806,7 @@
       "text-field": {
         "style": "filled",
         "label": "inside",
-        "unit": "outside"
+        "unit": "inside"
       },
       "badge": {
         "fill": "solid",
@@ -854,7 +854,7 @@
         "action": "text",
         "place": "bottom",
         "many": "replace",
-        "status": "icon"
+        "status": "none"
       },
       "tooltip": {
         "tone": "inverse"
@@ -892,7 +892,7 @@
         "group": "plain"
       },
       "swipe-row": {
-        "reveal": "icon-label",
+        "reveal": "icon",
         "fill": "solid"
       },
       "search": {
@@ -987,12 +987,12 @@
         "rail": "line"
       },
       "menu": {
-        "surface": "sheet",
+        "surface": "popover",
         "icons": "none",
         "destructive": "grouped"
       },
       "chat": {
-        "bubble": "tail",
+        "bubble": "rounded",
         "mine": "tonal",
         "theirs": "surface",
         "sender": "name"
@@ -1010,7 +1010,7 @@
         "align": "start"
       },
       "command": {
-        "place": "center",
+        "place": "top",
         "groups": "none"
       },
       "nav-rail": {
@@ -1175,7 +1175,7 @@
         "join": "spaced"
       },
       "pagination": {
-        "style": "prev-next"
+        "style": "numbers"
       },
       "chip-group": {
         "layout": "wrap",
@@ -1196,14 +1196,14 @@
       },
       "swipe-row": {
         "reveal": "icon-label",
-        "fill": "solid"
+        "fill": "tonal"
       },
       "search": {
         "shape": "field",
         "clear": "icon"
       },
       "combobox": {
-        "results": "sheet",
+        "results": "inline",
         "multi": "chips"
       },
       "fab-menu": {
@@ -1290,12 +1290,12 @@
         "rail": "line"
       },
       "menu": {
-        "surface": "sheet",
+        "surface": "popover",
         "icons": "none",
         "destructive": "grouped"
       },
       "chat": {
-        "bubble": "tail",
+        "bubble": "rounded",
         "mine": "tonal",
         "theirs": "surface",
         "sender": "name"
@@ -1305,7 +1305,7 @@
         "pager": "steps"
       },
       "table": {
-        "rows": "plain",
+        "rows": "lines",
         "header": "plain"
       },
       "dialog": {
@@ -1313,7 +1313,7 @@
         "align": "start"
       },
       "command": {
-        "place": "center",
+        "place": "top",
         "groups": "none"
       },
       "nav-rail": {

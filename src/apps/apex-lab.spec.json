@@ -558,7 +558,7 @@
         "tone": "inverse",
         "action": "text",
         "place": "top",
-        "many": "queue",
+        "many": "replace",
         "status": "icon"
       },
       "tooltip": {
@@ -568,16 +568,16 @@
         "on": "solid"
       },
       "breadcrumb": {
-        "separator": "slash"
+        "separator": "chevron"
       },
       "refresh": {
-        "tint": "accent"
+        "tint": "muted"
       },
       "button-group": {
-        "join": "connected"
+        "join": "spaced"
       },
       "pagination": {
-        "style": "numbers"
+        "style": "prev-next"
       },
       "chip-group": {
         "layout": "scroll",
@@ -594,18 +594,18 @@
       "list-row": {
         "divider": "inset",
         "trailing": "chevron",
-        "group": "plain"
+        "group": "inset"
       },
       "swipe-row": {
-        "reveal": "icon",
-        "fill": "tonal"
+        "reveal": "icon-label",
+        "fill": "solid"
       },
       "search": {
         "shape": "field",
         "clear": "text"
       },
       "combobox": {
-        "results": "inline",
+        "results": "sheet",
         "multi": "count"
       },
       "fab-menu": {
@@ -697,7 +697,7 @@
         "destructive": "red"
       },
       "chat": {
-        "bubble": "square",
+        "bubble": "rounded",
         "mine": "tonal",
         "theirs": "plain",
         "sender": "name"
@@ -707,7 +707,7 @@
         "pager": "steps"
       },
       "table": {
-        "rows": "striped",
+        "rows": "plain",
         "header": "sticky"
       },
       "dialog": {
@@ -720,7 +720,7 @@
       },
       "nav-rail": {
         "labels": "always",
-        "action": "fab"
+        "action": "none"
       },
       "top-bar": {
         "brand": "logo-name",
@@ -860,18 +860,18 @@
       "snackbar": {
         "tone": "inverse",
         "action": "text",
-        "place": "top",
-        "many": "queue",
-        "status": "icon"
+        "place": "bottom",
+        "many": "replace",
+        "status": "none"
       },
       "tooltip": {
         "tone": "inverse"
       },
       "toggle": {
-        "on": "solid"
+        "on": "tonal"
       },
       "breadcrumb": {
-        "separator": "slash"
+        "separator": "chevron"
       },
       "refresh": {
         "tint": "accent"
@@ -880,7 +880,7 @@
         "join": "connected"
       },
       "pagination": {
-        "style": "numbers"
+        "style": "prev-next"
       },
       "chip-group": {
         "layout": "scroll",
@@ -892,7 +892,7 @@
       },
       "time-picker": {
         "style": "wheel",
-        "present": "inline"
+        "present": "sheet"
       },
       "list-row": {
         "divider": "full",
@@ -912,7 +912,7 @@
         "multi": "count"
       },
       "fab-menu": {
-        "items": "icons"
+        "items": "pills"
       },
       "card": {
         "header": "inline"
@@ -1000,17 +1000,17 @@
         "destructive": "red"
       },
       "chat": {
-        "bubble": "square",
+        "bubble": "rounded",
         "mine": "tonal",
         "theirs": "plain",
         "sender": "name"
       },
       "carousel": {
-        "layout": "full",
+        "layout": "peek",
         "pager": "steps"
       },
       "table": {
-        "rows": "striped",
+        "rows": "lines",
         "header": "sticky"
       },
       "dialog": {
@@ -1163,7 +1163,7 @@
       "snackbar": {
         "tone": "inverse",
         "action": "text",
-        "place": "top",
+        "place": "corner",
         "many": "queue",
         "status": "icon"
       },
@@ -1194,7 +1194,7 @@
         "header": "title-close"
       },
       "time-picker": {
-        "style": "wheel",
+        "style": "field",
         "present": "inline"
       },
       "list-row": {
@@ -1203,7 +1203,7 @@
         "group": "plain"
       },
       "swipe-row": {
-        "reveal": "icon",
+        "reveal": "icon-label",
         "fill": "tonal"
       },
       "search": {
@@ -1326,7 +1326,7 @@
       },
       "nav-rail": {
         "labels": "always",
-        "action": "fab"
+        "action": "none"
       },
       "top-bar": {
         "brand": "logo-name",
