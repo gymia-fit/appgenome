@@ -244,7 +244,7 @@
         "required": false
       }
     ],
-    "description": "The touch area of a small control: at least `ui.hit` square, centred on what it\r\nshows (rule hit-area). The visual stays its own size inside; the extra is real\r\nlayout, so it works on the web too and never overlaps a neighbour like a slop.",
+    "description": "The touch area of a small control: at least `ui.hit` square, centred on what it\nshows (rule hit-area). The visual stays its own size inside; the extra is real\nlayout, so it works on the web too and never overlaps a neighbour like a slop.",
     "source": "src/archetypes/ui/primitives.tsx"
   },
   "Txt": {
@@ -410,7 +410,7 @@
         "default": "1"
       }
     ],
-    "description": "Slider for a value on a short scale. Drag or tap the track; screen readers\r\nget an adjustable control with increment/decrement. Thumb `round` (classic)\r\nor `bar` (Material 3 expressive); the track weight follows the progress bar.",
+    "description": "Slider for a value on a short scale. Drag or tap the track; screen readers\nget an adjustable control with increment/decrement. Thumb `round` (classic)\nor `bar` (Material 3 expressive); the track weight follows the progress bar.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Spinner": {
@@ -450,7 +450,7 @@
         "required": false
       }
     ],
-    "description": "Switch. `thumb: plain` is the iOS look (light thumb on a filled track);\r\n`thumb: icon` the Material 3 look (thumb carries a check or a cross).\r\nOff tracks keep a 3:1 outline so the control is visible without colour.",
+    "description": "Switch. `thumb: plain` is the iOS look (light thumb on a filled track);\n`thumb: icon` the Material 3 look (thumb carries a check or a cross).\nOff tracks keep a 3:1 outline so the control is visible without colour.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "TextField": {
@@ -514,7 +514,7 @@
         "required": false
       }
     ],
-    "description": "Text field with a visible label (never placeholder-only, NN/g), focus ring in\r\nthe accent, error text under the field. Styles: outlined, filled, underline;\r\nlabel above the field or inside it.",
+    "description": "Text field with a visible label (never placeholder-only, NN/g), focus ring in\nthe accent, error text under the field. Styles: outlined, filled, underline;\nlabel above the field or inside it.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Icon": {
@@ -638,7 +638,7 @@
         "required": true
       }
     ],
-    "description": "Accordion: rows that expand in place. Chevron or plus/minus (rule\r\ndisclosure-vs-navigation keeps it apart from navigating rows); one open at a\r\ntime or many.",
+    "description": "Accordion: rows that expand in place. Chevron or plus/minus (rule\ndisclosure-vs-navigation keeps it apart from navigating rows); one open at a\ntime or many.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Banner": {
@@ -752,7 +752,7 @@
         "required": true
       }
     ],
-    "description": "Segmented control: 2–5 mutually exclusive options shown at once.\r\nsliding = iOS (a raised segment on a tinted track), outlined = M3 segmented\r\nbuttons (check on the selected one), underline = text with an indicator.",
+    "description": "Segmented control: 2–5 mutually exclusive options shown at once.\nsliding = iOS (a raised segment on a tinted track), outlined = M3 segmented\nbuttons (check on the selected one), underline = text with an indicator.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Snackbar": {
@@ -779,7 +779,7 @@
         "required": false
       }
     ],
-    "description": "Snackbar: a brief message about an action just taken, with at most one\r\naction (usually Undo). Sits above the bottom navigation; leaves on its own.",
+    "description": "Snackbar: a brief message about an action just taken, with at most one\naction (usually Undo). Sits above the bottom navigation; leaves on its own.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Tabs": {
@@ -924,7 +924,7 @@
         "required": false
       }
     ],
-    "description": "One number with its label and, by gene, its trend: an arrow with the change,\r\na sparkline, or nothing. Genes: layout (stacked or inline) and trend.",
+    "description": "One number with its label and, by gene, its trend: an arrow with the change,\na sparkline, or nothing. Genes: layout (stacked or inline) and trend.",
     "source": "src/archetypes/ui/blocks.tsx"
   },
   "Timeline": {
@@ -958,7 +958,7 @@
         "required": false
       }
     ],
-    "description": "Seven days with today marked. Genes: today (filled with the accent, or a\r\nring) and marks (a dot on active days, or the count).",
+    "description": "Seven days with today marked. Genes: today (filled with the accent, or a\nring) and marks (a dot on active days, or the count).",
     "source": "src/archetypes/ui/blocks.tsx"
   },
   "Dialog": {
@@ -1006,7 +1006,7 @@
         "required": false
       }
     ],
-    "description": "Dialog: a decision that blocks the task. Cancel is always the quiet option;\r\na destructive confirm is labelled with the verb and drawn in the danger colour.\r\nActions sit inline or stacked (full width, confirm first).",
+    "description": "Dialog: a decision that blocks the task. Cancel is always the quiet option;\na destructive confirm is labelled with the verb and drawn in the danger colour.\nActions sit inline or stacked (full width, confirm first).",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Sheet": {
@@ -1108,7 +1108,7 @@
         "required": false
       }
     ],
-    "description": "Horizontal shelf with snap and a visible peek of the next card (the cue that\r\nit scrolls). Genes: peek (cards run to the screen edge, or stop inside the\r\ngutter) and card (wide landscape cards or tall portrait ones, two per view).",
+    "description": "Horizontal shelf with snap and a visible peek of the next card (the cue that\nit scrolls). Genes: peek (cards run to the screen edge, or stop inside the\ngutter) and card (wide landscape cards or tall portrait ones, two per view).",
     "source": "src/archetypes/ui/blocks.tsx"
   },
   "Brandmark": {
@@ -1131,7 +1131,7 @@
         "required": false
       }
     ],
-    "description": "Bottom tab bar: line icons with labels, the selected tab marked by shape plus\r\ncolour (never colour alone). Genes: indicator (tinted pill behind the icon,\r\nunderline, or dot) and labels (always shown, or only on the active tab — the\r\nrules allow that only with the pill).",
+    "description": "Bottom tab bar: line icons with labels, the selected tab marked by shape plus\ncolour (never colour alone). Genes: indicator (tinted pill behind the icon,\nunderline, or dot) and labels (always shown, or only on the active tab — the\nrules allow that only with the pill).",
     "source": "src/archetypes/nav/shared.tsx"
   },
   "TopBar": {

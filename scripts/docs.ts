@@ -23,12 +23,13 @@ const defaultsOf = (decl: ts.Node | undefined): Record<string, string> => {
   if (fn && (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn) || ts.isFunctionDeclaration(fn))) {
     const p = fn.parameters[0];
     if (p && ts.isObjectBindingPattern(p.name))
-      for (const el of p.name.elements) if (el.initializer && ts.isIdentifier(el.propertyName ?? el.name)) out[(el.propertyName ?? el.name).getText()] = el.initializer.getText();
+      for (const el of p.name.elements) if (el.initializer && ts.isIdentifier(el.propertyName ?? el.name)) out[(el.propertyName ?? el.name).getText()] = el.initializer.getText().replace(/\s+/g, ' ');
   }
   return out;
 };
 
-const docOf = (sym: ts.Symbol, checker: ts.TypeChecker) => ts.displayPartsToString(sym.getDocumentationComment(checker)).trim() || undefined;
+// Line endings differ by checkout (CRLF on Windows): normalise so the output is identical everywhere.
+const docOf = (sym: ts.Symbol, checker: ts.TypeChecker) => ts.displayPartsToString(sym.getDocumentationComment(checker)).replace(/\r\n?/g, '\n').trim() || undefined;
 
 export const buildApi = (): ApiDoc => {
   const config = ts.readConfigFile(join(ROOT, 'tsconfig.json'), ts.sys.readFile);
