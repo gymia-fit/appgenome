@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { coffee } from '../examples/minimal/catalog';
 import { fitnessCatalog } from '../src/domain/fitness/catalog';
@@ -10,6 +8,7 @@ import { applyOps } from '../src/engine/ops';
 import type { AppSpec, BrandInputDraft } from '../src/engine/spec';
 import { hasErrors, validateSpec } from '../src/engine/validate';
 import { affinity, similarity, vec } from '../src/engine/vector';
+import { gymSpec } from './fixtures/gyms';
 
 const IRON: BrandInputDraft = {
   id: 'iron',
@@ -26,7 +25,7 @@ const BLOOM: BrandInputDraft = {
   features: { community: true, shop: false },
 };
 
-const loadSpec = (id: string): AppSpec => JSON.parse(readFileSync(join(__dirname, '..', 'src', 'apps', `${id}.spec.json`), 'utf8')) as AppSpec;
+const loadSpec = (id: string): AppSpec => gymSpec(id);
 
 describe('vectors', () => {
   it('neutral dimensions carry no opinion', () => {

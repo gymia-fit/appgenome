@@ -1,19 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, TextInput, useWindowDimensions, View, type ImageSourcePropType } from 'react-native';
-import { APPS } from '../apps';
-import { fitnessCatalog } from '../domain/fitness/catalog';
-import { findFont, findNav, findScreen } from '../engine/catalog';
+import { findFont } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
-import { brandFromJson, parseBrandJson, skeletonBrand } from '../library/brand-json';
-import { AppRuntime } from '../runtime/AppRuntime';
+import { DESIGN_CATALOG, designFromJson, parseDesignBrandJson, skeletonBrand, type DesignBrand } from '../library/brand-json';
+import { TodoDemo } from '../../examples/todo/Demo';
 import { Btn, Eyebrow, Link, MONO, Panel, Pill, PlatformRail, T, usePreviewPlatform, useSiteSheet, type SiteColors } from './chrome';
 import { PLATFORM_LABEL } from '../engine/platform';
 import type { Theme } from '../runtime/theme';
-import { BRAND_FILES, generateFleet, othersBefore } from './fleet';
+import { EXAMPLES, exampleById, exampleSpec } from './examples';
 import { Network } from './Network';
 
-/** The three demo gyms that differ most from each other (pairwise phenotype distance ≥ 0.48). */
-export const SHOWCASE = ['corner-gym', 'bloom-studio', 'apex-lab'] as const;
 /** The fourth input: no brand at all. */
 const SKELETON = 'skeleton';
 
@@ -25,7 +21,6 @@ const PHONE_SCOPE = { dataSet: { designScope: 'showcase' } };
 const PHONE_BEZEL = 10;
 const PHONE_CORNER = 44;
 const LOGO = 64;
-const PHOTO_ASPECT = 1.4;
 /** Widths in body-text lines. */
 const WIDE_EMS = 70;
 /** The brand file editor's widest. */
@@ -37,13 +32,16 @@ const CARD_EMS = 14;
 const TYPING_PAUSE_MS = 350;
 const NO_IMAGE: ImageSourcePropType = { uri: '' };
 
-const jsonText = (id: string) => (id === SKELETON ? '' : `${JSON.stringify(BRAND_FILES[id], null, 2)}\n`);
+const jsonText = (id: string) => {
+  const e = exampleById(id);
+  return e ? `${JSON.stringify(e.brand, null, 2)}\n` : '';
+};
 
 /**
- * Brand JSON in, app out. Each card is one input: the JSON an AI model wrote
- * from a logo and a photo, or nothing (the grey skeleton). The app is
- * generated in the browser from the JSON shown, so editing it changes the
- * app; the business logic underneath is the same for every one. The network
+ * Brand JSON in, app out. One todo app, three brands: each card is the JSON an
+ * AI model wrote from the logo beside it, or nothing (the grey skeleton). The
+ * app is generated in the browser from the JSON shown, so editing it changes
+ * the app; the screens and logic are the same for every brand. The network
  * (tokens and rules) stays hidden until asked for.
  */
 export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void }) => {
@@ -52,9 +50,8 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
   const em = theme.type.body.fontSize ?? 0;
   const { width } = useWindowDimensions();
   const wide = width >= em * WIDE_EMS;
-  const fleet = useMemo(() => generateFleet(), []);
-  const [id, setId] = useState<string>(SHOWCASE[0]);
-  const [texts, setTexts] = useState<Record<string, string>>(() => Object.fromEntries([...SHOWCASE, SKELETON].map((x) => [x, jsonText(x)])));
+  const [id, setId] = useState<string>(EXAMPLES[0]!.id);
+  const [texts, setTexts] = useState<Record<string, string>>(() => Object.fromEntries([...EXAMPLES.map((e) => e.id), SKELETON].map((x) => [x, jsonText(x)])));
   const [typed, setTyped] = useState(texts);
   const [tuned, setTuned] = useState<Record<string, AppSpec | undefined>>({});
   const [network, setNetwork] = useState(false);
@@ -69,28 +66,29 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
 
   const text = typed[id] ?? '';
   const result = useMemo(() => {
-    if (text.trim() === '') return { spec: skeletonBrand(), errors: [] as string[] };
-    const parsed = parseBrandJson(text);
-    if (!parsed.ok) return { spec: null, errors: parsed.errors };
-    return { spec: brandFromJson(parsed.brand, id === SKELETON ? [] : othersBefore(fleet, id)), errors: [] };
-  }, [text, id, fleet]);
-  const [lastGood, setLastGood] = useState<AppSpec>(fleet[id]!);
+    if (text.trim() === '') return { spec: skeletonBrand(), brand: null as DesignBrand | null, errors: [] as string[] };
+    const parsed = parseDesignBrandJson(text);
+    if (!parsed.ok) return { spec: null, brand: null, errors: parsed.errors };
+    return { spec: designFromJson(parsed.brand), brand: parsed.brand, errors: [] };
+  }, [text]);
+  const [lastGood, setLastGood] = useState<{ spec: AppSpec; brand: DesignBrand | null }>(() => ({ spec: exampleSpec(EXAMPLES[0]!), brand: EXAMPLES[0]!.brand }));
   useEffect(() => {
-    if (result.spec) setLastGood(result.spec);
-  }, [result.spec]);
+    if (result.spec) setLastGood({ spec: result.spec, brand: result.brand });
+  }, [result.spec, result.brand]);
 
-  const generated = result.spec ?? lastGood;
+  const generated = result.spec ?? lastGood.spec;
+  const shownBrand = result.spec ? result.brand : lastGood.brand;
   const spec = tuned[id] ?? generated;
-  const example = id !== SKELETON;
-  const logo = example ? APPS[id]!.logo : NO_IMAGE;
-  const photo = example ? APPS[id]!.photo : NO_IMAGE;
+  const example = exampleById(id);
+  const logo = example ? example.logo : NO_IMAGE;
   const edited = texts[id] !== jsonText(id);
   // Leaves room for the platform marks beside the phone.
   const phoneW = Math.min(PHONE_W, width - sp.gutter * 2 - theme.ui.hit - sp.stack);
 
   const pick = (next: string) => {
     setId(next);
-    setLastGood(next === SKELETON ? skeletonBrand() : fleet[next]!);
+    const e = exampleById(next);
+    setLastGood(e ? { spec: exampleSpec(e), brand: e.brand } : { spec: skeletonBrand(), brand: null });
   };
   const setText = (value: string) => {
     setTexts((all) => ({ ...all, [id]: value }));
@@ -100,8 +98,8 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
   return (
     <View style={{ gap: sp.gutter }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.stack }}>
-        {SHOWCASE.map((x) => (
-          <InputCard key={x} name={BRAND_FILES[x]!.name} logo={APPS[x]!.logo} photo={APPS[x]!.photo} active={x === id} onPress={() => pick(x)} />
+        {EXAMPLES.map((e) => (
+          <InputCard key={e.id} name={e.brand.name} logo={e.logo} active={e.id === id} onPress={() => pick(e.id)} />
         ))}
         <InputCard name="No brand: skeleton" active={id === SKELETON} onPress={() => pick(SKELETON)} />
       </View>
@@ -111,7 +109,7 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
         <View style={{ flexDirection: 'row', gap: sp.stack }}>
         <PlatformRail />
         <View {...PHONE_SCOPE} style={[s.phone, { width: phoneW, height: Math.round(phoneW * PHONE_RATIO) }]}>
-          <AppRuntime key={`${id}:${spec.fingerprint}:${platform}`} spec={spec} platform={platform} logo={logo} photo={photo} />
+          <TodoDemo key={`${id}:${spec.fingerprint}:${platform}`} brand={shownBrand} spec={spec} platform={platform} logo={example ? logo : undefined} />
         </View>
         </View>
 
@@ -139,7 +137,7 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
       {editing ? (
         <View style={{ gap: sp.stack, width: '100%', maxWidth: em * EDITOR_WIDE_EMS }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Eyebrow>{example ? `${id}/brand.json` : 'Your brand JSON'}</Eyebrow>
+            <Eyebrow>{example ? `${id}.json` : 'Your brand JSON'}</Eyebrow>
             {edited ? <Link label="Reset" onPress={() => setText(jsonText(id))} /> : null}
           </View>
           <TextInput
@@ -172,7 +170,7 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
         <Panel>
           <T size={20} bold>{`How ${spec.brand.name} is wired`}</T>
           <T size={14} muted>Inputs on the left, the tokens they move, then the components that read them. Every link is found by experiment, not drawn by hand.</T>
-          <Network spec={spec} onChange={(next) => setTuned((all) => ({ ...all, [id]: next }))} logo={logo} photo={photo} />
+          <Network spec={spec} onChange={(next) => setTuned((all) => ({ ...all, [id]: next }))} logo={example ? logo : undefined} />
         </Panel>
       ) : null}
     </View>
@@ -180,15 +178,15 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
 };
 
 const facts = (spec: AppSpec): [string, string][] => [
-  ['Navigation', findNav(fitnessCatalog, spec.navigation.archetype)?.label ?? spec.navigation.archetype],
-  ['Home screen', findScreen(fitnessCatalog, spec.screens.home?.archetype ?? '')?.label ?? '–'],
-  ['Sections', `${spec.navigation.destinations.length}`],
-  ['Type', findFont(fitnessCatalog, spec.tokens.font)?.label ?? spec.tokens.font],
-  ['Feel', `${spec.tokens.density}, ${spec.tokens.shape}, ${spec.tokens.motion}`],
-  ['Voice', spec.copy.tone],
+  ['Type', findFont(DESIGN_CATALOG, spec.tokens.font)?.label ?? spec.tokens.font],
+  ['Spacing', spec.tokens.density],
+  ['Shape', spec.tokens.shape],
+  ['Depth', spec.tokens.elevation],
+  ['Motion', spec.tokens.motion],
+  ['Light or dark', spec.brand.scheme],
 ];
 
-const InputCard = ({ name, logo, photo, active, onPress }: { name: string; logo?: ImageSourcePropType; photo?: ImageSourcePropType; active: boolean; onPress: () => void }) => {
+const InputCard = ({ name, logo, active, onPress }: { name: string; logo?: ImageSourcePropType; active: boolean; onPress: () => void }) => {
   const { theme, s } = useSiteSheet(sheet);
   const sp = theme.ui.space;
   return (
@@ -196,7 +194,6 @@ const InputCard = ({ name, logo, photo, active, onPress }: { name: string; logo?
     <View style={{ flexDirection: 'row', gap: sp.stack }}>
       {/* Thumbnails beside the brand's name: decoration, hidden from screen readers (rule image-alt). */}
       {logo ? <Image source={logo} style={s.logo} accessibilityIgnoresInvertColors aria-hidden /> : <View style={[s.logo, s.blank]} />}
-      {photo ? <Image source={photo} style={[s.logo, { width: LOGO * PHOTO_ASPECT }]} accessibilityIgnoresInvertColors aria-hidden /> : <View style={[s.logo, s.blank, { width: LOGO * PHOTO_ASPECT }]} />}
     </View>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp.inline }}>
       <T size={14} bold>{name}</T>

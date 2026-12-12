@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { APPS } from '../apps';
 import { ComponentPreview } from '../archetypes/previews';
 import { COMPONENTS, GENE_GROUPS } from '../engine/components';
 import { openReason, PLATFORM_CONVENTIONS, PLATFORM_LABEL, PLATFORM_OPEN, PLATFORM_RULES, PLATFORMS, platformOptions, platformRuleFor, type DesignPlatform } from '../engine/platform';
@@ -13,12 +12,10 @@ import { Themed } from './Themed';
 import { SideNav } from '../archetypes/ui/sidenav';
 import { RULEBOOK } from '../rules/registry';
 import { CATEGORY_LABEL, CATEGORY_ORDER } from '../rules/types';
-import { useSiteAmbient } from './ambient';
-import { ambientise } from '../engine/ambient';
-import { siteSpecFor } from './chrome';
+import { usePageSpec } from './chrome';
 import { Block, Bullets, Code, Eyebrow, Link, openUrl, PageTitle, Panel, Pill, PlatformRail, Steps, T, usePageWidth, usePreviewPlatform, useSiteSheet, type SiteColors } from './chrome';
 import type { Theme } from '../runtime/theme';
-import { SHOWCASE } from './Showcase';
+import { EXAMPLES, exampleSpec } from './examples';
 import { Variants } from './Variants';
 
 type PropDoc = { name: string; type: string; required: boolean; default?: string; description?: string };
@@ -98,7 +95,7 @@ const Introduction = () => (
     <Block title="How it works">
       <Steps
         steps={[
-          { title: 'Describe the brand', body: 'A colour, and ideally how the brand feels, read from its logo and a photo.' },
+          { title: 'Describe the brand', body: 'A colour, and ideally how the brand feels, read from its logo.' },
           { title: 'The engine designs', body: 'Colours, type, spacing, shapes, motion, and which version of each component to use.' },
           { title: 'Rules check it', body: 'Contrast, touch sizes and consistency are checked, so a new design is never a broken one.' },
         ]}
@@ -150,7 +147,7 @@ const Installation = () => {
 
 const Generate = ({ go }: { go: (to: string) => void }) => (
   <>
-    <PageTitle trail="Start here" title="Your brand file" summary="One small JSON file describes the brand. An AI model writes it from a logo and a photo." />
+    <PageTitle trail="Start here" title="Your brand file" summary="One small JSON file describes the brand. An AI model writes it from a logo." />
     <Block title="What is in it" intro="Name, colour, light or dark, eight numbers for how the brand feels, the kind of business and its features. Nothing else about the app is written by hand." />
     <Block title="Make one">
       <Steps
@@ -191,8 +188,7 @@ const Provider = () => (
 const EXAMPLE_COMPONENT = 'step-indicator';
 
 const VariantsGuide = ({ seed }: { seed: number }) => {
-  const { ambient } = useSiteAmbient();
-  const site = useMemo(() => ambientise(siteSpecFor(seed), ambient), [seed, ambient]);
+  const site = usePageSpec(seed);
   return (
     <>
       <PageTitle trail="How the design works" title="Variants" summary="Every component comes in several versions. The engine picks one for each brand. You can pin any of them." />
@@ -324,7 +320,7 @@ const GeneTable = ({ id, seed }: { id: string; seed: number }) => {
   const sp = theme.ui.space;
   const platform = usePreviewPlatform();
   const def = GENE_GROUPS.find((c) => c.id === id);
-  const site = useMemo(() => siteSpecFor(seed), [seed]);
+  const site = usePageSpec(seed);
   const chosen = useMemo(() => genomeFor(specFor(site, platform))[id] ?? {}, [site, id, platform]);
   if (!def || Object.keys(def.genes).length === 0) return <T size={14} faint>One version only.</T>;
   return (
@@ -458,10 +454,9 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
   const doc = COMPONENT_DOCS[id]!;
   const [tab, setTab] = useState<'preview' | 'code'>('preview');
   const [replay, setReplay] = useState(0);
-  const { ambient } = useSiteAmbient();
   // The preview shows the site's own design: the same seed and sky as the page around it.
-  const brand = useMemo(() => ambientise(siteSpecFor(seed), ambient), [seed, ambient]);
-  const brands = SHOWCASE.map((x) => APPS[x]!);
+  const brand = usePageSpec(seed);
+  const brands = useMemo(() => EXAMPLES.map((e) => ({ spec: exampleSpec(e), logo: e.logo })), []);
   return (
     <>
       <PageTitle trail={`Components · ${LEVEL_LABEL[def.level]}`} title={def.label} summary={doc.summary} />
@@ -494,7 +489,7 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
         <ScrollView horizontal contentContainerStyle={{ gap: sp.stack }}>
           {brands.map((b) => (
             <View key={b.spec.brand.id} style={{ gap: sp.inline }}>
-              <Themed spec={b.spec} width={em * BRAND_EMS} logo={b.logo} photo={b.photo}>
+              <Themed spec={b.spec} width={em * BRAND_EMS} logo={b.logo}>
                 <ComponentPreview id={id} />
               </Themed>
               <T size={12} faint>{b.spec.brand.name}</T>

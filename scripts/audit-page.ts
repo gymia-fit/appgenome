@@ -1,5 +1,5 @@
 /**
- * What the screen scripts (shots, design-check) share: the app's rules, the
+ * What the screen script (design-check) shares: the app's rules, the
  * audit sent into the page, the deep (interaction) rules, and the exit code.
  *
  *   --strict          warnings count as errors

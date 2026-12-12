@@ -1,11 +1,10 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COMPONENTS } from '../src/engine/components';
-import type { AppSpec } from '../src/engine/spec';
 import { flattenTokens, shuffleLibrary, systemOf } from '../src/library/engine';
 import { buildTokenMap, chainOf, downstream, tokenGroup, upstream } from '../src/library/graph';
+import { gymSpec } from './fixtures/gyms';
 
-const spec = JSON.parse(readFileSync('src/apps/iron-forge.spec.json', 'utf8')) as AppSpec;
+const spec = gymSpec('iron-forge');
 const map = buildTokenMap(spec);
 
 describe('token map', () => {

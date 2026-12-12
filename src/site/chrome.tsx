@@ -95,6 +95,16 @@ export const siteSpecFor = (seed: number): AppSpec => {
   return { ...drawn, brand: { ...drawn.brand, id: SITE_SPEC.brand.id, name: SITE_SPEC.brand.name, tagline: SITE_SPEC.brand.tagline } };
 };
 
+/**
+ * The spec this page is drawn with: the site's brand for the seed, under the
+ * current sky. Previews of the site's own design use it, so a component shown
+ * on the page wears the same tokens as the page around it.
+ */
+export const usePageSpec = (seed: number): AppSpec => {
+  const { ambient } = useSiteAmbient();
+  return useMemo(() => ambientise(siteSpecFor(seed), ambient), [seed, ambient]);
+};
+
 const SiteThemed = ({ seed, children }: { seed: number; children: ReactNode }) => {
   const { ambient } = useSiteAmbient();
   const reduceMotion = useReduceMotion();

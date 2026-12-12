@@ -1,13 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Badge, Switch } from '../archetypes/ui/controls';
 import { IconTile, ListRow } from '../archetypes/ui/kit';
 import { Button, Card, Chip, ProgressLine, Row, Txt } from '../archetypes/ui/primitives';
 import { COMPONENTS } from '../engine/components';
 import { Themed } from './Themed';
-import { useSiteAmbient } from './ambient';
-import { ambientise } from '../engine/ambient';
-import { siteSpecFor } from './chrome';
+import { usePageSpec } from './chrome';
 import { SETUP } from '../docs/content';
 import deps from '../docs/deps.json';
 import { Btn, Code, Eyebrow, H, Panel, Section, Steps, T, usePageWidth, useSiteSheet, type SiteColors } from './chrome';
@@ -27,23 +25,23 @@ import { Showcase } from './Showcase';
 /** The same small screen in any brand, so only the design differs between previews. */
 export const MiniApp = () => {
   const [on, setOn] = useState(true);
-  const [chip, setChip] = useState('Strength');
+  const [chip, setChip] = useState('Work');
   return (
     <>
       <Card>
-        <Txt variant="label">This week</Txt>
-        <Txt variant="number">4 of 5</Txt>
+        <Txt variant="label">Today</Txt>
+        <Txt variant="number">4 of 5 done</Txt>
         <ProgressLine value={0.8} />
       </Card>
       <Row gap="inline" style={{ flexWrap: 'wrap' }}>
-        {['Strength', 'Mobility'].map((x) => <Chip key={x} label={x} active={chip === x} onPress={() => setChip(x)} />)}
+        {['Work', 'Home'].map((x) => <Chip key={x} label={x} active={chip === x} onPress={() => setChip(x)} />)}
       </Row>
       <Card list>
-        <ListRow leading={<IconTile icon="classes" />} title="Classes" subtitle="3 this week" onPress={() => undefined} />
-        <ListRow leading={<IconTile icon="coach" />} title="Coach" subtitle="1 new message" trailing={<Badge value={1} />} onPress={() => undefined} last />
+        <ListRow leading={<IconTile icon="inbox" />} title="Inbox" subtitle="3 tasks" onPress={() => undefined} />
+        <ListRow leading={<IconTile icon="cart" />} title="Groceries" subtitle="1 due today" trailing={<Badge value={1} />} onPress={() => undefined} last />
       </Card>
       <Switch label="Reminders" value={on} onChange={setOn} />
-      <Button label="Start workout" onPress={() => undefined} />
+      <Button label="Add a task" onPress={() => undefined} />
     </>
   );
 };
@@ -72,9 +70,8 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
   const wide = width >= em * WIDE_EMS;
   const sp = theme.ui.space;
   const { measure } = usePageWidth();
-  const { ambient } = useSiteAmbient();
   // The preview shows the site's own design: the same seed and sky as the page around it.
-  const hero = useMemo(() => ambientise(siteSpecFor(seed), ambient), [seed, ambient]);
+  const hero = usePageSpec(seed);
 
   return (
     <View>
@@ -105,7 +102,7 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
       <Section eyebrow="How it works" title="Three steps">
         <Steps
           steps={[
-            { title: 'Your brand', body: 'A logo and a photo. An AI model turns them into a small brand file: name, colour and how the brand feels.' },
+            { title: 'Your brand', body: 'Your logo. An AI model turns it into a small brand file: name, colour and how the brand feels.' },
             { title: 'The engine decides', body: `Layout, colours, type, motion, and which version of each of the ${COMPONENTS.length} components fits. Design rules block anything a designer would reject.` },
             { title: 'Your app', body: 'Same features for every business, each with its own look. Change the brand and the app is designed again.' },
           ]}
@@ -113,7 +110,7 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
       </Section>
 
       {/* 3. Try it. */}
-      <Section eyebrow="Try it" title="Pick a brand, see its app" intro="Three gyms and one empty brand. The phone is the real app, generated in your browser.">
+      <Section eyebrow="Try it" title="Pick a brand, see its app" intro="One todo app, three brands and one empty brand. The phone is the real app, generated in your browser.">
         <View nativeID="try" />
         <Showcase onOpenDocs={go} />
       </Section>

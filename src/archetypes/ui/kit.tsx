@@ -455,6 +455,7 @@ export const SectionHeader = ({ title, action, onAction }: { title: string; acti
  */
 export const ListRow = ({
   leading,
+  leadingControl,
   title,
   subtitle,
   trailing,
@@ -464,6 +465,11 @@ export const ListRow = ({
   accessibilityLabel,
 }: {
   leading?: ReactNode;
+  /**
+   * A control at the start of the row (a checkbox): it sits beside the row's own
+   * button, not inside it, so each tap lands on one control (rule nested-pressable).
+   */
+  leadingControl?: ReactNode;
   title: string;
   subtitle?: string;
   trailing?: ReactNode;
@@ -517,6 +523,16 @@ export const ListRow = ({
   // The title alone by default (what callers have always matched on); pass a label to have the subtitle read too.
   const name = accessibilityLabel ?? title;
   const state = done === undefined ? undefined : { checked: done };
+  if (leadingControl) {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.stack }}>
+        {leadingControl}
+        <View style={{ flex: 1 }}>
+          <ListRow title={title} subtitle={subtitle} trailing={trailing} onPress={onPress} last={last} done={done} accessibilityLabel={accessibilityLabel} leading={leading} />
+        </View>
+      </View>
+    );
+  }
   return onPress ? (
     <Pressy onPress={onPress} accessibilityLabel={name} accessibilityState={state}>
       {body}

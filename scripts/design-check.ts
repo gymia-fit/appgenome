@@ -1,7 +1,6 @@
 /**
- * The dev overlay's design check, run headless over the pages shots does not
- * cover: the website and the two example apps (every tab), at phone and desktop
- * width, scrolling through each page. Same rules as the overlay and shots (auditDom).
+ * The dev overlay's design check, run headless over the website and the two example apps (every tab), at phone and desktop
+ * width, scrolling through each page. Same rules as the overlay (auditDom).
  *
  *   npm run web                 # or any server on BASE
  *   npm run design-check        # prints each finding with its fix; exit 1 on errors

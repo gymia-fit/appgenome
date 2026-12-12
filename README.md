@@ -3,12 +3,10 @@
 **A React Native UI library that takes its whole design from a brand.**
 
 **Site and docs: https://gymia-fit.github.io/appgenome/** — landing, a showcase of
-three apps generated from three logos (with their network of tokens and rules on
-request), and documentation for every component. Open a generated app full screen:
-[Corner Gym](https://gymia-fit.github.io/appgenome/?app=corner-gym) ·
-[Bloom Studio](https://gymia-fit.github.io/appgenome/?app=bloom-studio) ·
-[Apex Lab](https://gymia-fit.github.io/appgenome/?app=apex-lab) ·
-[Iron Forge](https://gymia-fit.github.io/appgenome/?app=iron-forge)
+one todo app in three brands, each from its own logo (with its network of tokens and
+rules on request), and documentation for every component. Open an example full screen:
+[Todo](https://gymia-fit.github.io/appgenome/?app=todo) ·
+[Shop](https://gymia-fit.github.io/appgenome/?app=shop)
 
 Two ways exist today to give every customer their own app. Swap the colour (white
 label): predictable, but everyone gets the same app. Generate it with AI: every
@@ -90,10 +88,10 @@ classes, bookings, sessions in `src/domain/fitness`) is the same for every app.
 With no brand at all you get the **skeleton**: neutral grey, middle values, every
 feature on, so it is plain that no design has been chosen yet.
 
-The example apps are not written by hand either: `examples/brands/*/brand.json` →
-`npm run apps` → `src/apps/*.spec.json`, and a test fails if a committed spec differs
-from what its JSON generates. The website generates them again in the browser from the
-same files.
+The site's example is the todo app (`examples/todo`) in three brands:
+`examples/todo/brands/{calm,bold,playful}.json`, each beside its own logo. The design is
+generated from the JSON in the browser; the screens and logic are the same for all three.
+The engine tests use four fitness brands kept as JSON only, in `tests/fixtures/gyms`.
 
 ## The website is an App Genome app
 
@@ -230,7 +228,7 @@ Measured, not assumed (an audit found the costs, tests now hold the line):
 - **Tests:** `tests/render-count.test.tsx` counts renders; `tests/a11y.test.tsx` renders
   every component preview through react-native-web and fails on an unnamed control, a
   missing state or value, or an unlabelled image.
-- **Where Rust is used:** at build time only (image measurement in `npm run forge`). At
+- **Where Rust is used:** at build time only (image measurement, `genome dna`). At
   runtime, deriving a whole theme takes about 0.1 ms on V8 (estimated 1–3 ms on Hermes),
   once per brand, so a native Rust module would add a native build per platform for
   no visible gain.
@@ -318,17 +316,12 @@ are public.
 ```bash
 npm install
 npm run web            # the site: landing, showcase, docs (?p=docs/<page>)
-                       # http://localhost:8081/?app=apex-lab for one app full screen
+                       # http://localhost:8081/?app=todo for the todo example full screen
 ```
 
-Native: `EXPO_PUBLIC_APP=corner-gym npx expo start` — one binary per gym ships one spec.
-
-Regenerate the apps from their images (needs a Rust toolchain):
+Native: `EXPO_PUBLIC_APP=todo npx expo start` (or `shop`, `skeleton`).
 
 ```bash
-npm run samples        # render the example logos/photos (procedural, no stock images)
-npm run apps           # examples/brands/*/brand.json -> src/apps/*.spec.json (no Rust)
-npm run forge          # measure colour + style from the images into brand.json, then the same
 npm run fleet          # simulate 3,000 gyms and measure clone risk
 npm run example:minimal  # engine only, a coffee shop in 100 lines
 npm test               # engine + domain tests (TypeScript)
@@ -519,8 +512,7 @@ The screens use them for real: settings (switches, reminder time radio, notify
 checkboxes, kg/lb segmented, delete with a destructive dialog), search with an empty
 state on Train, a snackbar with Undo after booking, tabs on Body, text fields in
 coach chat and community, a session effort slider (RPE 1 to 10) and a confirm
-before discarding a workout. `/?app=<id>&screen=gallery` shows every component of
-that app's genome with its code and genes.
+before discarding a workout.
 
 **Shuffle** (`generateSpec(..., { explore })`) asks for another layout the rules allow: a new seed lets
 every structural pick land on any candidate close to the best score, and samples a
@@ -548,9 +540,8 @@ essential organs. The generator now follows the same split:
 
 Measured: across 500 random gyms, distinct component genomes went from 51 to
 500, and the mean distance to the most similar app rose from 0.075 to 0.124.
-The four example apps' closest pair is now 0.47 apart (genome alone 0.11 to
-0.23); every one passes the body plan, and quality ranges 0.78 to 0.85.
-`npm run forge` prints both distances and quality per app. Tests:
+The four test gyms' closest pair is now 0.47 apart (genome alone 0.11 to
+0.23); every one passes the body plan, and quality ranges 0.78 to 0.85. Tests:
 `tests/biology.test.ts` (lethal probes, 600 random gyms viable, children
 viable, plasticity viable in 54 member contexts).
 
@@ -679,10 +670,9 @@ per-gym imagery, a notifications inbox.
 ## Screen QA
 
 Token rules check the design system; they cannot see a label cut off by a long
-workout name. `npm run shots` (with `npm run web` running) opens every screen of
-every example app at phone size (`/?app=<id>&screen=<intent>` deep-links one),
-scrolls through it, saves screenshots plus a contact sheet per app to `shots/`, and
-audits what actually rendered:
+name. `npm run design-check` (with `npm run web` running) opens the website and
+every tab of the example apps at phone and desktop width, scrolls through each page
+and audits what actually rendered:
 
 | Check | Fails when |
 |---|---|
@@ -813,7 +803,7 @@ const PREVIEW = { dataSet: { designScope: 'preview' } };               // data-d
 ```
 
 `auditDom(root?, { rules: DESIGN_RULES })` and `DESIGN_RULES` (rule id → title and
-fix) are exported; `npm run shots` calls the very same `auditDom` in Playwright, so
+fix) are exported; `npm run design-check` calls the very same `auditDom` in Playwright, so
 the screen QA and the dev overlay cannot drift apart.
 
 ## Gym types
@@ -854,10 +844,11 @@ src/ui.ts               the public API of the UI library
 src/library/            createBrand, shuffle, token graph, attached rules
 src/docs/               docs content + generated api.json / deps.json
 src/site/               the website: landing, showcase + network, docs
-src/apps/               generated AppSpecs (committed so the app runs without Rust)
-examples/brands/        brand inputs: brand.json + logo.png + photo.png
+examples/todo/          the site's example: a todo app, three brands with their logos
+examples/shop/          a shop in three store brands
 examples/minimal/       engine-only walkthrough with a non-fitness catalog
-scripts/                forge (generate) and fleet (simulate) CLIs
+tests/fixtures/gyms/    four fitness brand JSONs for the engine tests
+scripts/                docs, design checks and fleet (simulate) CLIs
 ```
 
 ## Adding to the space
@@ -866,8 +857,8 @@ scripts/                forge (generate) and fleet (simulate) CLIs
   `src/archetypes/registry.tsx`. Every future app can now get it.
 - **A new domain** (restaurant, clinic, school): write a catalog and model hooks for it;
   `src/engine` does not change.
-- **A new gym**: add `examples/brands/<id>/{brand.json,logo.png,photo.png}` (the JSON from an
-  AI model, or from `npm run forge`) and run `npm run apps`.
+- **A new example brand**: add `examples/todo/brands/<id>.json` (the JSON an AI model writes
+  from the logo) and `<id>.png`, and list it in `src/site/examples.ts`.
 
 ## Status and limits
 

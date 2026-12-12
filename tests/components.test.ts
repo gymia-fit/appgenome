@@ -101,10 +101,8 @@ describe('elementary controls', () => {
 
 describe('shuffle', () => {
   it('gives each example app other valid layouts and genomes, keeping brand colours, font and voice', async () => {
-    const { readdirSync, readFileSync } = await import('node:fs');
-    const APPS = Object.fromEntries(
-      readdirSync('src/apps').filter((f) => f.endsWith('.spec.json')).map((f) => [f, { spec: JSON.parse(readFileSync(`src/apps/${f}`, 'utf8')) }]),
-    );
+    const { gymSpecs } = await import('./fixtures/gyms');
+    const APPS = Object.fromEntries(Object.entries(gymSpecs()).map(([id, spec]) => [id, { spec }]));
     const { fitnessCatalog } = await import('../src/domain/fitness/catalog');
     const { shuffleSpec } = await import('../src/engine/ops');
     const { validateSpec } = await import('../src/engine/validate');

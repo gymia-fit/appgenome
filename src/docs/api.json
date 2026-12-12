@@ -1401,6 +1401,12 @@
         "required": false
       },
       {
+        "name": "leadingControl",
+        "type": "ReactNode",
+        "required": false,
+        "description": "A control at the start of the row (a checkbox): it sits beside the row's own\nbutton, not inside it, so each tap lands on one control (rule nested-pressable)."
+      },
+      {
         "name": "onPress",
         "type": "() => void",
         "required": false
