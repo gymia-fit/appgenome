@@ -1764,6 +1764,12 @@
     "description": "The control for one field: the genome's preference when the question allows\nit, otherwise the first control that the question allows. Every question\nallows at least one control, so this always answers.",
     "source": "src/engine/behaviour.ts"
   },
+  "iconStrokeOf": {
+    "kind": "function",
+    "props": [],
+    "description": "The stroke an icon draws with: the system stroke scaled by the weight gene, kept inside the rule's range.",
+    "source": "src/engine/behaviour.ts"
+  },
   "motionFrames": {
     "kind": "function",
     "props": [],
