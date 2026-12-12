@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { AppSpec } from '../src/engine/spec';
 import { createBrand } from '../src/library/brand';
 import { libraryIssues } from '../src/library/engine';
 import { buildTokenMap } from '../src/library/graph';
 import { rulesOfNode, rulesOfTokenGroup } from '../src/library/rules';
+import { gymSpec } from './fixtures/gyms';
 
 const SLOW = 60_000;
 
@@ -30,7 +29,7 @@ describe('createBrand', () => {
 });
 
 describe('rules attached to network elements', () => {
-  const spec = JSON.parse(readFileSync('src/apps/bloom-studio.spec.json', 'utf8')) as AppSpec;
+  const spec = gymSpec('bloom-studio');
   const map = buildTokenMap(spec);
 
   it('a colour token carries its contrast rules; spacing carries the grid', () => {

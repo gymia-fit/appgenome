@@ -12,16 +12,14 @@ import {
   sessionRecords,
 } from '../src/domain/fitness/insights';
 import type { SessionLog } from '../src/domain/fitness/types';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import type { AppSpec } from '../src/engine/spec';
 import { fitnessCatalog } from '../src/domain/fitness/catalog';
 import { checkDesignRules, systemFor } from '../src/engine/design-rules';
 import { typeFitFor } from '../src/engine/catalog';
 import { personalise } from '../src/engine/personalise';
+import { gymSpecs } from './fixtures/gyms';
 
-const APPS_DIR = join(__dirname, '..', 'src', 'apps');
-const SPECS = readdirSync(APPS_DIR).filter((f) => f.endsWith('.spec.json')).map((f) => JSON.parse(readFileSync(join(APPS_DIR, f), 'utf8')) as AppSpec);
+const SPECS: AppSpec[] = Object.values(gymSpecs());
 
 const DAY = 86_400_000;
 const T = Date.parse('2026-06-10T12:00:00Z');

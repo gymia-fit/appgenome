@@ -11,7 +11,7 @@ export type Level = Severity | 'off';
 
 /**
  * Where a rule is checked:
- *  - `dom`: the rendered screen (dev overlay on the web, `npm run shots`, `npm run design-check`);
+ *  - `dom`: the rendered screen (dev overlay on the web, `npm run design-check`);
  *  - `tree`: the React tree, from inside library components (works on native too);
  *  - `genome`: when the design is generated (tokens, genes, motion, proportions);
  *  - `static`: the source code (`npm run design-lint`, tests).

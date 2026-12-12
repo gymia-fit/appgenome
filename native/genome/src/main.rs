@@ -2,21 +2,18 @@
 //!
 //!   genome dna <logo.png> <photo.png> [--seed N]   -> brand DNA JSON on stdout
 //!   genome fleet <brands.json> [--k N]              -> nearest neighbours JSON on stdout
-//!   genome samples <dir>                            -> writes example logos and photos
 
 mod color;
 mod dna;
 mod fleet;
 mod kmeans;
-mod samples;
 
 use std::path::Path;
 use std::process::ExitCode;
 
 const USAGE: &str = "usage:
   genome dna <logo.png> <photo.png> [--seed N]
-  genome fleet <brands.json> [--k N]
-  genome samples <dir>";
+  genome fleet <brands.json> [--k N]";
 
 fn flag(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
@@ -41,13 +38,6 @@ fn run(args: &[String]) -> Result<(), String> {
             let brands: Vec<fleet::BrandIn> = serde_json::from_str(&raw).map_err(|e| format!("{}: {}", path, e))?;
             let rows = fleet::nearest(&brands, k);
             println!("{}", serde_json::to_string(&rows).map_err(|e| e.to_string())?);
-            Ok(())
-        }
-        Some("samples") => {
-            let dir = args.get(1).ok_or_else(|| USAGE.to_string())?;
-            for slug in samples::write_samples(Path::new(dir))? {
-                eprintln!("wrote {}/{}/logo.png and photo.png", dir, slug);
-            }
             Ok(())
         }
         _ => Err(USAGE.to_string()),

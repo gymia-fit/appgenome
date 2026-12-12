@@ -1,7 +1,7 @@
 /**
  * The rendered-layout design rules, in one place for all of their users:
  *  - the dev overlay (DesignCheck), which runs them on the live screen while you work;
- *  - `npm run shots` and `npm run design-check`, which run them in Playwright.
+ *  - `npm run design-check`, which runs them in Playwright.
  *
  * `auditDom` is deliberately self-contained (no imports, nothing from module scope in
  * its body) so Playwright can send it to the page as it is. Its configuration comes in

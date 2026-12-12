@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { APPS } from '../apps';
 import { Field } from '../archetypes/ui/field';
 import { Icon } from '../archetypes/ui/kit';
 import { Staggered } from '../archetypes/ui/motion';
@@ -9,7 +8,7 @@ import { controlFor, GLYPH_STYLES, ICON_STYLES, MOTION_STYLES, type FieldAsk } f
 import { genomeFor, specFor } from '../engine/platform-spec';
 import type { AppSpec } from '../engine/spec';
 import { Btn, T, usePreviewPlatform, useSite } from './chrome';
-import { SHOWCASE } from './Showcase';
+import { EXAMPLES, exampleSpec } from './examples';
 import { PREVIEW_WIDTH, Themed } from './Themed';
 
 const LEVELS = [
@@ -82,7 +81,7 @@ const Column = ({ title, spec, run }: { title: string; spec: AppSpec; run: numbe
 export const Variants = ({ site, seed }: { site: AppSpec; seed: number }) => {
   const { theme } = useSite();
   const [run, setRun] = useState(0);
-  const columns = [{ title: seed === 1 ? 'This site' : `This site, seed ${seed}`, spec: site }, ...SHOWCASE.map((id) => ({ title: APPS[id]!.spec.brand.name, spec: APPS[id]!.spec }))];
+  const columns = [{ title: seed === 1 ? 'This site' : `This site, seed ${seed}`, spec: site }, ...EXAMPLES.map((e) => ({ title: e.brand.name, spec: exampleSpec(e) }))];
   return (
     <View style={{ gap: theme.ui.space.inset }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.ui.space.inset }}>

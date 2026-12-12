@@ -948,7 +948,7 @@ export const SETUP = {
       '# 1. Copy the library into your project (no npm package yet)',
       'npx degit gymia-fit/appgenome/src src/appgenome',
       '# 2. Drop the website and demo apps that come with it',
-      'npx rimraf src/appgenome/site src/appgenome/apps src/appgenome/skeleton',
+      'npx rimraf src/appgenome/site src/appgenome/skeleton',
       '# 3. Install what it uses (Expo picks its own packages for your SDK; the rest at tested versions)',
       `npx expo install ${Object.entries(deps).map(([name, version]) => (EXPO_MANAGED(name) ? name : `${name}@${version}`)).join(' ')}`,
     ].join('\n'),

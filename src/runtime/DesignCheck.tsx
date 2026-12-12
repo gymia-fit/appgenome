@@ -54,7 +54,7 @@ const DEV = {
 /** Where a rule's page is in the docs. */
 const DOCS = 'https://gymia-fit.github.io/appgenome/?p=docs/rules';
 
-/** Lets a harness (npm run shots) switch the overlay off: `window.__APPGENOME_DESIGN_CHECK__ = false`. */
+/** Lets a harness (npm run design-check) switch the overlay off: `window.__APPGENOME_DESIGN_CHECK__ = false`. */
 const switchedOff = () => typeof window !== 'undefined' && (window as { __APPGENOME_DESIGN_CHECK__?: boolean }).__APPGENOME_DESIGN_CHECK__ === false;
 
 const idle = (run: () => void): (() => void) => {

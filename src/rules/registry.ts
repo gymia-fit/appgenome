@@ -74,7 +74,7 @@ const generation = (stage: Stage, category: (id: string) => Category, items: rea
 
 const motionOrComponent = (id: string): Category => (id.startsWith('motion-') || id.startsWith('calm-motion') ? 'motion' : 'anatomy');
 
-/** Every rule, by id. Ids are public: `data-design-ignore`, `shots/report.json` and app rule configs use them. */
+/** Every rule, by id. Ids are public: `data-design-ignore` and app rule configs use them. */
 export const RULEBOOK: Readonly<Record<string, RuleMeta>> = {
   ...generation('tokens', (id) => TOKEN_CATEGORY[id] ?? 'system', RULES),
   ...generation('motion', () => 'motion', MOTION_RULES),

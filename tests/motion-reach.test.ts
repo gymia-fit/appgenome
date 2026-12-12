@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fitnessCatalog } from '../src/domain/fitness/catalog';
 import { COMPONENTS } from '../src/engine/components';
@@ -9,8 +8,9 @@ import { personalise } from '../src/engine/personalise';
 import { checkReach, expectedSwitchTaps, reachOf, weightedReach } from '../src/engine/plan';
 import type { AppSpec } from '../src/engine/spec';
 import { systemFor } from '../src/engine/design-rules';
+import { gymSpec } from './fixtures/gyms';
 
-const apps: AppSpec[] = ['corner-gym', 'bloom-studio', 'iron-forge', 'apex-lab'].map((id) => JSON.parse(readFileSync(`src/apps/${id}.spec.json`, 'utf8')) as AppSpec);
+const apps: AppSpec[] = ['corner-gym', 'bloom-studio', 'iron-forge', 'apex-lab'].map(gymSpec);
 const colors = derivePalette('#2563eb', 'light', 0.5, { elevation: 'tone' });
 const base: DesignIntent = { density: 'regular', shape: 'soft', elevation: 'tone', typeRatio: 1.2, motion: 'snappy' };
 const sys = (change: Partial<DesignIntent> = {}, proportion = 1) => designSystem({ ...base, ...change }, colors, undefined, proportion);

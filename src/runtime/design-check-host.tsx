@@ -34,7 +34,7 @@ export const DesignCheckHost = ({ option = true, resolved, children }: { option?
     () => (on ? createDesignRegistry({ resolved, web: Platform.OS === 'web', onFindings: Platform.OS === 'web' ? (f) => setTree((was) => (JSON.stringify(was) === JSON.stringify(f) ? was : f)) : undefined }) : null),
     [on, resolved],
   );
-  // The screen scripts (npm run shots, design-check) read the app's own rules from the page.
+  // The screen scripts (npm run design-check) read the app's own rules from the page.
   useEffect(() => {
     if (!on || Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
     const w = window as { __APPGENOME_RULES__?: ResolvedRules };

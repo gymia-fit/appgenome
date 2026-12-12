@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ambientise, DAYLIGHTS, daylightAt, leanHue, weatherFromCode, WEATHERS } from '../src/engine/ambient';
 import { contrastRatio, CONTRAST_RULES, hexToOklch } from '../src/engine/color';
-import { generateFleet } from '../src/site/fleet';
+import { gymSpecs } from './fixtures/gyms';
 
-const fleet = generateFleet();
+const fleet = gymSpecs();
 const APP_IDS = Object.keys(fleet);
 
 describe('ambient design', () => {

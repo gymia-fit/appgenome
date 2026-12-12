@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fitnessCatalog } from '../src/domain/fitness/catalog';
 import { breedSpecs } from '../src/engine/breed';
@@ -11,9 +10,10 @@ import { qualityOf } from '../src/engine/quality';
 import type { AppSpec } from '../src/engine/spec';
 import { hasErrors, validateSpec } from '../src/engine/validate';
 import { seededRandom, STYLE_DIMS, type StyleVector } from '../src/engine/vector';
+import { gymSpec } from './fixtures/gyms';
 
 const IDS = ['corner-gym', 'bloom-studio', 'iron-forge', 'apex-lab'] as const;
-const apps: AppSpec[] = IDS.map((id) => JSON.parse(readFileSync(`src/apps/${id}.spec.json`, 'utf8')) as AppSpec);
+const apps: AppSpec[] = IDS.map(gymSpec);
 const randomVector = (random: () => number): StyleVector => Object.fromEntries(STYLE_DIMS.map((d) => [d, random()])) as StyleVector;
 const ALL_ON = { community: true, shop: true, classes: true, nutrition: true, body: true, coach: true, checkin: true, wearables: true };
 const PROFILES = [null, 'bigbox', 'boutique', 'crossfit', 'pt', 'yoga'] as const;

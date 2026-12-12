@@ -54,7 +54,7 @@ export const TaskRow = ({ task, last, showList = true }: { task: Task; last?: bo
       }}
     >
       <ListRow
-        leading={<Checkbox checked={shown} label={`${shown ? 'Reopen' : 'Complete'} ${task.title}`} onChange={complete} labelHidden />}
+        leadingControl={<Checkbox checked={shown} label={`${shown ? 'Reopen' : 'Complete'} ${task.title}`} onChange={complete} labelHidden />}
         title={task.title}
         subtitle={subtitle || undefined}
         done={shown}

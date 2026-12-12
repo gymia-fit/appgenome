@@ -1,29 +1,25 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { brandFromJson, BrandJsonSchema, parseBrandJson, SKELETON_JSON, skeletonBrand } from '../src/library/brand-json';
+import { brandFromJson, BrandJsonSchema, parseBrandJson, parseDesignBrandJson, SKELETON_JSON, skeletonBrand } from '../src/library/brand-json';
 import { contrastRatio, hexToOklch } from '../src/engine/color';
-import { BRAND_FILES, generateFleet } from '../src/site/fleet';
-import { buildFleet, renderSpec } from '../scripts/apps';
+import { GYM_IDS } from './fixtures/gyms';
 
 const ROOT = join(__dirname, '..');
 
 describe('apps come from brand JSON', () => {
-  it('every committed spec is exactly what its brand.json generates', () => {
-    for (const { id, spec } of buildFleet()) {
-      expect(readFileSync(join(ROOT, 'src/apps', `${id}.spec.json`), 'utf8').replace(/\r\n/g, '\n'), id).toBe(renderSpec(spec));
-    }
+  it('the test brand files pass the schema', () => {
+    for (const id of GYM_IDS) expect(BrandJsonSchema.safeParse(JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/gyms', `${id}.json`), 'utf8'))).success, id).toBe(true);
   });
 
-  it('the site generates the same apps in the browser', () => {
-    const fleet = generateFleet();
-    const built = buildFleet();
-    expect(Object.keys(fleet).sort()).toEqual(built.map((b) => b.id).sort());
-    for (const { id, spec } of built) expect(fleet[id], id).toEqual(spec);
-  });
-
-  it('example brand files pass the schema', () => {
-    for (const [id, brand] of Object.entries(BRAND_FILES)) expect(BrandJsonSchema.safeParse(brand).success, id).toBe(true);
+  it('the site example: one todo app, three brands, each with its own logo and look', () => {
+    const dir = join(ROOT, 'examples/todo/brands');
+    const ids = ['calm', 'bold', 'playful'];
+    const brands = ids.map((id) => parseDesignBrandJson(readFileSync(join(dir, `${id}.json`), 'utf8')));
+    for (const [i, b] of brands.entries()) expect(b.ok, ids[i]).toBe(true);
+    expect(new Set(brands.map((b) => (b.ok ? b.brand.primary : ''))).size).toBe(3);
+    const logos = ids.map((id) => readFileSync(join(dir, `${id}.png`)).toString('base64'));
+    expect(new Set(logos).size).toBe(3);
   });
 
   it('parse accepts a fenced answer and names bad fields', () => {

@@ -7,11 +7,11 @@ import { findFont } from '../engine/catalog';
 import { canaliseGenome, COMPONENTS, completeGenome } from '../engine/components';
 import type { AppSpec } from '../engine/spec';
 import { FONT_OPTIONS, flattenTokens, KNOB_OPTIONS, KNOBS, PROPORTION_STEPS, systemOf, withKnobs, type Change, type Knob, type TokenValue } from '../library/engine';
-import { buildTokenMap, chainOf, COLUMNS, downstream, tokenGroup, upstream, type Column, type MapNode } from '../library/graph';
+import { buildTokenMap, chainOf, COLUMNS, downstream, ids, tokenGroup, upstream, type Column, type MapNode } from '../library/graph';
 import { Themed } from './Themed';
 import { Pill, useSiteSheet, type SiteColors } from './chrome';
 import type { Theme } from '../runtime/theme';
-import { APPS, APP_IDS } from '../apps';
+import { EXAMPLES } from './examples';
 import { rulesOfNode, type AttachedRule } from '../library/rules';
 
 /**
@@ -24,10 +24,14 @@ import { rulesOfNode, type AttachedRule } from '../library/rules';
 
 const mono = Platform.select({ web: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', default: 'monospace' });
 
-const ROW = 24;
-const NODE_H = 20;
-const COL_W: Readonly<Record<Column, number>> = { input: 120, token: 150, atom: 140, molecule: 140, organism: 140 };
-const GAP = 70;
+/** Column widths in body-text lines (em), so the longest label fits at the page's type size. */
+const COL_EMS: Readonly<Record<Column, number>> = { input: 8, token: 10, atom: 12, molecule: 12, organism: 12 };
+/** The diagram's sizes, from the page's tokens: every block is a full tap target (ui.hit). */
+const dimsOf = (t: Theme) => {
+  const em = t.type.body.fontSize ?? 0;
+  const col = Object.fromEntries(Object.entries(COL_EMS).map(([k, v]) => [k, Math.round(v * em)])) as Record<Column, number>;
+  return { node: t.ui.hit, row: t.ui.hit + t.ui.space.tight, col, gap: t.ui.space.section * 2 };
+};
 /** Time between two links of the chain when a change plays. */
 const WAVE_STEP_MS = 260;
 const CHANGES_SHOWN = 14;
@@ -45,8 +49,8 @@ const KNOB_LABEL: Readonly<Record<Knob, string>> = {
   motion: 'Motion',
   proportion: 'Spacing scale',
 };
-/** Brand colours to try: the example gyms' own. */
-const COLOURS = APP_IDS.map((id) => APPS[id]!.spec.brand.primary);
+/** Brand colours to try: the example brands' own. */
+const COLOURS = EXAMPLES.map((e) => e.brand.primary);
 const optionsOf = (k: Knob): readonly (string | number)[] => (k === 'font' ? FONT_OPTIONS : k === 'proportion' ? PROPORTION_STEPS : k === 'primary' ? COLOURS : KNOB_OPTIONS[k]);
 const currentOf = (spec: AppSpec, k: Knob): string | number =>
   k === 'primary' ? spec.brand.primary : k === 'scheme' ? spec.brand.scheme : k === 'proportion' ? spec.tokens.proportion ?? 1 : spec.tokens[k];
@@ -67,10 +71,11 @@ const Val = ({ v }: { v: TokenValue }) => {
 
 type Placed = MapNode & { x: number; y: number; w: number };
 
-export const Network = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChange: (next: AppSpec) => void; logo?: ImageSourcePropType; photo?: ImageSourcePropType }) => {
+export const Network = ({ spec, onChange, logo }: { spec: AppSpec; onChange: (next: AppSpec) => void; logo?: ImageSourcePropType }) => {
   const { C, theme, s } = useSiteSheet(sheet);
   const sp = theme.ui.space;
   const map = useMemo(() => buildTokenMap(spec), [spec]);
+  const { node: NODE_H, row: ROW, col: COL_W, gap: GAP } = useMemo(() => dimsOf(theme), [theme]);
   const [knob, setKnob] = useState<Knob>('density');
   const [hover, setHover] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
@@ -94,19 +99,28 @@ export const Network = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChan
     onChange(next);
   };
 
+  // Only what is active: the chosen input, the tokens it moves and the components that read them.
+  const shown = useMemo(() => {
+    const input = ids.input(knob);
+    const tokens = new Set(map.edges.filter((e) => e.from === input).map((e) => e.to));
+    const readers = map.edges.filter((e) => tokens.has(e.from)).map((e) => e.to);
+    return new Set([input, ...tokens, ...readers]);
+  }, [map, knob]);
+
   // Layout: one column per level, each centred on the tallest.
   const placed = useMemo(() => {
     const out = new Map<string, Placed>();
-    const tallest = Math.max(...COLUMNS.map((c) => map.nodes.filter((n) => n.column === c).length));
+    const visible = map.nodes.filter((n) => shown.has(n.id));
+    const tallest = Math.max(1, ...COLUMNS.map((c) => visible.filter((n) => n.column === c).length));
     let x = 0;
     for (const col of COLUMNS) {
-      const nodes = map.nodes.filter((n) => n.column === col);
+      const nodes = visible.filter((n) => n.column === col);
       const top = ((tallest - nodes.length) * ROW) / 2;
       nodes.forEach((n, i) => out.set(n.id, { ...n, x, y: top + i * ROW, w: COL_W[col] }));
       x += COL_W[col] + GAP;
     }
     return { nodes: out, width: x - GAP, height: tallest * ROW };
-  }, [map]);
+  }, [map, shown, ROW, COL_W, GAP]);
 
   const lens = hover ?? pinned;
   const focus = useMemo(() => (lens ? new Set([...upstream(map, [lens]), ...downstream(map, [lens])]) : null), [map, lens]);
@@ -122,7 +136,7 @@ export const Network = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChan
     <View style={{ gap: sp.inset }}>
       <View style={s.toolbar}>
         <Text style={s.label}>Change one input</Text>
-        <View style={s.row}>{KNOBS.map((k) => <Pill key={k} label={KNOB_LABEL[k]} active={k === knob} onPress={() => setKnob(k)} />)}</View>
+        <View style={s.row}>{KNOBS.map((k) => <Pill key={k} label={KNOB_LABEL[k]} active={k === knob} onPress={() => { setKnob(k); setRun(null); setPinned(null); }} />)}</View>
         <View style={s.row}>
           {optionsOf(knob).map((o) =>
             knob === 'primary' ? (
@@ -152,7 +166,7 @@ export const Network = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChan
             </View>
           </View>
         ) : (
-          <Text style={s.hint}>Pick a value: the change plays through the network link by link and the app updates. Hover a block to see what it is made from, what it feeds and the components it reaches; click it to pin it and see every rule attached.</Text>
+          <Text style={s.hint}>{`Showing what ${KNOB_LABEL[knob]} reaches: ${[...shown].filter((k) => k.startsWith('tk:')).length} token groups and ${[...shown].filter((k) => k.startsWith('c:')).length} of ${COMPONENTS.length} components.`} Pick a value: the change plays through the network link by link and the app updates. Hover a block to see what it is made from, what it feeds and the components it reaches; click it to pin it and see every rule attached.</Text>
         )}
       </View>
 
@@ -221,7 +235,6 @@ export const Network = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChan
                 changes={run?.changes ?? []}
                 map={map}
                 logo={logo}
-                photo={photo}
                 pinned={pinned === hovered.id}
                 onClose={() => setPinned(null)}
               />
@@ -236,7 +249,7 @@ export const Network = ({ spec, onChange, logo, photo }: { spec: AppSpec; onChan
 const INSPECT_W = 320;
 
 /** The panel next to a hovered block: its values, and the components it reaches rendered in this app's theme. */
-const Inspect = ({ node, left, top, spec, flat, changes, map, logo, photo, pinned, onClose }: {
+const Inspect = ({ node, left, top, spec, flat, changes, map, logo, pinned, onClose }: {
   node: Placed;
   left: number;
   top: number;
@@ -245,7 +258,6 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, photo, pinne
   changes: Change[];
   map: ReturnType<typeof buildTokenMap>;
   logo?: ImageSourcePropType;
-  photo?: ImageSourcePropType;
   pinned: boolean;
   onClose: () => void;
 }) => {
@@ -291,7 +303,7 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, photo, pinne
       {previews.map((id) => (
         <View key={id} style={{ gap: sp.tight }}>
           <Text style={[s.mono, { color: C.faint }]}>{COMPONENTS.find((c) => c.id === id)?.label}</Text>
-          <Themed spec={spec} width={INSPECT_W - 24} logo={logo} photo={photo}>
+          <Themed spec={spec} width={INSPECT_W - 24} logo={logo}>
             <ComponentPreview id={id} />
           </Themed>
         </View>
@@ -337,7 +349,7 @@ const sheet = (C: SiteColors, t: Theme) =>
   dot: { width: t.system.size.chip, height: t.system.size.chip, borderRadius: t.system.size.chip / 2, borderWidth: t.system.border.width * 2, borderColor: C.border },
   dotOn: { borderColor: C.text, borderWidth: t.system.border.width * 3 },
   colTitle: { color: C.faint, fontSize: t.type.micro.fontSize, fontWeight: t.ui.weight.bold, letterSpacing: t.type.label.letterSpacing, textTransform: 'uppercase' },
-  node: { position: 'absolute', height: NODE_H, borderRadius: t.shape.field, borderWidth: t.system.border.width, borderColor: C.border, backgroundColor: C.panel, justifyContent: 'center', paddingHorizontal: t.ui.space.inline },
+  node: { position: 'absolute', height: t.ui.hit, borderRadius: t.shape.field, borderWidth: t.system.border.width, borderColor: C.border, backgroundColor: C.panel, justifyContent: 'center', paddingHorizontal: t.ui.space.inline },
   nodeText: { color: C.text, fontSize: t.type.micro.fontSize },
   inspect: { position: 'absolute', width: INSPECT_W, backgroundColor: C.bg, borderRadius: t.shape.surface, borderWidth: t.system.border.width, borderColor: C.accent, padding: t.ui.space.stack, gap: t.ui.space.inline, zIndex: 10 },
   inspectTitle: { color: C.text, fontSize: t.type.body.fontSize, fontWeight: t.ui.weight.bold },
