@@ -7,7 +7,7 @@ import { TodoDemo } from '../../examples/todo/Demo';
 import { Btn, Eyebrow, Link, MONO, Panel, Pill, PlatformRail, T, usePreviewPlatform, useSiteSheet, type SiteColors } from './chrome';
 import { PLATFORM_LABEL } from '../engine/platform';
 import type { Theme } from '../runtime/theme';
-import { EXAMPLES, exampleById, exampleSpec } from './examples';
+import { EXAMPLES, exampleById, exampleSpec, TODO_COMPONENTS } from './examples';
 import { Network } from './Network';
 
 /** The fourth input: no brand at all. */
@@ -169,8 +169,8 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
       {network ? (
         <Panel>
           <T size={20} bold>{`How ${spec.brand.name} is wired`}</T>
-          <T size={14} muted>Inputs on the left, the tokens they move, then the components that read them. Every link is found by experiment, not drawn by hand.</T>
-          <Network spec={spec} onChange={(next) => setTuned((all) => ({ ...all, [id]: next }))} logo={example ? logo : undefined} />
+          <T size={14} muted>{`Inputs on the left, the tokens they move, then the components that read them: only the ${TODO_COMPONENTS.length} components this app uses. Every link is found by experiment, not drawn by hand.`}</T>
+          <Network spec={spec} onChange={(next) => setTuned((all) => ({ ...all, [id]: next }))} logo={example ? logo : undefined} used={TODO_COMPONENTS} />
         </Panel>
       ) : null}
     </View>

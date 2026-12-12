@@ -2,6 +2,7 @@ import type { ImageSourcePropType } from 'react-native';
 import bold from '../../examples/todo/brands/bold.json';
 import calm from '../../examples/todo/brands/calm.json';
 import playful from '../../examples/todo/brands/playful.json';
+import todoComponents from '../../examples/todo/components.json';
 import type { AppSpec } from '../engine/spec';
 import { designFromJson, DesignBrandSchema, type DesignBrand } from '../library/brand-json';
 
@@ -26,6 +27,9 @@ export const EXAMPLES: readonly Example[] = [
   { id: 'bold', brand: DesignBrandSchema.parse(bold), logo: logo('bold') },
   { id: 'playful', brand: DesignBrandSchema.parse(playful), logo: logo('playful') },
 ];
+
+/** The library components the todo app really uses (npm run usage), parts included. */
+export const TODO_COMPONENTS: readonly string[] = todoComponents;
 
 export const exampleById = (id: string): Example | undefined => EXAMPLES.find((e) => e.id === id);
 
