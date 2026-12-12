@@ -454,6 +454,18 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     add('one-primary', kept[maxPrimary]!, `${kept.length} main buttons ${where}: ${names.map(q).join(', ')}`, names.join(' / '));
   }
 
+  // A header or toolbar holds a few things to press, not a control panel.
+  const maxInBar = P('crowded-bar', 'max', 7);
+  const PRESSABLE = 'a[href],button,[role=button],[role=link],[role=tab],[role=radio],[role=switch],[role=checkbox],[role=menuitem]';
+  for (const bar of on('crowded-bar') ? Array.from(root.querySelectorAll('header,[role=banner],[role=toolbar]')) : []) {
+    if (outside(bar) || !visible(bar) || silenced(bar, 'crowded-bar')) continue;
+    // Count what a person sees as one thing: a control inside another is not counted twice.
+    const controls = Array.from(bar.querySelectorAll(PRESSABLE)).filter((el) => visible(el) && !el.parentElement?.closest(PRESSABLE));
+    if (controls.length <= maxInBar) continue;
+    const names = controls.map((el) => label(el) || el.getAttribute('aria-label') || '?');
+    add('crowded-bar', bar, `${controls.length} things to press in one bar (at most ${maxInBar}): ${names.map(q).join(', ')}`, names.join(' / '));
+  }
+
   const seen = new Set<string>();
   return out.filter((f) => (seen.has(f.rule + f.detail) ? false : (seen.add(f.rule + f.detail), true)));
 }
