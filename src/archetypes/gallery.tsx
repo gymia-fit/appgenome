@@ -1,3 +1,4 @@
+import { componentBeauty } from '../engine/anatomy';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { COMPONENTS, componentCode } from '../engine/components';
@@ -16,6 +17,7 @@ import { Shelf, StatTile, StepIndicator, Timeline, WeekStrip } from './ui/blocks
 const Spec = ({ id, children }: { id: string; children: ReactNode }) => {
   const theme = useTheme();
   const def = COMPONENTS.find((c) => c.id === id);
+  const beauty = componentBeauty(theme.system)[id];
   const genes = Object.entries(theme.genes[id] ?? {})
     .map(([k, v]) => `${k} ${v}`)
     .join(' · ');
@@ -26,7 +28,11 @@ const Spec = ({ id, children }: { id: string; children: ReactNode }) => {
           <Txt variant="headline">{def?.label ?? id}</Txt>
           <Txt variant="micro" style={{ fontVariant: ['tabular-nums'] }}>{componentCode(theme.genes, id)}</Txt>
         </Row>
-        <Txt variant="caption">{genes}{def && def.uses.length > 0 ? ` · uses ${def.uses.join(', ')}` : ''}</Txt>
+        <Txt variant="caption">
+          {genes}
+          {def && def.uses.length > 0 ? ` · uses ${def.uses.join(', ')}` : ''}
+          {beauty !== undefined ? ` · proportions ${Math.round(beauty * 100)}%` : ''}
+        </Txt>
       </View>
       {children}
     </View>

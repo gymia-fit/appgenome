@@ -1,3 +1,4 @@
+import { PROPORTIONS } from './anatomy';
 import { apcaContrast, contrastRatio, ensureContrast, hexToOklch, MIN_STATUS_DISTANCE, oklabDistance, oklchToHex, TONE_STEP, type ColorTokens, type Hex } from './color';
 import type { StyleVector } from './vector';
 import { findFace, fitSize, FIT } from './fonts';
@@ -106,7 +107,7 @@ export type Shadow = { color: Hex; opacity: number; radius: number; offsetY: num
 export type UiTokens = {
   /** Spacing roles, smallest to largest (rule spacing-hierarchy keeps the order). */
   space: { hairline: number; tight: number; inline: number; stack: number; inset: number; gutter: number; section: number; pageEnd: number };
-  icon: { xs: number; sm: number; md: number; lg: number; xl: number };
+  icon: { xs: number; sm: number; md: number; lg: number; xl: number; hero: number };
   /** One size for every leading visual in a row: icon tile, avatar, date tile. */
   leading: number;
   /**
@@ -154,7 +155,7 @@ export type UiTokens = {
   weight: { regular: '400'; medium: '500'; strong: '600'; bold: '700'; heavy: '800' };
   spring: { speed: number; bounciness: number };
   z: { base: number; bar: number; overlay: number; sheet: number };
-  type: { micro: TypeRole; stat: TypeRole; timer: TypeRole; timerSub: TypeRole };
+  type: { micro: TypeRole; stat: TypeRole; timer: TypeRole; timerSub: TypeRole; initials: TypeRole };
   /** Horizontal shelves: how much of the next card shows, and card shapes (width / height). */
   shelf: { peek: number; wideAspect: number; tallAspect: number };
   /** One day in a month calendar (square, gap between). */
@@ -255,7 +256,8 @@ const uiTokens = (
   const core = pick(168, 200, 216);
   return {
     space: { hairline: 2, tight: 4, inline: 8, stack, inset: base.inset, gutter, section, pageEnd: base.tabBar + section },
-    icon: { xs: 12, sm: 16, md: 20, lg: 24, xl: 32 },
+    // hero: the icon in a large tile, half its size like the small tile's (anatomy tile-icon-share).
+    icon: { xs: 12, sm: 16, md: 20, lg: 24, xl: 32, hero: leading },
     hit: MIN_TOUCH,
     leading,
     avatar: { sm: 32, md: leading, lg: leading * 2 },
@@ -287,7 +289,7 @@ const uiTokens = (
     spring: intent.motion === 'snappy' ? { speed: 40, bounciness: 6 } : intent.motion === 'gentle' ? { speed: 20, bounciness: 2 } : { speed: 0, bounciness: 0 },
     z: { base: 0, bar: 20, overlay: 30, sheet: 40 },
     // Micro shares the label size (never under MIN_TEXT); it differs by weight and case, not by another size.
-    type: { micro: role(labelSize(base.step), 0), stat: role(Math.min(base.step(3), 32)), timer: role(pick(72, 88, 96), 0), timerSub: role(pick(36, 44, 48), 0) },
+    type: { micro: role(labelSize(base.step), 0), stat: role(Math.min(Math.max(base.step(3), 2 * labelSize(base.step)), 32)), timer: role(pick(72, 88, 96), 0), timerSub: role(pick(36, 44, 48), 0), initials: role(onGrid(leading * 0.8)) },
     // NN/g carousels: a visible slice of the next item is what tells people a row scrolls.
     shelf: { peek: pick(32, 40, 48), wideAspect: 16 / 10, tallAspect: 3 / 4 },
     calendar: { gap: pick(2, 4, 4) },
@@ -666,11 +668,19 @@ export const RULES: readonly DesignRule[] = [
   },
 ];
 
-export const checkDesignRules = (system: DesignSystem, scheme: 'dark' | 'light'): RuleViolation[] =>
-  RULES.flatMap((rule) => {
+export const checkDesignRules = (system: DesignSystem, scheme: 'dark' | 'light'): RuleViolation[] => [
+  ...RULES.flatMap((rule) => {
     const message = rule.check(system, scheme);
     return message ? [{ rule: rule.id, message: `${rule.title}: ${message}`, level: rule.level ?? 'error' }] : [];
-  });
+  }),
+  // Per-component proportions (anatomy.ts): a nail too big for its finger is an error too.
+  ...PROPORTIONS.flatMap((p) => {
+    const v = p.measure(system);
+    return v >= p.range[0] && v <= p.range[1]
+      ? []
+      : [{ rule: `anatomy.${p.id}`, message: `${p.title}: ${v.toFixed(2)}, wants ${p.range[0]}-${p.range[1]}`, level: 'error' as const }];
+  }),
+];
 
 /** The design system for stored spec tokens. */
 export const systemFor = (tokens: DesignIntent & { colors: ColorTokens; proportion?: number }, fit?: TypeFit): DesignSystem =>

@@ -418,7 +418,13 @@ export const Avatar = ({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
       {theme.genes.avatar?.fallback === 'icon' ? (
         <Icon name="profile" size={size === 'lg' ? 'lg' : 'sm'} color={theme.colors.accentText} />
       ) : (
-        <Txt variant={size === 'lg' ? 'title' : 'headline'} color={theme.colors.accentText}>{initials}</Txt>
+        <Txt
+          variant={size === 'lg' ? 'title' : 'headline'}
+          color={theme.colors.accentText}
+          style={size === 'lg' ? { fontSize: theme.ui.type.initials.size, lineHeight: theme.ui.type.initials.lineHeight } : undefined}
+        >
+          {initials}
+        </Txt>
       )}
     </View>
   );

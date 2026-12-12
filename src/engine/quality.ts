@@ -1,6 +1,8 @@
 import { BRAND_FIT, completeGenome } from './components';
 import { CONTRAST_RULES, contrastRatio } from './color';
-import { featureOn, findIntent, findNav, type Catalog } from './catalog';
+import { measureProportions } from './anatomy';
+import { featureOn, findIntent, findNav, typeFitFor, type Catalog } from './catalog';
+import { systemFor } from './design-rules';
 import { tapDistances } from './plan';
 import type { AppSpec } from './spec';
 import { hasErrors, validateSpec } from './validate';
@@ -24,10 +26,12 @@ export type Quality = {
   reach: number;
   /** Destinations visible rather than behind a hub or More. */
   visibility: number;
+  /** Component proportions near the centre of their ranges (anatomy.ts). */
+  proportion: number;
   score: number;
 };
 
-const WEIGHTS = { clean: 0.25, contrast: 0.2, coherence: 0.2, reach: 0.25, visibility: 0.1 } as const;
+const WEIGHTS = { clean: 0.2, contrast: 0.15, coherence: 0.15, reach: 0.2, visibility: 0.1, proportion: 0.2 } as const;
 /** A warning costs this much of `clean`. */
 const WARNING_COST = 0.15;
 /** Contrast this far above the minimum (as a ratio of it) counts as full margin. */
@@ -39,7 +43,7 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
 export const qualityOf = (spec: AppSpec, catalog: Catalog): Quality => {
   const issues = validateSpec(spec, catalog);
-  if (hasErrors(issues)) return { clean: 0, contrast: 0, coherence: 0, reach: 0, visibility: 0, score: 0 };
+  if (hasErrors(issues)) return { clean: 0, contrast: 0, coherence: 0, reach: 0, visibility: 0, proportion: 0, score: 0 };
 
   const clean = clamp(1 - issues.filter((i) => i.level === 'warning').length * WARNING_COST);
 
@@ -69,7 +73,10 @@ export const qualityOf = (spec: AppSpec, catalog: Catalog): Quality => {
 
   const visibility = clamp(1 - (findNav(catalog, spec.navigation.archetype)?.hiddenCost ?? 0) / HIDDEN_FLOOR);
 
-  const parts = { clean, contrast, coherence, reach, visibility };
+  const beauty = measureProportions(systemFor(spec.tokens, typeFitFor(catalog, spec.tokens.font))).map((r) => r.beauty);
+  const proportion = beauty.reduce((s, b) => s + b, 0) / Math.max(1, beauty.length);
+
+  const parts = { clean, contrast, coherence, reach, visibility, proportion };
   const score = (Object.keys(WEIGHTS) as (keyof typeof WEIGHTS)[]).reduce((s, k) => s + parts[k] * WEIGHTS[k], 0);
   return { ...parts, score };
 };

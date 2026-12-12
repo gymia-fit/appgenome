@@ -303,6 +303,33 @@ The four example apps' closest pair is now 0.47 apart (genome alone 0.11 to
 `tests/biology.test.ts` (lethal probes, 600 random gyms viable, children
 viable, plasticity viable in 54 member contexts).
 
+## What makes a component good-looking
+
+A hand looks good when it has the right parts (five fingers, a nail on each),
+each part in proportion to the one it sits on (a nail not too big, well cut),
+and definition (a trained arm reads better than a slack one). The design rules
+already judged the whole body (grid, contrast, type scale); `engine/anatomy.ts`
+judges each atom and molecule:
+
+- **Anatomy**: the parts each component has and how many (a button: one label,
+  at most one icon; a list row: one title, at most one supporting line and one
+  trailing part; a tab bar: 3 to 5 tabs). Screen QA flags a short button label
+  on two lines or a compact control with more than two icons.
+- **Proportion**: 17 measured ratios with ranges from Material 3 and Apple HIG,
+  e.g. a button about three times its label size tall, an icon filling about
+  half its tile, initials two fifths of an avatar, a badge hugging its count,
+  a card corner never much larger than its padding. Out of range is an error
+  for every brand.
+- **Definition**: a stat's number must dominate its label (at least 1.8 times).
+- **Beauty**: how close each ratio sits to the centre of its range, shown per
+  component in the gallery ("proportions 90%") and counted in the app's quality score.
+
+Found and fixed while writing them: large icon tiles drew a 32 px icon in a
+96 px tile (a third, now half), large avatars used title-size initials (now
+sized to the avatar), and on the flattest type scale stat numbers were only
+1.6 times their label (now at least twice). Long stat values step down one type
+role instead of being cut off. Tests: `tests/anatomy.test.ts` (600 random brands).
+
 ## What real gym apps have (gap review)
 
 A review against Strong, Hevy, Nike Training Club, Peloton, Strava, ClassPass,

@@ -62,7 +62,7 @@ import { Tap, Txt } from './primitives';
  * (theme.genes, engine/components.ts). Shuffle changes the genome, never this file.
  */
 
-export type IconSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+export type IconSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'hero';
 
 export const ICONS: Record<string, LucideIcon> = {
   home: House,
@@ -208,7 +208,7 @@ export const IconTile = ({ icon, large, tone }: { icon: string; large?: boolean;
         justifyContent: 'center',
       }}
     >
-      <Icon name={icon} color={fg} size={large ? 'xl' : 'md'} />
+      <Icon name={icon} color={fg} size={large ? 'hero' : 'md'} />
     </View>
   );
 };

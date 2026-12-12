@@ -13,6 +13,8 @@
  *   text-overlap two pieces of text drawn on top of each other
  *   contrast    text below WCAG AA against the colour behind it (4.5:1, 3:1 for large text)
  *   split-figure a short number-with-unit ("93 / 170 g") broken over two lines
+ *   anatomy     a part count or shape a component must not have (engine/anatomy.ts):
+ *               a short button label on two lines, a control showing more than two icons
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -81,6 +83,18 @@ const audit = (): { check: string; detail: string }[] => {
   for (const el of Array.from(document.querySelectorAll('[role=button],[role=tab],[role=link],button,a'))) {
     if (!visible(el) || !shown(el)) continue;
     const r = el.getBoundingClientRect();
+    // Anatomy: a compact control (button, chip, tab) has one label line and at most one icon.
+    // Cards and rows are pressable too; only compact controls are held to this.
+    const compact = r.height <= 64 && el.querySelectorAll('[dir=auto]').length <= 1;
+    if (compact) {
+      const icons = el.querySelectorAll('svg').length;
+      if (icons > 2) out.push({ check: 'anatomy', detail: `${label(el)}: ${icons} icons` });
+      for (const t of Array.from(el.querySelectorAll('[dir=auto]'))) {
+        const cs = getComputedStyle(t);
+        const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
+        if ((t.textContent ?? '').trim().length <= 24 && t.getBoundingClientRect().height > lh * 1.5) out.push({ check: 'anatomy', detail: `${label(el)}: label on two lines` });
+      }
+    }
     if ((r.width < 44 || r.height < 44) && r.width * r.height > 0) {
       out.push({ check: 'tap-target', detail: `${label(el) || el.getAttribute('role')} ${Math.round(r.width)}x${Math.round(r.height)}` });
     }
