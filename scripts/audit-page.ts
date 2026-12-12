@@ -67,16 +67,28 @@ export const focusFindings = async (page: Page, resolved: ResolvedRules): Promis
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
   for (let i = 0; i < sample; i++) {
     await page.keyboard.press('Tab');
-    const f = await page.evaluate(() => {
+    const f = await page.evaluate(async () => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body || el.closest('[data-design-check]')) return null;
       const ring = (n: Element) => {
         const cs = getComputedStyle(n);
         return (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || cs.boxShadow !== 'none';
       };
-      const focused = ring(el);
+      // A field may draw focus on its box instead (thicker accent border): compare the
+      // element and its nearest wrappers focused and blurred; any visible change counts.
+      const chain: Element[] = [];
+      for (let n: Element | null = el; n && chain.length < 4; n = n.parentElement) chain.push(n);
+      const look = () => chain.map((n) => { const cs = getComputedStyle(n); return [cs.borderColor, cs.borderWidth, cs.outlineStyle, cs.outlineColor, cs.boxShadow, cs.backgroundColor].join('|'); }).join('/');
+      const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const focusedLook = look();
+      el.blur();
+      await frame();
+      const blurredLook = look();
+      el.focus();
+      await frame();
+      const visible = ring(el) || focusedLook !== blurredLook;
       const name = (el.getAttribute('aria-label') || el.innerText || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 40);
-      return focused ? null : { rule: 'focus-visible', message: `'${name}' shows no focus ring when tabbed to`, fix: '', detail: name };
+      return visible ? null : { rule: 'focus-visible', message: `'${name}' shows no focus ring when tabbed to`, fix: '', detail: name };
     });
     if (f) out.push({ ...f, fix: 'Keep the browser focus outline, or draw one with the accent colour when the control is focused.', severity: resolved.rules['focus-visible']?.level as Severity });
   }
