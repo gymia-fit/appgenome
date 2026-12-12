@@ -80,7 +80,8 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => {
   return (
   <View style={{ gap: sp.inline }}>
     <Eyebrow>{title}</Eyebrow>
-    {children}
+    {/* Each link is a full touch target already: no extra gap between them. */}
+    <View>{children}</View>
   </View>
   );
 };

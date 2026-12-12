@@ -19,7 +19,8 @@
     "example:minimal": "tsx examples/minimal/coffee.ts",
     "shots": "tsx scripts/shots.ts",
     "docs": "tsx scripts/docs.ts",
-    "apps": "tsx scripts/apps.ts"
+    "apps": "tsx scripts/apps.ts",
+    "design-check": "tsx scripts/design-check.ts"
   },
   "dependencies": {
     "@expo-google-fonts/anton": "0.4.2",

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import { Animated, Easing, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { NATIVE_DRIVER } from '../archetypes/ui/motion';
 import { Tap } from '../archetypes/ui/primitives';
@@ -230,8 +230,17 @@ export const Sky = () => {
   const [open, setOpen] = useState(false);
   const sp = theme.ui.space;
   const name = `${DAYLIGHT_LABEL[ambient.daylight]} · ${WEATHER_LABEL[ambient.weather]}`;
+  // The menu fits the window: never wider than it, shifted left when the chip sits near the right edge.
+  const { width: windowWidth } = useWindowDimensions();
+  const menuWidth = Math.min((theme.type.body.fontSize ?? 0) * MENU_EMS, windowWidth - sp.gutter * 2);
+  const anchor = useRef<View>(null);
+  const [shift, setShift] = useState(0);
+  useEffect(() => {
+    if (!open) return;
+    anchor.current?.measureInWindow((x) => setShift(Math.min(0, windowWidth - sp.gutter - (x + menuWidth))));
+  }, [open, windowWidth, menuWidth, sp.gutter]);
   return (
-    <View style={{ zIndex: 10 }}>
+    <View ref={anchor} style={{ zIndex: 10 }}>
       <Tap label={`Site dressed for ${name}, ${SOURCE_LABEL[source]}. Change`} expanded={open} onPress={() => setOpen((o) => !o)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.inline, minHeight: theme.system.size.chip, paddingHorizontal: sp.inline, borderRadius: theme.shape.chip, borderWidth: theme.system.border.width, borderColor: open ? C.accent : C.border, backgroundColor: C.panel }}>
           <SkyGlyph daylight={ambient.daylight} weather={ambient.weather} size={theme.ui.icon.lg} />
@@ -246,9 +255,9 @@ export const Sky = () => {
           style={{
             position: 'absolute',
             top: '100%',
-            left: 0,
+            left: shift,
             marginTop: sp.inline,
-            width: (theme.type.body.fontSize ?? 0) * MENU_EMS,
+            width: menuWidth,
             padding: sp.inset,
             gap: sp.stack,
             backgroundColor: C.panel,
@@ -266,7 +275,8 @@ export const Sky = () => {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.inline }}>
             {WEATHERS.map((w) => <Pill key={w} label={WEATHER_LABEL[w]} active={ambient.weather === w} onPress={() => preview({ weather: w })} />)}
           </View>
-          <Btn kind="primary" label={status === 'asking' ? 'Finding your sky…' : 'Use my weather'} onPress={locate} />
+          {/* Secondary: the page under the menu keeps its one main button (design check: one-primary). */}
+          <Btn label={status === 'asking' ? 'Finding your sky…' : 'Use my weather'} onPress={locate} />
           {status === 'denied' ? <T size={12} color={C.bad}>Location is blocked. Pick a sky above instead.</T> : null}
           {status === 'failed' ? <T size={12} color={C.bad}>Weather is not available right now.</T> : null}
           <T size={11} faint>Your location is rounded to about 10 km and sent only to Open-Meteo. Nothing is stored.</T>

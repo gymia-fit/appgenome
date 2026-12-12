@@ -89,12 +89,13 @@ const SiteBody = ({ page, seed, go, push, scroller }: { page: string; seed: numb
         <SkySweep />
         <View style={bar}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inset }}>
-            <Pressable onPress={() => go('')} accessibilityRole="link" accessibilityLabel={`${SITE_SPEC.brand.name}, home`}>
+            <Pressable onPress={() => go('')} accessibilityRole="link" accessibilityLabel={`${SITE_SPEC.brand.name}, home`} style={{ minHeight: theme.ui.hit, justifyContent: 'center' }}>
               <SiteLogo name={SITE_SPEC.brand.name} />
             </Pressable>
             <Sky />
           </View>
-          <View style={{ flexDirection: 'row', gap: theme.ui.space.inset, alignItems: 'center' }}>
+          {/* Wraps on a phone, so the last link keeps the gutter instead of touching the edge. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.ui.space.inset, alignItems: 'center', flexShrink: 1, maxWidth: '100%' }}>
             <Link label="Docs" active={guide} onPress={() => go('docs/introduction')} />
             <Link label="Components" active={docs !== null && !guide} onPress={() => go('docs/button')} />
             <Link label="Showcase" onPress={() => go('#showcase')} />

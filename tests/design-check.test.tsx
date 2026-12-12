@@ -1,0 +1,191 @@
+// @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppgenomeProvider, auditDom, Button, DESIGN_RULES, skeletonBrand, type DesignFinding } from '../src/ui';
+import { DesignCheck } from '../src/runtime/DesignCheck';
+import { createDesignRegistry } from '../src/runtime/design-registry';
+import { mount, settle } from './render';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+/**
+ * happy-dom has no layout: every element reports the rect of its nearest
+ * `data-r="x y w h"` ancestor (the viewport otherwise), and hit-testing returns
+ * the elements under a point. Only the layout-free part of the rules is asserted.
+ */
+const rectOf = (el: Element): DOMRect => {
+  const at = el.closest('[data-r]');
+  if (!at) return new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+  const [x, y, w, h] = at.getAttribute('data-r')!.split(' ').map(Number);
+  return new DOMRect(x, y, w, h);
+};
+
+const primary = (label: string, r: string) => `<div role="button" data-kind="primary" aria-label="${label}" data-r="${r}" style="opacity:1"><span>${label}</span></div>`;
+
+let restore: (() => void)[] = [];
+beforeEach(() => {
+  const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return rectOf(this);
+  });
+  const doc = document as Document & { elementsFromPoint: (x: number, y: number) => Element[] };
+  const before = doc.elementsFromPoint;
+  doc.elementsFromPoint = (x, y) =>
+    Array.from(document.querySelectorAll('[data-r]'))
+      .filter((el) => {
+        const r = rectOf(el);
+        return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+      })
+      .reverse();
+  restore = [() => rect.mockRestore(), () => (doc.elementsFromPoint = before)];
+});
+afterEach(() => {
+  restore.forEach((r) => r());
+  document.body.innerHTML = '';
+});
+
+const onePrimary = (root: ParentNode = document): DesignFinding[] => auditDom(root, { rules: DESIGN_RULES }).filter((f) => f.rule === 'one-primary');
+
+describe('auditDom: one primary per screen', () => {
+  it('fires with two main buttons on screen, naming both, with the fix', () => {
+    document.body.innerHTML = `<div>${primary('Save', '0 0 200 48')}${primary('Publish', '0 60 200 48')}</div>`;
+    const found = onePrimary();
+    expect(found).toHaveLength(1);
+    expect(found[0]!.message).toContain("'Save'");
+    expect(found[0]!.message).toContain("'Publish'");
+    expect(found[0]!.fix).toBe('Keep one main action; make the others secondary or ghost.');
+    expect(found[0]!.selector).toBeTruthy();
+    expect(document.querySelector(found[0]!.selector!)?.getAttribute('aria-label')).toBe('Publish');
+  });
+
+  it('does not fire with one main button and a secondary', () => {
+    document.body.innerHTML = `<div>${primary('Save', '0 0 200 48')}<div role="button" data-kind="secondary" data-r="0 60 200 48">Cancel</div></div>`;
+    expect(onePrimary()).toEqual([]);
+  });
+
+  it('does not count a main button off screen or under an overlay', () => {
+    document.body.innerHTML = `<div>${primary('Save', '0 0 200 48')}${primary('Below', '0 2000 200 48')}${primary('Covered', '0 100 200 48')}<div data-r="0 90 400 200" style="opacity:1"></div></div>`;
+    expect(onePrimary()).toEqual([]);
+  });
+
+  it('counts an open dialog and a nested preview (data-design-scope) as their own screens', () => {
+    document.body.innerHTML = `<div>${primary('Save', '0 0 200 48')}<div data-design-scope>${primary('Start', '0 60 200 48')}</div><div role="dialog" aria-modal="true">${primary('Confirm', '300 0 200 48')}</div></div>`;
+    expect(onePrimary()).toEqual([]);
+  });
+
+  it('data-design-ignore on an ancestor silences the rule there', () => {
+    document.body.innerHTML = `<div>${primary('Save', '0 0 200 48')}<div data-design-ignore="contrast one-primary">${primary('Publish', '0 60 200 48')}</div></div>`;
+    expect(onePrimary()).toEqual([]);
+    document.body.innerHTML = `<div data-design-ignore="*">${primary('Save', '0 0 200 48')}${primary('Publish', '0 60 200 48')}</div>`;
+    expect(onePrimary()).toEqual([]);
+  });
+
+  it('options.ignore skips a rule everywhere', () => {
+    document.body.innerHTML = `<div>${primary('Save', '0 0 200 48')}${primary('Publish', '0 60 200 48')}</div>`;
+    expect(auditDom(document, { ignore: ['one-primary'] }).filter((f) => f.rule === 'one-primary')).toEqual([]);
+  });
+
+  it('is self-contained: it still runs rebuilt from its source, as Playwright sends it', () => {
+    document.body.innerHTML = `<div>${primary('Save', '0 0 200 48')}${primary('Publish', '0 60 200 48')}</div>`;
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    const rebuilt = new Function(`return (${auditDom.toString()})`)() as typeof auditDom;
+    expect(rebuilt().filter((f) => f.rule === 'one-primary')).toHaveLength(1);
+  });
+
+  it('every rule it can report is in DESIGN_RULES (one table for the overlay and shots)', () => {
+    const source = readFileSync('src/runtime/design-audit.ts', 'utf8');
+    const emitted = new Set([...source.matchAll(/add\('([a-z-]+)'/g)].map((m) => m[1]!));
+    expect([...emitted].sort()).toEqual(Object.keys(DESIGN_RULES).sort());
+    for (const rule of Object.values(DESIGN_RULES)) expect(rule.fix.length).toBeGreaterThan(10);
+  });
+});
+
+describe('Button marks its kind on the web', () => {
+  it('renders data-kind', async () => {
+    const { el, root } = await mount(
+      <AppgenomeProvider brand={skeletonBrand()}>
+        <Button label="Save" onPress={() => undefined} />
+        <Button label="Cancel" kind="secondary" onPress={() => undefined} />
+      </AppgenomeProvider>,
+    );
+    expect(el.querySelectorAll('[data-kind="primary"]')).toHaveLength(1);
+    expect(el.querySelectorAll('[data-kind="secondary"]')).toHaveLength(1);
+    root.unmount();
+  });
+});
+
+describe('DesignCheck overlay', () => {
+  it('shows a pill, opens a panel with the finding and its fix, outlines the element, closes on Escape', async () => {
+    document.body.innerHTML = `<div id="app">${primary('Save', '0 0 200 48')}${primary('Publish', '0 60 200 48')}</div>`;
+    const { el, root } = await mount(<DesignCheck delay={5} ignore={['tap-target']} />);
+    await settle(120);
+    const pill = Array.from(el.querySelectorAll('button')).find((b) => /design issue/.test(b.textContent ?? ''));
+    expect(pill?.textContent).toContain('1 design issue');
+    await act(async () => pill!.click());
+    const panel = el.querySelector('[role="dialog"][aria-label="Design check"]');
+    expect(panel).not.toBeNull();
+    expect(panel!.textContent).toContain('More than one main button');
+    expect(panel!.textContent).toContain("'Publish'");
+    expect(panel!.textContent).toContain('Keep one main action; make the others secondary or ghost.');
+    // Its own nodes are never audited.
+    expect(el.querySelector('[data-design-check]')).not.toBeNull();
+    const show = Array.from(panel!.querySelectorAll('button')).find((b) => b.textContent === 'Show');
+    await act(async () => show!.click());
+    const box = Array.from(el.querySelectorAll<HTMLElement>('[data-design-check][aria-hidden]')).find((n) => n.style.position === 'fixed');
+    expect(box?.style.top).toBe('58px');
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(el.querySelector('[role="dialog"][aria-label="Design check"]')).toBeNull();
+    root.unmount();
+  });
+
+  it('shows nothing on a clean screen', async () => {
+    document.body.innerHTML = `<div>${primary('Save', '0 0 200 48')}</div>`;
+    const { el, root } = await mount(<DesignCheck delay={5} ignore={['tap-target']} />);
+    await settle(120);
+    expect(el.querySelector('[data-design-check]')).toBeNull();
+    root.unmount();
+  });
+
+  it('renders nothing in production (__DEV__ false): the provider never starts it', async () => {
+    expect(__DEV__).toBe(false);
+    document.body.innerHTML = `<div>${primary('Save', '0 0 200 48')}${primary('Publish', '0 60 200 48')}</div>`;
+    const { root } = await mount(
+      <AppgenomeProvider brand={skeletonBrand()}>
+        <Button label="Go" onPress={() => undefined} />
+      </AppgenomeProvider>,
+    );
+    await settle(600);
+    expect(document.querySelector('[data-design-check]')).toBeNull();
+    root.unmount();
+  });
+});
+
+describe('native: the tree registry', () => {
+  it('warns once per set of labels when one screen has two main buttons', async () => {
+    const warn = vi.fn();
+    const registry = createDesignRegistry({ warn, delay: 1 });
+    const screen = {};
+    registry.add(screen, 'Save');
+    const off = registry.add(screen, 'Publish');
+    registry.add({}, 'Elsewhere');
+    await new Promise((r) => setTimeout(r, 10));
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![0]).toContain("'Save', 'Publish'");
+    expect(warn.mock.calls[0]![0]).toContain('make the others secondary or ghost');
+    off();
+    registry.add(screen, 'Publish');
+    await new Promise((r) => setTimeout(r, 10));
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('respects ignore', async () => {
+    const warn = vi.fn();
+    const registry = createDesignRegistry({ warn, delay: 1, ignore: ['one-primary'] });
+    registry.add(null, 'A');
+    registry.add(null, 'B');
+    await new Promise((r) => setTimeout(r, 10));
+    expect(warn).not.toHaveBeenCalled();
+  });
+});

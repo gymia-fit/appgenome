@@ -665,6 +665,10 @@ audits what actually rendered:
 | font-sizes | a screen uses more than 6 text sizes |
 | text-overlap | two visible texts are drawn on top of each other |
 | contrast | visible text is under WCAG AA on the colour behind it |
+| anatomy | a button, chip or tab shows more than two icons or its short label on two lines |
+| one-primary | more than one main (primary) button on one screen, or in one open sheet |
+| tiny-text | text under 12 px, the floor every theme's smallest type role keeps |
+| edge-hug | text whose glyphs touch the screen edge (no gutter) |
 
 Each finding was fixed where it came from, not per app: an `accentText` colour
 token that reaches 4.5:1 on page, card and tint; a `Tap` primitive that gives every
@@ -672,6 +676,43 @@ small control a real 44 pt touch area (react-native-web ignores `hitSlop`); a ty
 scale where label, caption and micro share one size (rule `type-role-count`);
 flows (the workout) own the whole screen in every navigation model; header actions
 are short verbs. All four apps now audit at zero.
+
+`npm run design-check` runs the same rules over the website and the two example
+apps (every tab, phone and desktop width).
+
+## Design check in development
+
+The same rules run while you work. In development (`__DEV__`) on the web,
+`AppgenomeProvider` re-checks the rendered screen whenever it settles (after DOM
+changes, scrolling or a resize, debounced) and, when a rule breaks, shows a small pill
+in the bottom-left corner: "2 design issues". It is plain developer chrome, not your
+brand. Click it for the list: each finding names the rule, the element ("'Start
+workout' is cut off") and the fix ("Shorten the label or let it wrap"); **Show**
+scrolls to the element and outlines it in red. Escape or Close dismisses it. A clean
+screen shows nothing. On iOS and Android there is no DOM: Buttons report themselves
+from the React tree and two main buttons on one screen (a `Page`, or an open sheet or
+dialog) log one `console.warn`.
+
+Production builds never load it: the overlay sits behind `__DEV__`, which Metro
+folds away, so no audit runs and the module is not in the bundle.
+
+```tsx
+<AppgenomeProvider brand={brand} designCheck={false}>                  {/* off */}
+<AppgenomeProvider brand={brand} designCheck={{ ignore: ['font-sizes'] }}> {/* skip rules */}
+```
+
+```tsx
+// react-native-web renders dataSet as data-* attributes (spread it: React Native's types do not list it).
+const IGNORE = { dataSet: { designIgnore: 'one-primary edge-hug' } }; // data-design-ignore; '*' = every rule
+const PREVIEW = { dataSet: { designScope: 'preview' } };               // data-design-scope: its own screen
+
+<View {...IGNORE}>…a deliberate second main button…</View>
+<View {...PREVIEW}>…a phone preview inside a page…</View>
+```
+
+`auditDom(root?, { rules: DESIGN_RULES })` and `DESIGN_RULES` (rule id → title and
+fix) are exported; `npm run shots` calls the very same `auditDom` in Playwright, so
+the screen QA and the dev overlay cannot drift apart.
 
 ## Gym types
 

@@ -68,7 +68,8 @@ export const AccountScreen = () => {
               key={a.id}
               leading={<Icon name="parcel" color={theme.colors.accentText} />}
               title={a.id === 'home' ? 'Home' : a.id === 'work' ? 'Work' : a.name}
-              subtitle={`${a.street}, ${a.city} ${a.postcode}`}
+              // A row subtitle is one line: street and city fit; the full address is on the order.
+              subtitle={`${a.street}, ${a.city}`}
               trailing={i === 0 ? <Badge value="Default" tone="neutral" /> : undefined}
               last={i === shop.addresses.length - 1}
             />

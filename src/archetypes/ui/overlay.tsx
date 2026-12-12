@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Modal, Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '../../runtime/theme';
+import { DesignScope } from '../../runtime/design-registry';
 import { useStrings } from '../../runtime/strings';
 import { framesOf, framesStyle, useMotion } from './motion';
 import { Portal, PORTALS, useOverlayFocus } from './portal';
@@ -71,7 +72,9 @@ const Scrim = ({ onPress }: { onPress: () => void }) => {
 /** A modal layer: scrim (tap to close) and a panel, in the frame's host when there is one. */
 export const Overlay = (p: OverlayProps) => {
   const host = useContext(OverlayHostContext);
-  return PORTALS && host ? <HostedOverlay {...p} host={host} /> : <ModalOverlay {...p} />;
+  // An overlay is its own screen for the design check (one main button per sheet).
+  const [scope] = useState(() => ({}));
+  return <DesignScope.Provider value={scope}>{PORTALS && host ? <HostedOverlay {...p} host={host} /> : <ModalOverlay {...p} />}</DesignScope.Provider>;
 };
 
 const panelA11y = (p: OverlayProps) => ({

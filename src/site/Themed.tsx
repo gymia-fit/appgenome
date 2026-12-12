@@ -11,6 +11,8 @@ import { ThemeProvider, themeFrom } from '../runtime/theme';
 
 const example = APPS[APP_IDS[0] ?? ''];
 export const PREVIEW_WIDTH = 390;
+/** react-native-web renders this as data-design-scope. */
+const PREVIEW_SCOPE = { dataSet: { designScope: 'preview' } };
 
 /** Real components in a generated theme, outside an app: theme + app context (logo and photo default to an example gym). */
 export const Themed = ({ spec, children, width = PREVIEW_WIDTH, logo, photo }: { spec: AppSpec; children: ReactNode; width?: number; logo?: ImageSourcePropType; photo?: ImageSourcePropType }) => {
@@ -22,7 +24,8 @@ export const Themed = ({ spec, children, width = PREVIEW_WIDTH, logo, photo }: {
   return (
     <AppContext.Provider value={app}>
       <ThemeProvider theme={theme}>
-        <View style={{ width, maxWidth: '100%', backgroundColor: theme.colors.bg, padding: theme.ui.space.gutter, gap: theme.ui.space.stack, borderRadius: theme.shape.surface, overflow: 'hidden' }}>{children}</View>
+        {/* A preview is its own small screen: the design check counts its main button apart from the page's. */}
+        <View {...PREVIEW_SCOPE} style={{ width, maxWidth: '100%', backgroundColor: theme.colors.bg, padding: theme.ui.space.gutter, gap: theme.ui.space.stack, borderRadius: theme.shape.surface, overflow: 'hidden' }}>{children}</View>
       </ThemeProvider>
     </AppContext.Provider>
   );

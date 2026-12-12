@@ -92,6 +92,13 @@
         "description": "Where the brand's fonts are looked up. Defaults to the built-in catalogue, which designFromJson and brandFromJson both use."
       },
       {
+        "name": "designCheck",
+        "type": "DesignCheckOption",
+        "required": false,
+        "default": "true",
+        "description": "Development only (never in a production build): checks the rendered screen against the\nlayout rules and shows a pill with what breaks them (web; console warnings on native).\n`false` switches it off; `{ ignore: ['font-sizes'] }` skips rules. Silence one part of\nthe screen with `data-design-ignore=\"rule\"` on it."
+      },
+      {
         "name": "fallback",
         "type": "ReactNode",
         "required": false,
@@ -125,6 +132,12 @@
     ],
     "description": "Puts a brand's design under every appgenome component below it: theme,\nfonts (loaded before first paint, with a timeout) and the logo and photo\nthe brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral\ngrey, so it is clear no design has been chosen yet.",
     "source": "src/runtime/AppgenomeProvider.tsx"
+  },
+  "auditDom": {
+    "kind": "function",
+    "props": [],
+    "description": "Audits what is rendered under `root` against the layout rules and returns what\nbreaks them. Runs in a browser (or a DOM): it reads real layout, so in a DOM\nwithout layout (happy-dom, jsdom) only the rules you stub rects for can fire.\n\nSilence a rule for a part of the screen with `data-design-ignore=\"rule-a rule-b\"`\n(or `*`) on an ancestor; `data-design-scope` marks a nested screen (a preview\nphone) that counts its own main button. Nodes under `data-design-check` (the\noverlay itself) are never audited.",
+    "source": "src/runtime/design-audit.ts"
   },
   "useTheme": {
     "kind": "hook",

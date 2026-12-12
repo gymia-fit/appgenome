@@ -18,6 +18,7 @@ import { useTheme } from '../../runtime/theme';
 import { weightFix } from '../../runtime/fonts';
 import type { UiTokens } from '../../engine/design-rules';
 import { useMeasuredWidth } from './measure';
+import { DesignScope, useDesignKind } from '../../runtime/design-registry';
 
 export type Space = keyof UiTokens['space'];
 
@@ -149,6 +150,8 @@ export const Page = ({
 }) => {
   const theme = useTheme();
   const [refreshing, setRefreshing] = useState(false);
+  // A Page is one screen for the design check (one main button per screen).
+  const [scope] = useState(() => ({}));
   const floats = !!fab || !!snackbar;
   // Room for what floats over the end of the content: the fab and a one-line snackbar, with their gaps.
   const clear = (fab ? theme.ui.fab + theme.ui.space.stack : 0) + (snackbar ? theme.ui.hit + theme.ui.space.inline + theme.ui.space.stack : 0);
@@ -174,28 +177,30 @@ export const Page = ({
     </ScrollView>
   );
   // No slots: just the scroll view, as before.
-  if (!floats && !footer) return scroll;
+  if (!floats && !footer) return <DesignScope.Provider value={scope}>{scroll}</DesignScope.Provider>;
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <View style={{ flex: 1 }}>
-        {scroll}
-        {floats ? (
-          // One column pinned above the footer: the fab on top, the snackbar under it, so neither covers the other.
-          <View
-            pointerEvents="box-none"
-            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: theme.ui.space.gutter, gap: theme.ui.space.stack, zIndex: theme.ui.z.overlay }}
-          >
-            {fab ? (
-              <View pointerEvents="box-none" style={{ alignSelf: 'flex-end' }}>
-                {fab}
-              </View>
-            ) : null}
-            {snackbar ? <StackedFloat.Provider value>{snackbar}</StackedFloat.Provider> : null}
-          </View>
-        ) : null}
+    <DesignScope.Provider value={scope}>
+      <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+        <View style={{ flex: 1 }}>
+          {scroll}
+          {floats ? (
+            // One column pinned above the footer: the fab on top, the snackbar under it, so neither covers the other.
+            <View
+              pointerEvents="box-none"
+              style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: theme.ui.space.gutter, gap: theme.ui.space.stack, zIndex: theme.ui.z.overlay }}
+            >
+              {fab ? (
+                <View pointerEvents="box-none" style={{ alignSelf: 'flex-end' }}>
+                  {fab}
+                </View>
+              ) : null}
+              {snackbar ? <StackedFloat.Provider value>{snackbar}</StackedFloat.Provider> : null}
+            </View>
+          ) : null}
+        </View>
+        {footer}
       </View>
-      {footer}
-    </View>
+    </DesignScope.Provider>
   );
 };
 
@@ -312,6 +317,14 @@ export const Grid = <T,>({
   );
 };
 
+/** react-native-web turns dataSet into data-* attributes; native ignores it. One object per kind, so props keep their identity. */
+const KIND_DATA = {
+  primary: { dataSet: { kind: 'primary' } },
+  secondary: { dataSet: { kind: 'secondary' } },
+  ghost: { dataSet: { kind: 'ghost' } },
+  danger: { dataSet: { kind: 'danger' } },
+} as const;
+
 export const Button = ({
   label,
   onPress,
@@ -327,6 +340,8 @@ export const Button = ({
   style?: StyleProp<ViewStyle>;
 }) => {
   const theme = useTheme();
+  // Development on native: count the screen's main buttons (the web reads data-kind from the DOM instead).
+  useDesignKind(kind, label);
   const bg = kind === 'primary' ? theme.colors.accent : kind === 'danger' ? theme.colors.danger : kind === 'secondary' ? theme.colors.surfaceAlt : 'transparent';
   const onDanger = contrastRatio(theme.colors.surface, theme.colors.danger) >= contrastRatio(theme.colors.text, theme.colors.danger) ? theme.colors.surface : theme.colors.text;
   const fg = kind === 'primary' ? theme.colors.onAccent : kind === 'danger' ? onDanger : kind === 'secondary' ? theme.colors.text : theme.colors.accentText;
@@ -336,6 +351,8 @@ export const Button = ({
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
+      // The web marks the kind (data-kind) so the design check can count the screen's main buttons.
+      {...KIND_DATA[kind]}
       style={({ pressed }) => [
         {
           backgroundColor: bg,

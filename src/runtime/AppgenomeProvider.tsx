@@ -13,6 +13,7 @@ import { useReduceMotion } from './a11y';
 import { ThemeProvider, themeFrom } from './theme';
 import { StringsContext, type LibraryStrings } from './strings';
 import { AppFrame, type Frame } from '../archetypes/ui/overlay';
+import { DesignCheckHost, type DesignCheckOption } from './design-check-host';
 
 /** The hero's stand-in when no photo was given: an empty source draws the hero's own surface colour. */
 const NO_IMAGE: ImageSourcePropType = { uri: '' };
@@ -23,7 +24,7 @@ const NO_IMAGE: ImageSourcePropType = { uri: '' };
  * the brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral
  * grey, so it is clear no design has been chosen yet.
  */
-export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback = null, frame = 'full', catalog = fitnessCatalog, strings, children }: {
+export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback = null, frame = 'full', catalog = fitnessCatalog, strings, designCheck = true, children }: {
   /** From createBrand() or brandFromJson(). Leave out for the grey skeleton. */
   brand?: AppSpec;
   /** Dress the brand for the hour and the weather (see ambientise). Leave out to keep the brand as it is. */
@@ -44,6 +45,13 @@ export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback
   catalog?: Catalog;
   /** The library's own words (Undo, Cancel, Close…), in your language or voice. Anything left out keeps its default; nested providers inherit. */
   strings?: Partial<LibraryStrings>;
+  /**
+   * Development only (never in a production build): checks the rendered screen against the
+   * layout rules and shows a pill with what breaks them (web; console warnings on native).
+   * `false` switches it off; `{ ignore: ['font-sizes'] }` skips rules. Silence one part of
+   * the screen with `data-design-ignore="rule"` on it.
+   */
+  designCheck?: DesignCheckOption;
   children: ReactNode;
 }) => {
   const brand = useMemo(() => given ?? skeletonBrand(), [given]);
@@ -59,7 +67,9 @@ export const AppgenomeProvider = ({ brand: given, ambient, logo, photo, fallback
   return (
     <AppContext.Provider value={app}>
       <StringsContext.Provider value={words}>
-        <ThemeProvider theme={theme}>{frame === 'phone' ? <AppFrame>{children}</AppFrame> : children}</ThemeProvider>
+        <ThemeProvider theme={theme}>
+          <DesignCheckHost option={designCheck}>{frame === 'phone' ? <AppFrame>{children}</AppFrame> : children}</DesignCheckHost>
+        </ThemeProvider>
       </StringsContext.Provider>
     </AppContext.Provider>
   );

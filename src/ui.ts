@@ -10,6 +10,8 @@ export { LIBRARY_STRINGS, useStrings, type LibraryStrings } from './runtime/stri
 export type { Catalog } from './engine/catalog';
 export type { Frame } from './archetypes/ui/overlay';
 export { AppgenomeProvider } from './runtime/AppgenomeProvider';
+export { auditDom, DESIGN_RULES, type AuditOptions, type DesignFinding, type DesignRule, type DesignRuleId } from './runtime/design-audit';
+export type { DesignCheckOption } from './runtime/design-check-host';
 export { useTheme, type Theme } from './runtime/theme';
 export type { AppSpec } from './engine/spec';
 

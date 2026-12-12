@@ -21,6 +21,7 @@ import { memberContext } from '../domain/fitness/insights';
 import { findFont } from '../engine/catalog';
 import { useFaces } from './fonts';
 import { useReduceMotion } from './a11y';
+import { DesignCheckHost } from './design-check-host';
 
 /**
  * One runtime renders every generated app. The spec picks the navigation
@@ -81,24 +82,26 @@ export const AppRuntime = ({
       <AppContext.Provider value={app}>
         <ThemeProvider theme={theme}>
           <StatusBar style={shown.brand.scheme === 'dark' ? 'light' : 'dark'} />
-          <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-            {!fontsReady ? null : view === 'gallery' ? (
-              <ComponentGallery />
-            ) : Nav ? (
-              <NavProvider
-                // First run opens the welcome flow; a deep link wins.
-                key={onboarded ? 'app' : 'welcome'}
-                initial={spec.navigation.destinations[0] ?? fitnessCatalog.homeIntent}
-                open={initialScreen && spec.screens[initialScreen] ? initialScreen : !onboarded && spec.screens.welcome ? 'welcome' : undefined}
-                openParams={initialParams}
-                roots={spec.navigation.destinations}
-              >
-                <Nav />
-              </NavProvider>
-            ) : (
-              <Txt>Unknown navigation “{spec.navigation.archetype}”</Txt>
-            )}
-          </View>
+          <DesignCheckHost>
+            <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+              {!fontsReady ? null : view === 'gallery' ? (
+                <ComponentGallery />
+              ) : Nav ? (
+                <NavProvider
+                  // First run opens the welcome flow; a deep link wins.
+                  key={onboarded ? 'app' : 'welcome'}
+                  initial={spec.navigation.destinations[0] ?? fitnessCatalog.homeIntent}
+                  open={initialScreen && spec.screens[initialScreen] ? initialScreen : !onboarded && spec.screens.welcome ? 'welcome' : undefined}
+                  openParams={initialParams}
+                  roots={spec.navigation.destinations}
+                >
+                  <Nav />
+                </NavProvider>
+              ) : (
+                <Txt>Unknown navigation “{spec.navigation.archetype}”</Txt>
+              )}
+            </View>
+          </DesignCheckHost>
         </ThemeProvider>
       </AppContext.Provider>
     </CoreContext.Provider>

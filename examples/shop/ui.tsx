@@ -57,7 +57,8 @@ export const ProductCard = ({ product }: { product: Product }) => {
       }
     >
       <View style={{ gap: theme.ui.space.hairline }}>
-        <Txt variant="headline" numberOfLines={1}>{product.name}</Txt>
+        {/* Two lines: a name is never cut off (design check: truncated). */}
+        <Txt variant="headline" numberOfLines={2}>{product.name}</Txt>
         <ShopPrice amount={product.price} compareAt={product.compareAt} />
       </View>
     </Card>

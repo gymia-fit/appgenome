@@ -177,10 +177,18 @@ export const Pill = ({ label, active, onPress, tone }: { label: string; active?:
 };
 
 export const Link = ({ label, onPress, size = 14, active }: { label: string; onPress: () => void; size?: number; active?: boolean }) => {
-  const { C } = useSite();
+  const { C, theme } = useSite();
   const [hover, setHover] = useState(false);
   return (
-    <Pressable onPress={onPress} onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)} accessibilityRole="link" aria-current={active ? 'page' : undefined}>
+    <Pressable
+      onPress={onPress}
+      onHoverIn={() => setHover(true)}
+      onHoverOut={() => setHover(false)}
+      accessibilityRole="link"
+      aria-current={active ? 'page' : undefined}
+      // The touch area is the hit size (rule hit-area), like the library's Tap; the text stays its size inside.
+      style={{ minHeight: theme.ui.hit, minWidth: theme.ui.hit, justifyContent: 'center', alignSelf: 'flex-start' }}
+    >
       <T size={size} color={hover || active ? C.text : C.muted} bold={active}>
         {label}
       </T>

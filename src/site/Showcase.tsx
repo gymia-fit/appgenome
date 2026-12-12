@@ -19,6 +19,8 @@ const SKELETON = 'skeleton';
 /** A device mock-up: an iPhone-sized frame with its bezel and corner. */
 const PHONE_W = 360;
 const PHONE_RATIO = 2.05;
+/** react-native-web renders this as data-design-scope: the phone counts as its own screen. */
+const PHONE_SCOPE = { dataSet: { designScope: 'showcase' } };
 const PHONE_BEZEL = 10;
 const PHONE_CORNER = 44;
 const LOGO = 64;
@@ -132,7 +134,8 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
           <Link label="Get this JSON from an AI model →" onPress={() => onOpenDocs('docs/generate')} />
         </View>
 
-        <View style={[s.phone, { width: phoneW, height: Math.round(phoneW * PHONE_RATIO) }]}>
+        {/* The phone is its own app: the design check counts its screen apart from the page's. */}
+        <View {...PHONE_SCOPE} style={[s.phone, { width: phoneW, height: Math.round(phoneW * PHONE_RATIO) }]}>
           <AppRuntime key={`${id}:${spec.fingerprint}`} spec={spec} logo={logo} photo={photo} />
         </View>
 
