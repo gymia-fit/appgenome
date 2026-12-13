@@ -34,11 +34,15 @@ describe('the website is an App Genome app', () => {
 
 describe('site logo', () => {
   it('a shuffled site gets a different logo; the same brand always the same one', async () => {
-    const { markOf } = await import('../src/site/mark');
+    const { logoFor } = await import('../src/engine/logo');
     const { shuffleLibrary } = await import('../src/library/engine');
-    const marks = Array.from({ length: 12 }, (_, i) => JSON.stringify(markOf(shuffleLibrary(i + 2).fingerprint)));
+    const markOf = (seed: number) => {
+      const spec = shuffleLibrary(seed);
+      return logoFor(spec.fingerprint, spec.brand.vector);
+    };
+    const marks = Array.from({ length: 12 }, (_, i) => JSON.stringify(markOf(i + 2)));
     expect(new Set(marks).size).toBeGreaterThanOrEqual(8);
-    expect(markOf(shuffleLibrary(5).fingerprint)).toEqual(markOf(shuffleLibrary(5).fingerprint));
+    expect(markOf(5)).toEqual(markOf(5));
     // Twelve whole-library shuffles: seconds alone, longer when every test file runs at once.
   }, 30_000);
 });

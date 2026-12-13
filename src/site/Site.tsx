@@ -97,8 +97,9 @@ const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: 
   const guide = docs !== null && GUIDE_IDS.includes(docs);
 
   return (
-    <ScrollView ref={scroller} style={{ flex: 1, backgroundColor: C.bg }}>
-      <View role="banner" style={{ borderBottomWidth: line, borderBottomColor: C.border, backgroundColor: C.bg, zIndex: 10 }}>
+    <ScrollView ref={scroller} style={{ flex: 1, backgroundColor: C.bg }} stickyHeaderIndices={[0]}>
+      {/* Stays on top as the page scrolls; on the web the page shows through, blurred (glass). */}
+      <View role="banner" style={[{ borderBottomWidth: line, borderBottomColor: C.border, backgroundColor: web ? `${C.bg}d9` : C.bg, zIndex: 10 }, web ? ({ backdropFilter: 'saturate(1.4) blur(14px)', WebkitBackdropFilter: 'saturate(1.4) blur(14px)' } as object) : null]}>
         <SkySweep />
         <View style={bar}>
           {/* Wraps on a phone, so the chips never run past the screen edge. */}

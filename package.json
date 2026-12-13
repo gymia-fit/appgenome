@@ -17,6 +17,7 @@
     "example:minimal": "tsx examples/minimal/coffee.ts",
     "docs": "tsx scripts/docs.ts",
     "usage": "tsx scripts/usage.ts",
+    "logos": "tsx scripts/example-logos.ts",
     "design-check": "tsx scripts/design-check.ts",
     "design-lint": "tsx scripts/design-lint.ts",
     "platform-matrix": "tsx scripts/platform-matrix.ts"

@@ -286,6 +286,15 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
   // Hidden connector: a long line (an SVG path: a graph edge, a timeline, a chart link)
   // with stretches drawn under an opaque block. Sampled along its length; whatever is on
   // top at a sample point, if it is not the drawing or behind it, hides the line there.
+  /** A bar that stays put while the page scrolls (position sticky or fixed): content passes under it by design. */
+  const floating = (el: Element): boolean => {
+    for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
+      const pos = getComputedStyle(n).position;
+      if (pos === 'sticky' || pos === 'fixed') return true;
+    }
+    return false;
+  };
+
   if (on('connector-hidden')) {
     const minLength = P('connector-hidden', 'minLength', 48);
     const maxHidden = P('connector-hidden', 'maxHidden', 8);
@@ -315,7 +324,7 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
         const p = path.getPointAtLength(d).matrixTransform(ctm);
         if (p.x < box.left || p.y < box.top || p.x >= box.right || p.y >= box.bottom || p.x >= vw || p.y >= vh) continue;
         const top = document.elementFromPoint(p.x, p.y);
-        if (!top || svg.contains(top) || top.contains(svg) || outside(top)) continue;
+        if (!top || svg.contains(top) || top.contains(svg) || outside(top) || floating(top)) continue;
         // Something drawn over the line: hidden if it, or a box it sits in above the drawing, is opaque.
         let hides = false;
         for (let n: Element | null = top; n && !n.contains(svg); n = n.parentElement) if (opaque(n)) hides = true;
@@ -346,7 +355,8 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
         if ((t.textContent ?? '').trim().length <= 24 && t.getBoundingClientRect().height > lh * 1.5) add('anatomy', el, `${q(label(el))} has its label on two lines`, `${label(el)}: label on two lines`);
       }
     }
-    if ((r.width < hit || r.height < hit) && r.width * r.height > 0) {
+    // Half a pixel of slack: a box moving on a fractional transform measures 43.999 for 44.
+    if ((r.width < hit - 0.5 || r.height < hit - 0.5) && r.width * r.height > 0) {
       const name = label(el) || el.getAttribute('role') || el.tagName.toLowerCase();
       add('tap-target', el, `${q(name)} is ${Math.round(r.width)} x ${Math.round(r.height)}, under ${hit} x ${hit}`, `${name} ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
@@ -483,6 +493,8 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
       // A hover card is drawn over what is under it on purpose, and goes when the pointer leaves.
       if (a.el.closest('[role=tooltip]') || b.el.closest('[role=tooltip]')) continue;
+      // A sticky header over scrolling content: the content passes under it on purpose.
+      if (floating(a.el) !== floating(b.el)) continue;
       const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
       const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       if (w > overlap && h > overlap && getComputedStyle(a.el).position !== 'absolute' && getComputedStyle(b.el).position !== 'absolute')
