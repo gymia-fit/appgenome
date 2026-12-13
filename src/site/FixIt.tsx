@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, Text, View, type TextStyle } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Platform, ScrollView, Text, View, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Inbox, ShoppingCart } from 'lucide-react-native';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { findFont } from '../engine/catalog';
 import { contrastRatio } from '../engine/color';
@@ -13,9 +12,11 @@ import { useFaces } from '../runtime/fonts';
 import { themeFrom, type Theme } from '../runtime/theme';
 import { BROKEN as B } from './broken';
 import { Btn, T, usePreviewPlatform, useSite } from './chrome';
+import { MiniApp, PREVIEW_EMS } from './MiniApp';
+import { Themed } from './Themed';
 
 /**
- * Before and after: a hand-made screen that breaks seven design rules, and the
+ * Before and after: the hero's screen with its theme broken on seven rules, and the
  * network that repairs it. Press Fix it and each broken rule lights up, moves
  * its tokens, the tokens reach the components that read them, and the screen
  * is redrawn with the generated value. Same brand as the page around it.
@@ -43,8 +44,7 @@ const PARTS = [...new Set(FIXES.flatMap((f) => f.parts))];
 const STAGES = 4;
 const STEP_MS = 240;
 const DONE = FIXES.length * STAGES;
-/** The phone's width and the narrowest the network gets, in body-text lines. */
-const PHONE_EMS = 21;
+/** The narrowest the network gets, and when it sits beside the phone, in body-text lines. */
 const ROW_EMS = 52;
 const NET_EMS = 30;
 
@@ -90,7 +90,7 @@ export const FixIt = ({ spec }: { spec: AppSpec }) => {
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[{ gap: sp.section }, wide && { flexDirection: 'row', alignItems: 'flex-start' }]}>
       <View style={{ alignItems: 'center', gap: sp.stack }}>
-        <BrokenApp t={app} fixed={fixed} width={em * PHONE_EMS} />
+        <BrokenApp spec={spec} fixed={fixed} width={em * PREVIEW_EMS} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.stack }}>
           <Btn label={tick >= DONE ? 'Break it again' : running ? 'Fixing…' : 'Fix it'} onPress={press} />
           <T role="caption" bold color={broken === 0 ? C.ok : C.bad}>{broken === 0 ? 'All rules pass' : `${broken} rules broken`}</T>
@@ -224,131 +224,65 @@ const Log = ({ t, spec, current, fixed }: { t: Theme; spec: AppSpec; current: nu
 
 /* ---------------------------- the broken app ---------------------------- */
 
-type Role = 'label' | 'number' | 'headline' | 'caption' | 'button';
-const THEME_ROLE: Readonly<Record<Role, keyof Theme['type']>> = { label: 'label', number: 'number', headline: 'headline', caption: 'caption', button: 'label' };
 /** The design check would flag this screen; it is broken on purpose. */
-const IGNORE = { dataSet: { designIgnore: '*', designReason: 'A deliberately broken screen that shows what the rules catch', designScope: 'preview' } };
+const IGNORE = { dataSet: { designIgnore: '*', designReason: 'A deliberately broken screen that shows what the rules catch' } };
+
+const FACES: Readonly<Record<keyof Theme['type'], string>> = {
+  display: B.serif, title: B.serif, number: B.serif, stat: B.serif,
+  body: B.typewriter, headline: B.typewriter, caption: B.typewriter,
+  label: B.comic, micro: B.comic,
+};
+/** Broken line height: barely taller than the text. */
+const CRAMPED = 1.05;
+const MUTED_ROLES: ReadonlySet<string> = new Set(['label', 'caption', 'micro']);
 
 /**
- * The same small todo screen as the hero, drawn by hand. Each value is the
- * broken one until its rule is fixed, then the theme's.
+ * The generated theme with every rule not yet fixed broken again. With all
+ * seven fixed it is the generated theme itself, so the screen ends identical
+ * to the hero's.
  */
-const BrokenApp = ({ t, fixed, width }: { t: Theme; fixed: ReadonlySet<FixId>; width: number }) => {
-  const [on, setOn] = useState(true);
-  const [chip, setChip] = useState('Work');
+const breakTheme = (t: Theme, fixed: ReadonlySet<FixId>): Theme => {
+  if (fixed.size === FIXES.length) return t;
   const has = (id: FixId) => fixed.has(id);
-  const contrast = has('contrast');
-  const accents = has('accent-budget');
-  const grid = has('grid-4pt');
-  const round = has('nested-radius');
-  const big = has('tap-target');
-
-  const bg = contrast ? t.colors.bg : B.bg;
-  const surface = contrast ? t.colors.surface : B.surface;
-  const ink = contrast ? t.colors.text : B.text;
-  const muted = contrast ? t.colors.textMuted : B.muted;
-  const accent = (k: keyof typeof B.accent) => (accents ? t.colors.accent : B.accent[k]);
-  const onAccent = accents ? t.colors.onAccent : B.onAccent;
-  const line = accents ? t.colors.border : B.border;
-  const lineW = accents ? t.system.border.width : B.borderWidth;
-
-  const text = (role: Role, color: string = ink): TextStyle => {
-    const r = t.type[THEME_ROLE[role]];
-    return {
-      color,
-      fontSize: has('tiny-text') ? r.fontSize : B.size[role],
-      lineHeight: has('tiny-text') ? r.lineHeight : undefined,
-      fontFamily: has('font-families') ? r.fontFamily : Platform.select({ web: B.family[role], default: undefined }),
-      fontWeight: has('font-families') ? r.fontWeight : B.weight[role],
-    };
+  const colors = {
+    ...t.colors,
+    ...(has('contrast') ? {} : { bg: B.bg, surface: B.surface, surfaceAlt: B.surfaceAlt, text: B.text, textMuted: B.muted }),
+    ...(has('accent-budget') ? {} : { accent: B.accent.button, accentSoft: B.accent.chip, accentText: B.accent.progress, onAccent: B.onAccent, success: B.accent.switch, border: B.border }),
+  } as Theme['colors'];
+  const type = Object.fromEntries(
+    (Object.entries(t.type) as [keyof Theme['type'], TextStyle][]).map(([role, st]) => [
+      role,
+      {
+        ...st,
+        color: MUTED_ROLES.has(role) ? colors.textMuted : colors.text,
+        ...(has('tiny-text') ? {} : { fontSize: B.size[role], lineHeight: Math.round(B.size[role] * CRAMPED) }),
+        ...(has('font-families') || Platform.OS !== 'web' ? {} : { fontFamily: FACES[role] }),
+      },
+    ]),
+  ) as Theme['type'];
+  const ui = {
+    ...t.ui,
+    ...(has('tap-target') ? {} : { hit: B.hit.button }),
+    ...(has('grid-4pt') ? {} : { space: B.space }),
   };
+  const size = has('tap-target') ? t.system.size : { ...t.system.size, touch: B.hit.button, button: B.hit.button, chip: B.hit.chip, row: B.hit.row, row2: B.hit.row, input: B.hit.input };
+  const shape = has('nested-radius') ? t.shape : { ...t.shape, ...B.radius };
+  const surface = (level: 0 | 1 | 2 | 3 = 1) => ({
+    ...t.surface(level),
+    backgroundColor: level > 1 ? colors.surfaceAlt : colors.surface,
+    ...(has('accent-budget') ? {} : { borderWidth: B.borderWidth, borderColor: B.border }),
+  });
+  return { ...t, colors, type, ui, shape, surface, system: { ...t.system, colors, size } };
+};
 
-  const card = { backgroundColor: surface, borderWidth: lineW, borderColor: line, borderRadius: round ? t.shape.surface : B.radius.card, padding: grid ? t.ui.space.inset : B.space.card };
-  const rowH = big ? t.ui.hit : B.hit.row;
-
+/** The hero's own screen, drawn through a theme that is broken until each rule is fixed. */
+const BrokenApp = ({ spec, fixed, width }: { spec: AppSpec; fixed: ReadonlySet<FixId>; width: number }) => {
+  const adjust = useCallback((t: Theme) => breakTheme(t, fixed), [fixed]);
   return (
-    <View {...IGNORE} style={{ width, maxWidth: '100%', backgroundColor: bg, borderRadius: t.shape.surface, overflow: 'hidden', padding: grid ? t.ui.space.gutter : B.space.page, gap: grid ? t.ui.space.stack : B.space.between }}>
-      <View style={[card, { gap: grid ? t.ui.space.inline : B.space.gap }]}>
-        <Text style={text('label', muted)}>Today</Text>
-        <Text style={text('number')}>4 of 5 done</Text>
-        <View style={{ height: t.ui.track.thin, borderRadius: round ? t.ui.track.thin : 0, backgroundColor: contrast ? t.colors.surfaceAlt : B.surface }}>
-          <View style={{ width: '80%', height: '100%', borderRadius: round ? t.ui.track.thin : 0, backgroundColor: accent('progress') }} />
-        </View>
-      </View>
-
-      <View style={{ flexDirection: 'row', gap: grid ? t.ui.space.inline : B.space.gap }}>
-        {['Work', 'Home'].map((x) => {
-          const sel = chip === x;
-          return (
-            <Text
-              key={x}
-              accessibilityRole="button"
-              onPress={() => setChip(x)}
-              style={[
-                text('caption', sel ? onAccent : ink),
-                {
-                  minHeight: big ? t.ui.hit : B.hit.chip, lineHeight: big ? t.ui.hit : B.hit.chip, paddingHorizontal: grid ? t.ui.space.stack : B.space.card,
-                  borderRadius: round ? t.shape.chip : B.radius.chip, borderWidth: lineW, borderColor: sel ? accent('chip') : line,
-                  backgroundColor: sel ? accent('chip') : surface, overflow: 'hidden',
-                },
-              ]}
-            >
-              {x}
-            </Text>
-          );
-        })}
-      </View>
-
-      <View style={[card, { padding: 0, borderRadius: round ? t.shape.surface : B.radius.list, overflow: 'hidden' }]}>
-        <ListLine icon={Inbox} title="Inbox" sub="3 tasks" h={rowH} pad={grid ? t.ui.space.inset : B.space.row} gap={grid ? t.ui.space.stack : B.space.gap} ink={ink} muted={muted} text={text} />
-        <View style={{ height: lineW, backgroundColor: line }} />
-        <ListLine
-          icon={ShoppingCart} title="Groceries" sub="1 due today" h={rowH} pad={grid ? t.ui.space.inset : B.space.cardAlt} gap={grid ? t.ui.space.stack : B.space.card} ink={ink} muted={muted} text={text}
-          trailing={<Text style={[text('caption', onAccent), { backgroundColor: accent('badge'), minWidth: t.ui.dot * 3, textAlign: 'center', borderRadius: round ? t.shape.badge : 0, overflow: 'hidden' }]}>1</Text>}
-        />
-      </View>
-
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: rowH }}>
-        <Text style={text('headline')}>Reminders</Text>
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: on }}
-          onPress={() => setOn((v) => !v)}
-          style={{
-            width: big ? t.ui.hit * 1.2 : B.hit.switchW, height: big ? t.ui.hit * 0.7 : B.hit.switchH, padding: big ? t.ui.space.hairline * 2 : 0,
-            borderRadius: round ? t.ui.hit : 0, backgroundColor: on ? accent('switch') : muted, alignItems: on ? 'flex-end' : 'flex-start', justifyContent: 'center',
-          }}
-        >
-          <View style={{ height: '100%', aspectRatio: 1, borderRadius: round ? t.ui.hit : 0, backgroundColor: contrast ? t.colors.surface : B.onAccent }} />
-        </Pressable>
-      </View>
-
-      <Text
-        accessibilityRole="button"
-        style={[
-          text('button', onAccent),
-          {
-            minHeight: big ? t.ui.hit : B.hit.button, lineHeight: big ? t.ui.hit : B.hit.button, textAlign: 'center',
-            borderRadius: round ? t.shape.button : B.radius.button, backgroundColor: accent('button'), overflow: 'hidden',
-          },
-        ]}
-      >
-        Add a task
-      </Text>
+    <View {...IGNORE}>
+      <Themed spec={spec} width={width} adjust={adjust}>
+        <MiniApp />
+      </Themed>
     </View>
   );
 };
-
-const ListLine = ({ icon: I, title, sub, h, pad, gap, ink, muted, text, trailing }: {
-  icon: typeof Inbox; title: string; sub: string; h: number; pad: number; gap: number; ink: string; muted: string;
-  text: (role: Role, color?: string) => TextStyle; trailing?: ReactNode;
-}) => (
-  <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: h, paddingHorizontal: pad, paddingVertical: pad / 2, gap }}>
-    <I color={ink} size={h * 0.55} />
-    <View style={{ flex: 1 }}>
-      <Text style={text('headline')}>{title}</Text>
-      <Text style={text('caption', muted)}>{sub}</Text>
-    </View>
-    {trailing}
-  </View>
-);

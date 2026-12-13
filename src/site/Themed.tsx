@@ -6,7 +6,7 @@ import { AppContext } from '../runtime/app-context';
 import { copyFor } from '../runtime/copy';
 import { useFaces } from '../runtime/fonts';
 import { findFont } from '../engine/catalog';
-import { ThemeProvider, themeFrom } from '../runtime/theme';
+import { ThemeProvider, themeFrom, type Theme } from '../runtime/theme';
 import { personalise } from '../engine/personalise';
 import { useReduceMotion } from '../runtime/a11y';
 import { specFor } from '../engine/platform-spec';
@@ -23,12 +23,21 @@ const PREVIEW_SCOPE = { dataSet: { designScope: 'preview' } };
  * (no logo: the brand's monogram; no photo: an empty slot), drawn for the platform the
  * site's switch shows.
  */
-export const Themed = ({ spec: given, children, width = PREVIEW_WIDTH, logo, photo }: { spec: AppSpec; children: ReactNode; width?: number; logo?: ImageSourcePropType; photo?: ImageSourcePropType }) => {
+export const Themed = ({ spec: given, children, width = PREVIEW_WIDTH, logo, photo, adjust }: {
+  spec: AppSpec;
+  children: ReactNode;
+  width?: number;
+  logo?: ImageSourcePropType;
+  photo?: ImageSourcePropType;
+  /** Changes the generated theme before it is used (the landing's before-and-after breaks it on purpose). */
+  adjust?: (theme: Theme) => Theme;
+}) => {
   const platform = usePreviewPlatform();
   const spec = useMemo(() => specFor(given, platform), [given, platform]);
   // The same pipeline as the page and AppgenomeProvider: the system's reduce-motion setting wins.
   const reduceMotion = useReduceMotion();
-  const theme = useMemo(() => themeFrom(personalise(spec, { reduceMotion }), fitnessCatalog), [spec, reduceMotion]);
+  const generated = useMemo(() => themeFrom(personalise(spec, { reduceMotion }), fitnessCatalog), [spec, reduceMotion]);
+  const theme = useMemo(() => (adjust ? adjust(generated) : generated), [generated, adjust]);
   const pairing = findFont(fitnessCatalog, spec.tokens.font);
   // Load this brand's faces; render meanwhile with fallbacks (they swap in).
   useFaces(pairing ? [pairing.display.family, pairing.body.family] : ['inter']);
