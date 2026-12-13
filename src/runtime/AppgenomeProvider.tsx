@@ -18,6 +18,7 @@ import { StringsContext, type LibraryStrings } from './strings';
 import { AppFrame, type Frame } from '../archetypes/ui/overlay';
 import { DesignCheckHost, type DesignCheckOption } from './design-check-host';
 import { RulesContext } from './rules-context';
+import { DirectionRoot } from './direction';
 import { legacyDesignCheck, mergeRuleConfigs, resolveRules, type RuleConfig } from '../rules/config';
 
 /** The hero's stand-in when no photo was given: an empty source draws the hero's own surface colour. */
@@ -100,7 +101,9 @@ export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform
             <ScrollbarScopeContext.Provider value>
               {scrollScope !== undefined ? <ScrollbarStyle scope={scrollScope} /> : null}
               <DesignCheckHost option={designCheck} resolved={resolved}>
-                {frame === 'phone' ? <AppFrame scope={scrollScope ? scrollbarScope(scrollScope) : undefined}>{children}</AppFrame> : children}
+                <DirectionRoot direction={theme.direction}>
+                  {frame === 'phone' ? <AppFrame scope={scrollScope ? scrollbarScope(scrollScope) : undefined}>{children}</AppFrame> : children}
+                </DirectionRoot>
               </DesignCheckHost>
             </ScrollbarScopeContext.Provider>
           </RulesContext.Provider>

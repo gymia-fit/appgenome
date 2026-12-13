@@ -186,6 +186,12 @@ const facts = (spec: AppSpec): [string, string][] => [
   ['Depth', spec.tokens.elevation],
   ['Motion', spec.tokens.motion],
   ['Light or dark', spec.brand.scheme],
+  // Brand facts beyond the look: shown only when the brand file sets them.
+  ...(spec.brand.secondary ? [['Second colour', spec.brand.secondary] as [string, string]] : []),
+  ...(spec.tokens.contrast ? [['Contrast', `WCAG ${spec.tokens.contrast}`] as [string, string]] : []),
+  ...(spec.tokens.minText ? [['Smallest text', `${spec.tokens.minText} px`] as [string, string]] : []),
+  ...(spec.brand.locale ? [['Language', `${spec.brand.locale}${spec.tokens.direction === 'rtl' ? ', right to left' : ''}`] as [string, string]] : []),
+  ...(spec.brand.voice ? [['Voice', spec.brand.voice] as [string, string]] : []),
 ];
 
 const InputCard = ({ name, logo, active, onPress }: { name: string; logo?: ImageSourcePropType; active: boolean; onPress: () => void }) => {

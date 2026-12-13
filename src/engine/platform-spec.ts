@@ -13,7 +13,9 @@ import type { AppSpec } from './spec';
 /** Every platform's genome for a spec, from its own genome; pins are kept wherever a platform's rules allow them. */
 export const withPlatforms = (spec: AppSpec, pins?: Genome): AppSpec => {
   const base = completeGenome(spec.components, spec.tokens);
-  const platforms = Object.fromEntries(PLATFORMS.map((p) => [p, platformGenome(base, spec.tokens, p, pins)])) as Record<DesignPlatform, Genome>;
+  // Only the platforms the brand ships on (brand.json platforms); all three when it names none.
+  const targets = spec.brand.platforms ?? PLATFORMS;
+  const platforms = Object.fromEntries(targets.map((p) => [p, platformGenome(base, spec.tokens, p, pins)])) as Partial<Record<DesignPlatform, Genome>>;
   return { ...spec, components: base, platforms };
 };
 

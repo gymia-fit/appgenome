@@ -3,6 +3,7 @@ import { fitnessCatalog } from '../domain/fitness/catalog';
 import type { Catalog } from '../engine/catalog';
 import { generateSpec } from '../engine/generate';
 import { withPlatforms } from '../engine/platform-spec';
+import { PLATFORMS } from '../engine/platform';
 import { BrandRuleSettingSchema, type AppSpec } from '../engine/spec';
 import { STYLE_DIMS, vec, type StyleVector } from '../engine/vector';
 
@@ -42,6 +43,10 @@ export const BRAND_PROFILES: readonly { id: string; label: string }[] = (fitness
 
 const unit = z.number().min(0, 'between 0 and 1').max(1, 'between 0 and 1');
 
+/** Font pairings and voices a brand may name (the catalog's own). */
+export const FONT_IDS = fitnessCatalog.fonts.map((f) => f.id) as [string, ...string[]];
+export const VOICE_IDS = fitnessCatalog.tones.map((t) => t.id) as [string, ...string[]];
+
 /**
  * The design half of a brand: only what drives the look (name, colour, scheme,
  * style), nothing about the business. Any app (a todo list, a shop) can be
@@ -55,6 +60,22 @@ const designShape = {
   vector: z.object(Object.fromEntries(STYLE_DIMS.map((d) => [d, unit])) as Record<(typeof STYLE_DIMS)[number], typeof unit>).strict(),
   /** Design rules this brand holds itself to: may only tighten the library's (raise a level, move a param within bounds). */
   rules: z.record(z.string(), BrandRuleSettingSchema).optional(),
+  /*
+   * Brand facts beyond the look. Each is optional and moves the whole chain when
+   * set (tokens, components, the network); absent, the app is drawn as before.
+   */
+  /** Where the app ships: each platform gets its native ground (sizes, motion, depth) and genome. */
+  platforms: z.array(z.enum(PLATFORMS)).min(1, 'at least one platform').refine((p) => new Set(p).size === p.length, 'each platform once').optional(),
+  /** A second brand colour: chips, selection and tonal buttons take its hue. */
+  secondary: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'a 6-digit hex colour like "#e4572e"').optional(),
+  /** A font pairing, instead of the one the vector picks. */
+  font: z.enum(FONT_IDS).optional(),
+  /** The brand's language: right-to-left languages mirror every row; prices and dates are written for it. */
+  locale: z.string().regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/, 'a language tag like "en" or "ar-EG"').optional(),
+  /** What the brand commits to: WCAG AA or AAA contrast, and the smallest text it shows (12 to 16 px). */
+  accessibility: z.object({ contrast: z.enum(['AA', 'AAA']).optional(), minText: z.number().int().min(12, 'at least 12').max(16, 'at most 16').optional() }).strict().optional(),
+  /** The brand's voice for the words the app says, instead of the one the vector picks. */
+  voice: z.enum(VOICE_IDS).optional(),
 };
 
 export const DesignBrandSchema = z.object(designShape).strict();
@@ -119,6 +140,16 @@ export const parseDesignBrandJson = (text: string): DesignBrandResult => {
   return { ok: false, errors: issuesOf(parsed.error) };
 };
 
+/** The brand facts beyond the look, as the generator reads them. Absent fields stay absent. */
+const factsOf = (brand: DesignBrand) => ({
+  ...(brand.secondary ? { secondary: brand.secondary as `#${string}` } : {}),
+  ...(brand.locale ? { locale: brand.locale } : {}),
+  ...(brand.accessibility ? { access: brand.accessibility } : {}),
+  ...(brand.font ? { font: brand.font } : {}),
+  ...(brand.voice ? { voice: brand.voice } : {}),
+  ...(brand.platforms ? { platforms: brand.platforms } : {}),
+});
+
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'brand';
 
 /**
@@ -137,6 +168,7 @@ export const brandFromJson = (brand: BrandJson, others: readonly AppSpec[] = [])
       vector: brand.vector as StyleVector,
       features: brand.features ?? {},
       profile: brand.profile ?? null,
+      ...factsOf(brand),
     },
     fitnessCatalog,
     others.length ? { others: [...others], diversityWeight: FLEET_DIVERSITY } : {},
@@ -175,6 +207,7 @@ export const designFromJson = (brand: DesignBrand): AppSpec =>
       vector: brand.vector as StyleVector,
       features: {},
       profile: null,
+      ...factsOf(brand),
     },
     DESIGN_CATALOG,
   ));
@@ -194,6 +227,12 @@ export const brandJsonOf = (spec: AppSpec): BrandJson => ({
   vector: spec.brand.vector,
   profile: spec.brand.profile,
   features: spec.brand.features,
+  ...(spec.brand.platforms ? { platforms: spec.brand.platforms } : {}),
+  ...(spec.brand.secondary ? { secondary: spec.brand.secondary } : {}),
+  ...(spec.brand.font ? { font: spec.brand.font } : {}),
+  ...(spec.brand.locale ? { locale: spec.brand.locale } : {}),
+  ...(spec.brand.access ? { accessibility: spec.brand.access } : {}),
+  ...(spec.brand.voice ? { voice: spec.brand.voice } : {}),
 });
 
 /**
@@ -232,7 +271,13 @@ Reply with ONE JSON object and nothing else. Schema:
   "scheme": "light" | "dark" | null, null unless the brand is clearly one of them,
   "vector": {
 ${VECTOR_LINES}
-  }
+  },
+  "platforms": optional, any of ["ios", "android", "web"], where the app ships,
+  "secondary": optional, a second brand colour as a 6-digit hex, only if the logo clearly has one,
+  "font": optional, one of ${FONT_IDS.map((f) => `"${f}"`).join(' | ')}, only if the logo's lettering clearly matches one,
+  "locale": optional, the brand's language tag like "en" or "ar-EG", from the words you see,
+  "accessibility": optional, { "contrast": "AA" | "AAA", "minText": 12..16 }, only if asked for,
+  "voice": optional, one of ${VOICE_IDS.map((t) => `"${t}"`).join(' | ')}, how the brand talks
 }
 
 Rules: judge the vector from what you see (shapes, colours, type, mood), not from what the product does. Use two decimals. No comments, no code fences.`;
@@ -251,7 +296,13 @@ Reply with ONE JSON object and nothing else. Schema:
 ${VECTOR_LINES}
   },
   "profile": ${BRAND_PROFILES.map((p) => `"${p.id}"`).join(' | ')} | null, the kind of business (${BRAND_PROFILES.map((p) => `${p.id} = ${p.label}`).join(', ')}),
-  "features": { ${BRAND_FEATURES.map((f) => `"${f}": boolean`).join(', ')} }, which of these the business offers
+  "features": { ${BRAND_FEATURES.map((f) => `"${f}": boolean`).join(', ')} }, which of these the business offers,
+  "platforms": optional, any of ["ios", "android", "web"], where the app ships,
+  "secondary": optional, a second brand colour as a 6-digit hex, only if the logo clearly has one,
+  "font": optional, one of ${FONT_IDS.map((f) => `"${f}"`).join(' | ')}, only if the logo's lettering clearly matches one,
+  "locale": optional, the brand's language tag like "en" or "ar-EG", from the words you see,
+  "accessibility": optional, { "contrast": "AA" | "AAA", "minText": 12..16 }, only if asked for,
+  "voice": optional, one of ${VOICE_IDS.map((t) => `"${t}"`).join(' | ')}, how the brand talks
 }
 
 Rules: judge the vector from what you see (shapes, colours, type, the photo's mood), not from the business type. Use two decimals. Leave out features you cannot know. No comments, no code fences.`;

@@ -1,6 +1,6 @@
+import { brandPalette } from './brand-palette';
 import { canaliseGenome } from './components';
 import { z } from 'zod';
-import { derivePalette } from './color';
 import { findNav, findProfile, findScreen, type Catalog } from './catalog';
 import { fingerprintOf, generateSpec, orderBlocks } from './generate';
 import { SchemeSchema, type AppSpec, type Lock } from './spec';
@@ -64,11 +64,11 @@ export const applyOp = (spec: AppSpec, op: Op, catalog: Catalog): AppSpec => {
   switch (op.op) {
     case 'setPrimaryColor': {
       const brand = { ...spec.brand, primary: op.color };
-      const colors = derivePalette(op.color, spec.brand.scheme, spec.brand.vector.warmth, { elevation: spec.tokens.elevation });
+      const colors = brandPalette(spec, { primary: op.color });
       return withLock({ ...spec, brand, tokens: { ...spec.tokens, colors } }, 'colors');
     }
     case 'setScheme': {
-      const colors = derivePalette(spec.brand.primary, op.scheme, spec.brand.vector.warmth, { elevation: spec.tokens.elevation });
+      const colors = brandPalette(spec, { scheme: op.scheme });
       return withLock({ ...spec, brand: { ...spec.brand, scheme: op.scheme }, tokens: { ...spec.tokens, colors } }, 'scheme', 'colors');
     }
     case 'setDesign': {
@@ -76,7 +76,7 @@ export const applyOp = (spec: AppSpec, op: Op, catalog: Catalog): AppSpec => {
       const { op: _op, ...change } = op;
       const tokens = { ...spec.tokens, ...change };
       const colors = change.elevation && change.elevation !== spec.tokens.elevation && !spec.locks.includes('colors')
-        ? derivePalette(spec.brand.primary, spec.brand.scheme, spec.brand.vector.warmth, { elevation: change.elevation })
+        ? brandPalette(spec, { elevation: change.elevation })
         : tokens.colors;
       const components = spec.components ? canaliseGenome(spec.components, tokens) : undefined;
       return withLock({ ...spec, tokens: { ...tokens, colors }, ...(components ? { components } : {}) }, 'design');

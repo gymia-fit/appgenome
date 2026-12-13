@@ -630,8 +630,10 @@ export const Price = ({
   const theme = useTheme();
   const strings = useStrings();
   const deal = compareAt !== undefined && compareAt > amount;
-  const now = formatPrice(amount, { currency, locale, exact });
-  const was = deal ? formatPrice(compareAt, { currency, locale, exact }) : null;
+  // The brand's locale unless the caller names one.
+  const writtenIn = locale ?? theme.locale;
+  const now = formatPrice(amount, { currency, locale: writtenIn, exact });
+  const was = deal ? formatPrice(compareAt, { currency, locale: writtenIn, exact }) : null;
   const off = deal ? Math.round((1 - amount / compareAt) * 100) : 0;
   return (
     <View
@@ -682,16 +684,17 @@ export const Calendar = ({ value, onChange, marks = [], month: start }: { value:
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const today = isoDay(new Date());
   // Date formatting is slow on Hermes: format once per month, not per cell per render.
-  const names = useMemo(() => Array.from({ length: cols }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString('en', { weekday: short ? 'short' : 'narrow' })), [short]);
-  const title = useMemo(() => month.toLocaleDateString('en', { month: 'long', year: 'numeric' }), [month]);
+  const lang = theme.locale;
+  const names = useMemo(() => Array.from({ length: cols }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(lang, { weekday: short ? 'short' : 'narrow' })), [short, lang]);
+  const title = useMemo(() => month.toLocaleDateString(lang, { month: 'long', year: 'numeric' }), [month, lang]);
   const dayLabels = useMemo(
-    () => Array.from({ length: days }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })),
-    [month, days],
+    () => Array.from({ length: days }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })),
+    [month, days, lang],
   );
   const shift = (n: number) => {
     const next = new Date(month.getFullYear(), month.getMonth() + n, 1);
     setMonth(next);
-    announce(next.toLocaleDateString('en', { month: 'long', year: 'numeric' }));
+    announce(next.toLocaleDateString(lang, { month: 'long', year: 'numeric' }));
   };
   // Small phones make cells narrower than a finger: the touch area still reaches the minimum.
   const slop = Math.max(0, Math.ceil((theme.ui.hit - cell) / 2));

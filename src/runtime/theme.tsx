@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE } from '../engine/locale';
 import { createContext, useContext, type ReactNode } from 'react';
 import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 import { ensureContrast, hexToOklch, shift, type ColorTokens } from '../engine/color';
@@ -33,6 +34,10 @@ export type Theme = {
    * hover and focus rings on the web, the ripple on Android, a side menu on wide windows.
    */
   platform: DesignPlatform;
+  /** The brand's language (BCP 47): prices, numbers and dates are written for it. */
+  locale: string;
+  /** Reading direction from the locale: the roots lay rows out right to left when 'rtl'. */
+  direction: 'ltr' | 'rtl';
   /** Resolved from the genome, so components never decide a shape or fill themselves. */
   shape: {
     button: number;
@@ -122,6 +127,8 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
     ui,
     genes,
     platform: spec.platform ?? platformOf(Platform.OS),
+    locale: spec.brand.locale ?? DEFAULT_LOCALE,
+    direction: ui.layout.direction,
     shape: {
       button: shapeRadius(genes.button?.shape, system.size.button),
       chip: shapeRadius(genes.chip?.shape, system.size.chip),

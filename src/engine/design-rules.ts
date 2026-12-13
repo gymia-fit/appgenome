@@ -1,6 +1,6 @@
 import { PROPORTIONS } from './anatomy';
 import { MOTION_RULES, motionSystem, type MotionSystem } from './motion';
-import { apcaContrast, contrastRatio, ensureContrast, hexToOklch, MIN_STATUS_DISTANCE, oklabDistance, oklchToHex, TONE_STEP, type ColorTokens, type Hex } from './color';
+import { apcaContrast, contrastRatio, ensureContrast, hexToOklch, MIN_STATUS_DISTANCE, oklabDistance, oklchToHex, textContrastFor, TONE_STEP, type ColorTokens, type Hex } from './color';
 import type { StyleVector } from './vector';
 import type { DesignPlatform } from './platform';
 import { profileFor } from './platform-profile';
@@ -44,6 +44,12 @@ export type DesignIntent = {
    * platform, so no platform rule applies and no platform-only option is used.
    */
   platform?: DesignPlatform;
+  /** WCAG level the brand commits to (brand.json accessibility). Absent = AA. */
+  contrast?: 'AA' | 'AAA';
+  /** The smallest text the brand shows (brand.json accessibility). Absent = MIN_TEXT. */
+  minText?: number;
+  /** Reading direction (from brand.json locale). Absent = left to right. */
+  direction?: 'ltr' | 'rtl';
 };
 
 /**
@@ -144,7 +150,7 @@ export type UiTokens = {
    * (the longest comfortable line of body text), `maxContent` (the widest a page
    * gets on a big screen), and `sheet` (the share of the frame a sheet may fill).
    */
-  layout: { phone: number; readable: number; maxContent: number; sheet: number };
+  layout: { phone: number; readable: number; maxContent: number; sheet: number; direction: 'ltr' | 'rtl' };
   /** Letter spacing for a code shown to staff (pass ids). */
   codeTracking: number;
   dot: number;
@@ -255,7 +261,7 @@ const CODE_BG = '#ffffff' as Hex;
 const CODE_FG = '#111111' as Hex;
 
 /** The small-text size shared by label, caption and micro: the platform's (HIG footnote, M3 label), else one step below body; never under MIN_TEXT. */
-const labelSize = (step: (n: number) => number, platformSmall: number | null = null): number => Math.max(MIN_TEXT, platformSmall ?? Math.round(step(-1)));
+const labelSize = (step: (n: number) => number, platformSmall: number | null = null, floor = MIN_TEXT): number => Math.max(MIN_TEXT, floor, platformSmall ?? Math.round(step(-1)));
 
 const uiTokens = (
   intent: DesignIntent,
@@ -299,7 +305,8 @@ const uiTokens = (
   return {
     space: { hairline: 2, tight: 4, inline: 8, stack, inset: base.inset, gutter, section, pageEnd: base.tabBar + section },
     // hero: the icon in a large tile, half its size like the small tile's (anatomy tile-icon-share).
-    icon: { xs: 12, sm: 16, md: 20, lg: 24, xl: 32, hero: leading },
+    // The inline icon grows with large small-text so a badge still hugs its count (anatomy badge-label).
+    icon: { xs: 12, sm: 16, md: Math.max(20, Math.ceil(labelSize(base.step, pf.small, intent.minText) / 0.75 / 2) * 2), lg: 24, xl: 32, hero: leading },
     hit: Math.max(MIN_TOUCH, pf.hit),
     leading,
     avatar: { sm: 32, md: leading, lg: leading * 2 },
@@ -313,7 +320,7 @@ const uiTokens = (
     qr: core - 16,
     column: { narrow: 2 * leading - 8, wide: 2 * leading + 8 },
     // Two readable columns and a gutter between them: wider than that, lines and cards drift apart.
-    layout: { phone: onGrid(leading * PHONE_LEADINGS), readable: onGrid(pf.body * READABLE_EMS), maxContent: onGrid(2 * onGrid(pf.body * READABLE_EMS) + gutter), sheet: SHEET_SHARE },
+    layout: { phone: onGrid(leading * PHONE_LEADINGS), readable: onGrid(pf.body * READABLE_EMS), maxContent: onGrid(2 * onGrid(pf.body * READABLE_EMS) + gutter), sheet: SHEET_SHARE, direction: intent.direction ?? 'ltr' },
     codeTracking: 4,
     dot: 8,
     sheetHandle: { width: 36, height: 4 },
@@ -333,7 +340,7 @@ const uiTokens = (
     spring: motion.spring,
     z: { base: 0, bar: 20, overlay: 30, sheet: 40 },
     // Micro shares the label size (never under MIN_TEXT); it differs by weight and case, not by another size.
-    type: { micro: role(labelSize(base.step, pf.small), 0), stat: role(Math.min(Math.max(base.step(3), 2 * labelSize(base.step, pf.small)), 32)), timer: role(pick(72, 88, 96), 0), timerSub: role(pick(36, 44, 48), 0), initials: role(onGrid(leading * 0.8)) },
+    type: { micro: role(labelSize(base.step, pf.small, intent.minText), 0), stat: role(Math.min(Math.max(base.step(3), 2 * labelSize(base.step, pf.small, intent.minText)), 32)), timer: role(pick(72, 88, 96), 0), timerSub: role(pick(36, 44, 48), 0), initials: role(onGrid(leading * 0.8)) },
     // NN/g carousels: a visible slice of the next item is what tells people a row scrolls.
     shelf: { peek: pick(32, 40, 48), wideAspect: 16 / 10, tallAspect: 3 / 4 },
     calendar: { gap: pick(2, 4, 4) },
@@ -365,11 +372,15 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: Ty
   // The platform sets the ground (body size, control heights); the brand's ratio builds the scale on it.
   const pf = profileFor(intent.platform);
   const d = intent.density;
-  const step = (n: number) => pf.body * r ** n;
+  const bodySize = Math.max(pf.body, (intent.minText ?? 0) + 2);
+  const step = (n: number) => bodySize * r ** n;
 
   // Component sizes: never under the touch minimum; density only trims visual height.
-  const button = Math.max(MIN_TOUCH, pf.button[d]);
-  const chip = 32;
+  // Larger text (brand.json accessibility minText) grows the controls around it, so they keep their proportions
+  // (anatomy: button about 3x its label, chip a little over 2x). At the library's sizes nothing moves.
+  const small = labelSize(step, pf.small, intent.minText);
+  const button = Math.max(MIN_TOUCH, pf.button[d], onGrid(bodySize * 2.5 + GRID / 2));
+  const chip = Math.max(32, onGrid(small * 2.25 + GRID / 2));
   const inset = space[intent.density === 'compact' ? 4 : 5]!;
 
   const strong = ensureContrast(colors.border, colors.surface, 3);
@@ -400,9 +411,10 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: Ty
       // Phone widths: display text capped (M3 mobile headline/display roles stay ≤ 36–40).
       display: role(Math.min(step(4), displayMax)),
       title: role(Math.min(step(2), titleMax)),
-      body: role(pf.body),
-      label: role(labelSize(step, pf.small), CAPS_TRACKING * labelSize(step, pf.small)),
-      caption: role(labelSize(step, pf.small)),
+      // Body stays a clear step above the smallest text the brand allows.
+      body: role(Math.max(pf.body, (intent.minText ?? 0) + 2)),
+      label: role(labelSize(step, pf.small, intent.minText), CAPS_TRACKING * labelSize(step, pf.small, intent.minText)),
+      caption: role(labelSize(step, pf.small, intent.minText)),
       number: role(Math.min(step(5), MAX_NUMBER)),
     },
     size: {
@@ -467,7 +479,19 @@ export const RULES: readonly DesignRule[] = [
     source: 'https://m3.material.io/styles/typography/type-scale-tokens',
     check: (s) => {
       const sizes = Object.values(s.type).map((t) => t.size);
-      return Math.min(...sizes) >= MIN_TEXT && s.type.body.size >= BODY_SIZE ? null : `smallest text ${Math.min(...sizes)} px, body ${s.type.body.size} px`;
+      const floor = Math.max(MIN_TEXT, s.intent.minText ?? 0);
+      return Math.min(...sizes) >= floor && s.type.body.size >= BODY_SIZE ? null : `smallest text ${Math.min(...sizes)} px (floor ${floor}), body ${s.type.body.size} px`;
+    },
+  },
+  {
+    id: 'contrast-level',
+    title: 'Text meets the brand’s WCAG level on page and card: 4.5:1 (AA) or 7:1 (AAA)',
+    source: 'https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html',
+    check: (s) => {
+      const min = textContrastFor(s.intent.contrast);
+      const pairs = (['text', 'textMuted', 'accentText'] as const).flatMap((fg) => (['bg', 'surface'] as const).map((bg) => ({ fg, bg, ratio: contrastRatio(s.colors[fg], s.colors[bg]) })));
+      const low = pairs.filter((p) => p.ratio < min - 0.01);
+      return low.length === 0 ? null : low.map((p) => `${p.fg} on ${p.bg} ${p.ratio.toFixed(2)}:1`).join(', ');
     },
   },
   {
@@ -734,7 +758,17 @@ export const checkDesignRules = (system: DesignSystem, scheme: 'dark' | 'light')
 /** The design system for stored spec tokens. */
 export const systemFor = (tokens: DesignIntent & { colors: ColorTokens; proportion?: number }, fit?: TypeFit, platform?: DesignPlatform): DesignSystem =>
   designSystem(
-    { density: tokens.density, shape: tokens.shape, elevation: tokens.elevation, typeRatio: tokens.typeRatio, motion: tokens.motion, ...(platform ? { platform } : {}) },
+    {
+      density: tokens.density,
+      shape: tokens.shape,
+      elevation: tokens.elevation,
+      typeRatio: tokens.typeRatio,
+      motion: tokens.motion,
+      ...(platform ? { platform } : {}),
+      ...(tokens.contrast ? { contrast: tokens.contrast } : {}),
+      ...(tokens.minText ? { minText: tokens.minText } : {}),
+      ...(tokens.direction ? { direction: tokens.direction } : {}),
+    },
     tokens.colors,
     fit,
     tokens.proportion ?? 1,

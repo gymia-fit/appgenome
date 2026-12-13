@@ -16,6 +16,9 @@ export const StyleVectorSchema = z.object(
 ) as unknown as z.ZodType<StyleVector>;
 
 export const SchemeSchema = z.enum(['dark', 'light']);
+/** WCAG contrast level: AA (4.5:1 for text) or AAA (7:1). */
+export const ContrastLevelSchema = z.enum(['AA', 'AAA']);
+export const DirectionSchema = z.enum(['ltr', 'rtl']);
 
 export const BrandInputSchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
@@ -32,6 +35,22 @@ export const BrandInputSchema = z.object({
   assets: z
     .object({ logo: z.string().nullable().default(null), photo: z.string().nullable().default(null) })
     .default({ logo: null, photo: null }),
+  /*
+   * Optional brand facts beyond the look (brand.json): each one moves the chain
+   * when set and changes nothing when absent, so older brands draw exactly as before.
+   */
+  /** A second brand colour: the tonal family (chips, soft buttons, selection) takes its hue. */
+  secondary: hex.optional(),
+  /** BCP 47 language tag ("en", "ar-EG"): sets reading direction and number and date formats. */
+  locale: z.string().regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/, 'a language tag like "en" or "ar-EG"').optional(),
+  /** Accessibility the brand commits to: WCAG contrast level and the smallest text it shows. */
+  access: z.object({ contrast: ContrastLevelSchema.optional(), minText: z.number().int().min(12).max(16).optional() }).optional(),
+  /** A font pairing id from the catalog, instead of the one the style vector picks. */
+  font: z.string().optional(),
+  /** A copy tone id from the catalog (the brand's voice), instead of the one the style vector picks. */
+  voice: z.string().optional(),
+  /** The platforms the app ships on: genomes are made for these. Absent = all. */
+  platforms: z.array(z.enum(PLATFORMS)).min(1).optional(),
 });
 export type BrandInput = z.infer<typeof BrandInputSchema>;
 export type BrandInputDraft = z.input<typeof BrandInputSchema>;
@@ -49,6 +68,8 @@ export const ColorTokensSchema = z.object({
   accentText: hex,
   success: hex,
   danger: hex,
+  /** The second brand colour (the primary's own hue when the brand has none): 3:1 on the page, for graphics and the tonal family. */
+  secondary: hex,
 });
 
 export const LOCKS = ['colors', 'scheme', 'navigation', 'destinations', 'font', 'tone', 'design'] as const;
@@ -83,6 +104,12 @@ export const AppSpecSchema = z.object({
     motion: z.enum(['snappy', 'gentle', 'still']),
     /** Allometry: all spacing scaled together (design-rules PROPORTION). Absent = 1. */
     proportion: z.number().min(0.85).max(1.2).optional(),
+    /** WCAG level the palette and the rules hold to. Absent = AA. */
+    contrast: ContrastLevelSchema.optional(),
+    /** The smallest text size. Absent = the library's 12. */
+    minText: z.number().int().min(12).max(16).optional(),
+    /** Reading direction, from the brand's locale. Absent = left to right. */
+    direction: DirectionSchema.optional(),
   }),
   navigation: z.object({
     archetype: z.string(),
