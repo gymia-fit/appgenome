@@ -82,6 +82,8 @@ export const LockSchema = z.union([
 export const ScreenSpecSchema = z.object({
   archetype: z.string(),
   blocks: z.array(z.string()),
+  /** Block id -> chosen variant, for blocks drawn other than by default. Absent = all default. */
+  variants: z.record(z.string(), z.string()).optional(),
 });
 
 const RuleLevelSchema = z.enum(['error', 'warn', 'info', 'off']);

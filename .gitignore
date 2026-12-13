@@ -12,3 +12,4 @@ native/genome/target/
 .pages-preview/
 .consumer-preview/
 shots/
+node_modules

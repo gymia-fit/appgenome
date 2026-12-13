@@ -1,0 +1,817 @@
+{
+  "manifestVersion": 1,
+  "conventions": [
+    "A folder with page.ts is a page; its id is the folder name. A child folder is reached from its parent; [param] is a detail page; pages in (flows) are flows.",
+    "app/components/<id>.ts (defineComponent) is placed on pages by the routing rules; <page>/blocks/<id>.ts belongs to that page only. A \"NN.\" prefix pins a block to the top.",
+    "<name>.<variant>.ts (defineVariant) and <name>.<variant>.tsx add another way to draw a block or component, with the same props. The engine picks per brand by style.",
+    "AI-written variants need reviewed: true before any app uses them.",
+    "Every file is plain data checked against the schemas below; run npm run app to compile, print routes and check every rule.",
+    "Never edit the generated catalog, registry or manifest: change the folders and run npm run app."
+  ],
+  "home": "menu",
+  "primaryAction": "order",
+  "pages": [
+    {
+      "id": "menu",
+      "path": "menu",
+      "kind": "destination",
+      "parent": null,
+      "label": "Menu",
+      "priority": 10,
+      "reachableVia": [],
+      "requires": null,
+      "budgets": []
+    },
+    {
+      "id": "loyalty",
+      "path": "loyalty",
+      "kind": "destination",
+      "parent": null,
+      "label": "Stamps",
+      "priority": 6,
+      "reachableVia": [],
+      "requires": null,
+      "budgets": []
+    },
+    {
+      "id": "about",
+      "path": "about",
+      "kind": "destination",
+      "parent": null,
+      "label": "About",
+      "priority": 4,
+      "reachableVia": [],
+      "requires": null,
+      "budgets": []
+    },
+    {
+      "id": "order",
+      "path": "menu/order",
+      "kind": "flow",
+      "parent": "menu",
+      "label": "Order",
+      "priority": 0,
+      "reachableVia": [
+        "menu"
+      ],
+      "requires": null,
+      "budgets": []
+    }
+  ],
+  "parts": [
+    {
+      "id": "list",
+      "kind": "block",
+      "config": "menu/blocks/01.list.ts",
+      "component": null,
+      "label": "Plain list",
+      "describe": null,
+      "props": {},
+      "priority": 0,
+      "links": [],
+      "page": "menu",
+      "variants": []
+    },
+    {
+      "id": "specials",
+      "kind": "block",
+      "config": "menu/blocks/01.specials.ts",
+      "component": null,
+      "label": null,
+      "describe": null,
+      "props": {},
+      "priority": 0,
+      "links": [],
+      "page": "menu",
+      "variants": []
+    },
+    {
+      "id": "origin",
+      "kind": "block",
+      "config": "menu/blocks/origin.ts",
+      "component": null,
+      "label": "Bean origin",
+      "describe": null,
+      "props": {},
+      "priority": 0,
+      "links": [],
+      "page": "menu",
+      "variants": []
+    },
+    {
+      "id": "photos",
+      "kind": "block",
+      "config": "menu/blocks/photos.ts",
+      "component": null,
+      "label": "Photo grid",
+      "describe": null,
+      "props": {},
+      "priority": 0,
+      "links": [],
+      "page": "menu",
+      "variants": []
+    },
+    {
+      "id": "reorder",
+      "kind": "block",
+      "config": "menu/blocks/reorder.ts",
+      "component": null,
+      "label": "Order again",
+      "describe": null,
+      "props": {},
+      "priority": 0,
+      "links": [],
+      "page": "menu",
+      "variants": []
+    }
+  ],
+  "rules": {
+    "routing": [
+      {
+        "id": "own-page",
+        "when": "about: X",
+        "goesOn": "page X"
+      },
+      {
+        "id": "entry",
+        "when": "links to a detail page or flow",
+        "goesOn": "every page that opens it"
+      },
+      {
+        "id": "home",
+        "when": "priority >= 7",
+        "goesOn": "home as well"
+      },
+      {
+        "id": "explicit",
+        "when": "on: [...]",
+        "goesOn": "exactly those pages (other rules skipped)"
+      }
+    ],
+    "sitemap": [
+      {
+        "id": "sitemap.depth",
+        "title": "Keep pages within 3 levels",
+        "source": "NN/g, Flat vs. Deep Website Hierarchies: the deeper a hierarchy, the more likely visitors are to become disoriented",
+        "url": "https://www.nngroup.com/articles/flat-vs-deep-hierarchy/"
+      },
+      {
+        "id": "sitemap.orphan",
+        "title": "Every page has a way in",
+        "source": "Apple HIG and Material 3: content must be reachable through navigation; a page nothing opens cannot be found",
+        "url": "https://developer.apple.com/design/human-interface-guidelines/tab-bars"
+      },
+      {
+        "id": "sitemap.scent",
+        "title": "Labels say what is behind them",
+        "source": "NN/g, The 3-Click Rule for Navigation Is False: strong information scent matters more than click counts; avoid vague labels",
+        "url": "https://www.nngroup.com/articles/3-click-rule/"
+      },
+      {
+        "id": "sitemap.core-sections",
+        "title": "At most 5 core sections",
+        "source": "Material 3 navigation bar: three to five destinations; Apple HIG: avoid overflow tabs; NN/g: hidden navigation is less discoverable",
+        "url": "https://m3.material.io/components/navigation-bar/guidelines"
+      },
+      {
+        "id": "sitemap.home-shortcut",
+        "title": "Key tasks are linked from home",
+        "source": "NN/g, The 3-Click Rule: identify the most important tasks and link to them from the homepage",
+        "url": "https://www.nngroup.com/articles/3-click-rule/"
+      }
+    ],
+    "variants": [
+      "Take exactly the Props given; a variant changes how the block looks, never what data it needs.",
+      "Export the component as default; the file name is <name>.<variant>.tsx beside <name>.<variant>.ts.",
+      "Build from the appgenome UI (import from src/ui): Txt, Card, Row, Button, Chip, Bars, ProgressLine, Icon and the rest.",
+      "No literal colours, sizes, radii, spacing or font weights: read them from useTheme() so every brand and the accessibility rules still apply.",
+      "Navigate with useNavActions().go(<page id>) to the pages listed in links only.",
+      "Motion on transform and opacity only.",
+      "Every control has an accessible label; touch targets stay at the theme minimum.",
+      "Keep text in the props or useStrings(); no hard-coded copy."
+    ],
+    "patterns": [],
+    "engine": [
+      {
+        "rule": "Most important sections get a navigation slot, in priority order",
+        "where": "generate.ts (destinations)",
+        "source": "Material 3 navigation bar: destinations of equal importance; NN/g serial position: first items get the most attention"
+      },
+      {
+        "rule": "A navigation pays for every section it hides (More, hub)",
+        "where": "plan.ts expectedSwitchTaps",
+        "source": "NN/g, Hamburger Menus and Hidden Navigation Hurt UX Metrics"
+      },
+      {
+        "rule": "The three most important sections are one tap from home",
+        "where": "plan.ts checkReach",
+        "source": "NN/g, The 3-Click Rule: link key tasks from the homepage"
+      },
+      {
+        "rule": "Core journeys have tap budgets; flows always have a way out",
+        "where": "plan.ts checkViability",
+        "source": "Apple HIG modality; app store review rules for account deletion"
+      },
+      {
+        "rule": "Most important block first, then by score",
+        "where": "generate.ts orderBlocks",
+        "source": "Inverted pyramid (Australian Government Style Manual); content above the fold (health.gov)"
+      },
+      {
+        "rule": "One primary action per screen, profile last, related blocks together",
+        "where": "catalog patterns (at-most, nav-last, before, apart)",
+        "source": "Material 3, Apple HIG, NN/g"
+      },
+      {
+        "rule": "Rare blocks wait until they are useful",
+        "where": "plastic.ts matureAfter",
+        "source": "NN/g, Progressive Disclosure"
+      }
+    ]
+  },
+  "schemas": {
+    "page": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "label": {
+          "description": "Short and specific: say what the page holds (no \"More\", \"Misc\", \"Info\")",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "destination",
+            "flow",
+            "detail"
+          ]
+        },
+        "priority": {
+          "description": "0..10, how much the page matters; 5+ asks for a navigation slot",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "requires": {
+          "description": "feature flag",
+          "type": "string"
+        },
+        "alsoFrom": {
+          "type": "array",
+          "items": {
+            "description": "a page id (its folder name)",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        },
+        "reach": {
+          "type": "object",
+          "properties": {
+            "fromHome": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "fromAnywhere": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "why": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "style": {
+          "description": "Style vector, each dimension 0..1 (0.5 = neutral). The engine matches it against the brand.",
+          "type": "object",
+          "properties": {
+            "energy": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "calm": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "warmth": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minimalism": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "density": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "community": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "premium": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "playfulness": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "order": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "block": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "describe": {
+          "description": "One or two sentences: what it shows and why a member wants it",
+          "type": "string",
+          "maxLength": 280
+        },
+        "props": {
+          "description": "prop name -> TypeScript type; every variant takes these props",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "priority": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "description": "a page id (its folder name)",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        },
+        "requires": {
+          "type": "string"
+        },
+        "context": {
+          "type": "object",
+          "properties": {
+            "boost": {
+              "type": "object",
+              "propertyNames": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "morning",
+                      "evening",
+                      "lapsed",
+                      "classDay",
+                      "newcomer"
+                    ]
+                  },
+                  {
+                    "not": {}
+                  }
+                ]
+              },
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "matureAfter": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "additionalProperties": false
+        },
+        "style": {
+          "description": "Style vector, each dimension 0..1 (0.5 = neutral). The engine matches it against the brand.",
+          "type": "object",
+          "properties": {
+            "energy": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "calm": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "warmth": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minimalism": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "density": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "community": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "premium": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "playfulness": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "component": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "describe": {
+          "description": "One or two sentences: what it shows and why a member wants it",
+          "type": "string",
+          "maxLength": 280
+        },
+        "props": {
+          "description": "prop name -> TypeScript type; every variant takes these props",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "priority": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "description": "a page id (its folder name)",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        },
+        "requires": {
+          "type": "string"
+        },
+        "context": {
+          "type": "object",
+          "properties": {
+            "boost": {
+              "type": "object",
+              "propertyNames": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "morning",
+                      "evening",
+                      "lapsed",
+                      "classDay",
+                      "newcomer"
+                    ]
+                  },
+                  {
+                    "not": {}
+                  }
+                ]
+              },
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "matureAfter": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "additionalProperties": false
+        },
+        "style": {
+          "description": "Style vector, each dimension 0..1 (0.5 = neutral). The engine matches it against the brand.",
+          "type": "object",
+          "properties": {
+            "energy": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "calm": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "warmth": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minimalism": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "density": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "community": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "premium": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "playfulness": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "about": {
+          "description": "the page whose content it shows (own-page rule)",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "on": {
+          "description": "exactly these pages; skips the routing rules",
+          "type": "array",
+          "items": {
+            "description": "a page id (its folder name)",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        },
+        "notOn": {
+          "type": "array",
+          "items": {
+            "description": "a page id (its folder name)",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "variant": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "author": {
+          "type": "string",
+          "enum": [
+            "developer",
+            "ai"
+          ]
+        },
+        "reviewed": {
+          "description": "an AI variant is used only once a person sets this to true",
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "describe": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "style": {
+          "description": "Style vector, each dimension 0..1 (0.5 = neutral). The engine matches it against the brand.",
+          "type": "object",
+          "properties": {
+            "energy": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "calm": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "warmth": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minimalism": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "density": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "community": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "premium": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "playfulness": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "requires": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "author"
+      ],
+      "additionalProperties": false
+    },
+    "layout": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        },
+        "minBlocks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "routed": {
+          "type": "boolean"
+        },
+        "requires": {
+          "type": "string"
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "description": "a page id (its folder name)",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        },
+        "style": {
+          "description": "Style vector, each dimension 0..1 (0.5 = neutral). The engine matches it against the brand.",
+          "type": "object",
+          "properties": {
+            "energy": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "calm": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "warmth": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minimalism": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "density": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "community": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "premium": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "playfulness": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "issues": []
+}

@@ -40,6 +40,15 @@ export type NavArchetypeDef = {
   aliases?: readonly string[];
 };
 
+/** Another way to draw a block, picked per brand by style (src/app-dir variants). */
+export type VariantDef = {
+  id: string;
+  label: string;
+  vector: StyleVector;
+  requiresFeature?: string;
+  author?: 'developer' | 'ai';
+};
+
 export type BlockDef = {
   id: string;
   label: string;
@@ -47,8 +56,16 @@ export type BlockDef = {
   requiresFeature?: string;
   /** Pinned blocks always render first, in declaration order. */
   pinned?: boolean;
+  /**
+   * How much this block matters on its page, 0..10 (absent = 0). Adds 0.1 per
+   * point to its order score, so the author can put what matters first while
+   * the brand's style still orders blocks of about the same priority.
+   */
+  priority?: number;
   /** Intents this block links to with one tap (the body plan walks these). */
   emits?: readonly string[];
+  /** Other ways to draw it; the brand's closest by style is used, the block's own vector standing for the default. */
+  variants?: readonly VariantDef[];
   /** How the block responds to the member's moment (engine/plastic.ts). */
   plastic?: Plasticity;
   aliases?: readonly string[];

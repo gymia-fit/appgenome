@@ -1,4 +1,5 @@
 import { featureOn, findIntent, findNav, findScreen, type Catalog } from './catalog';
+import { arrangeBlocks, type PatternRule } from './patterns';
 import type { AppSpec } from './spec';
 
 /**
@@ -16,8 +17,11 @@ export type ViabilityIssue = { code: string; path: string; message: string };
 
 type Edge = { to: string; taps: number };
 
+/** The part of a spec the tap graph reads: where the navigation goes and what each screen shows. */
+export type Sitemap = Pick<AppSpec, 'navigation' | 'screens'>;
+
 /** Taps to go from one top-level destination to another under a navigation archetype. */
-const switchTaps = (catalog: Catalog, spec: AppSpec, from: string, to: string): number => {
+const switchTaps = (catalog: Catalog, spec: Sitemap, from: string, to: string): number => {
   const nav = findNav(catalog, spec.navigation.archetype);
   const index = spec.navigation.destinations.indexOf(to);
   if (!nav || index < 0) return Infinity;
@@ -27,7 +31,7 @@ const switchTaps = (catalog: Catalog, spec: AppSpec, from: string, to: string): 
 };
 
 /** Every one-tap link out of a screen: the archetype's own links plus those of the blocks this app shows. */
-export const screenLinks = (catalog: Catalog, spec: AppSpec, intent: string): string[] => {
+export const screenLinks = (catalog: Catalog, spec: Sitemap, intent: string): string[] => {
   const screen = spec.screens[intent];
   const archetype = screen ? findScreen(catalog, screen.archetype) : undefined;
   if (!screen || !archetype) return [];
@@ -36,7 +40,7 @@ export const screenLinks = (catalog: Catalog, spec: AppSpec, intent: string): st
   return [...new Set(links)].filter((to) => spec.screens[to]);
 };
 
-const edgesFrom = (catalog: Catalog, spec: AppSpec, intent: string): Edge[] => {
+const edgesFrom = (catalog: Catalog, spec: Sitemap, intent: string): Edge[] => {
   const edges: Edge[] = screenLinks(catalog, spec, intent).map((to) => ({ to, taps: 1 }));
   const { destinations, primaryAction } = spec.navigation;
   const kind = findIntent(catalog, intent)?.kind;
@@ -52,7 +56,7 @@ const edgesFrom = (catalog: Catalog, spec: AppSpec, intent: string): Edge[] => {
 };
 
 /** Fewest taps from one intent to every other (Dijkstra; graphs are tiny). */
-export const tapDistances = (catalog: Catalog, spec: AppSpec, from: string): Map<string, number> => {
+export const tapDistances = (catalog: Catalog, spec: Sitemap, from: string): Map<string, number> => {
   const dist = new Map<string, number>([[from, 0]]);
   const open = new Set([from]);
   while (open.size > 0) {
@@ -164,4 +168,54 @@ export const expectedSwitchTaps = (nav: { viaHome?: boolean; visibleSlots?: numb
   if (nav.viaHome) return (1 + 2 * (n - 1)) / n;
   if (nav.visibleSlots !== undefined && n > nav.visibleSlots) return (nav.visibleSlots + 2 * (n - nav.visibleSlots)) / n;
   return 1;
+};
+
+/* -------------------------------- Promotion -------------------------------- */
+
+/**
+ * For every body-plan journey over its tap budget, add the best block that
+ * links to the target to the screen the journey starts from (home for a
+ * journey from anywhere), if that screen's layout has one it is not showing.
+ * The block's screen is re-arranged with the page's rules, and the change is
+ * kept only if the journey gets shorter. Locked block orders are never touched.
+ * Returns only the screens it changed.
+ */
+export const promoteForReach = (
+  catalog: Catalog,
+  sitemap: Sitemap,
+  features: Readonly<Record<string, boolean>>,
+  rules: readonly PatternRule[],
+  locked: (intent: string) => boolean = () => false,
+): Sitemap['screens'] => {
+  const plan = catalog.plan;
+  if (!plan) return {};
+  const screens = { ...sitemap.screens };
+  const changed: Sitemap['screens'] = {};
+  const live = (intent: string) => featureOn(features, findIntent(catalog, intent)?.requiresFeature);
+  const worst = (j: { from: string; to: string }, map: Sitemap['screens']) => {
+    const starts = j.from === '*' ? sitemap.navigation.destinations : [j.from];
+    return Math.max(...starts.map((s) => tapDistances(catalog, { navigation: sitemap.navigation, screens: map }, s).get(j.to) ?? Infinity));
+  };
+  for (const j of plan.journeys) {
+    const source = j.from === '*' ? catalog.homeIntent : j.from;
+    if (!live(j.to) || !live(source) || !screens[j.to] || locked(source)) continue;
+    const before = worst(j, screens);
+    if (before <= j.maxTaps) continue;
+    const screen = screens[source];
+    const archetype = screen ? findScreen(catalog, screen.archetype) : undefined;
+    if (!screen || !archetype) continue;
+    const candidate = (archetype.blocks ?? [])
+      .filter((b) => !screen.blocks.includes(b.id) && featureOn(features, b.requiresFeature) && (b.emits ?? []).includes(j.to))
+      .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))[0];
+    if (!candidate) continue;
+    const pinned = (archetype.blocks ?? []).filter((b) => b.pinned).map((b) => b.id);
+    const loose = screen.blocks.filter((id) => !pinned.includes(id));
+    const next = { ...screen, blocks: arrangeBlocks(source, [...pinned.filter((id) => screen.blocks.includes(id)), candidate.id, ...loose], rules, pinned) };
+    const trial = { ...screens, [source]: next };
+    if (worst(j, trial) < before) {
+      screens[source] = next;
+      changed[source] = next;
+    }
+  }
+  return changed;
 };
