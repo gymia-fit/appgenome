@@ -500,7 +500,7 @@ export const Example = () => {
     a11y: 'Alert dialog; cancel is always present and reachable.',
   },
   fab: {
-    exports: ['Fab'],
+    exports: ['Fab', 'AppNav'],
     summary: "The screen's one primary action, floating above the content. Icon only, or extended with its label.",
     usage: `import { Fab } from 'appgenome';
 
@@ -652,7 +652,7 @@ export const Example = () => {
     a11y: 'Modal sheet; Cancel is always there and tapping outside closes it.',
   },
   'side-nav': {
-    exports: ['SideNav'],
+    exports: ['SideNav', 'AppNav'],
     summary: 'A side menu of grouped links (docs, dashboards). How the current page stands out, the group titles and the edge line come from the brand.',
     usage: `import { useState } from 'react';
 import { SideNav } from 'appgenome';
@@ -928,8 +928,8 @@ export const Example = () => {
     a11y: 'Matches are radios (one) or checkboxes (several) in a list named by the label.',
   },
   'tab-bar': {
-    exports: ['TabBar'],
-    summary: 'Bottom navigation. Indicator, labels and an optional centre action come from the brand.',
+    exports: ['TabBar', 'AppNav', 'useMainAction'],
+    summary: 'Bottom navigation. Indicator, labels and an optional centre action come from the brand. AppNav places the tabs and the one main action for the platform: a tab bar with the action in the top bar on iOS, the M3 navigation bar with a floating action on Android, a side menu with the action on top on a wide web window.',
     usage: `import { useState } from 'react';
 import { TabBar, type IconName } from 'appgenome';
 

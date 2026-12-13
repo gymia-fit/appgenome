@@ -2663,6 +2663,71 @@
     "description": "Top app bar: leading (brand or back), an optional screen title, trailing\nactions. No border: content scrolls under a quiet bar. Gene top-bar.title\nplaces the title: in the bar after the leading part, centred in the bar\n(M3 centre-aligned), or large under the bar (iOS large title).",
     "source": "src/archetypes/nav/shared.tsx"
   },
+  "AppNav": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "current",
+        "type": "string | null",
+        "required": true,
+        "description": "The current destination's id; null on a detail screen (no tab lit)."
+      },
+      {
+        "name": "onPick",
+        "type": "(id: string) => void",
+        "required": true
+      },
+      {
+        "name": "tabs",
+        "type": "readonly AppNavTab[]",
+        "required": true
+      },
+      {
+        "name": "action",
+        "type": "MainAction | null",
+        "required": false,
+        "description": "The one main action of the current screen, if it has one."
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": false,
+        "default": "'Sections'",
+        "description": "The side menu's accessible name."
+      },
+      {
+        "name": "showTabs",
+        "type": "boolean",
+        "required": false,
+        "default": "true",
+        "description": "False in a full-screen flow (checkout, onboarding): no tabs, no side menu."
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "required": false,
+        "description": "The side menu's heading. Absent = the brand's name."
+      }
+    ],
+    "source": "src/archetypes/nav/app-nav.tsx"
+  },
+  "actionPlacement": {
+    "kind": "function",
+    "props": [],
+    "description": "Where this theme puts a main action (a wide web window puts it in its side menu).",
+    "source": "src/archetypes/nav/app-nav.tsx"
+  },
+  "useMainAction": {
+    "kind": "hook",
+    "props": [],
+    "description": "The main action as this platform places it: put `inBar` in the screen's top bar and `floating` in Page's fab slot.",
+    "source": "src/archetypes/nav/app-nav.tsx"
+  },
   "ActionSheet": {
     "kind": "component",
     "props": [

@@ -37,6 +37,7 @@ export { Dialog, Sheet } from './archetypes/ui/controls';
 export { PhotoHero } from './archetypes/ui/kit';
 export { Shelf } from './archetypes/ui/blocks';
 export { BackButton, Brandmark, TabBar, TopBar, type TabBarItem } from './archetypes/nav/shared';
+export { AppNav, actionPlacement, useMainAction, type ActionPlacement, type AppNavTab, type MainAction } from './archetypes/nav/app-nav';
 // Charts
 export { ActionSheet, AvatarGroup, Calendar, ChipGroup, Fab, formatPrice, Link, NumberStepper, NumberTicker, OtpInput, Price, Rating, Select, type SheetAction } from './archetypes/ui/extended';
 export { LineChart, Ring, Sparkline } from './archetypes/ui/charts';

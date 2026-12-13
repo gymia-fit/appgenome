@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { AppgenomeProvider, TabBar, useTheme, type IconName } from '../../src/ui';
+import { AppgenomeProvider, AppNav, type IconName } from '../../src/ui';
 import { storeSpec } from './brands';
 import { isFlow, NavProvider, useShopNav, type Route, type Tab } from './nav';
 import { AccountScreen, WishlistScreen } from './screens/Account';
@@ -54,34 +54,27 @@ const routeScreen = (r: Route): ReactNode => {
 const routeKey = (tab: Tab, depth: number, r: Route | undefined) => `${tab}/${depth}/${r ? `${r.name}:${'id' in r ? r.id : 'orderId' in r ? r.orderId : ''}` : 'root'}`;
 
 /** The tabs, with the bag's item count on the Bag tab (drawn on its icon, and read as "Bag, 2 items"). */
-const ShopTabs = () => {
-  const nav = useShopNav();
+const useShopTabs = () => {
   const { totals } = useShop();
-  return (
-    <TabBar
-      items={TABS.map((t) => ({
-        id: t.id,
-        label: t.label,
-        icon: t.icon,
-        active: nav.tab === t.id,
-        onPress: () => nav.selectTab(t.id),
-        ...(t.id === 'bag' && totals.count > 0 ? { badge: totals.count, badgeLabel: `${totals.count} ${totals.count === 1 ? 'item' : 'items'}` } : {}),
-      }))}
-    />
-  );
+  return TABS.map((t) => ({
+    id: t.id,
+    label: t.label,
+    icon: t.icon,
+    ...(t.id === 'bag' && totals.count > 0 ? { badge: totals.count, badgeLabel: `${totals.count} ${totals.count === 1 ? 'item' : 'items'}` } : {}),
+  }));
 };
 
 const Shell = () => {
-  const theme = useTheme();
   const nav = useShopNav();
+  const tabs = useShopTabs();
   const flow = isFlow(nav.route);
+  // Tabs placed for the platform (a bottom bar on phones, a side menu on a wide web window); checkout takes the whole screen.
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <AppNav tabs={tabs} current={nav.tab} onPick={(id) => nav.selectTab(id as Tab)} showTabs={!flow}>
       <View key={routeKey(nav.tab, nav.depth, nav.route)} style={{ flex: 1 }}>
         {nav.route ? routeScreen(nav.route) : rootScreen(nav.tab)}
       </View>
-      {flow ? null : <ShopTabs />}
-    </View>
+    </AppNav>
   );
 };
 
