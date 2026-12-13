@@ -299,6 +299,46 @@ Kiosk Kids
   light · serif font · cheerful tone · accent #e26d0f      <- accent darkened for contrast
 ```
 
+## Pages as folders (app directory)
+
+The catalog can be written as folders, like the Next.js App Router, instead of one
+big object. A folder is a page, nesting says where it is reached from, and small
+files beside it say how much it matters. `examples/minimal/app` is the coffee shop
+above written this way; it compiles to the same catalog and the same apps.
+
+```text
+app/
+  app.ts                    defineApp: home, primary action, navs, fonts, tones
+  menu/
+    page.ts                 definePage({ priority: 10, required: true })
+    rules.ts                defineRules: pattern rules for this page only
+    blocks/01.specials.ts   defineBlock; "01." = pinned, in that order
+    blocks/photos.ts        defineBlock({ priority, links, context, style })
+    layouts/grid.ts         defineLayout({ blocks: ['specials', 'photos'] })
+    order/page.ts           a child folder: reached from menu
+  train/workout/[id]/       [param]: a detail page
+  (flows)/session/          a group: no parent link; pages in (flows) are flows
+```
+
+```bash
+npm run app -- examples/minimal/app examples/minimal/catalog.generated.ts          # write
+npm run app -- examples/minimal/app examples/minimal/catalog.generated.ts --check  # CI: fail if stale
+```
+
+What the folders add to the engine:
+
+- **Block priority.** `defineBlock({ priority: 6 })` adds 0.1 per point to the block's
+  order score, so what matters comes first while the brand still orders blocks of
+  about the same priority.
+- **Tap budgets beside the page.** `definePage({ reach: { fromHome: 1 } })` becomes a
+  body-plan journey. When one is broken, generation first adds a block that links to
+  the page on the screen the journey starts from (`promoteForReach` in
+  `src/engine/plan.ts`), and only then reports it.
+- **Sitemap rules** (`src/app-dir/sitemap-rules.ts`), each with its source: pages at
+  most 3 levels deep (NN/g), every page has a way in, labels that say what is behind
+  them (NN/g information scent), at most 5 core sections (Material 3, Apple HIG), and
+  pages that must be one tap from home are linked from home (NN/g).
+
 ## Two apps built only on the public API
 
 `examples/todo` and `examples/shop` import nothing but `src/ui`. They were

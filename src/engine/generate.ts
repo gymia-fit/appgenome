@@ -1,7 +1,7 @@
 import { canaliseGenome, developGenome, sampleGenome } from './components';
 import { intentFrom, PROPORTION } from './design-rules';
 import { arrangeBlocks, arrangeDestinations } from './patterns';
-import { expectedSwitchTaps } from './plan';
+import { expectedSwitchTaps, promoteForReach } from './plan';
 import { derivePalette, type Scheme } from './color';
 import { directionOf } from './locale';
 import {
@@ -49,6 +49,8 @@ const JITTER = 0.02;
 const OVERFLOW_PENALTY = 0.15;
 /** Score cost of one extra expected tap to switch section. */
 const REACH_WEIGHT = 0.1;
+/** Block order bonus per point of the block's own priority (priority 6 = +0.6, about one full style mismatch). */
+export const BLOCK_PRIORITY_WEIGHT = 0.1;
 /** Block affinity bonus per point of priority of a far section it links to (priority 10 = +0.3). */
 const SHORTCUT_PER_PRIORITY = 0.03;
 
@@ -115,7 +117,7 @@ export const orderBlocks = (
   const pinned = eligible.filter((b) => b.pinned);
   const rest = eligible
     .filter((b) => !b.pinned)
-    .map((b): Scored<BlockDef> => ({ item: b, score: affinity(vector, b.vector) + (bonus[b.id] ?? 0) + (noise ? (noise() * 2 - 1) * BLOCK_NOISE : 0) }))
+    .map((b): Scored<BlockDef> => ({ item: b, score: affinity(vector, b.vector) + BLOCK_PRIORITY_WEIGHT * (b.priority ?? 0) + (bonus[b.id] ?? 0) + (noise ? (noise() * 2 - 1) * BLOCK_NOISE : 0) }))
     .sort((a, b) => b.score - a.score)
     .map((s) => s.item);
   const minBlocks = archetype.minBlocks ?? 2;
@@ -289,6 +291,11 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
           );
     screens[intent.id] = { archetype: archetype.id, blocks };
   }
+
+  // Promotion: a journey over its tap budget first tries a shortcut block on the
+  // screen it starts from, the way a designer adds a link before moving a tab.
+  const promoted = promoteForReach(catalog, { navigation: { archetype: nav.id, destinations, primaryAction }, screens }, features, patterns, (id) => isLocked(`blocks:${id}`));
+  for (const [id, screen] of Object.entries(promoted)) screens[id] = screen;
 
   // The brand's own pick (brand.json font / voice) wins over the vector's, when the catalog has it.
   const chosenFont = input.font && catalog.fonts.some((f) => f.id === input.font) ? input.font : undefined;

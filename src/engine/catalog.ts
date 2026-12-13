@@ -47,6 +47,12 @@ export type BlockDef = {
   requiresFeature?: string;
   /** Pinned blocks always render first, in declaration order. */
   pinned?: boolean;
+  /**
+   * How much this block matters on its page, 0..10 (absent = 0). Adds 0.1 per
+   * point to its order score, so the author can put what matters first while
+   * the brand's style still orders blocks of about the same priority.
+   */
+  priority?: number;
   /** Intents this block links to with one tap (the body plan walks these). */
   emits?: readonly string[];
   /** How the block responds to the member's moment (engine/plastic.ts). */
