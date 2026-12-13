@@ -347,6 +347,42 @@
         },
         "order": {
           "type": "number"
+        },
+        "actions": {
+          "description": "actions offered here, ranked; the button that runs one carries its id (Button action)",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "rank": {
+                "description": "how much it matters on the page: one high and two medium per screen, extras are demoted",
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              "tone": {
+                "description": "absent = brand; danger for destructive actions",
+                "type": "string",
+                "enum": [
+                  "brand",
+                  "neutral",
+                  "danger"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "rank"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false
@@ -478,6 +514,42 @@
           "items": {
             "type": "string"
           }
+        },
+        "actions": {
+          "description": "actions offered here, ranked; the button that runs one carries its id (Button action)",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "rank": {
+                "description": "how much it matters on the page: one high and two medium per screen, extras are demoted",
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              "tone": {
+                "description": "absent = brand; danger for destructive actions",
+                "type": "string",
+                "enum": [
+                  "brand",
+                  "neutral",
+                  "danger"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "rank"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false
@@ -608,6 +680,42 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "actions": {
+          "description": "actions offered here, ranked; the button that runs one carries its id (Button action)",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "rank": {
+                "description": "how much it matters on the page: one high and two medium per screen, extras are demoted",
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              "tone": {
+                "description": "absent = brand; danger for destructive actions",
+                "type": "string",
+                "enum": [
+                  "brand",
+                  "neutral",
+                  "danger"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "rank"
+            ],
+            "additionalProperties": false
           }
         },
         "about": {

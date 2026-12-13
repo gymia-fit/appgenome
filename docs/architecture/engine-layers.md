@@ -285,8 +285,12 @@ may repeat per section).
    guarantee. *First part done:* `Button` takes `emphasis`, `tone` and
    `action` (`src/archetypes/ui/emphasis.ts`), screens may declare ranked
    `actions` (validated by `checkActions`), and the design check counts
-   distinct actions (`one-primary`, new `medium-budget`). Still to do: the
-   generator and the archetype screens declaring their actions.
+   distinct actions (`one-primary`, new `medium-budget`). *Second part
+   done:* pages and blocks declare ranked `actions` (catalog and app
+   folders), the generator merges them per screen and demotes extras
+   (`rankActions`), the validator rejects undeclared ones (`action.unknown`),
+   and screens read the ranking with `useAction(intent, id)`. Still to do:
+   the built-in archetype screens and the example apps using `useAction`.
 2. **Colour roles v2** (L3): palettes → roles, renames, `specVersion: 2` and
    its migration.
 3. **Behaviour recipes** (L4b) for actions and states.

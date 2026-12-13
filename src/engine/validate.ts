@@ -118,6 +118,11 @@ export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
     if (!featureOn(features, archetype.requiresFeature)) {
       issues.push(err('feature.off', path, `"${archetype.label}" needs feature "${archetype.requiresFeature}"`));
     }
+    // Every ranked action must be one the layout or a shown block offers (an edit cannot invent one).
+    const offered = new Set([...(archetype.actions ?? []), ...screen.blocks.flatMap((id) => (archetype.blocks ?? []).find((b) => b.id === id)?.actions ?? [])].map((a) => a.id));
+    (screen.actions ?? []).forEach((action, index) => {
+      if (!offered.has(action.id)) issues.push(err('action.unknown', `${path}.actions.${index}`, `"${archetype.label}" offers no action "${action.id}" with these blocks`));
+    });
     if (archetype.intent !== intentId) {
       issues.push(err('screen.intent', path, `"${archetype.id}" renders "${archetype.intent}", not "${intentId}"`));
     }

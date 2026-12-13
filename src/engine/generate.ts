@@ -16,7 +16,7 @@ import {
   type Catalog,
   type ScreenArchetypeDef,
 } from './catalog';
-import { AppSpecSchema, BrandInputSchema, type AppSpec, type BrandInputDraft, type Lock } from './spec';
+import { AppSpecSchema, BrandInputSchema, EMPHASIS_BUDGET, type AppSpec, type BrandInputDraft, type Lock, type ScreenAction } from './spec';
 import { affinity, hashString, seededRandom, similarity, type StyleVector } from './vector';
 
 /**
@@ -150,6 +150,38 @@ export const chooseVariants = (
     if (best.id !== 'default') out[def.id] = best.id;
   }
   return out;
+};
+
+const RANK_ORDER = { high: 0, medium: 1, low: 2 } as const;
+
+/**
+ * A screen's actions, ranked the way a designer would: the screen's own
+ * first, then each shown block's in display order. An action offered twice
+ * keeps its highest rank. Then the budget (EMPHASIS_BUDGET): the first high
+ * action stays high and later ones drop to medium; past two medium, the rest
+ * drop to low. So a generated screen never has two main actions, whatever its
+ * blocks bring. Returns undefined when the screen offers none.
+ */
+export const rankActions = (archetype: ScreenArchetypeDef, blocks: readonly string[]): ScreenAction[] | undefined => {
+  const offered = [
+    ...(archetype.actions ?? []),
+    ...blocks.flatMap((id) => (archetype.blocks ?? []).find((b) => b.id === id)?.actions ?? []),
+  ];
+  const merged = new Map<string, ScreenAction>();
+  for (const a of offered) {
+    const had = merged.get(a.id);
+    if (!had) merged.set(a.id, { id: a.id, rank: a.rank, tone: a.tone ?? 'brand' });
+    else if (RANK_ORDER[a.rank] < RANK_ORDER[had.rank]) merged.set(a.id, { ...had, rank: a.rank });
+  }
+  if (merged.size === 0) return undefined;
+  const used = { high: 0, medium: 0 };
+  return [...merged.values()].map((a) => {
+    let rank = a.rank;
+    if (rank === 'high' && used.high >= EMPHASIS_BUDGET.high) rank = 'medium';
+    if (rank === 'medium' && used.medium >= EMPHASIS_BUDGET.medium) rank = 'low';
+    if (rank !== 'low') used[rank] += 1;
+    return rank === a.rank ? a : { ...a, rank };
+  });
 };
 
 export const fingerprintOf = (spec: Omit<AppSpec, 'fingerprint'>): string => {
@@ -333,6 +365,13 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
     const archetype = findScreen(catalog, screen.archetype);
     const chosen = archetype ? chooseVariants(archetype, screen.blocks, v, features) : {};
     if (Object.keys(chosen).length > 0) screens[id] = { ...screen, variants: chosen };
+  }
+
+  // Actions: each screen's, from its layout and the blocks it shows, kept to the emphasis budget.
+  for (const [id, screen] of Object.entries(screens)) {
+    const archetype = findScreen(catalog, screen.archetype);
+    const actions = archetype ? rankActions(archetype, screen.blocks) : undefined;
+    if (actions) screens[id] = { ...screen, actions };
   }
 
   // The brand's own pick (brand.json font / voice) wins over the vector's, when the catalog has it.
