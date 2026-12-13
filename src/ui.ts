@@ -37,6 +37,7 @@ export { StatTile, Timeline, WeekStrip } from './archetypes/ui/blocks';
 export { Dialog, Sheet } from './archetypes/ui/controls';
 export { PhotoHero } from './archetypes/ui/kit';
 export { Shelf } from './archetypes/ui/blocks';
+export { ZoomView } from './archetypes/ui/zoom';
 export { BackButton, Brandmark, TabBar, TopBar, type TabBarItem } from './archetypes/nav/shared';
 export { AppNav, actionPlacement, useMainAction, type ActionPlacement, type AppNavTab, type MainAction } from './archetypes/nav/app-nav';
 // Charts

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Dices } from 'lucide-react-native';
 import { Tap } from '../archetypes/ui/primitives';
@@ -21,6 +21,12 @@ type Scroller = ComponentRef<typeof Animated.ScrollView>;
 
 const SOURCE_URL = 'https://github.com/gymia-fit/appgenome';
 const web = Platform.OS === 'web' && typeof window !== 'undefined';
+/**
+ * Under this width (in ems of body text) the header is one row: the mark, the links
+ * (scrolling sideways when they do not fit) and Remix as a glyph. Two wrapped rows
+ * covered a quarter of a phone screen (rule bar-height).
+ */
+const ONE_ROW_EMS = 40;
 
 /** The previews start as an iPhone would show them. */
 const DEFAULT_OS: DesignPlatform = 'ios';
@@ -100,30 +106,48 @@ const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: 
   const bar = { width: '100%', maxWidth: pageWidth, alignSelf: 'center', paddingHorizontal: theme.ui.space.gutter, paddingVertical: theme.ui.space.inset, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: theme.ui.space.stack } as const;
   const guide = docs !== null && GUIDE_IDS.includes(docs);
   const { y, progress, onScroll } = usePageScroll();
+  const { width } = useWindowDimensions();
+  const narrow = width < (theme.type.body.fontSize ?? 0) * ONE_ROW_EMS;
+  const home = (
+    <Pressable onPress={() => go('')} accessibilityRole="link" accessibilityLabel={`${SITE_SPEC.brand.name}, home`} style={{ minHeight: theme.ui.hit, minWidth: theme.ui.hit, justifyContent: 'center', alignItems: 'center' }}>
+      <SiteLogo name={SITE_SPEC.brand.name} markOnly={narrow} />
+    </Pressable>
+  );
+  const remix = <RemixChip seed={seed} compact={narrow} onPress={() => push({ page, seed: seed + 1, os }, true)} />;
+  const links = (
+    <>
+      <Link label="Try it" onPress={() => go('#try')} />
+      <Link label="Docs" active={guide} onPress={() => go('docs/introduction')} />
+      <Link label="Components" active={docs !== null && !guide} onPress={() => go('docs/button')} />
+      <Link label="GitHub ↗" onPress={() => openUrl(SOURCE_URL)} />
+    </>
+  );
 
   return (
     <Animated.ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} stickyHeaderIndices={[0]}>
       {/* Stays on top as the page scrolls; on the web the page shows through, blurred (glass). */}
       <View role="banner" style={[{ borderBottomWidth: line, borderBottomColor: C.border, backgroundColor: web ? `${C.bg}d9` : C.bg, zIndex: 10 }, web ? ({ backdropFilter: 'saturate(1.4) blur(14px)', WebkitBackdropFilter: 'saturate(1.4) blur(14px)' } as object) : null]}>
-        <ScrollShade y={y} color={C.text} />
+        <ScrollShade y={y} shadow={theme.lift(2)} />
         <SkySweep />
         <ScrollProgress progress={progress} color={C.accent} height={Math.max(2, line * 2)} />
-        <View style={bar}>
-          {/* Wraps on a phone, so the chips never run past the screen edge. */}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.ui.space.inset, flexShrink: 1, maxWidth: '100%' }}>
-            <Pressable onPress={() => go('')} accessibilityRole="link" accessibilityLabel={`${SITE_SPEC.brand.name}, home`} style={{ minHeight: theme.ui.hit, justifyContent: 'center' }}>
-              <SiteLogo name={SITE_SPEC.brand.name} />
-            </Pressable>
-            <RemixChip seed={seed} onPress={() => push({ page, seed: seed + 1, os }, true)} />
+        {narrow ? (
+          // One row on a phone: the mark, the links (sideways if they do not fit), Remix as a glyph.
+          <View style={[bar, { flexWrap: 'nowrap', paddingVertical: theme.ui.space.tight, gap: theme.ui.space.inline }]}>
+            {home}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', columnGap: theme.ui.space.inset }}>
+              {links}
+            </ScrollView>
+            {remix}
           </View>
-          {/* Wraps on a phone, so the last link keeps the gutter instead of touching the edge. */}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.ui.space.inset, alignItems: 'center', flexShrink: 1, maxWidth: '100%' }}>
-            <Link label="Try it" onPress={() => go('#try')} />
-            <Link label="Docs" active={guide} onPress={() => go('docs/introduction')} />
-            <Link label="Components" active={docs !== null && !guide} onPress={() => go('docs/button')} />
-            <Link label="GitHub ↗" onPress={() => openUrl(SOURCE_URL)} />
+        ) : (
+          <View style={bar}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.ui.space.inset, flexShrink: 1, maxWidth: '100%' }}>
+              {home}
+              {remix}
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.ui.space.inset, alignItems: 'center', flexShrink: 1, maxWidth: '100%' }}>{links}</View>
           </View>
-        </View>
+        )}
       </View>
       <PageIn key={docs ?? 'home'}>{docs !== null ? <Docs page={docs} go={go} seed={seed} /> : <Landing go={go} seed={seed} />}</PageIn>
       <View style={{ borderTopWidth: line, borderTopColor: C.border, marginTop: theme.ui.space.section }}>
@@ -144,10 +168,19 @@ const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: 
  * Remix: the whole site redrawn by the engine from a new seed, next to the
  * weather chip so it is reachable from every page. Same seed, same look.
  */
-const RemixChip = ({ seed, onPress }: { seed: number; onPress: () => void }) => {
+const RemixChip = ({ seed, onPress, compact }: { seed: number; onPress: () => void; compact?: boolean }) => {
   const { theme, C } = useSite();
   const sp = theme.ui.space;
   const look = seed === 1 ? 'original look' : `look ${seed}`;
+  // In a one-row bar: a plain glyph at the hit size (a top bar holds glyphs, rule bar-filled-action).
+  if (compact)
+    return (
+      <Tap label={`Remix the site design, now the ${look}`} onPress={onPress}>
+        <View style={{ width: theme.ui.hit, height: theme.ui.hit, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={Dices} size="lg" color={C.accent} />
+        </View>
+      </Tap>
+    );
   return (
     <Tap label={`Remix the site design, now the ${look}`} onPress={onPress}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.inline, minHeight: theme.system.size.chip, paddingHorizontal: sp.inline, borderRadius: theme.shape.chip, borderWidth: theme.system.border.width, borderColor: C.border, backgroundColor: C.panel }}>

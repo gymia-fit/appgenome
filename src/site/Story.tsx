@@ -86,7 +86,7 @@ const Pulse = ({ a, b, phase, t, size, color }: { a: Point; b: Point; phase: num
     const p = (t.value + phase) % 1;
     return { transform: [{ translateX: a.x + (b.x - a.x) * p - size / 2 }, { translateY: a.y + (b.y - a.y) * p - size / 2 }] };
   });
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size / 2, backgroundColor: color, opacity: 0.9 }, ride]} />;
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size / 2, backgroundColor: color }, ride]} />;
 };
 
 const PULSE_EASING = Easing.inOut(Easing.quad);

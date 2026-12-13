@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { brandFromJson, BrandJsonSchema } from '../src/library/brand-json';
 import siteBrand from '../src/site/brand.json';
+import { designConstantsIn, literalsIn } from '../src/rules/static';
 
 const SITE = join(__dirname, '..', 'src', 'site');
 const sources = readdirSync(SITE)
@@ -24,6 +25,11 @@ describe('the website is an App Genome app', () => {
         .filter(({ line }) => /['"]#[0-9a-f]{3,8}['"]/i.test(line) || /rgba?\(/.test(line))
         .map(({ at }) => at),
     );
+    expect(found).toEqual([]);
+  });
+
+  it('picks no size, border, radius, spacing or shadow of its own: the library decides them', () => {
+    const found = sources.flatMap(({ f, text }) => [...literalsIn(text), ...designConstantsIn(text)].map((l) => `${f}  ${l}`));
     expect(found).toEqual([]);
   });
 

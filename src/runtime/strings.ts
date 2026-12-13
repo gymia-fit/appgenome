@@ -38,6 +38,10 @@ export type LibraryStrings = {
   chosen: (count: number) => string;
   /** The words a swipe action is read out with when it has only a glyph. */
   actions: string;
+  /** ZoomView's buttons, read out with what they zoom ("Zoom in, Design network"). */
+  zoomIn: (label: string) => string;
+  zoomOut: (label: string) => string;
+  zoomFit: (label: string) => string;
 };
 
 export const LIBRARY_STRINGS: LibraryStrings = {
@@ -66,6 +70,9 @@ export const LIBRARY_STRINGS: LibraryStrings = {
   noMatches: 'No matches',
   chosen: (count) => `${count} chosen`,
   actions: 'Actions',
+  zoomIn: (label) => `Zoom in, ${label}`,
+  zoomOut: (label) => `Zoom out, ${label}`,
+  zoomFit: (label) => `Show all of ${label}`,
 };
 
 export const StringsContext = createContext<LibraryStrings>(LIBRARY_STRINGS);

@@ -50,7 +50,7 @@ const auditPage = async (page: Page, height: number, into: Map<string, Located>,
 
 const main = async () => {
   const rules = await loadRules();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const all = new Map<string, Located>();
   const keep = (where: string) => (f: Located | Omit<Located, 'where'>) => {
     const key = `${f.rule}|${f.detail ?? f.message}`;
