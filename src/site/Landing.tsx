@@ -20,6 +20,8 @@ import type { Theme } from '../runtime/theme';
 import { Showcase } from './Showcase';
 import { MiniApp, PREVIEW_EMS } from './MiniApp';
 import { FixIt } from './FixIt';
+import { Aurora, DeviceFrame, Particles, Reveal } from './Decor';
+import { HowBento, LogoMarquee } from './Story';
 
 /** An example card's narrowest width. */
 const CARD_EMS = 18;
@@ -48,43 +50,52 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
 
   return (
     <View>
-      {/* 1. What it is, in one sentence, with one thing to do. */}
-      <Section>
-        <View style={[{ gap: sp.section }, wide && { flexDirection: 'row', alignItems: 'center' }]}>
-          <View style={{ flex: 1, gap: sp.gutter }}>
-            <Eyebrow>Open source · React Native and Expo</Eyebrow>
-            <H level={1}>Your logo in.{'\n'}Your app design out.</H>
-            <T role="body" muted style={{ maxWidth: measure }}>
-              Give App Genome a brand. It designs the whole app for it: colours, type, layout and the look of every component. Same brand, same app, every time.
-            </T>
-            <View style={{ flexDirection: 'row', gap: sp.stack, flexWrap: 'wrap' }}>
-              <Btn kind="primary" label="Try it" onPress={() => go('#try')} />
-              <Btn label="Read the docs" onPress={() => go('docs/introduction')} />
-            </View>
+      {/* 1. What it is, in one sentence, with one thing to do; the brand's light and the token network behind it. */}
+      <View style={{ position: 'relative', overflow: 'hidden' }}>
+        <Aurora />
+        <Particles />
+        <Section>
+          <View style={[{ gap: sp.section }, wide && { flexDirection: 'row', alignItems: 'center' }]}>
+            <Reveal style={{ flex: 1, gap: sp.gutter }}>
+              <Eyebrow>Open source · React Native and Expo</Eyebrow>
+              <H level={1}>Your logo in.{'\n'}Your app design out.</H>
+              <T role="body" muted style={{ maxWidth: measure }}>
+                Give App Genome a brand. It designs the whole app for it: colours, type, layout and the look of every component. Same brand, same app, every time.
+              </T>
+              <View style={{ flexDirection: 'row', gap: sp.stack, flexWrap: 'wrap' }}>
+                <Btn kind="primary" label="Try it" onPress={() => go('#try')} />
+                <Btn label="Read the docs" onPress={() => go('docs/introduction')} />
+              </View>
+            </Reveal>
+            <Reveal delay={120} style={{ alignItems: 'center', gap: sp.stack }}>
+              <DeviceFrame>
+                <Themed spec={hero} width={em * PREVIEW_EMS}>
+                  <MiniApp />
+                </Themed>
+              </DeviceFrame>
+              <T role="micro" faint>This site is designed by it too. Press Remix at the top.</T>
+            </Reveal>
           </View>
-          <View style={{ alignItems: 'center', gap: sp.inline }}>
-            <Themed spec={hero} width={em * PREVIEW_EMS}>
-              <MiniApp />
-            </Themed>
-            <T role="micro" faint>This site is designed by it too. Press Remix at the top.</T>
-          </View>
-        </View>
+        </Section>
+      </View>
+
+      {/* Every brand gets a mark: logos the engine drew, sliding past. */}
+      <Section eyebrow="Logos" title="Every brand gets its own mark" intro="No logo yet? The engine draws one from the brand: a recipe that fits its style, held to the rules logo designers use. A few shapes, three colours at most, readable at 16 px, balanced on its centre.">
+        <Reveal>
+          <LogoMarquee />
+        </Reveal>
       </Section>
 
       {/* 2. Before and after: a broken screen, one press, the network repairs it. */}
       <Section eyebrow="Before and after" title="One press, a clean app" intro="The screen from the top of the page, with its design broken: it fails seven rules. Press Fix it: each rule moves its tokens, the tokens reach the components that read them, and the screen ends up exactly like the one above.">
-        <FixIt spec={hero} />
+        <Reveal>
+          <FixIt spec={hero} />
+        </Reveal>
       </Section>
 
       {/* 2. How it works: three steps. */}
       <Section eyebrow="How it works" title="Three steps">
-        <Steps
-          steps={[
-            { title: 'Your brand', body: 'Your logo. An AI model turns it into a small brand file: name, colour and how the brand feels.' },
-            { title: 'The engine decides', body: `Layout, colours, type, motion, and which version of each of the ${COMPONENTS.length} components fits. Design rules block anything a designer would reject.` },
-            { title: 'Your app', body: 'Same features for every business, each with its own look. Change the brand and the app is designed again.' },
-          ]}
-        />
+        <HowBento components={COMPONENTS.length} />
       </Section>
 
       {/* 3. Try it. */}
@@ -95,31 +106,35 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
 
       {/* 4. Why: one table. */}
       <Section eyebrow="Why" title="Not a theme, not a random AI design">
-        <Panel style={{ padding: 0, gap: 0 }}>
-          <View style={[s.tr, { borderTopWidth: 0 }]}>
-            <T role="caption" faint bold style={s.th}> </T>
-            {['Colour swap', 'AI generated', 'App Genome'].map((h) => <T key={h} role="caption" bold style={s.td}>{h}</T>)}
-          </View>
-          {COMPARE.map((r) => (
-            <View key={r.row} style={s.tr}>
-              <T role="caption" muted style={s.th}>{r.row}</T>
-              {([r.swap, r.ai, r.dna] as Mark[]).map((m, i) => <T key={i} role="caption" bold color={MARK[m].color(C)} style={s.td}>{MARK[m].text}</T>)}
+        <Reveal>
+          <Panel style={{ padding: 0, gap: 0 }}>
+            <View style={[s.tr, { borderTopWidth: 0 }]}>
+              <T role="caption" faint bold style={s.th}> </T>
+              {['Colour swap', 'AI generated', 'App Genome'].map((h) => <T key={h} role="caption" bold style={s.td}>{h}</T>)}
             </View>
-          ))}
-        </Panel>
+            {COMPARE.map((r) => (
+              <View key={r.row} style={s.tr}>
+                <T role="caption" muted style={s.th}>{r.row}</T>
+                {([r.swap, r.ai, r.dna] as Mark[]).map((m, i) => <T key={i} role="caption" bold color={MARK[m].color(C)} style={s.td}>{MARK[m].text}</T>)}
+              </View>
+            ))}
+          </Panel>
+        </Reveal>
       </Section>
 
       {/* 5. Example apps. */}
       <Section eyebrow="Examples" title="Two full apps built with it">
         <View nativeID="examples" />
         <Row gap="stack" style={{ flexWrap: 'wrap', alignItems: 'stretch' }}>
-          {EXAMPLES.map((x) => (
-            <Panel key={x.id} style={{ flex: 1, minWidth: em * CARD_EMS }}>
-              <Eyebrow>{x.kind}</Eyebrow>
-              <H level={3}>{x.title}</H>
-              <T muted>{x.blurb}</T>
-              <Btn label={`Open the ${x.short}`} onPress={() => openApp(x.id)} />
-            </Panel>
+          {EXAMPLES.map((x, i) => (
+            <Reveal key={x.id} delay={i * 90} style={{ flex: 1, minWidth: em * CARD_EMS }}>
+              <Panel style={{ flex: 1 }}>
+                <Eyebrow>{x.kind}</Eyebrow>
+                <H level={3}>{x.title}</H>
+                <T muted>{x.blurb}</T>
+                <Btn label={`Open the ${x.short}`} onPress={() => openApp(x.id)} />
+              </Panel>
+            </Reveal>
           ))}
         </Row>
       </Section>
