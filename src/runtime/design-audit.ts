@@ -747,7 +747,7 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
 
   // A drawing much wider than its sideways scroller: show it whole in a ZoomView instead.
   if (on('pan-zoom')) {
-    const ratio = P('pan-zoom', 'ratio', 1.5);
+    const ratio = P('pan-zoom', 'ratio', 1.1);
     for (const sc of Array.from(root.querySelectorAll('*')).filter((n) => {
       const cs = getComputedStyle(n);
       return (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && (n as HTMLElement).scrollWidth > n.getBoundingClientRect().width * ratio;

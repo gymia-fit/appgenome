@@ -79,7 +79,7 @@ export const RUNTIME_RULES = {
     source: 'https://www.w3.org/WAI/WCAG22/Understanding/reflow.html; https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures.html',
     severity: 'error',
     where: ['dom'],
-    params: { ratio: { default: 1.5, min: 1.1, max: 4 } },
+    params: { ratio: { default: 1.1, min: 1.05, max: 4 } },
     related: ['nested-scroll', 'clipped'],
   },
   'zoom-locked': {

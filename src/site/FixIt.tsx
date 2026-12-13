@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, ScrollView, Text, View, type TextStyle } from 'react-native';
+import { Platform, Text, View, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { findFont } from '../engine/catalog';
@@ -12,6 +12,7 @@ import { useFaces } from '../runtime/fonts';
 import { themeFrom, type Theme } from '../runtime/theme';
 import { BROKEN as B } from './broken';
 import { Btn, T, usePreviewPlatform, useSite } from './chrome';
+import { ZoomView } from '../archetypes/ui/zoom';
 import { MiniApp, PREVIEW_EMS } from './MiniApp';
 import { Themed } from './Themed';
 
@@ -46,7 +47,8 @@ const STEP_MS = 240;
 const DONE = FIXES.length * STAGES;
 /** The narrowest the network gets, and when it sits beside the phone, in body-text lines. */
 const ROW_EMS = 52;
-const NET_EMS = 30;
+/** The network's narrowest, in body-text ems: wide enough that no label is cut; a phone shows it fitted and zoomable. */
+const NET_EMS = 38;
 
 /** The theme the page's own brand generates, for an app (not the web page). */
 const useAppTheme = (given: AppSpec): Theme => {
@@ -121,9 +123,12 @@ const Net = ({ current, stage, fixed }: { current: number; stage: number; fixed:
   const nodeH = theme.ui.hit * 0.7;
   const row = nodeH + sp.tight;
   const gap = sp.section * 1.5;
-  const colW = (width - gap * 2) / 3;
+  // Inside the frame's padding on both sides, so the outer columns never touch its edge.
+  const colW = (width - sp.inline * 2 - gap * 2) / 3;
   const tallest = Math.max(...COLS.map((c) => c.ids.length));
   const height = tallest * row;
+  // The column titles' line, so the zoomed drawing knows its whole height.
+  const titleH = (theme.type.micro.lineHeight ?? theme.type.micro.fontSize ?? 0) + sp.inline;
   const at = (col: 0 | 1 | 2, id: string) => {
     const ids: readonly string[] = COLS[col].ids;
     return { x: col * (colW + gap), y: ((tallest - ids.length) * row) / 2 + ids.indexOf(id) * row };
@@ -139,8 +144,10 @@ const Net = ({ current, stage, fixed }: { current: number; stage: number; fixed:
   ]);
 
   return (
-    <ScrollView horizontal onLayout={(e) => setW(e.nativeEvent.layout.width)} contentContainerStyle={{ paddingBottom: sp.tight }}>
-      <View style={{ width, gap: sp.inline }}>
+    // Fitted to the screen and zoomable, never cut off or scrolled sideways (rule pan-zoom).
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <ZoomView width={width} height={titleH + height} label="the rules network">
+      <View style={{ width, height: titleH + height, gap: sp.inline, paddingHorizontal: sp.inline }}>
         <View style={{ flexDirection: 'row', gap }}>
           {COLS.map((c) => <T key={c.title} role="micro" faint bold style={{ width: colW, textTransform: 'uppercase' }}>{c.title}</T>)}
         </View>
@@ -156,7 +163,7 @@ const Net = ({ current, stage, fixed }: { current: number; stage: number; fixed:
                 <Path
                   key={e.key}
                   d={`M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`}
-                  stroke={e.on ? C.accent : e.done ? C.ok : C.border}
+                  stroke={e.on ? C.second : e.done ? C.ok : C.border}
                   strokeOpacity={e.on ? 1 : e.done ? 0.5 : 0.35}
                   strokeWidth={e.on ? 2 : 1}
                   fill="none"
@@ -177,7 +184,8 @@ const Net = ({ current, stage, fixed }: { current: number; stage: number; fixed:
           ))}
         </View>
       </View>
-    </ScrollView>
+    </ZoomView>
+    </View>
   );
 };
 
