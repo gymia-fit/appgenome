@@ -716,7 +716,7 @@ its limits with hard bounds. The docs site lists them all at `?p=docs/rules`.
 | Touch | tap-target, nested-pressable |
 | Colour | contrast, and the token contrast rules |
 | Type | tiny-text, font-sizes, font-weights, font-families, caps-length, max-text-size |
-| Layout | offscreen, text-overlap, edge-hug, line-length, nested-scroll |
+| Layout | offscreen, overflows-container, connector-hidden, text-overlap, edge-hug, line-length, nested-scroll |
 | Hierarchy | one-primary |
 | Forms | field-label, input-font-16, and the field-control rules |
 | Navigation | tab-count |

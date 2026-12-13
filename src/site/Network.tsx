@@ -120,6 +120,7 @@ export const Network = ({ spec, onChange, logo, used }: {
   // Layout: one column per level, each centred on the tallest.
   const placed = useMemo(() => {
     const out = new Map<string, Placed>();
+    const cols = new Map<Column, Lane>();
     const visible = map.nodes.filter((n) => shown.has(n.id));
     const tallest = Math.max(1, ...COLUMNS.map((c) => visible.filter((n) => n.column === c).length));
     let x = 0;
@@ -127,9 +128,10 @@ export const Network = ({ spec, onChange, logo, used }: {
       const nodes = visible.filter((n) => n.column === col);
       const top = ((tallest - nodes.length) * ROW) / 2;
       nodes.forEach((n, i) => out.set(n.id, { ...n, x, y: top + i * ROW, w: COL_W[col] }));
+      cols.set(col, { x, w: COL_W[col], top, count: nodes.length });
       x += COL_W[col] + GAP;
     }
-    return { nodes: out, width: x - GAP, height: tallest * ROW };
+    return { nodes: out, cols, width: x - GAP, height: tallest * ROW };
   }, [map, shown, ROW, COL_W, GAP]);
 
   const lens = hover ?? pinned;
@@ -193,18 +195,11 @@ export const Network = ({ spec, onChange, logo, used }: {
                 const a = placed.nodes.get(e.from);
                 const b = placed.nodes.get(e.to);
                 if (!a || !b) return null;
-                const x1 = a.x + a.w;
-                const y1 = a.y + NODE_H / 2;
-                // Uses-edges within the same column bend around the column's right side.
-                const same = a.column === b.column;
-                const x2 = same ? b.x + b.w : b.x;
-                const y2 = b.y + NODE_H / 2;
-                const bend = same ? x1 + GAP / 2 : (x1 + x2) / 2;
                 const lit = on(e.from) && on(e.to) && (focus !== null || run !== null);
                 return (
                   <Path
                     key={`${e.from}>${e.to}`}
-                    d={`M${x1},${y1} C${bend},${y1} ${bend},${y2} ${x2},${y2}`}
+                    d={edgePath(a, b, placed.cols, { node: NODE_H, row: ROW, gap: GAP, height: placed.height })}
                     stroke={lit ? (focus ? C.accent : C.ok) : C.border}
                     strokeOpacity={lit ? 0.9 : focus || run ? 0.25 : 0.6}
                     strokeWidth={lit ? 1.5 : 1}
@@ -254,6 +249,50 @@ export const Network = ({ spec, onChange, logo, used }: {
       </ScrollView>
     </View>
   );
+};
+
+/** Where a column sits and how its blocks stack, for routing lines past it. */
+type Lane = { x: number; w: number; top: number; count: number };
+
+/**
+ * One edge as an SVG path. A line never runs under a block (rule connector-hidden):
+ * between neighbouring columns it is one curve through the open space; when it skips
+ * columns it crosses each one through the gap between two blocks nearest its course
+ * (a waypoint per column, as in layered graph drawing), so no link is hidden.
+ * Uses-edges within one column bend around the column's right side.
+ */
+const edgePath = (a: Placed, b: Placed, cols: ReadonlyMap<Column, Lane>, dims: { node: number; row: number; gap: number; height: number }): string => {
+  const x1 = a.x + a.w;
+  const y1 = a.y + dims.node / 2;
+  const y2 = b.y + dims.node / 2;
+  if (a.column === b.column) {
+    const bend = x1 + dims.gap / 2;
+    return `M${x1},${y1} C${bend},${y1} ${bend},${y2} ${b.x + b.w},${y2}`;
+  }
+  const from = COLUMNS.indexOf(a.column);
+  const to = COLUMNS.indexOf(b.column);
+  // A link pointing back (a later column to an earlier one) is the same line drawn from its left end.
+  if (to < from) return edgePath(b, a, cols, dims);
+  const x2 = b.x;
+  let d = `M${x1},${y1}`;
+  let px = x1;
+  let py = y1;
+  for (let k = from + 1; k < to; k++) {
+    const col = COLUMNS[k];
+    const lane = col ? cols.get(col) : undefined;
+    if (!lane) continue;
+    // Where the straight course would cross this column, then the nearest gap between its blocks.
+    const want = y1 + ((y2 - y1) * (lane.x - x1)) / Math.max(1, x2 - x1);
+    const half = (dims.row - dims.node) / 2;
+    const gaps = Array.from({ length: lane.count + 1 }, (_, i) => Math.min(dims.height, Math.max(0, lane.top + i * dims.row - half)));
+    const gy = gaps.reduce((best, g) => (Math.abs(g - want) < Math.abs(best - want) ? g : best), lane.count === 0 ? want : Math.max(0, lane.top - half));
+    const mid = (px + lane.x) / 2;
+    d += ` C${mid},${py} ${mid},${gy} ${lane.x},${gy} L${lane.x + lane.w},${gy}`;
+    px = lane.x + lane.w;
+    py = gy;
+  }
+  const mid = (px + x2) / 2;
+  return `${d} C${mid},${py} ${mid},${y2} ${x2},${y2}`;
 };
 
 const INSPECT_W = 320;

@@ -64,6 +64,17 @@ const main = async () => {
       await page.waitForTimeout(1500);
       await auditPage(page, size.height, all, `${size.name} ${route}`, rules);
       if (OPTIONS.deep) (await focusFindings(page, rules)).forEach(keep(`${size.name} ${route}`));
+      // The landing's token network: opened, so its drawing (connector-hidden) is checked too.
+      if (route === '/') {
+        const wired = page.getByRole('button', { name: 'How it is wired' }).first();
+        if (await wired.count()) {
+          await wired.click();
+          await page.waitForTimeout(1200);
+          await page.evaluate(() => Array.from(document.querySelectorAll('svg')).sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0]?.scrollIntoView({ block: 'start' }));
+          await page.waitForTimeout(400);
+          (await auditScreen(page, rules)).forEach(keep(`${size.name} / network`));
+        }
+      }
       // Example apps: every tab of the tab bar.
       if (route.includes('app=')) {
         const tabs = await page.getByRole('tab').all();

@@ -23,26 +23,25 @@ const Line = ({ line, last }: { line: BagLine; last: boolean }) => {
   };
   return (
     <View>
-      <Row style={{ alignItems: 'flex-start', paddingVertical: theme.ui.space.stack }}>
-        <Tap label={`Open ${product.name}`} onPress={() => nav.push({ name: 'product', id: product.id })}>
-          <View style={{ width: thumb }}>
-            <ProductArt product={product} colourId={line.colourId} radius={theme.shape.tile} />
-          </View>
-        </Tap>
-        <View style={{ flex: 1, gap: theme.ui.space.tight }}>
-          <Row style={{ alignItems: 'flex-start' }}>
-            <View style={{ flex: 1, gap: theme.ui.space.hairline }}>
-              <Txt variant="headline" numberOfLines={2}>{product.name}</Txt>
-              <Txt variant="caption">{[colour.name, line.size].filter(Boolean).join(' · ')}</Txt>
+      <View style={{ gap: theme.ui.space.stack, paddingVertical: theme.ui.space.stack }}>
+        <Row style={{ alignItems: 'flex-start' }}>
+          <Tap label={`Open ${product.name}`} onPress={() => nav.push({ name: 'product', id: product.id })}>
+            <View style={{ width: thumb }}>
+              <ProductArt product={product} colourId={line.colourId} radius={theme.shape.tile} />
             </View>
-            <IconButton icon="delete" label={`Remove ${product.name}`} onPress={remove} />
-          </Row>
-          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-            <Field ask="amount" use="count" label={`Quantity of ${product.name}`} labelHidden value={line.qty} min={1} max={10} onChange={(q) => setQty(line.key, q)} />
-            <Txt variant="headline" style={{ fontVariant: ['tabular-nums'] }}>{money(product.price * line.qty)}</Txt>
-          </Row>
-        </View>
-      </Row>
+          </Tap>
+          <View style={{ flex: 1, minWidth: 0, gap: theme.ui.space.hairline }}>
+            <Txt variant="headline" numberOfLines={2}>{product.name}</Txt>
+            <Txt variant="caption">{[colour.name, line.size].filter(Boolean).join(' · ')}</Txt>
+          </View>
+          <IconButton icon="delete" label={`Remove ${product.name}`} onPress={remove} />
+        </Row>
+        {/* The stepper needs more room than the column beside the picture: it gets the line's full width, and the price wraps under it when even that is short. */}
+        <Row style={{ flexWrap: 'wrap', alignItems: 'center', rowGap: theme.ui.space.tight }}>
+          <Field ask="amount" use="count" label={`Quantity of ${product.name}`} labelHidden value={line.qty} min={1} max={10} onChange={(q) => setQty(line.key, q)} />
+          <Txt variant="headline" style={{ marginLeft: 'auto', fontVariant: ['tabular-nums'] }}>{money(product.price * line.qty)}</Txt>
+        </Row>
+      </View>
       {last ? null : <Divider />}
     </View>
   );
