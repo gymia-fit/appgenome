@@ -1,3 +1,4 @@
+import type { DesignPlatform } from '../engine/platform';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { canaliseGenome, checkGenome, completeGenome, type Genome } from '../engine/components';
 import type { DesignIntent } from '../engine/design-rules';
@@ -31,6 +32,16 @@ export type BrandOptions = {
   motion?: DesignIntent['motion'];
   /** Spacing scale, 0.9 to 1.12. */
   proportion?: number;
+  /** A second brand colour: the tonal family (chips, selection, tonal buttons) takes its hue. */
+  secondary?: `#${string}`;
+  /** BCP 47 language tag: right-to-left languages mirror every row; prices and dates are written for it. */
+  locale?: string;
+  /** WCAG level (AA or AAA) and the smallest text size (12 to 16) the brand commits to. */
+  accessibility?: { contrast?: 'AA' | 'AAA'; minText?: number };
+  /** A copy tone id (the brand's voice). */
+  voice?: string;
+  /** The platforms the app ships on; genomes are made for these. Absent = iOS, Android and web. */
+  platforms?: readonly DesignPlatform[];
   /**
    * Pin any variant the engine would otherwise pick, by component and part:
    * `{ 'step-indicator': { marker: 'sub' }, glyph: { chat: 'pair' } }`. What you
@@ -72,7 +83,14 @@ export const createBrand = (options: BrandOptions): AppSpec => {
   const seed = typeof options.seed === 'number' ? options.seed >>> 0 : hashString(String(options.seed ?? `${name}:${options.primary}`));
   const random = seededRandom(seed);
   const vector = Object.fromEntries(STYLE_DIMS.map((d) => [d, options.vector?.[d] ?? random()])) as StyleVector;
-  const base = generateSpec({ id: slug(name), name, primary: options.primary, scheme: options.scheme ?? null, vector, seed }, fitnessCatalog);
+  const facts = {
+    ...(options.secondary ? { secondary: options.secondary } : {}),
+    ...(options.locale ? { locale: options.locale } : {}),
+    ...(options.accessibility ? { access: options.accessibility } : {}),
+    ...(options.voice ? { voice: options.voice } : {}),
+    ...(options.platforms ? { platforms: [...options.platforms] } : {}),
+  };
+  const base = generateSpec({ id: slug(name), name, primary: options.primary, scheme: options.scheme ?? null, vector, seed, ...facts }, fitnessCatalog);
   const overrides = Object.fromEntries(
     (['font', 'density', 'shape', 'elevation', 'typeRatio', 'motion', 'proportion'] as const).filter((k) => options[k] !== undefined).map((k) => [k, options[k]!]),
   ) as Partial<Record<Knob, string | number>>;

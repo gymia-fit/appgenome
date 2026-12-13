@@ -171,8 +171,9 @@ export const LineChart = ({
     <Svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={theme.colors.accent} stopOpacity={0.35} />
-          <Stop offset="1" stopColor={theme.colors.accent} stopOpacity={0} />
+          {/* The area under the line takes the second brand colour (the accent when the brand has one colour). */}
+          <Stop offset="0" stopColor={theme.colors.secondary} stopOpacity={0.35} />
+          <Stop offset="1" stopColor={theme.colors.secondary} stopOpacity={0} />
         </LinearGradient>
       </Defs>
       {genes?.grid === 'lines'

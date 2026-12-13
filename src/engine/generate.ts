@@ -3,6 +3,7 @@ import { intentFrom, PROPORTION } from './design-rules';
 import { arrangeBlocks, arrangeDestinations } from './patterns';
 import { expectedSwitchTaps } from './plan';
 import { derivePalette, type Scheme } from './color';
+import { directionOf } from './locale';
 import {
   featureOn,
   findIntent,
@@ -159,7 +160,14 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
   const intent = isLocked('design') && prev
     ? { density: prev.density, shape: prev.shape, elevation: prev.elevation, typeRatio: prev.typeRatio, motion: prev.motion }
     : derived;
-  const colors = isLocked('colors') && previous ? previous.tokens.colors : derivePalette(input.primary, scheme, v.warmth, { elevation: intent.elevation });
+  // Brand facts beyond the look (brand.json): each set only when the brand gives it, so older brands draw as before.
+  const contrast = isLocked('design') && prev ? prev.contrast : input.access?.contrast === 'AAA' ? 'AAA' : undefined;
+  const minText = isLocked('design') && prev ? prev.minText : input.access?.minText !== undefined && input.access.minText > 12 ? input.access.minText : undefined;
+  const direction = isLocked('design') && prev ? prev.direction : directionOf(input.locale) === 'rtl' ? 'rtl' : undefined;
+  const access = { ...(contrast ? { contrast } : {}), ...(minText ? { minText } : {}), ...(direction ? { direction } : {}) } as const;
+  const colors = isLocked('colors') && previous
+    ? previous.tokens.colors
+    : derivePalette(input.primary, scheme, v.warmth, { elevation: intent.elevation, ...(input.secondary ? { secondary: input.secondary } : {}), ...(contrast ? { contrast } : {}) });
 
   const eligibleIntents = catalog.intents.filter((i) => featureOn(features, i.requiresFeature));
 
@@ -282,19 +290,24 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
     screens[intent.id] = { archetype: archetype.id, blocks };
   }
 
+  // The brand's own pick (brand.json font / voice) wins over the vector's, when the catalog has it.
+  const chosenFont = input.font && catalog.fonts.some((f) => f.id === input.font) ? input.font : undefined;
+  const chosenTone = input.voice && catalog.tones.some((t) => t.id === input.voice) ? input.voice : undefined;
+  if (input.font && !chosenFont) throw new Error(`unknown font pairing "${input.font}"`);
+  if (input.voice && !chosenTone) throw new Error(`unknown voice "${input.voice}"`);
   const font = isLocked('font') && previous
     ? previous.tokens.font
-    : pickBest(catalog.fonts, (f) => affinity(v, f.vector) - diversityPenalty(v, others, (o) => o.tokens.font === f.id, weight), random)?.id;
+    : chosenFont ?? pickBest(catalog.fonts, (f) => affinity(v, f.vector) - diversityPenalty(v, others, (o) => o.tokens.font === f.id, weight), random)?.id;
   const tone = isLocked('tone') && previous
     ? previous.copy.tone
-    : pickBest(catalog.tones, (t) => affinity(v, t.vector) - diversityPenalty(v, others, (o) => o.copy.tone === t.id, weight), random)?.id;
+    : chosenTone ?? pickBest(catalog.tones, (t) => affinity(v, t.vector) - diversityPenalty(v, others, (o) => o.copy.tone === t.id, weight), random)?.id;
   const proportion = isLocked('design') && previous?.tokens.proportion !== undefined ? previous.tokens.proportion : proportionFor(v.density, noise);
   if (!font || !tone) throw new Error('catalog needs at least one font pairing and one tone');
 
   const withoutFingerprint: Omit<AppSpec, 'fingerprint'> = {
     specVersion: 1,
     brand: { ...input, features, seed, scheme },
-    tokens: { colors, font, ...intent, proportion },
+    tokens: { colors, font, ...intent, proportion, ...access },
     navigation: { archetype: nav.id, destinations, primaryAction },
     screens,
     copy: { tone },

@@ -124,6 +124,8 @@ export type ColorTokens = {
   accentText: Hex;
   success: Hex;
   danger: Hex;
+  /** The second brand colour (the primary's hue when the brand has none): 3:1 on the page, for graphics and the tonal family. */
+  secondary: Hex;
 };
 
 /** Contrast targets the validator enforces (WCAG AA). */
@@ -274,7 +276,14 @@ const distinctFrom = (status: Hex, accent: Hex, bg: Hex, scheme: Scheme): Hex =>
 export type PaletteOptions = {
   /** How surfaces separate from the background; 'border' keeps the classic gap. */
   elevation?: 'border' | 'tone' | 'shadow';
+  /** A second brand colour: the tonal family (accentSoft) takes its hue. Absent = the primary's. */
+  secondary?: Hex;
+  /** WCAG level: AA (text 4.5:1) or AAA (text 7:1). Absent = AA. */
+  contrast?: 'AA' | 'AAA';
 };
+
+/** The text contrast a level asks for (WCAG 1.4.3 AA, 1.4.6 AAA). */
+export const textContrastFor = (level: 'AA' | 'AAA' | undefined): number => (level === 'AAA' ? 7 : 4.5);
 
 /** Lightness gap a borderless surface needs to read as a separate layer. */
 export const TONE_STEP = 0.04;
@@ -293,6 +302,10 @@ export const TONE_STEP = 0.04;
  */
 export const derivePalette = (primary: Hex, scheme: Scheme, warmth = 0.3, options: PaletteOptions = {}): ColorTokens => {
   const brand = hexToOklch(primary);
+  const T = textContrastFor(options.contrast);
+  // APCA follows the level: AAA reads like body text at Lc 90 (secondary 75), AA at Lc 75 (secondary 60).
+  const lcBody = options.contrast === 'AAA' ? 90 : 75;
+  const lcMuted = options.contrast === 'AAA' ? 75 : 60;
   // Neutrals take the brand hue at low chroma (M3 neutral ≈ HCT chroma 5–6, variant 8–8.5).
   const tint = 0.004 + warmth * 0.014;
   const neutral = (l: number, c = tint) => oklchToHex({ l, c, h: brand.h });
@@ -312,7 +325,14 @@ export const derivePalette = (primary: Hex, scheme: Scheme, warmth = 0.3, option
   const { accent, onAccent } = accentPair(ensureContrast(accentSeed, bg, 3), bg, neutral(0.18), scheme);
   const accentHue = hexToOklch(accent).h;
   const statusL = scheme === 'dark' ? 0.72 : 0.6;
-  const accentSoft = shift(accent, { l: scheme === 'dark' ? 0.3 : 0.93, c: Math.min(brand.c, 0.08) });
+  // The second colour, lifted for dark pages like the accent, and at least 3:1 on the page (a graphic, not text).
+  const second = options.secondary ? hexToOklch(options.secondary) : null;
+  const secondarySeed = second && scheme === 'dark' ? oklchToHex({ l: Math.max(second.l, 0.72), c: second.c * 0.8, h: second.h }) : options.secondary;
+  const secondary = secondarySeed ? ensureContrast(secondarySeed, bg, 3) : accent;
+  // The tonal family (soft fills behind chips, selection, tonal buttons) takes the second colour's hue when there is one.
+  const accentSoft = second
+    ? oklchToHex({ l: scheme === 'dark' ? 0.3 : 0.93, c: Math.min(second.c, 0.08), h: second.h })
+    : shift(accent, { l: scheme === 'dark' ? 0.3 : 0.93, c: Math.min(brand.c, 0.08) });
 
   return {
     bg,
@@ -321,23 +341,30 @@ export const derivePalette = (primary: Hex, scheme: Scheme, warmth = 0.3, option
     border,
     // Dark text is not pure white (M3 onSurface tone 90).
     // Body text: WCAG 4.5:1 and APCA Lc 75; secondary: 4.5:1 and Lc 60 (on both page and card).
-    text: ensureApca(ensureContrast(scheme === 'dark' ? neutral(0.93, tint * 0.4) : neutral(0.2), surface, 4.5), surface, 75),
+    text: ensureApca(
+      options.contrast === 'AAA'
+        ? ensureContrastAll(scheme === 'dark' ? neutral(0.93, tint * 0.4) : neutral(0.2), [surface, bg], T)
+        : ensureContrast(scheme === 'dark' ? neutral(0.93, tint * 0.4) : neutral(0.2), surface, T),
+      surface,
+      lcBody,
+    ),
     textMuted: ensureApca(
       ensureApca(
-        ensureContrast(ensureContrast(scheme === 'dark' ? neutral(0.74) : neutral(0.48), bg, 4.5), surface, 4.5),
+        ensureContrast(ensureContrast(scheme === 'dark' ? neutral(0.74) : neutral(0.48), bg, T), surface, T),
         surface,
-        60,
+        lcMuted,
       ),
       bg,
-      60,
+      lcMuted,
     ),
     accent,
     onAccent,
     accentSoft,
-    accentText: ensureContrastAll(accent, [bg, surface, accentSoft], 4.5),
+    accentText: ensureContrastAll(accent, [bg, surface, accentSoft], T),
     // Status colours are read as text ("-3.4 kg", "Delete account"), so they meet the text bar, not the 3:1 graphics bar.
     // Text contrast first, then distinctFrom (which only moves toward more contrast) keeps it apart from the accent.
-    success: distinctFrom(ensureContrastAll(oklchToHex({ l: statusL, c: 0.15, h: separateHue(150, accentHue) }), [bg, surface], 4.5), accent, bg, scheme),
-    danger: distinctFrom(ensureContrastAll(oklchToHex({ l: statusL, c: 0.19, h: errorHueFor(accentHue) }), [bg, surface], 4.5), accent, bg, scheme),
+    success: distinctFrom(ensureContrastAll(oklchToHex({ l: statusL, c: 0.15, h: separateHue(150, accentHue) }), [bg, surface], T), accent, bg, scheme),
+    danger: distinctFrom(ensureContrastAll(oklchToHex({ l: statusL, c: 0.19, h: errorHueFor(accentHue) }), [bg, surface], T), accent, bg, scheme),
+    secondary,
   };
 };

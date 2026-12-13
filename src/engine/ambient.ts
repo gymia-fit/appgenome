@@ -1,4 +1,5 @@
-import { derivePalette, hexToOklch, oklchToHex, type Hex, type Scheme } from './color';
+import { brandPalette } from './brand-palette';
+import { hexToOklch, oklchToHex, type Hex, type Scheme } from './color';
 import type { AppSpec } from './spec';
 
 /**
@@ -91,7 +92,7 @@ export const ambientise = (spec: AppSpec, ambient: Ambient): AppSpec => {
     brand: { ...spec.brand, scheme },
     tokens: {
       ...spec.tokens,
-      colors: derivePalette(primary, scheme, warmth, { elevation: spec.tokens.elevation }),
+      colors: brandPalette(spec, { primary, scheme, warmth }),
       ...(calm ? { motion: 'gentle' as const } : {}),
     },
   };

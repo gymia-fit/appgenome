@@ -1,4 +1,4 @@
-import { derivePalette } from './color';
+import { brandPalette } from './brand-palette';
 import type { AppSpec } from './spec';
 
 /**
@@ -14,7 +14,7 @@ export const personalise = (spec: AppSpec, choice: { appearance?: 'brand' | 'lig
     next = {
       ...next,
       brand: { ...next.brand, scheme },
-      tokens: { ...next.tokens, colors: derivePalette(spec.brand.primary, scheme, spec.brand.vector.warmth, { elevation: spec.tokens.elevation }) },
+      tokens: { ...next.tokens, colors: brandPalette(spec, { scheme }) },
     };
   }
   if (choice.reduceMotion && next.tokens.motion !== 'still') next = { ...next, tokens: { ...next.tokens, motion: 'still' } };

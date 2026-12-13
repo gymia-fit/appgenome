@@ -18,12 +18,15 @@ import { hashString, seededRandom, STYLE_DIMS, type StyleVector } from '../engin
  */
 
 /** The inputs an owner can turn. Every token is derived from these. */
-export type Knob = 'platform' | 'primary' | 'scheme' | 'font' | 'density' | 'shape' | 'elevation' | 'typeRatio' | 'motion' | 'proportion';
+export type Knob = 'platform' | 'primary' | 'secondary' | 'scheme' | 'contrast' | 'minText' | 'direction' | 'font' | 'density' | 'shape' | 'elevation' | 'typeRatio' | 'motion' | 'proportion';
 /** Platform first: it sets the ground every other input builds on (body size, touch, heights, tempo, depth). */
-export const KNOBS: readonly Knob[] = ['platform', 'primary', 'scheme', 'font', 'density', 'shape', 'elevation', 'typeRatio', 'motion', 'proportion'];
+export const KNOBS: readonly Knob[] = ['platform', 'primary', 'secondary', 'scheme', 'contrast', 'minText', 'direction', 'font', 'density', 'shape', 'elevation', 'typeRatio', 'motion', 'proportion'];
 
-export const KNOB_OPTIONS: Readonly<Record<Exclude<Knob, 'primary' | 'proportion' | 'font'>, readonly (string | number)[]>> = {
+export const KNOB_OPTIONS: Readonly<Record<Exclude<Knob, 'primary' | 'secondary' | 'proportion' | 'font'>, readonly (string | number)[]>> = {
   platform: PLATFORMS,
+  contrast: ['AA', 'AAA'],
+  minText: [12, 13, 14],
+  direction: ['ltr', 'rtl'],
   scheme: ['light', 'dark'],
   density: ['compact', 'regular', 'airy'],
   shape: ['sharp', 'soft', 'round'],
@@ -117,7 +120,12 @@ export const shuffleSet = (seed: number, count: number, off: ReadonlySet<string>
 
 /** Apply owner edits to the inputs; colours are re-derived the same way the generator does. */
 export const withKnobs = (spec: AppSpec, change: Partial<Record<Knob, string | number>>): AppSpec => {
-  const brand = { ...spec.brand, ...(change.primary ? { primary: change.primary as `#${string}` } : {}), ...(change.scheme ? { scheme: change.scheme as 'light' | 'dark' } : {}) };
+  const brand = {
+    ...spec.brand,
+    ...(change.primary ? { primary: change.primary as `#${string}` } : {}),
+    ...(change.secondary ? { secondary: change.secondary as `#${string}` } : {}),
+    ...(change.scheme ? { scheme: change.scheme as 'light' | 'dark' } : {}),
+  };
   const tokens = {
     ...spec.tokens,
     ...(change.font ? { font: String(change.font) } : {}),
@@ -128,6 +136,11 @@ export const withKnobs = (spec: AppSpec, change: Partial<Record<Knob, string | n
     ...(change.motion ? { motion: change.motion as DesignIntent['motion'] } : {}),
     ...(change.proportion ? { proportion: Number(change.proportion) } : {}),
   };
+  // The brand facts beyond the look: their default value removes the key, so a spec reads as if never set.
+  if (change.contrast) tokens.contrast = change.contrast === 'AAA' ? 'AAA' : undefined;
+  if (change.minText) tokens.minText = Number(change.minText) > 12 ? Number(change.minText) : undefined;
+  if (change.direction) tokens.direction = change.direction === 'rtl' ? 'rtl' : undefined;
+  for (const k of ['contrast', 'minText', 'direction'] as const) if (tokens[k] === undefined) delete tokens[k];
   // Rebuild through the generator with everything locked except colours, so the palette follows the inputs.
   const rebuilt = generateSpec(
     { ...brand, seed: brand.seed },
@@ -169,66 +182,70 @@ export const COMPONENT_TOKENS: Readonly<Record<string, readonly string[]>> = {
   switch: ['ui.leading', 'ui.icon.md', 'colors.accent', 'border.strong', 'ui.motion.roles.toggle'],
   checkbox: ['ui.icon.md', 'ui.track.line', 'colors.accent', 'colors.onAccent', 'ui.motion.roles.toggle'],
   radio: ['ui.icon.md', 'ui.track.line', 'colors.accent', 'ui.motion.roles.toggle'],
-  slider: ['ui.track', 'ui.hit', 'colors.accent', 'colors.surfaceAlt', 'ui.motion.roles.press'],
-  progress: ['ui.track', 'ui.ring', 'colors.accent', 'colors.surfaceAlt', 'ui.motion.roles.fill'],
+  slider: ['ui.layout.direction', 'ui.track', 'ui.hit', 'colors.accent', 'colors.surfaceAlt', 'ui.motion.roles.press'],
+  progress: ['ui.layout.direction', 'ui.track', 'ui.ring', 'colors.accent', 'colors.surfaceAlt', 'ui.motion.roles.fill'],
   'tooltip': ['radius.sm', 'ui.space.inline', 'colors.text', 'ui.z.overlay', 'ui.motion.roles.fade'],
   'toggle': ['ui.hit', 'ui.icon.md', 'colors.accent', 'colors.accentSoft', 'ui.motion.roles.select'],
-  'breadcrumb': ['type.caption', 'ui.space.tight', 'colors.accentText', 'colors.textMuted', 'ui.motion.roles.press'],
+  'breadcrumb': ['ui.layout.direction', 'type.caption', 'ui.space.tight', 'colors.accentText', 'colors.textMuted', 'ui.motion.roles.press'],
   'refresh': ['colors.accent', 'colors.textMuted', 'ui.space.gutter', 'ui.motion.roles.pulse'],
-  'button-group': ['size.button', 'radius', 'border.strong', 'ui.space.inset', 'ui.motion.roles.press'],
-  'pagination': ['ui.hit', 'ui.track.line', 'radius', 'colors.accent', 'colors.accentSoft', 'ui.motion.roles.select'],
+  'button-group': ['ui.layout.direction', 'size.button', 'radius', 'border.strong', 'ui.space.inset', 'ui.motion.roles.press'],
+  'pagination': ['ui.layout.direction', 'ui.hit', 'ui.track.line', 'radius', 'colors.accent', 'colors.accentSoft', 'ui.motion.roles.select'],
   'time-picker': ['size.row', 'size.input', 'radius', 'colors.surfaceAlt', 'type.title', 'ui.motion.roles.select'],
-  'swipe-row': ['size.row', 'ui.space.inset', 'colors.danger', 'colors.accent', 'ui.spring'],
+  'swipe-row': ['ui.layout.direction', 'size.row', 'ui.space.inset', 'colors.danger', 'colors.accent', 'ui.spring'],
   'combobox': ['size.row', 'size.input', 'radius', 'colors.surfaceAlt', 'colors.accentText', 'ui.motion.roles.press'],
   'fab-menu': ['ui.fab', 'ui.hit', 'radius', 'colors.accentSoft', 'ui.motion.roles.press'],
   'menu': ['size.row', 'radius', 'ui.layout.phone', 'ui.elevation', 'ui.z.overlay', 'ui.motion.roles.overlayIn'],
   'chat': ['radius.lg', 'radius.sm', 'ui.space.stack', 'colors.accent', 'colors.accentSoft', 'colors.surfaceAlt', 'ui.motion.roles.enter'],
-  'carousel': ['ui.space.section', 'ui.space.inline', 'ui.dot', 'ui.motion.roles.select'],
+  'carousel': ['ui.layout.direction', 'ui.space.section', 'ui.space.inline', 'ui.dot', 'ui.motion.roles.select'],
   'table': ['ui.space.inline', 'ui.space.stack', 'border.strong', 'colors.surfaceAlt', 'radius', 'ui.motion.roles.enter'],
   'command': ['ui.layout.readable', 'ui.layout.phone', 'radius.xl', 'size.row', 'ui.motion.roles.overlayIn'],
   'nav-rail': ['ui.icon.md', 'ui.space.stack', 'radius', 'colors.accentSoft', 'ui.motion.roles.select'],
   skeleton: ['ui.skeleton', 'ui.space.gutter', 'radius.sm', 'colors.surfaceAlt'],
-  chart: ['ui.chart', 'ui.track', 'colors.accent', 'colors.border', 'ui.ring', 'ui.motion.roles.fill'],
+  chart: ['ui.chart', 'ui.track', 'colors.accent', 'colors.secondary', 'colors.border', 'ui.ring', 'ui.motion.roles.fill'],
   spinner: ['ui.icon.lg', 'ui.space.tight', 'colors.accent', 'ui.motion.roles.pulse'],
-  'text-field': ['size.input', 'type.body', 'type.label', 'ui.space.inset', 'border', 'colors.danger', 'ui.motion.roles.select'],
+  'text-field': ['ui.layout.direction', 'size.input', 'type.body', 'type.label', 'ui.space.inset', 'border', 'colors.danger', 'ui.motion.roles.select'],
   badge: ['ui.icon.md', 'ui.type.micro', 'ui.dot', 'ui.space.tight', 'colors.accent', 'colors.onAccent'],
   avatar: ['ui.avatar', 'ui.type.initials', 'type.body', 'colors.accentSoft', 'colors.accentText'],
   divider: ['border', 'colors.border', 'ui.space'],
   scrollbar: ['ui.space.inline', 'ui.space.stack', 'border', 'colors.textMuted', 'colors.text', 'colors.accent', 'colors.accentText', 'colors.surfaceAlt'],
-  'step-indicator': ['ui.dot', 'ui.track', 'type.label', 'colors.accent', 'ui.motion.roles.select'],
+  'step-indicator': ['ui.layout.direction', 'ui.dot', 'ui.track', 'type.label', 'colors.accent', 'ui.motion.roles.select'],
   card: ['inset', 'radius.lg', 'ui.space.stack', 'colors.surface', 'ui.elevation', 'ui.motion.roles.enter', 'ui.motion.roles.press'],
-  'list-row': ['size.row', 'size.row2', 'ui.leading', 'type.body', 'type.caption', 'ui.space.inset', 'ui.motion.roles.press'],
+  'list-row': ['ui.layout.direction', 'size.row', 'size.row2', 'ui.leading', 'type.body', 'type.caption', 'ui.space.inset', 'ui.motion.roles.press'],
   'date-tile': ['ui.leading', 'type.label', 'type.number', 'colors.accentSoft', 'radius'],
   'section-header': ['type.label', 'ui.space.section', 'colors.textMuted'],
-  segmented: ['size.chip', 'ui.space.hairline', 'type.body', 'colors.surfaceAlt', 'ui.motion.roles.select'],
-  search: ['size.input', 'ui.icon.md', 'radius', 'colors.surfaceAlt'],
-  tabs: ['ui.tabIndicator', 'type.body', 'ui.track.line', 'colors.accent', 'ui.motion.roles.select'],
+  segmented: ['ui.layout.direction', 'size.chip', 'ui.space.hairline', 'type.body', 'colors.surfaceAlt', 'ui.motion.roles.select'],
+  search: ['ui.layout.direction', 'size.input', 'ui.icon.md', 'radius', 'colors.surfaceAlt'],
+  tabs: ['ui.layout.direction', 'ui.tabIndicator', 'type.body', 'ui.track.line', 'colors.accent', 'ui.motion.roles.select'],
   banner: ['inset', 'radius.lg', 'colors.accentSoft', 'ui.motion.roles.enter', 'ui.motion.roles.exit'],
-  snackbar: ['ui.space.section', 'ui.z.overlay', 'colors.text', 'ui.motion.roles.overlayIn', 'ui.motion.roles.overlayOut'],
+  snackbar: ['ui.layout.direction', 'ui.space.section', 'ui.z.overlay', 'colors.text', 'ui.motion.roles.overlayIn', 'ui.motion.roles.overlayOut'],
   accordion: ['ui.space.inline', 'ui.space.inset', 'type.body', 'ui.motion.roles.expand'],
   'stat-tile': ['ui.type.stat', 'type.label', 'inset', 'colors.success', 'colors.danger', 'ui.motion.roles.enter'],
-  'week-strip': ['ui.leading', 'ui.dot', 'type.label', 'colors.accent', 'ui.motion.roles.select'],
-  timeline: ['ui.track.line', 'ui.dot', 'ui.column.narrow', 'type.caption', 'ui.motion.roles.enter'],
+  'week-strip': ['ui.layout.direction', 'ui.leading', 'ui.dot', 'type.label', 'colors.accent', 'ui.motion.roles.select'],
+  timeline: ['ui.layout.direction', 'ui.track.line', 'ui.dot', 'ui.column.narrow', 'type.caption', 'ui.motion.roles.enter'],
   'empty-state': ['ui.avatar.lg', 'ui.icon.hero', 'type.title', 'ui.space.section', 'ui.motion.roles.enter'],
   'photo-hero': ['ui.heroAspect', 'ui.media', 'type.display', 'radius.xl', 'ui.motion.roles.press'],
   'side-nav': ['ui.hit', 'ui.track', 'type.label', 'type.body', 'radius', 'colors.accent', 'colors.accentSoft', 'colors.accentText', 'colors.border', 'ui.motion.roles.select'],
-  'tab-bar': ['size.tabBar', 'ui.icon.lg', 'ui.tabIndicator', 'ui.fab', 'ui.fabLift', 'ui.motion.roles.fade'],
-  'top-bar': ['ui.topBar', 'ui.brandmark', 'type.title', 'ui.motion.roles.push'],
-  shelf: ['ui.shelf', 'ui.space.gutter', 'radius.lg', 'ui.motion.roles.press'],
+  'tab-bar': ['ui.layout.direction', 'size.tabBar', 'ui.icon.lg', 'ui.tabIndicator', 'ui.fab', 'ui.fabLift', 'ui.motion.roles.fade'],
+  'top-bar': ['ui.layout.direction', 'ui.topBar', 'ui.brandmark', 'type.title', 'ui.motion.roles.push'],
+  shelf: ['ui.layout.direction', 'ui.shelf', 'ui.space.gutter', 'radius.lg', 'ui.motion.roles.press'],
   sheet: ['radius.xl', 'ui.sheetHandle', 'ui.layout', 'ui.overlay', 'ui.motion.roles.overlayIn', 'ui.motion.roles.overlayOut'],
   dialog: ['radius.xl', 'inset', 'ui.overlay', 'ui.motion.roles.overlayIn', 'ui.motion.roles.overlayOut'],
   fab: ['ui.fab', 'ui.icon.md', 'ui.glow', 'ui.space.inset', 'colors.accent', 'colors.onAccent', 'ui.pressedScale'],
   link: ['ui.hit', 'type.body', 'colors.accentText', 'ui.pressedOpacity'],
   rating: ['ui.icon.md', 'ui.hit', 'colors.accent', 'colors.surfaceAlt', 'border.strong'],
   'number-ticker': ['type.number', 'type.title', 'type.display'],
-  'number-stepper': ['size.button', 'ui.column.narrow', 'type.title', 'type.label', 'ui.space.hairline', 'colors.accentSoft', 'colors.surfaceAlt', 'radius'],
+  'number-stepper': ['ui.layout.direction', 'size.button', 'ui.column.narrow', 'type.title', 'type.label', 'ui.space.hairline', 'colors.accentSoft', 'colors.surfaceAlt', 'radius'],
   'otp-input': ['size.input', 'ui.track.line', 'type.title', 'border.strong', 'colors.accent', 'colors.danger'],
   select: ['size.input', 'size.chip', 'size.row', 'type.body', 'type.label', 'border.strong', 'colors.accentSoft', 'radius'],
-  'chip-group': ['size.chip', 'ui.space.stack', 'ui.space.inline', 'type.label', 'colors.accentSoft', 'colors.accent', 'radius'],
-  'avatar-group': ['ui.avatar', 'ui.track.line', 'ui.space.stack', 'ui.type.micro', 'colors.surface', 'colors.surfaceAlt'],
-  calendar: ['ui.calendar', 'ui.dot', 'type.body', 'type.label', 'colors.accent', 'colors.onAccent', 'colors.accentText', 'ui.track.line'],
+  'chip-group': ['ui.layout.direction', 'size.chip', 'ui.space.stack', 'ui.space.inline', 'type.label', 'colors.accentSoft', 'colors.accent', 'radius'],
+  'avatar-group': ['ui.layout.direction', 'ui.avatar', 'ui.track.line', 'ui.space.stack', 'ui.type.micro', 'colors.surface', 'colors.surfaceAlt'],
+  calendar: ['ui.layout.direction', 'ui.calendar', 'ui.dot', 'type.body', 'type.label', 'colors.accent', 'colors.onAccent', 'colors.accentText', 'ui.track.line'],
   'action-sheet': ['radius.xl', 'size.row', 'ui.icon.md', 'ui.leading', 'ui.overlay', 'colors.danger'],
 };
+
+/*
+ * 'ui.layout.direction': every component whose parts sit in a row reads it (a right-to-left locale mirrors the row).
+ */
 
 /** Flattened tokens under the prefixes a component reads. */
 export const tokensOf = (component: string, flat: Record<string, TokenValue>): [string, TokenValue][] => {
@@ -241,12 +258,20 @@ export const tokensOf = (component: string, flat: Record<string, TokenValue>): [
 
 /** An input's current value in a spec ('' for a platform the spec does not name). */
 export const knobValue = (spec: AppSpec, knob: Knob): string | number =>
-  knob === 'platform' ? spec.platform ?? '' : knob === 'primary' ? spec.brand.primary : knob === 'scheme' ? spec.brand.scheme : knob === 'proportion' ? spec.tokens.proportion ?? 1 : spec.tokens[knob];
+  knob === 'platform' ? spec.platform ?? ''
+  : knob === 'primary' ? spec.brand.primary
+  : knob === 'secondary' ? spec.brand.secondary ?? spec.brand.primary
+  : knob === 'scheme' ? spec.brand.scheme
+  : knob === 'proportion' ? spec.tokens.proportion ?? 1
+  : knob === 'contrast' ? spec.tokens.contrast ?? 'AA'
+  : knob === 'minText' ? spec.tokens.minText ?? 12
+  : knob === 'direction' ? spec.tokens.direction ?? 'ltr'
+  : spec.tokens[knob];
 
 const alternative = (spec: AppSpec, knob: Knob): string | number => {
   const current = knobValue(spec, knob);
   const options: readonly (string | number)[] =
-    knob === 'primary' ? PRIMARIES : knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : KNOB_OPTIONS[knob];
+    knob === 'primary' || knob === 'secondary' ? PRIMARIES : knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : KNOB_OPTIONS[knob];
   const i = options.indexOf(current as never);
   return options[(i + 1) % options.length]!;
 };
@@ -269,7 +294,7 @@ export const knobReach = (spec: AppSpec): Record<Knob, string[]> => {
   for (const knob of KNOBS) {
     const moved = new Set<string>();
     const options: readonly (string | number)[] =
-      knob === 'primary' ? PRIMARIES.slice(0, 3) : knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : KNOB_OPTIONS[knob];
+      knob === 'primary' || knob === 'secondary' ? PRIMARIES.slice(0, 3) : knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : KNOB_OPTIONS[knob];
     for (const o of options) for (const c of experiment(spec, knob, o).changes) moved.add(c.path);
     out[knob] = COMPONENTS.filter((def) => tokensOf(def.id, Object.fromEntries([...moved].map((p) => [p, 0]))).length > 0).map((d) => d.id);
   }

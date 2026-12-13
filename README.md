@@ -72,6 +72,17 @@ Everything that differs between two apps is one small JSON object per business:
 }
 ```
 
+Optional facts move the whole chain when set, and change nothing when left out:
+
+| Field | What it changes |
+|---|---|
+| `platforms` | `["ios", "android", "web"]`, where the app ships. Each platform sets its own ground under the brand: body and small-text size, touch area, control and bar heights, margins, motion tempo, depth, hover and haptics. It also gets its own native genome. |
+| `secondary` | A second brand colour. Chips, selection and tonal buttons take its hue; charts fill with it. |
+| `font` | A font pairing id, instead of the one the vector picks. |
+| `locale` | A language tag (`"ar-EG"`). Right-to-left languages mirror every row; prices and dates are written for it. |
+| `accessibility` | `{ "contrast": "AA" \| "AAA", "minText": 12..16 }`. AAA lifts every text colour to 7:1. Larger text grows the controls around it, so they keep their proportions. |
+| `voice` | A copy tone id (`hype`, `calm`, `coach`, `friendly`), instead of the one the vector picks. |
+
 An AI model writes it from the logo and a photo: the prompt is `BRAND_PROMPT`
 (shown on the site under Docs → Generate with AI, with a Node script that calls the
 model and validates the answer). Paste the JSON into the editor on the site to see the
