@@ -1,8 +1,5 @@
-import { useState } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Badge, Switch } from '../archetypes/ui/controls';
-import { IconTile, ListRow } from '../archetypes/ui/kit';
-import { Button, Card, Chip, ProgressLine, Row, Txt } from '../archetypes/ui/primitives';
+import { Row } from '../archetypes/ui/primitives';
 import { COMPONENTS } from '../engine/components';
 import { Themed } from './Themed';
 import { usePageSpec } from './chrome';
@@ -21,33 +18,9 @@ const openApp = (id: string) => {
 };
 import type { Theme } from '../runtime/theme';
 import { Showcase } from './Showcase';
+import { MiniApp, PREVIEW_EMS } from './MiniApp';
+import { FixIt } from './FixIt';
 
-/** The same small screen in any brand, so only the design differs between previews. */
-export const MiniApp = () => {
-  const [on, setOn] = useState(true);
-  const [chip, setChip] = useState('Work');
-  return (
-    <>
-      <Card>
-        <Txt variant="label">Today</Txt>
-        <Txt variant="number">4 of 5 done</Txt>
-        <ProgressLine value={0.8} />
-      </Card>
-      <Row gap="inline" style={{ flexWrap: 'wrap' }}>
-        {['Work', 'Home'].map((x) => <Chip key={x} label={x} active={chip === x} onPress={() => setChip(x)} />)}
-      </Row>
-      <Card list>
-        <ListRow leading={<IconTile icon="inbox" />} title="Inbox" subtitle="3 tasks" onPress={() => undefined} />
-        <ListRow leading={<IconTile icon="cart" />} title="Groceries" subtitle="1 due today" trailing={<Badge value={1} />} onPress={() => undefined} last />
-      </Card>
-      <Switch label="Reminders" value={on} onChange={setOn} />
-      <Button label="Add a task" onPress={() => undefined} />
-    </>
-  );
-};
-
-/** Preview widths, in body-text lines. */
-const PREVIEW_EMS = 22;
 /** An example card's narrowest width. */
 const CARD_EMS = 18;
 const WIDE_EMS = 64;
@@ -96,6 +69,11 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
             <T role="micro" faint>This site is designed by it too. Press Remix at the top.</T>
           </View>
         </View>
+      </Section>
+
+      {/* 2. Before and after: a broken screen, one press, the network repairs it. */}
+      <Section eyebrow="Before and after" title="One press, a clean app" intro="The screen from the top of the page, with its design broken: it fails seven rules. Press Fix it: each rule moves its tokens, the tokens reach the components that read them, and the screen ends up exactly like the one above.">
+        <FixIt spec={hero} />
       </Section>
 
       {/* 2. How it works: three steps. */}
