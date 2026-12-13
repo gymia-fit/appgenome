@@ -79,11 +79,31 @@ export const LockSchema = z.union([
   z.string().regex(/^(screen|blocks):[a-z][a-z0-9-]*$/),
 ]);
 
+/** How much an action matters on its screen (docs/architecture/engine-layers.md, L2). */
+export const EmphasisSchema = z.enum(['high', 'medium', 'low']);
+/** What kind of action it is: the app's own, a quiet one, or a destructive one. */
+export const ActionToneSchema = z.enum(['brand', 'neutral', 'danger']);
+export type Emphasis = z.infer<typeof EmphasisSchema>;
+export type ActionTone = z.infer<typeof ActionToneSchema>;
+
+/** Most actions of each emphasis one screen, sheet or dialog may hold (rules one-primary and medium-budget). */
+export const EMPHASIS_BUDGET: Readonly<Record<'high' | 'medium', number>> = { high: 1, medium: 2 };
+
+/** One action a screen offers: its id, its rank, and its tone. How it is drawn is the engine's choice. */
+export const ScreenActionSchema = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+  rank: EmphasisSchema,
+  tone: ActionToneSchema.default('brand'),
+});
+export type ScreenAction = z.infer<typeof ScreenActionSchema>;
+
 export const ScreenSpecSchema = z.object({
   archetype: z.string(),
   blocks: z.array(z.string()),
   /** Block id -> chosen variant, for blocks drawn other than by default. Absent = all default. */
   variants: z.record(z.string(), z.string()).optional(),
+  /** The screen's actions, ranked. Absent = not declared yet (the runtime design check still counts drawn buttons). */
+  actions: z.array(ScreenActionSchema).optional(),
 });
 
 const RuleLevelSchema = z.enum(['error', 'warn', 'info', 'off']);

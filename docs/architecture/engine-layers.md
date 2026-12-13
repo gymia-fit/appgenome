@@ -282,7 +282,11 @@ may repeat per section).
 1. **Action rank + emphasis budget** (L2 + L4): add `actions` to the screen
    spec, split `Button` into emphasis × tone, make the check count action ids.
    Small, visible, and it turns the one-primary rule from a lint into a
-   guarantee.
+   guarantee. *First part done:* `Button` takes `emphasis`, `tone` and
+   `action` (`src/archetypes/ui/emphasis.ts`), screens may declare ranked
+   `actions` (validated by `checkActions`), and the design check counts
+   distinct actions (`one-primary`, new `medium-budget`). Still to do: the
+   generator and the archetype screens declaring their actions.
 2. **Colour roles v2** (L3): palettes → roles, renames, `specVersion: 2` and
    its migration.
 3. **Behaviour recipes** (L4b) for actions and states.

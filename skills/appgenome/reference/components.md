@@ -86,9 +86,12 @@ Accessibility: Role button, label from `label`, disabled state announced. Height
 | --- | --- | --- | --- | --- |
 | label | `string` | yes |  |  |
 | onPress | `() => void` | yes |  |  |
+| action | `string` |  |  | A stable id for the action. The same action shown twice (a call to action repeated per section) counts once. Absent = the label. |
 | disabled | `boolean` |  |  |  |
-| kind | `'primary' \| 'secondary' \| 'ghost' \| 'danger'` |  | `'primary'` | danger: a destructive confirm, filled with the danger colour and labelled with the verb. |
+| emphasis | `Emphasis` |  |  | How much the action matters here: at most one high and two medium actions per screen, sheet or dialog. |
+| kind | `ButtonKind` |  |  | Shorthand for an emphasis and a tone. danger: a destructive confirm, filled with the danger colour and labelled with the verb. |
 | style | `StyleProp<ViewStyle>` |  |  |  |
+| tone | `ActionTone` |  |  | brand (the app's own action), neutral (quiet) or danger (destructive). |
 
 ## IconTile, IconButton, Icon (icon-tile)
 

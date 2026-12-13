@@ -150,6 +150,24 @@ Source: `src/runtime/rules-context.ts`
 
 Source: `src/runtime/theme.tsx`
 
+## buttonTreatment (function)
+
+The colours of one button, from the brand's colour roles. Every text colour is one the palette already holds to its contrast target on that background (engine/color.ts CONTRAST_RULES), so no treatment can fail contrast.
+
+Source: `src/archetypes/ui/emphasis.ts`
+
+## mediumStyleFor (function)
+
+How a medium action is drawn: a soft fill on iOS (tinted) and Android (tonal), an outline on the web.
+
+Source: `src/archetypes/ui/emphasis.ts`
+
+## resolveEmphasis (function)
+
+Explicit emphasis and tone win; otherwise the kind decides; nothing at all is a high brand action.
+
+Source: `src/archetypes/ui/emphasis.ts`
+
 ## barTone (function)
 
 How a button in a top bar may be drawn (rule platform-top-bar-action). No bar draws a filled accent circle: the main action is a plain glyph in the accent (HIG bar button, M3 standard icon button). iOS and Android bars hold plain glyphs only; the web may keep a quiet filled circle.

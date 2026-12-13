@@ -4,7 +4,7 @@ import { checkPatterns } from './patterns';
 import { checkReach, checkViability } from './plan';
 import { checkDesignRules, systemFor } from './design-rules';
 import { featureOn, findFont, findIntent, findNav, findProfile, findScreen, patternsFor, type Catalog, typeFitFor } from './catalog';
-import { AppSpecSchema, type AppSpec } from './spec';
+import { AppSpecSchema, EMPHASIS_BUDGET, type AppSpec, type ScreenAction } from './spec';
 
 export type Issue = {
   level: 'error' | 'warning';
@@ -17,6 +17,28 @@ export type Issue = {
 
 const err = (code: string, path: string, message: string): Issue => ({ level: 'error', code, path, message });
 const warn = (code: string, path: string, message: string): Issue => ({ level: 'warning', code, path, message });
+
+/**
+ * A screen's ranked actions: ids are unique, at most one high action and two
+ * medium ones (EMPHASIS_BUDGET). Emphasis is decided here, per screen, before
+ * anything is drawn; the runtime design check counts the drawn buttons too.
+ */
+export const checkActions = (actions: readonly ScreenAction[], path: string): Issue[] => {
+  const issues: Issue[] = [];
+  const seen = new Set<string>();
+  actions.forEach((action, index) => {
+    if (seen.has(action.id)) issues.push(err('action.duplicate', `${path}.${index}`, `action "${action.id}" appears twice`));
+    seen.add(action.id);
+  });
+  for (const rank of ['high', 'medium'] as const) {
+    const ids = actions.filter((a) => a.rank === rank).map((a) => a.id);
+    if (ids.length > EMPHASIS_BUDGET[rank]) {
+      const most = EMPHASIS_BUDGET[rank];
+      issues.push(err(`action.${rank}`, path, `${ids.length} ${rank}-emphasis actions (${ids.join(', ')}); a screen holds at most ${most}`));
+    }
+  }
+  return issues;
+};
 
 /** Every intent a member can reach: nav destinations, then links from reachable screens. */
 export const reachableIntents = (spec: AppSpec, catalog: Catalog): Set<string> => {
@@ -87,6 +109,7 @@ export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
 
   for (const [intentId, screen] of Object.entries(spec.screens)) {
     const path = `screens.${intentId}`;
+    issues.push(...checkActions(screen.actions ?? [], `${path}.actions`));
     const archetype = findScreen(catalog, screen.archetype);
     if (!archetype) {
       issues.push(err('screen.unknown', path, `unknown screen archetype "${screen.archetype}"`));

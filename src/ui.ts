@@ -28,6 +28,7 @@ export type { AppSpec } from './engine/spec';
 
 // Atoms
 export { Bars, Button, Card, Chip, Divider, Grid, List, Page, ProgressLine, Row, Tap, Txt } from './archetypes/ui/primitives';
+export { buttonTreatment, mediumStyleFor, resolveEmphasis, type ActionTone, type ButtonKind, type ButtonTreatment, type Emphasis } from './archetypes/ui/emphasis';
 export { Avatar, Badge, Checkbox, RadioGroup, Slider, Spinner, Switch, TextField, type BadgeTone, type TextFieldInputProps } from './archetypes/ui/controls';
 export { BarContext, barTone, Icon, IconButton, IconTile, Pressy, Skeleton, Swatch, type IconButtonTone, type IconName, type IconSource } from './archetypes/ui/kit';
 export { haptic, StepIndicator } from './archetypes/ui/blocks';

@@ -13,7 +13,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { contrastRatio } from '../../engine/color';
+import { buttonTreatment, kindOf, resolveEmphasis, type ActionTone, type ButtonKind, type Emphasis } from './emphasis';
 import { useTheme } from '../../runtime/theme';
 import { weightFix } from '../../runtime/fonts';
 import type { UiTokens } from '../../engine/design-rules';
@@ -345,34 +345,44 @@ export const Grid = <T,>({
   );
 };
 
-/** react-native-web turns dataSet into data-* attributes; native ignores it. One object per kind, so props keep their identity. */
-const KIND_DATA = {
-  primary: { dataSet: { kind: 'primary' } },
-  secondary: { dataSet: { kind: 'secondary' } },
-  ghost: { dataSet: { kind: 'ghost' } },
-  danger: { dataSet: { kind: 'danger' } },
-} as const;
-
+/**
+ * A button says what the action is (`action`), how much it matters on its
+ * screen (`emphasis`) and what kind of action it is (`tone`); the engine draws
+ * it the way the platform does (archetypes/ui/emphasis.ts). `kind` is the older
+ * shorthand: primary = high brand, secondary = medium neutral, ghost = low
+ * brand, danger = high danger.
+ */
 export const Button = ({
   label,
   onPress,
-  kind = 'primary',
+  kind,
+  emphasis: givenEmphasis,
+  tone: givenTone,
+  action,
   disabled,
   style,
 }: {
   label: string;
   onPress: () => void;
-  /** danger: a destructive confirm, filled with the danger colour and labelled with the verb. */
-  kind?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  /** Shorthand for an emphasis and a tone. danger: a destructive confirm, filled with the danger colour and labelled with the verb. */
+  kind?: ButtonKind;
+  /** How much the action matters here: at most one high and two medium actions per screen, sheet or dialog. */
+  emphasis?: Emphasis;
+  /** brand (the app's own action), neutral (quiet) or danger (destructive). */
+  tone?: ActionTone;
+  /** A stable id for the action. The same action shown twice (a call to action repeated per section) counts once. Absent = the label. */
+  action?: string;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }) => {
   const theme = useTheme();
-  // Development on native: count the screen's main buttons (the web reads data-kind from the DOM instead).
-  useDesignKind(kind, label);
-  const bg = kind === 'primary' ? theme.colors.accent : kind === 'danger' ? theme.colors.danger : kind === 'secondary' ? theme.colors.surfaceAlt : 'transparent';
-  const onDanger = contrastRatio(theme.colors.surface, theme.colors.danger) >= contrastRatio(theme.colors.text, theme.colors.danger) ? theme.colors.surface : theme.colors.text;
-  const fg = kind === 'primary' ? theme.colors.onAccent : kind === 'danger' ? onDanger : kind === 'secondary' ? theme.colors.text : theme.colors.accentText;
+  const { emphasis, tone } = resolveEmphasis({ kind, emphasis: givenEmphasis, tone: givenTone });
+  const id = action ?? label;
+  // Development on native: count the screen's high and medium actions (the web reads data-emphasis from the DOM instead).
+  useDesignKind(emphasis, label, id);
+  const look = buttonTreatment(theme.colors, theme.system.border.strong, theme.platform, emphasis, tone);
+  // The web marks emphasis, tone and action (data-*) so the design check can count the screen's actions; native ignores dataSet.
+  const data = useMemo(() => ({ dataSet: { kind: kindOf(emphasis, tone), emphasis, tone, action: id } }), [emphasis, tone, id]);
   const feedback = usePressFeedback();
   return (
     <Pressable
@@ -381,12 +391,12 @@ export const Button = ({
       disabled={disabled}
       onPress={onPress}
       {...feedback.props}
-      // The web marks the kind (data-kind) so the design check can count the screen's main buttons.
-      {...KIND_DATA[kind]}
+      {...data}
       style={({ pressed }) => [
         feedback.style,
         {
-          backgroundColor: bg,
+          backgroundColor: look.background,
+          ...(look.border ? { borderWidth: Math.max(theme.system.border.width, 1), borderColor: look.border } : null),
           // The genome's button shape: rounded, pill or square (resolved in the theme).
           borderRadius: theme.shape.button,
           paddingHorizontal: theme.ui.space.gutter,
@@ -400,7 +410,7 @@ export const Button = ({
         style,
       ]}
     >
-      <Txt color={fg} style={{ fontWeight: theme.ui.weight.bold }}>{label}</Txt>
+      <Txt color={look.foreground} style={{ fontWeight: theme.ui.weight.bold }}>{label}</Txt>
     </Pressable>
   );
 };

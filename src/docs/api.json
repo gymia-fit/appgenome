@@ -297,23 +297,41 @@
         "required": true
       },
       {
+        "name": "action",
+        "type": "string",
+        "required": false,
+        "description": "A stable id for the action. The same action shown twice (a call to action repeated per section) counts once. Absent = the label."
+      },
+      {
         "name": "disabled",
         "type": "boolean",
         "required": false
       },
       {
-        "name": "kind",
-        "type": "'primary' | 'secondary' | 'ghost' | 'danger'",
+        "name": "emphasis",
+        "type": "Emphasis",
         "required": false,
-        "default": "'primary'",
-        "description": "danger: a destructive confirm, filled with the danger colour and labelled with the verb."
+        "description": "How much the action matters here: at most one high and two medium actions per screen, sheet or dialog."
+      },
+      {
+        "name": "kind",
+        "type": "ButtonKind",
+        "required": false,
+        "description": "Shorthand for an emphasis and a tone. danger: a destructive confirm, filled with the danger colour and labelled with the verb."
       },
       {
         "name": "style",
         "type": "StyleProp<ViewStyle>",
         "required": false
+      },
+      {
+        "name": "tone",
+        "type": "ActionTone",
+        "required": false,
+        "description": "brand (the app's own action), neutral (quiet) or danger (destructive)."
       }
     ],
+    "description": "A button says what the action is (`action`), how much it matters on its\nscreen (`emphasis`) and what kind of action it is (`tone`); the engine draws\nit the way the platform does (archetypes/ui/emphasis.ts). `kind` is the older\nshorthand: primary = high brand, secondary = medium neutral, ghost = low\nbrand, danger = high danger.",
     "source": "src/archetypes/ui/primitives.tsx"
   },
   "Card": {
@@ -667,6 +685,24 @@
       }
     ],
     "source": "src/archetypes/ui/primitives.tsx"
+  },
+  "buttonTreatment": {
+    "kind": "function",
+    "props": [],
+    "description": "The colours of one button, from the brand's colour roles. Every text colour\nis one the palette already holds to its contrast target on that background\n(engine/color.ts CONTRAST_RULES), so no treatment can fail contrast.",
+    "source": "src/archetypes/ui/emphasis.ts"
+  },
+  "mediumStyleFor": {
+    "kind": "function",
+    "props": [],
+    "description": "How a medium action is drawn: a soft fill on iOS (tinted) and Android (tonal), an outline on the web.",
+    "source": "src/archetypes/ui/emphasis.ts"
+  },
+  "resolveEmphasis": {
+    "kind": "function",
+    "props": [],
+    "description": "Explicit emphasis and tone win; otherwise the kind decides; nothing at all is a high brand action.",
+    "source": "src/archetypes/ui/emphasis.ts"
   },
   "Avatar": {
     "kind": "component",
