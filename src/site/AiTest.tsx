@@ -11,10 +11,10 @@ import { PENNY } from './ai-test';
  */
 
 /** A file shipped in public/: resolved against the page, so it works under the Pages sub-path too. */
-const shipped = (path: string): string => (Platform.OS === 'web' && typeof window !== 'undefined' ? new URL(path, window.location.href).toString() : path);
+export const shipped = (path: string): string => (Platform.OS === 'web' && typeof window !== 'undefined' ? new URL(path, window.location.href).toString() : path);
 
 /** A screenshot sheet (five phone screens side by side), fitted and zoomable. */
-const Sheet = ({ file, label }: { file: string; label: string }) => (
+export const Sheet = ({ file, label }: { file: string; label: string }) => (
   <ZoomView width={PENNY.sheet.width} height={PENNY.sheet.height} label={label}>
     <Image source={{ uri: shipped(file) }} accessibilityLabel={label} style={{ width: PENNY.sheet.width, height: PENNY.sheet.height }} resizeMode="contain" />
   </ZoomView>

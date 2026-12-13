@@ -24,8 +24,13 @@ import { FixIt } from './FixIt';
 import { Aurora, DeviceFrame, Particles } from './Decor';
 import { Enter, Lift, Reveal } from './motion';
 import { HowBento, LogoMarquee } from './Story';
+import { PENNY } from './ai-test';
+import { Sheet, shipped } from './AiTest';
+import { openUrl } from './chrome';
 
 /** An example card's narrowest width. */
+/** A research number's narrowest, in body-text ems: three in a row on a wide page, stacked on a phone. */
+const STAT_EMS = 14;
 const CARD_EMS = 18;
 const WIDE_EMS = 64;
 
@@ -130,6 +135,28 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
             ))}
           </Panel>
         </Reveal>
+      </Section>
+
+      {/* 4b. Research: the AI test, in three numbers. */}
+      <Section eyebrow="Research" title="One prompt, two models" intro="Haiku built a money app with App Genome and its skill; Opus built the same app from the same prompt, logo and fonts without it. The same design check judged both.">
+        <Row gap="stack" style={{ flexWrap: 'wrap', alignItems: 'stretch' }}>
+          {PENNY.highlights.map((h, i) => (
+            <Reveal key={h.label} delay={i * 90} style={{ flex: 1, minWidth: em * STAT_EMS }}>
+              <Panel style={{ flex: 1 }}>
+                <H level={1}>{h.value}</H>
+                <T bold>{h.label}</T>
+                <T role="caption" muted>{h.detail}</T>
+              </Panel>
+            </Reveal>
+          ))}
+        </Row>
+        <Reveal>
+          <Sheet file="experiments/penny/haiku-fixed.png" label="Haiku's money app built with App Genome, five screens" />
+        </Reveal>
+        <Row gap="inline" style={{ flexWrap: 'wrap' }}>
+          <Btn label="Read the research" kind="primary" onPress={() => go('docs/ai-test')} />
+          <Btn label="Try both apps" onPress={() => openUrl(shipped('experiments/penny-haiku/'))} />
+        </Row>
       </Section>
 
       {/* 5. Example apps. */}
