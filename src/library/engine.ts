@@ -1,3 +1,4 @@
+import { PLATFORMS, type DesignPlatform } from '../engine/platform';
 import { fitnessCatalog } from '../domain/fitness/catalog';
 import { measureProportions, PROPORTIONS } from '../engine/anatomy';
 import { typeFitFor } from '../engine/catalog';
@@ -17,10 +18,12 @@ import { hashString, seededRandom, STYLE_DIMS, type StyleVector } from '../engin
  */
 
 /** The inputs an owner can turn. Every token is derived from these. */
-export type Knob = 'primary' | 'scheme' | 'font' | 'density' | 'shape' | 'elevation' | 'typeRatio' | 'motion' | 'proportion';
-export const KNOBS: readonly Knob[] = ['primary', 'scheme', 'font', 'density', 'shape', 'elevation', 'typeRatio', 'motion', 'proportion'];
+export type Knob = 'platform' | 'primary' | 'scheme' | 'font' | 'density' | 'shape' | 'elevation' | 'typeRatio' | 'motion' | 'proportion';
+/** Platform first: it sets the ground every other input builds on (body size, touch, heights, tempo, depth). */
+export const KNOBS: readonly Knob[] = ['platform', 'primary', 'scheme', 'font', 'density', 'shape', 'elevation', 'typeRatio', 'motion', 'proportion'];
 
 export const KNOB_OPTIONS: Readonly<Record<Exclude<Knob, 'primary' | 'proportion' | 'font'>, readonly (string | number)[]>> = {
+  platform: PLATFORMS,
   scheme: ['light', 'dark'],
   density: ['compact', 'regular', 'airy'],
   shape: ['sharp', 'soft', 'round'],
@@ -33,7 +36,7 @@ export const PROPORTION_STEPS = [0.9, 0.95, 1, 1.05, 1.12] as const;
 
 const PRIMARIES = ['#e4572e', '#2563eb', '#0f8b8d', '#7c3aed', '#c9a227', '#e11d48', '#16a34a', '#1c1c1c', '#db2777', '#0891b2', '#65a30d', '#9333ea'] as const;
 
-export const systemOf = (spec: AppSpec): DesignSystem => systemFor(spec.tokens, typeFitFor(fitnessCatalog, spec.tokens.font));
+export const systemOf = (spec: AppSpec): DesignSystem => systemFor(spec.tokens, typeFitFor(fitnessCatalog, spec.tokens.font), spec.platform);
 
 /**
  * Every rule this library breaks, as readable lines: design system, proportions,
@@ -131,7 +134,8 @@ export const withKnobs = (spec: AppSpec, change: Partial<Record<Knob, string | n
     fitnessCatalog,
     { previous: { ...spec, brand, tokens, locks: ['navigation', 'destinations', 'font', 'tone', 'design'] } },
   );
-  return { ...spec, brand: { ...spec.brand, ...brand }, tokens: { ...tokens, colors: rebuilt.tokens.colors }, components: spec.components };
+  const platform = change.platform ? (change.platform as DesignPlatform) : spec.platform;
+  return { ...spec, brand: { ...spec.brand, ...brand }, tokens: { ...tokens, colors: rebuilt.tokens.colors }, components: spec.components, ...(platform ? { platform } : {}) };
 };
 
 /* ------------------------------ Tokens ------------------------------ */
@@ -235,8 +239,12 @@ export const tokensOf = (component: string, flat: Record<string, TokenValue>): [
 
 /* ------------------------------ Experiments ------------------------------ */
 
+/** An input's current value in a spec ('' for a platform the spec does not name). */
+export const knobValue = (spec: AppSpec, knob: Knob): string | number =>
+  knob === 'platform' ? spec.platform ?? '' : knob === 'primary' ? spec.brand.primary : knob === 'scheme' ? spec.brand.scheme : knob === 'proportion' ? spec.tokens.proportion ?? 1 : spec.tokens[knob];
+
 const alternative = (spec: AppSpec, knob: Knob): string | number => {
-  const current = knob === 'primary' ? spec.brand.primary : knob === 'scheme' ? spec.brand.scheme : knob === 'proportion' ? spec.tokens.proportion ?? 1 : spec.tokens[knob];
+  const current = knobValue(spec, knob);
   const options: readonly (string | number)[] =
     knob === 'primary' ? PRIMARIES : knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : KNOB_OPTIONS[knob];
   const i = options.indexOf(current as never);

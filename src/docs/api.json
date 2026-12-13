@@ -149,7 +149,7 @@
   "auditDom": {
     "kind": "function",
     "props": [],
-    "description": "Audits what is rendered under `root` against the layout rules and returns what\nbreaks them. Runs in a browser (or a DOM): it reads real layout, so in a DOM\nwithout layout (happy-dom, jsdom) only the rules you stub rects for can fire.\n\nSilence a rule for a part of the screen with `data-design-ignore=\"rule-a rule-b\"`\n(or `*`) on an ancestor, with `data-design-reason=\"…\"` for accessibility rules;\n`data-design-scope` marks a nested screen (a preview phone) that counts its own\nmain button. Nodes under `data-design-check` (the overlay itself) are never audited.",
+    "description": "Audits what is rendered under `root` against the layout rules and returns what\nbreaks them. Runs in a browser (or a DOM): it reads real layout, so in a DOM\nwithout layout (happy-dom, jsdom) only the rules you stub rects for can fire.\n\nSilence a rule for a part of the screen with `data-design-ignore=\"rule-a rule-b\"`\n(or `*`) on an ancestor, with `data-design-reason=\"…\"` for accessibility rules;\n`data-design-scope` marks a nested screen (a preview phone) that counts its own\nmain button and its own type budget (sizes, weights, faces). Nodes under `data-design-check` (the overlay itself) are never audited.",
     "source": "src/runtime/design-audit.ts"
   },
   "defineRules": {

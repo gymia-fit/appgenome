@@ -1,5 +1,7 @@
 import { COMPONENTS, type Level } from '../engine/components';
 import type { AppSpec } from '../engine/spec';
+import { PLATFORMS, type DesignPlatform } from '../engine/platform';
+import { genomeFor, specFor } from '../engine/platform-spec';
 import { experiment, flattenTokens, KNOB_OPTIONS, FONT_OPTIONS, KNOBS, PROPORTION_STEPS, systemOf, tokensOf, type Change, type Knob } from './engine';
 
 /**
@@ -45,6 +47,8 @@ export const buildTokenMap = (spec: AppSpec): TokenMap => {
     for (const o of optionsOf(knob, spec)) for (const ch of experiment(spec, knob, o).changes) moved.add(tokenGroup(ch.path));
     for (const g of moved) if (shown.has(g)) edges.push({ from: nodeId.input(knob), to: nodeId.token(g) });
   }
+  // The platform also picks each component's native variant (its genes), not only token values: a link straight to every component whose genes differ between platforms.
+  for (const c of platformComponents(spec)) edges.push({ from: nodeId.input('platform'), to: nodeId.component(c) });
   for (const [c, groups] of read) for (const g of groups) edges.push({ from: nodeId.token(g), to: nodeId.component(c) });
   for (const c of COMPONENTS) for (const u of c.uses) edges.push({ from: nodeId.component(u), to: nodeId.component(c.id) });
 
@@ -56,6 +60,19 @@ export const buildTokenMap = (spec: AppSpec): TokenMap => {
   ];
   return { nodes, edges };
 };
+
+/** Components whose genes differ between two genomes. */
+const genesMoved = (a: Record<string, Record<string, string>>, b: Record<string, Record<string, string>>): string[] =>
+  COMPONENTS.map((c) => c.id).filter((id) => JSON.stringify(a[id] ?? {}) !== JSON.stringify(b[id] ?? {}));
+
+/** Components whose variant changes with the platform, over every pair of platforms. */
+const platformComponents = (spec: AppSpec): string[] => {
+  const genomes = PLATFORMS.map((p) => genomeFor(specFor(spec, p)));
+  return [...new Set(genomes.flatMap((g, i) => genomes.slice(i + 1).flatMap((h) => genesMoved(g, h))))];
+};
+
+/** Components whose variant changes when this spec is drawn for another platform. */
+export const platformGeneChanges = (spec: AppSpec, to: DesignPlatform): string[] => genesMoved(genomeFor(spec), genomeFor(specFor(spec, to)));
 
 /** Everything downstream of a node (what a change there can reach). */
 export const downstream = (map: TokenMap, start: readonly string[]): Set<string> => {
@@ -92,8 +109,10 @@ export const chainOf = (map: TokenMap, spec: AppSpec, knob: Knob, to: string | n
   const moved = new Set(changes.map((c) => nodeId.token(tokenGroup(c.path))));
   const step = new Map<string, number>([[nodeId.input(knob), 0]]);
   for (const t of moved) if (map.nodes.some((n) => n.id === t)) step.set(t, 1);
+  // A platform also swaps components' variants directly: those components change at the same step as the tokens.
+  if (knob === 'platform') for (const c of platformGeneChanges(spec, to as DesignPlatform)) if (map.nodes.some((n) => n.id === nodeId.component(c))) step.set(nodeId.component(c), 1);
   // Breadth-first from the moved tokens only: a component changes when a token it reads moved or a part it uses changed.
-  let frontier = [...step.keys()].filter((k) => k.startsWith('tk:'));
+  let frontier = [...step.keys()].filter((k) => k.startsWith('tk:') || k.startsWith('c:'));
   let depth = 1;
   while (frontier.length > 0) {
     depth += 1;

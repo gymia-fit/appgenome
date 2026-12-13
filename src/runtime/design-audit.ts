@@ -70,7 +70,7 @@ export type AuditOptions = {
  * Silence a rule for a part of the screen with `data-design-ignore="rule-a rule-b"`
  * (or `*`) on an ancestor, with `data-design-reason="…"` for accessibility rules;
  * `data-design-scope` marks a nested screen (a preview phone) that counts its own
- * main button. Nodes under `data-design-check` (the overlay itself) are never audited.
+ * main button and its own type budget (sizes, weights, faces). Nodes under `data-design-check` (the overlay itself) are never audited.
  */
 export function auditDom(root: ParentNode = document, options: AuditOptions = {}): DesignFinding[] {
   const out: DesignFinding[] = [];
@@ -438,26 +438,36 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     if (n < lo || n > hi) add('tab-count', bar, `The tab bar has ${n} tabs; it holds ${lo} to ${hi}`, `${n} tabs`);
   }
 
-  const counted = texts.filter((el) => !silenced(el, 'font-sizes'));
-  const sizes = new Set(counted.map((el) => getComputedStyle(el).fontSize));
-  if (sizes.size > P('font-sizes', 'max', 6)) {
-    const list = [...sizes].sort((a, b) => parseFloat(a) - parseFloat(b)).join(' ');
-    add('font-sizes', null, `This screen uses ${sizes.size} text sizes (${list})`, list);
+  // Type budgets hold per screen: a nested screen (data-design-scope, a preview phone drawn for
+  // another platform) has its own sizes, weights and faces, as it would on its own device.
+  const byScreen = new Map<Element | null, Element[]>();
+  for (const el of texts) {
+    const screen = el.closest('[data-design-scope]');
+    byScreen.set(screen, [...(byScreen.get(screen) ?? []), el]);
   }
-  if (on('font-weights')) {
-    const weights = new Set(texts.filter((el) => !silenced(el, 'font-weights') && !mono(getComputedStyle(el))).map((el) => getComputedStyle(el).fontWeight));
-    if (weights.size > P('font-weights', 'max', 4)) {
-      const list = [...weights].sort().join(' ');
-      add('font-weights', null, `This screen uses ${weights.size} font weights (${list})`, list);
+  const where = (screen: Element | null) => (screen ? ` in the ${screen.getAttribute('data-design-scope') ?? 'nested'} screen` : '');
+  for (const [screen, own] of byScreen) {
+    const counted = own.filter((el) => !silenced(el, 'font-sizes'));
+    const sizes = new Set(counted.map((el) => getComputedStyle(el).fontSize));
+    if (sizes.size > P('font-sizes', 'max', 6)) {
+      const list = [...sizes].sort((a, b) => parseFloat(a) - parseFloat(b)).join(' ');
+      add('font-sizes', screen, `This screen${where(screen)} uses ${sizes.size} text sizes (${list})`, list);
     }
-  }
-  if (on('font-families')) {
-    // Expo loads each weight as its own family (Inter_700Bold): count faces, not files.
-    const face = (f: string) => (f.split(',')[0] ?? '').replace(/["']/g, '').replace(/_\d+.*$/, '').trim().toLowerCase();
-    const faces = new Set(texts.filter((el) => !silenced(el, 'font-families') && !mono(getComputedStyle(el))).map((el) => face(getComputedStyle(el).fontFamily)));
-    if (faces.size > P('font-families', 'max', 2)) {
-      const list = [...faces].sort().join(', ');
-      add('font-families', null, `This screen uses ${faces.size} typefaces (${list})`, list);
+    if (on('font-weights')) {
+      const weights = new Set(own.filter((el) => !silenced(el, 'font-weights') && !mono(getComputedStyle(el))).map((el) => getComputedStyle(el).fontWeight));
+      if (weights.size > P('font-weights', 'max', 4)) {
+        const list = [...weights].sort().join(' ');
+        add('font-weights', screen, `This screen${where(screen)} uses ${weights.size} font weights (${list})`, list);
+      }
+    }
+    if (on('font-families')) {
+      // Expo loads each weight as its own family (Inter_700Bold): count faces, not files.
+      const face = (f: string) => (f.split(',')[0] ?? '').replace(/["']/g, '').replace(/_\d+.*$/, '').trim().toLowerCase();
+      const faces = new Set(own.filter((el) => !silenced(el, 'font-families') && !mono(getComputedStyle(el))).map((el) => face(getComputedStyle(el).fontFamily)));
+      if (faces.size > P('font-families', 'max', 2)) {
+        const list = [...faces].sort().join(', ');
+        add('font-families', screen, `This screen${where(screen)} uses ${faces.size} typefaces (${list})`, list);
+      }
     }
   }
 
