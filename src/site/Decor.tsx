@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Platform, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { Easing, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
-import { NATIVE_DRIVER } from '../archetypes/ui/motion';
 import { hexToOklch, oklchToHex, type Hex } from '../engine/color';
 import { useReduceMotion } from '../runtime/a11y';
 import { useSite } from './chrome';
+import { useLoop } from './motion';
 
 /**
  * The page's atmosphere, all from the site's generated theme, so a remix
@@ -33,30 +34,16 @@ const BLOBS = [
   { x: 0.55, y: 0.8, size: 0.44, dx: 36, dy: 24, ms: 18_000 },
 ] as const;
 
+/** Slow in, slow out: drifting light never starts or stops with a jolt. */
+const SWAY = Easing.inOut(Easing.sin);
+
 const Blob = ({ color, w, h, spec, still, dark }: { color: Hex; w: number; h: number; spec: (typeof BLOBS)[number]; still: boolean; dark: boolean }) => {
-  const t = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (still) return;
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(t, { toValue: 1, duration: spec.ms, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE_DRIVER }),
-      Animated.timing(t, { toValue: 0, duration: spec.ms, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE_DRIVER }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [t, still, spec.ms]);
+  const t = useLoop(spec.ms, !still, { easing: SWAY, yoyo: true });
+  const drift = useAnimatedStyle(() => ({ transform: [{ translateX: t.value * spec.dx }, { translateY: t.value * spec.dy }] }));
   const size = Math.max(w, h) * spec.size;
   const id = `aurora${Math.round(spec.x * 100)}`;
   return (
-    <Animated.View
-      style={{
-        position: 'absolute',
-        left: w * spec.x - size / 2,
-        top: h * spec.y - size / 2,
-        width: size,
-        height: size,
-        transform: [{ translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, spec.dx] }) }, { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, spec.dy] }) }],
-      }}
-    >
+    <Animated.View style={[{ position: 'absolute', left: w * spec.x - size / 2, top: h * spec.y - size / 2, width: size, height: size }, drift]}>
       <Svg width={size} height={size}>
         <Defs>
           <RadialGradient id={id} cx="50%" cy="50%" r="50%">
@@ -229,60 +216,14 @@ const FLOAT_PX = 8;
 export const DeviceFrame = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => {
   const { theme } = useSite();
   const still = useReduceMotion();
-  const y = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (still) return;
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(y, { toValue: 1, duration: FLOAT_MS / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE_DRIVER }),
-      Animated.timing(y, { toValue: 0, duration: FLOAT_MS / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE_DRIVER }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [y, still]);
+  const y = useLoop(FLOAT_MS / 2, !still, { easing: SWAY, yoyo: true });
+  const float = useAnimatedStyle(() => ({ transform: [{ translateY: -FLOAT_PX * y.value }] }));
   const bezel = theme.ui.space.inline;
   const radius = theme.shape.surface + bezel;
   const glow = web ? ({ boxShadow: `0 40px 90px -30px ${theme.colors.accent}99, 0 12px 30px -12px ${theme.colors.text}40` } as ViewStyle) : theme.lift(3);
   return (
-    <Animated.View style={[{ transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [0, -FLOAT_PX] }) }] }, style]}>
+    <Animated.View style={[float, style]}>
       <View style={[{ padding: bezel, borderRadius: radius, backgroundColor: theme.colors.text }, glow]}>{children}</View>
-    </Animated.View>
-  );
-};
-
-/* --------------------------------- reveal --------------------------------- */
-
-const REVEAL_MS = 520;
-const REVEAL_PX = 18;
-
-/**
- * Rises and fades in the first time it scrolls into view (web: an
- * IntersectionObserver), `delay` ms after the ones before it. Shown at once
- * elsewhere, for reduced motion, and before the page can observe.
- */
-export const Reveal = ({ children, delay = 0, style }: { children: ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) => {
-  const still = useReduceMotion();
-  const host = useRef<View>(null);
-  const t = useRef(new Animated.Value(web && !still ? 0 : 1)).current;
-  useEffect(() => {
-    const el = host.current as unknown as Element | null;
-    if (!web || still || !el || typeof IntersectionObserver === 'undefined') {
-      t.setValue(1);
-      return;
-    }
-    const seen = new IntersectionObserver(
-      ([e]) => {
-        if (!e?.isIntersecting) return;
-        seen.disconnect();
-        Animated.timing(t, { toValue: 1, duration: REVEAL_MS, delay, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE_DRIVER }).start();
-      },
-      { threshold: 0.08 },
-    );
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, [t, still, delay]);
-  return (
-    <Animated.View ref={host} style={[{ opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [REVEAL_PX, 0] }) }] }, style]}>
-      {children}
     </Animated.View>
   );
 };

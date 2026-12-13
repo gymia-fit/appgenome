@@ -1,11 +1,11 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Easing, View } from 'react-native';
-import { NATIVE_DRIVER } from '../archetypes/ui/motion';
+import { View } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { Txt } from '../archetypes/ui/primitives';
 import { useReduceMotion } from '../runtime/a11y';
 import { useApp } from '../runtime/app-context';
 import { useTheme } from '../runtime/theme';
 import { LogoMark } from '../archetypes/ui/logo-mark';
+import { usePop } from './motion';
 
 /**
  * A logo grown from the brand (LogoMark: a recipe fit to the brand's style,
@@ -18,21 +18,12 @@ export const SiteLogo = ({ name }: { name: string }) => {
   const { spec } = useApp();
   const reduce = useReduceMotion();
   const size = theme.ui.brandmark;
-  const pop = useRef(new Animated.Value(1)).current;
-  const shown = useRef(spec.fingerprint);
-  // A new brand: the old mark spins out of the way and the new one pops in.
-  useEffect(() => {
-    if (shown.current === spec.fingerprint) return;
-    shown.current = spec.fingerprint;
-    if (reduce) return;
-    pop.setValue(0);
-    Animated.timing(pop, { toValue: 1, duration: theme.ui.motion.roles.enter.duration * 3, easing: Easing.out(Easing.back(1.6)), useNativeDriver: NATIVE_DRIVER }).start();
-  }, [spec.fingerprint, reduce, pop, theme]);
-  const rotate = pop.interpolate({ inputRange: [0, 1], outputRange: ['-120deg', '0deg'] });
-  const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
+  // A new brand: the new mark spins and pops in (UI thread, Reanimated).
+  const pop = usePop(spec.fingerprint, !reduce, theme.ui.motion.roles.enter.duration * 3);
+  const spin = useAnimatedStyle(() => ({ opacity: Math.min(1, pop.value), transform: [{ rotate: `${-120 * (1 - pop.value)}deg` }, { scale: 0.4 + 0.6 * pop.value }] }));
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inline }} accessible accessibilityRole="image" accessibilityLabel={`${name} logo`}>
-      <Animated.View style={{ width: size, height: size, opacity: pop, transform: [{ rotate }, { scale }] }}>
+      <Animated.View style={[{ width: size, height: size }, spin]}>
         <LogoMark size={size} />
       </Animated.View>
       <Txt variant="headline" style={{ fontFamily: theme.type.title.fontFamily, fontWeight: theme.type.title.fontWeight, textTransform: theme.type.title.textTransform }}>
