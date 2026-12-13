@@ -158,7 +158,11 @@ design around them.
 - **Filled surfaces:** inside \`Card tone="accent"\` text and icons take the
   accent's own ink by themselves; do not pass a \`color\` there.
 - **Long lists use \`List\`** (virtualised). Large drawings go in \`ZoomView\`.
-  Overlays are \`Sheet\`, \`Dialog\` or \`ActionSheet\`.
+  Overlays are \`Sheet\`, \`Dialog\` or \`ActionSheet\`. A sheet already scrolls
+  and spaces what you put in it: put fields and buttons straight inside, never
+  in a \`ScrollArea\` or a \`View\` with a gap of your own.
+- **Forms:** use \`TextField\` / \`Field\` with their \`label\`; they keep each
+  label next to its own control and apart from the one above.
 - **Icons by name** (reference/icons.md); money with \`Price\` / \`formatPrice\`
   (locale-aware); numbers that move with \`NumberTicker\`.
 - **Accessibility:** every pressable has a label; touch areas come from
@@ -169,8 +173,9 @@ design around them.
 1. \`npx tsc --noEmit\` passes.
 2. \`npx expo export --platform web --output-dir dist\` succeeds.
 3. \`npx tsx skills/appgenome/scripts/check-app.ts\` opens the build in Chrome at
-   phone and desktop size, visits every tab, scrolls each screen and runs the
-   library's design rules on what is drawn. Every finding says what is wrong,
+   phone and desktop size, visits every tab, scrolls each screen, presses the
+   buttons on it to open its sheets and dialogs (never delete, pay or sign-out
+   ones) and runs the library's design rules on everything drawn. Every finding says what is wrong,
    where, and how to fix it (reference/rules.md has each rule).
 4. **Fix every error yourself in the app's code**, rebuild (step 2) and run the
    check again. Repeat until it reports 0 errors and 0 crashes. Do not silence

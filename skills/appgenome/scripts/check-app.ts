@@ -1,8 +1,9 @@
 /**
  * The design check for an app built with appgenome: opens the exported web
  * build in Chrome at phone and desktop size, visits every tab, scrolls each
- * screen and runs the library's own rules (auditDom) on what is drawn. Prints
- * every finding with its fix; exits 1 while any error is left.
+ * screen, opens every sheet and dialog a button on it leads to, and runs the
+ * library's own rules (auditDom) on what is drawn. Prints every finding with
+ * its fix; exits 1 while any error is left.
  *
  *   npx expo export --platform web --output-dir dist
  *   npx tsx skills/appgenome/scripts/check-app.ts            # from the app's root
@@ -28,6 +29,11 @@ const SIZES = [
   { name: 'desktop', width: 1280, height: 900 },
 ] as const;
 const SCROLLS = 6;
+/** Buttons pressed per screen to find its sheets and dialogs. */
+const PRESSES = 14;
+/** Never pressed while exploring: they change or lose data. */
+const RISKY = /delete|remove|sign out|log out|pay|buy|reset|clear|discard/i;
+const OVERLAY = '[role=dialog],[aria-modal="true"]';
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.json': 'application/json', '.ico': 'image/x-icon' };
 
 /** The library inside the app (src/appgenome) or the library repo itself (src). */
@@ -107,6 +113,63 @@ const main = async () => {
         await audit(page, `${size.name} / ${name}`);
         if (!(await scroll(page))) break;
         await page.waitForTimeout(300);
+      }
+      // Sheets and dialogs: press each button on the screen; whatever opens is checked too.
+      const backToTab = async () => {
+        if (tabs.length > 0) await page.getByRole('tab').nth(i).click().catch(() => undefined);
+        await page.waitForTimeout(400);
+      };
+      await backToTab();
+      const buttons = await page.locator('[role=button],[data-kind]').evaluateAll((els, risky) =>
+        els
+          .filter((el) => !el.closest('[role=tablist],[role=dialog],[aria-modal="true"]') && (el as HTMLElement).offsetParent !== null)
+          .map((el, k) => ({ k, label: (el.getAttribute('aria-label') || (el as HTMLElement).innerText || '').trim() }))
+          .filter((b) => b.label && !new RegExp(risky, 'i').test(b.label)),
+        RISKY.source,
+      );
+      const seen = new Set<string>();
+      for (const b of buttons.slice(0, PRESSES * 2)) {
+        if (seen.size >= PRESSES || seen.has(b.label)) continue;
+        seen.add(b.label);
+        // Find it again by the same label (the screen may have re-rendered) and mark it for the click.
+        const marked = await page.evaluate((label) => {
+          document.querySelectorAll('[data-ag-probe]').forEach((el) => el.removeAttribute('data-ag-probe'));
+          const el = Array.from(document.querySelectorAll('[role=button],[data-kind]')).find(
+            (e) => (e.getAttribute('aria-label') || (e as HTMLElement).innerText || '').trim() === label && !e.closest('[role=dialog],[aria-modal="true"]'),
+          );
+          el?.setAttribute('data-ag-probe', '1');
+          return !!el;
+        }, b.label);
+        if (!marked) continue;
+        const target = page.locator('[data-ag-probe="1"]');
+        await target.scrollIntoViewIfNeeded().catch(() => undefined);
+        await target.click({ timeout: 1500 }).catch(() => undefined);
+        await page.waitForTimeout(700);
+        if (await page.locator(OVERLAY).count()) {
+          for (let s = 0; s < SCROLLS; s++) {
+            await audit(page, `${size.name} / ${name} / ${b.label.split('\n')[0]}`);
+            const moved = await page.evaluate((sel) => {
+              const box = Array.from(document.querySelectorAll(`${sel} div`)).find((el) => {
+                const cs = getComputedStyle(el);
+                return (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 4;
+              });
+              if (!box) return false;
+              const before = box.scrollTop;
+              box.scrollTop += box.clientHeight * 0.8;
+              return box.scrollTop > before;
+            }, OVERLAY);
+            if (!moved) break;
+            await page.waitForTimeout(300);
+          }
+          await page.keyboard.press('Escape');
+          await page.waitForTimeout(500);
+          if (await page.locator(OVERLAY).count()) {
+            const close = page.locator(OVERLAY).getByRole('button', { name: /close|cancel|done|back/i }).first();
+            if (await close.count()) await close.click().catch(() => undefined);
+            await page.waitForTimeout(500);
+          }
+        }
+        await backToTab();
       }
     }
     await page.close();

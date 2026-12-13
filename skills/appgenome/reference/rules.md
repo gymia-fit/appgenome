@@ -50,6 +50,18 @@ The page stops people from zooming. A viewport with user-scalable=no or a maximu
 
 Fix: Use <meta name="viewport" content="width=device-width, initial-scale=1"> with no user-scalable or maximum-scale limits.
 
+## label-proximity (error)
+
+A label that sits as close to the control above as to its own. People group what is close together (Gestalt proximity). A label no nearer its own field than the one above reads as belonging to either, and forms look cramped.
+
+Fix: Keep the label tight on its own field and leave a larger gap above it: stack fields with theme.ui.space.inset (or more) between them. Inside a Sheet do not wrap the content in a ScrollArea: the sheet already scrolls and spaces it.
+
+## target-spacing (error)
+
+Buttons and fields stacked with no space between them. Touch targets that touch are easy to press by mistake, and a filled button glued to a field or another button reads as one block. Material asks for at least 8 dp between targets.
+
+Fix: Put the stacked buttons and fields in a container with gap (theme.ui.space.stack or inset), or inside a Sheet let the sheet space them (no ScrollArea around them).
+
 ## nested-scroll (warn)
 
 A scrolling area inside another that scrolls the same way. Two vertical scrollers fight for the same swipe; the inner one traps the finger.
