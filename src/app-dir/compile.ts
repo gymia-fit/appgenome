@@ -193,6 +193,7 @@ export const compileAppDir = (entries: readonly AppDirEntry[]): Compiled => {
       vector: vec(e.value.style ?? {}),
       variants: variantDefs(e),
       aliases: e.value.aliases,
+      actions: e.value.actions,
       pin: pin ?? undefined,
     });
     blocksByPage.set(page, [...(blocksByPage.get(page) ?? []), def]);
@@ -268,6 +269,7 @@ export const compileAppDir = (entries: readonly AppDirEntry[]): Compiled => {
           requiresFeature: l.value.requires,
           links: l.value.links,
           aliases: l.value.aliases,
+          actions: n.config.actions,
         }),
       );
       if (l.component) layoutComponents[id] = l.component;

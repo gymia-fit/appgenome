@@ -24,3 +24,20 @@ export const useApp = (): AppContextValue => {
 
 /** Blocks the spec chose for a screen, in order. */
 export const useBlocks = (intent: string): string[] => useApp().spec.screens[intent]?.blocks ?? [];
+
+/**
+ * The Button props for one of a screen's actions, from the spec: the engine
+ * ranked it (generate.ts rankActions), so the screen never picks emphasis
+ * itself. Spread it on the button that runs the action:
+ *
+ *   <Button label="Place order" {...useAction('order', 'place-order')} onPress={place} />
+ *
+ * A screen that declares actions but not this one shows it as low emphasis;
+ * a screen that declares none (an older spec) leaves the button's own choice.
+ */
+export const useAction = (intent: string, id: string): { action: string; emphasis?: 'high' | 'medium' | 'low'; tone?: 'brand' | 'neutral' | 'danger' } => {
+  const actions = useApp().spec.screens[intent]?.actions;
+  if (!actions) return { action: id };
+  const found = actions.find((a) => a.id === id);
+  return found ? { action: id, emphasis: found.rank, tone: found.tone } : { action: id, emphasis: 'low' };
+};

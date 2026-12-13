@@ -1,3 +1,3 @@
 import { defineBlock } from '../../../../../src/app-dir';
 
-export default defineBlock({});
+export default defineBlock({ actions: [{ id: 'try-special', rank: 'high' }] });

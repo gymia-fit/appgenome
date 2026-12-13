@@ -112,6 +112,12 @@ The library's words, with the provider's overrides applied. Works outside a prov
 
 Source: `src/runtime/strings.ts`
 
+## useAction (hook)
+
+The Button props for one of a screen's actions, from the spec: the engine ranked it (generate.ts rankActions), so the screen never picks emphasis itself. Spread it on the button that runs the action:    <Button label="Place order" {...useAction('order', 'place-order')} onPress={place} />  A screen that declares actions but not this one shows it as low emphasis; a screen that declares none (an older spec) leaves the button's own choice.
+
+Source: `src/runtime/app-context.tsx`
+
 ## platformOf (function)
 
 A platform from anything `Platform.OS` can be: macOS and Windows builds follow the web's desktop conventions.

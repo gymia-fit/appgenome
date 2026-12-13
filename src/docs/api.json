@@ -193,6 +193,12 @@
     "description": "Puts a brand's design under every appgenome component below it: theme,\nfonts (loaded before first paint, with a timeout) and the logo and photo\nthe brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral\ngrey, so it is clear no design has been chosen yet.",
     "source": "src/runtime/AppgenomeProvider.tsx"
   },
+  "useAction": {
+    "kind": "hook",
+    "props": [],
+    "description": "The Button props for one of a screen's actions, from the spec: the engine\nranked it (generate.ts rankActions), so the screen never picks emphasis\nitself. Spread it on the button that runs the action:\n\n  <Button label=\"Place order\" {...useAction('order', 'place-order')} onPress={place} />\n\nA screen that declares actions but not this one shows it as low emphasis;\na screen that declares none (an older spec) leaves the button's own choice.",
+    "source": "src/runtime/app-context.tsx"
+  },
   "platformOf": {
     "kind": "function",
     "props": [],
