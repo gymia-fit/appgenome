@@ -1,0 +1,185 @@
+/**
+ * The appgenome skill for AI coding agents: SKILL.md (how to build with the
+ * library) and reference files generated from the code itself, so an agent
+ * never reads a stale or invented API. Written by `npm run skill`;
+ * tests/skill.test.ts fails when the files are out of date.
+ */
+import { readFileSync } from 'node:fs';
+import api from '../src/docs/api.json';
+import { COMPONENT_DOCS } from '../src/docs/content';
+import { BRAND_PROMPT } from '../src/library/brand-json';
+import { RUNTIME_RULES } from '../src/rules/catalogue';
+
+type Prop = { name: string; type: string; required: boolean; default?: string; description?: string };
+type Entry = { kind: string; props?: Prop[]; signature?: string; description?: string; source?: string };
+const API = api as unknown as Record<string, Entry>;
+
+/** A type declaration copied out of a source file, from its first line to its closing brace. */
+const typeBlock = (file: string, head: string): string => {
+  const text = readFileSync(file, 'utf8');
+  const start = text.indexOf(head);
+  if (start < 0) return '';
+  let depth = 0;
+  for (let i = text.indexOf('{', start); i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    if (text[i] === '}' && --depth === 0) return text.slice(start, i + 2);
+  }
+  return '';
+};
+
+const propsTable = (name: string): string => {
+  const e = API[name];
+  if (!e) return '';
+  if (e.kind !== 'component' || !e.props?.length) return e.signature ? `\`${e.signature}\`\n` : '';
+  const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+  return [
+    `| Prop | Type | Required | Default | Notes |`,
+    `| --- | --- | --- | --- | --- |`,
+    ...e.props.map((p) => `| ${p.name} | \`${cell(p.type)}\` | ${p.required ? 'yes' : ''} | ${p.default ? `\`${cell(p.default)}\`` : ''} | ${cell(p.description ?? '')} |`),
+  ].join('\n');
+};
+
+const components = (): string => {
+  const documented = new Set(Object.values(COMPONENT_DOCS).flatMap((d) => d.exports));
+  const out = [
+    '# appgenome components',
+    '',
+    'Generated from the code (`npm run skill`). Every usage example is compiled against the real API by the tests. Import everything from `appgenome`.',
+    '',
+  ];
+  for (const [id, d] of Object.entries(COMPONENT_DOCS)) {
+    out.push(`## ${d.exports.join(', ')} (${id})`, '', d.summary, '', '```tsx', d.usage.trim(), '```', '', `Accessibility: ${d.a11y}`, '');
+    for (const name of d.exports) {
+      const table = propsTable(name);
+      if (table) out.push(`### ${name}`, '', table, '');
+    }
+  }
+  const rest = Object.keys(API).filter((k) => !documented.has(k) && API[k]!.kind === 'component');
+  if (rest.length > 0) {
+    out.push('## Other components', '');
+    for (const name of rest) out.push(`### ${name}`, '', propsTable(name), '');
+  }
+  return `${out.join('\n').trimEnd()}\n`;
+};
+
+const functions = (): string => {
+  const out = ['# appgenome functions and hooks', '', 'Generated from the code (`npm run skill`).', ''];
+  for (const [name, e] of Object.entries(API)) {
+    if (e.kind === 'component') continue;
+    out.push(`## ${name} (${e.kind})`, '', ...(e.signature ? ['```ts', e.signature, '```', ''] : []), ...(e.description ? [e.description.replace(/\n/g, ' '), ''] : []), ...(e.source ? [`Source: \`${e.source}\``, ''] : []));
+  }
+  out.push('## createBrand options', '', '```ts', typeBlock('src/library/brand.ts', 'export type BrandOptions = {'), '```', '');
+  return `${out.join('\n').trimEnd()}\n`;
+};
+
+const theme = (): string =>
+  [
+    '# The theme (useTheme())',
+    '',
+    'Every size, colour, radius, spacing, shadow and duration in a screen comes from here. Never type a number or a hex colour into a style.',
+    '',
+    '```ts',
+    typeBlock('src/runtime/theme.tsx', 'export type Theme = {'),
+    '',
+    typeBlock('src/engine/design-rules.ts', 'export type UiTokens = {'),
+    '```',
+    '',
+  ].join('\n');
+
+/** The keys of ICONS in kit.tsx, read from the source (importing it would load React Native). */
+const iconNames = (): string[] =>
+  [...typeBlock('src/archetypes/ui/kit.tsx', 'export const ICONS = {').matchAll(/^\s+'?([a-z][a-z-]*)'?:\s/gm)].map((m) => m[1]!);
+
+const icons = (): string =>
+  ['# Icon names', '', 'Pass one to `Icon`, `IconButton`, `IconTile` or a tab. A name not in this list does not compile.', '', ...iconNames().map((k) => `- \`${k}\``), ''].join('\n');
+
+const rules = (): string => {
+  const out = ['# Design rules', '', 'Checked on the rendered screen by the design check (`auditDom`, the dev overlay, `npm run design-check`). Errors must be fixed.', ''];
+  for (const [id, r] of Object.entries(RUNTIME_RULES) as [string, { title: string; why: string; fix: string; severity: string }][])
+    out.push(`## ${id} (${r.severity})`, '', `${r.title}. ${r.why}`, '', `Fix: ${r.fix}`, '');
+  return `${out.join('\n').trimEnd()}\n`;
+};
+
+const brand = (): string => ['# Brand JSON', '', 'The prompt the library ships for turning a logo (and a photo) into brand JSON:', '', '```text', BRAND_PROMPT.trim(), '```', ''].join('\n');
+
+export const SKILL_MD = `---
+name: appgenome
+description: Build React Native / Expo screens and whole apps with the appgenome UI library, where the design (colours, type, spacing, shapes, component variants, motion) comes from one brand. Use whenever code imports from 'appgenome', or the user asks to build an app with their brand, their logo, or this library.
+---
+
+# Building with appgenome
+
+appgenome is a React Native library (Expo and the web) whose whole design comes
+from one brand. You write the screens and the logic; the brand decides how
+every component looks. Your job is to use its components and tokens, never to
+design around them.
+
+## Set up
+
+1. The library is not on npm. Copy its \`src\` into the app as \`src/appgenome\`
+   and alias it: \`"paths": { "appgenome": ["./src/appgenome/ui.ts"] }\` in
+   tsconfig.json (Expo reads it for Metro too). Install what it imports: the
+   list is \`src/appgenome/docs/deps.json\`.
+2. Make the brand once, at the root:
+   \`\`\`tsx
+   import { AppgenomeProvider, createBrand } from 'appgenome';
+   const brand = createBrand({ name: 'Ledger', primary: '#0f8b8d' });
+   export default function App() {
+     return <AppgenomeProvider brand={brand}>{/* screens */}</AppgenomeProvider>;
+   }
+   \`\`\`
+   With a brand JSON (from the logo, see reference/brand.md):
+   \`brandFromJson(BrandJsonSchema.parse(json))\`. Its \`font\` field pins the
+   font pairing; \`secondary\` the second colour.
+
+## Rules that keep the design right
+
+- **Everything from the library.** Screens are built from its components:
+  \`Page\`, \`Txt\`, \`Card\`, \`Row\`, \`Button\`, \`ListGroup\` / \`ListRow\`,
+  \`Field\`, \`StatTile\`, \`LineChart\`, \`Sheet\`, \`AppNav\`... (reference/components.md).
+  Reach for a plain \`View\` only for layout around library parts.
+- **No literal design values.** No hex colours, font sizes, paddings, radii,
+  shadows or durations in styles. Read them from \`useTheme()\`
+  (\`theme.colors.*\`, \`theme.ui.space.*\`, \`theme.shape.*\`, \`theme.type.*\`;
+  reference/theme.md). The build and the design check flag literals.
+- **Text is \`Txt\` with a variant** (display, title, headline, body, label,
+  caption, micro, number, stat). Never set fontSize or fontFamily yourself.
+- **One primary action per screen** (\`Button\` default kind). The rest are
+  secondary or ghost.
+- **Ask questions with \`Field\`**, not a hand-picked control: \`ask="toggle"\`,
+  \`"pick"\`, \`"multi"\` or \`"amount"\`. The brand chooses switch or checkbox,
+  segments or chips, slider or stepper.
+- **Navigation is \`AppNav\`** with tabs and at most one main action; it becomes a
+  tab bar, an M3 navigation bar or a side menu by platform.
+- **Long lists use \`List\`** (virtualised). Large drawings go in \`ZoomView\`.
+  Overlays are \`Sheet\`, \`Dialog\` or \`ActionSheet\`.
+- **Icons by name** (reference/icons.md); money with \`Price\` / \`formatPrice\`
+  (locale-aware); numbers that move with \`NumberTicker\`.
+- **Accessibility:** every pressable has a label; touch areas come from
+  \`theme.ui.hit\` (use \`Tap\` around custom pressables).
+
+## Check your work
+
+- \`npx tsc --noEmit\` must pass.
+- Run the web build and the design check (\`auditDom\` from 'appgenome', or the
+  \`DesignCheck\` overlay in development): fix every error (reference/rules.md).
+
+## Reference (generated from the code)
+
+- reference/components.md: every component, what it is for, a compiled example, its props.
+- reference/functions.md: functions and hooks (createBrand, brandFromJson, formatPrice...).
+- reference/theme.md: the theme's tokens.
+- reference/icons.md: icon names.
+- reference/rules.md: the design rules the check enforces.
+- reference/brand.md: the brand JSON prompt.
+`;
+
+export const skillFiles = (): Record<string, string> => ({
+  'skills/appgenome/SKILL.md': SKILL_MD,
+  'skills/appgenome/reference/components.md': components(),
+  'skills/appgenome/reference/functions.md': functions(),
+  'skills/appgenome/reference/theme.md': theme(),
+  'skills/appgenome/reference/icons.md': icons(),
+  'skills/appgenome/reference/rules.md': rules(),
+  'skills/appgenome/reference/brand.md': brand(),
+});

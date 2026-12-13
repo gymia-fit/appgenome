@@ -1,0 +1,246 @@
+# appgenome functions and hooks
+
+Generated from the code (`npm run skill`).
+
+## createBrand (function)
+
+A brand's whole design from a colour (and, ideally, a measured style vector): tokens, component variants, motion, and the variants again for each platform (iOS, Android, web), so the brand looks native on each. Deterministic: the same options always give the same design. Pass the result to AppgenomeProvider, which draws the one for the platform it runs on.
+
+Source: `src/library/brand.ts`
+
+## brandFromJson (function)
+
+The whole app design from a brand JSON: navigation, screens, tokens, component genes, motion. Deterministic. Pass `others` (apps already issued in the same fleet) and the engine keeps this one apart from them.
+
+Source: `src/library/brand-json.ts`
+
+## parseBrandJson (function)
+
+Reads JSON text (as pasted from a model, code fences allowed) and checks it against the schema.
+
+Source: `src/library/brand-json.ts`
+
+## skeletonBrand (function)
+
+Source: `src/library/brand-json.ts`
+
+## designFromJson (function)
+
+A design for any kind of app from a design brand: tokens, component genes, motion and type, derived the way brandFromJson derives them, with no gym screens, navigation or features in it. Pass it to AppgenomeProvider. Deterministic: the same JSON always gives the same design.
+
+Source: `src/library/brand-json.ts`
+
+## parseDesignBrandJson (function)
+
+parseBrandJson for a design brand: the same forgiving reading (code fences, path-based errors). A fitness brand JSON also passes: its `profile` and `features` are left out, since a design does not use them. Anything else unknown is refused, so a typo does not pass silently.
+
+Source: `src/library/brand-json.ts`
+
+## appNameFromFile (function)
+
+A readable app name from a logo's file name: no extension, no "logo", "final", "v2" or size suffixes, separators as spaces, each word capitalised ("taskly-logo_v2.png" gives "Taskly"). Kept to 30 characters. A name that is already plain text passes through tidied.
+
+Source: `src/library/logo-colours.ts`
+
+## brandFromLogoColours (function)
+
+A design brand from a logo's colours. The style numbers are a first guess from the primary: saturated colours read energetic and playful, muted ones calm and premium, orange-reds warm and blues cool; a second colour makes the brand a little less spare. `name` is kept to 30 characters.
+
+Source: `src/library/logo-colours.ts`
+
+## paletteFromImageUrl (function)
+
+Web only: the palette of an image at a URL (an object URL from a dropped file, or a same-origin image). It is drawn small on an offscreen canvas and read back. Rejects with a plain message when it cannot be read (not on the web, a broken image, or another site's image the browser will not share).
+
+Source: `src/library/logo-colours.ts`
+
+## paletteFromPixels (function)
+
+The main colours of an image, from its RGBA pixels (as `getImageData` gives them). Transparent, near-white and near-black pixels are left out (they are the ground or the ink, not the brand colour) unless the logo has nothing else; the rest are bucketed and ranked by how many pixels share a colour times how saturated it is. Throws a plain error when there is no colour at all.
+
+Source: `src/library/logo-colours.ts`
+
+## useStrings (hook)
+
+The library's words, with the provider's overrides applied. Works outside a provider too (the defaults).
+
+Source: `src/runtime/strings.ts`
+
+## platformOf (function)
+
+A platform from anything `Platform.OS` can be: macOS and Windows builds follow the web's desktop conventions.
+
+Source: `src/engine/platform.ts`
+
+## auditDom (function)
+
+Audits what is rendered under `root` against the layout rules and returns what breaks them. Runs in a browser (or a DOM): it reads real layout, so in a DOM without layout (happy-dom, jsdom) only the rules you stub rects for can fire.  Silence a rule for a part of the screen with `data-design-ignore="rule-a rule-b"` (or `*`) on an ancestor, with `data-design-reason="…"` for accessibility rules; `data-design-scope` marks a nested screen (a preview phone) that counts its own main button and its own type budget (sizes, weights, faces). Nodes under `data-design-check` (the overlay itself) are never audited.
+
+Source: `src/runtime/design-audit.ts`
+
+## defineRules (function)
+
+Typed identity, so `appgenome.rules.ts` gets ids, params and the protected checks from the editor.
+
+Source: `src/rules/config.ts`
+
+## resolveRules (function)
+
+Every rule after the brand and app layers. Plain JSON: the overlay, the native registry and the screen scripts all read it, and `auditDom` takes it as it is.
+
+Source: `src/rules/config.ts`
+
+## scopeMayLoosen (function)
+
+May a scope (RuleScope, data-design-ignore) loosen this rule? Not when the app locked it, and a protected rule only with a reason.
+
+Source: `src/rules/config.ts`
+
+## useRules (hook)
+
+Source: `src/runtime/rules-context.ts`
+
+## useTheme (hook)
+
+Source: `src/runtime/theme.tsx`
+
+## barTone (function)
+
+How a button in a top bar may be drawn (rule platform-top-bar-action). No bar draws a filled accent circle: the main action is a plain glyph in the accent (HIG bar button, M3 standard icon button). iOS and Android bars hold plain glyphs only; the web may keep a quiet filled circle.
+
+Source: `src/archetypes/ui/kit.tsx`
+
+## haptic (function)
+
+A light tap of confirmation (set logged, class booked). Strength from the brand's motion; none for still brands and on web.
+
+Source: `src/archetypes/ui/blocks.tsx`
+
+## scrollbarCss (function)
+
+The CSS for one scope (null: the whole page).
+
+Source: `src/archetypes/ui/scrollbar.tsx`
+
+## scrollbarLook (function)
+
+What the brand's scrollbar looks like, from its genes and tokens.
+
+Source: `src/archetypes/ui/scrollbar.tsx`
+
+## useSnackbar (hook)
+
+Snackbar state for a screen: show(message, undo?, tone?) and the props to spread. A second message replaces the one showing, or waits its turn when the brand's `many` gene queues them.
+
+Source: `src/archetypes/ui/controls.tsx`
+
+## todayLine (function)
+
+Source: `src/archetypes/ui/kit.tsx`
+
+## actionPlacement (function)
+
+Where this theme puts a main action (a wide web window puts it in its side menu).
+
+Source: `src/archetypes/nav/app-nav.tsx`
+
+## useMainAction (hook)
+
+The main action as this platform places it: put `inBar` in the screen's top bar and `floating` in Page's fab slot.
+
+Source: `src/archetypes/nav/app-nav.tsx`
+
+## formatPrice (function)
+
+A price as text, the way Price draws it: whole amounts without ".00" unless `exact`.
+
+Source: `src/archetypes/ui/extended.tsx`
+
+## useFieldControl (hook)
+
+Which control a field gets with the current brand, and why (for docs and studios).
+
+Source: `src/archetypes/ui/field.tsx`
+
+## controlFor (function)
+
+The control for one field: the genome's preference when the question allows it, otherwise the first control that the question allows. Every question allows at least one control, so this always answers.
+
+Source: `src/engine/behaviour.ts`
+
+## iconStrokeOf (function)
+
+The stroke an icon draws with: the system stroke scaled by the weight gene, kept inside the rule's range.
+
+Source: `src/engine/behaviour.ts`
+
+## motionFrames (function)
+
+The frames of one style. Arrivals (enter, expand, overlay, select) run from hidden at 0 to rest at 1; press runs from rest at 0 to pressed at 1. Only transform and opacity, so every style runs on the UI thread.
+
+Source: `src/engine/behaviour.ts`
+
+## ambientise (function)
+
+The brand dressed for the ambient: palette, scheme and motion; structure, type and components untouched.
+
+Source: `src/engine/ambient.ts`
+
+## daylightAt (function)
+
+The daylight at an hour of the day (0..24), given sunrise and sunset hours.
+
+Source: `src/engine/ambient.ts`
+
+## weatherFromCode (function)
+
+WMO weather code (as Open-Meteo reports it) to a kind of weather.
+
+Source: `src/engine/ambient.ts`
+
+## createBrand options
+
+```ts
+export type BrandOptions = {
+  /** Shown by the brandmark and used to name the theme. */
+  name?: string;
+  /** Your brand colour. Every other colour is derived from it and checked for contrast. */
+  primary: `#${string}`;
+  /** Leave out to let the brand decide. */
+  scheme?: 'light' | 'dark';
+  /** Same seed, same design. Defaults to the name + colour, so a brand always gets the same result. */
+  seed?: string | number;
+  /**
+   * The brand's style, 0..1 per dimension (energy, calm, warmth, minimalism,
+   * density, community, premium, playful). Measure it from a logo and photo
+   * with the `genome` tool, or set the ones you know; the rest come from the seed.
+   */
+  vector?: Partial<StyleVector>;
+  /** Optional overrides. Anything left out is chosen from the brand. */
+  font?: string;
+  density?: DesignIntent['density'];
+  shape?: DesignIntent['shape'];
+  elevation?: DesignIntent['elevation'];
+  typeRatio?: DesignIntent['typeRatio'];
+  motion?: DesignIntent['motion'];
+  /** Spacing scale, 0.9 to 1.12. */
+  proportion?: number;
+  /** A second brand colour: the tonal family (chips, selection, tonal buttons) takes its hue. */
+  secondary?: `#${string}`;
+  /** BCP 47 language tag: right-to-left languages mirror every row; prices and dates are written for it. */
+  locale?: string;
+  /** WCAG level (AA or AAA) and the smallest text size (12 to 16) the brand commits to. */
+  accessibility?: { contrast?: 'AA' | 'AAA'; minText?: number };
+  /** A copy tone id (the brand's voice). */
+  voice?: string;
+  /** The platforms the app ships on; genomes are made for these. Absent = iOS, Android and web. */
+  platforms?: readonly DesignPlatform[];
+  /**
+   * Pin any variant the engine would otherwise pick, by component and part:
+   * `{ 'step-indicator': { marker: 'sub' }, glyph: { chat: 'pair' } }`. What you
+   * pin is kept as given; every part you leave out is still chosen by the
+   * engine around it, so the rest of the design agrees with your choice.
+   */
+  components?: Genome;
+};
+```
