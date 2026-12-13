@@ -7,6 +7,7 @@ import { useShopNav } from '../nav';
 import { useShop } from '../store';
 import { ProductGrid, Screen } from '../ui';
 import { stageLabel } from './Orders';
+import { PlatformField } from '../../platform';
 
 const STORE_OPTIONS = STORE_IDS.map((id) => ({ value: id, label: storeName(id) }));
 
@@ -48,6 +49,9 @@ export const AccountScreen = () => {
         <Card style={{ gap: theme.ui.space.inline }}>
           <Field ask="pick" label="Shop as" options={STORE_OPTIONS} value={shop.store} onChange={(id: StoreId) => shop.setStore(id)} />
           <Txt variant="caption">{`${storeTagline(shop.store)} The whole app takes its look from the store you pick.`}</Txt>
+        </Card>
+        <Card>
+          <PlatformField />
         </Card>
       </View>
 

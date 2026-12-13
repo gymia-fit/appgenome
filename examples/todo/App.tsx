@@ -4,6 +4,7 @@ import { reducer } from './model';
 import { Shell } from './Shell';
 import { loadBrand, loadOnboarded, loadState, saveBrand, saveOnboarded, saveState, TodoContext, type TodoStore } from './store';
 import rules from '../../appgenome.rules';
+import { PlatformChoiceProvider, usePlatformChoice } from '../platform';
 
 /**
  * A todo app whose whole design comes from one design brand JSON (a logo's
@@ -17,11 +18,19 @@ import rules from '../../appgenome.rules';
  * The tasks and the brand sit above AppgenomeProvider: a new look never
  * resets the app.
  */
-export const TodoApp = ({ readPalette = paletteFromImageUrl }: { readPalette?: (uri: string) => Promise<LogoPalette> } = {}) => {
+/** The app, under the platform it is designed for (picked in You). */
+export const TodoApp = (props: { readPalette?: (uri: string) => Promise<LogoPalette> } = {}) => (
+  <PlatformChoiceProvider>
+    <TodoBody {...props} />
+  </PlatformChoiceProvider>
+);
+
+const TodoBody = ({ readPalette = paletteFromImageUrl }: { readPalette?: (uri: string) => Promise<LogoPalette> } = {}) => {
   const [state, dispatch] = useReducer(reducer, undefined, loadState);
   const [brand, setBrand] = useState<DesignBrand | null>(loadBrand);
   const [logo, setLogoState] = useState<string | null>(null);
   const [onboarded, setOnboardedState] = useState<boolean>(loadOnboarded);
+  const { platform } = usePlatformChoice();
 
   useEffect(() => saveState(state), [state]);
 
@@ -50,7 +59,7 @@ export const TodoApp = ({ readPalette = paletteFromImageUrl }: { readPalette?: (
 
   return (
     <TodoContext.Provider value={store}>
-      <AppgenomeProvider brand={spec} logo={logoSource} frame="phone" rules={rules}>
+      <AppgenomeProvider brand={spec} platform={platform} logo={logoSource} frame="phone" rules={rules}>
         <Shell />
       </AppgenomeProvider>
     </TodoContext.Provider>

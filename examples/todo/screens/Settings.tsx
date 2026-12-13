@@ -6,6 +6,7 @@ import { useUi } from '../nav';
 import { Screen } from '../parts';
 import { seedState } from '../seed';
 import { useTodo } from '../store';
+import { PlatformField } from '../../platform';
 
 const WHEN: readonly { value: Settings['remindAt']; label: string }[] = [
   { value: 'morning', label: 'Morning' },
@@ -45,6 +46,11 @@ export const SettingsScreen = () => {
             }}
           />
         ) : null}
+      </Card>
+
+      <SectionHeader title="Platform" />
+      <Card>
+        <PlatformField />
       </Card>
 
       <SectionHeader title="Reminders" />
