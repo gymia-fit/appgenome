@@ -1,7 +1,8 @@
 import type { DesignPlatform } from '../engine/platform';
-import { fitnessCatalog } from '../domain/fitness/catalog';
+import type { Catalog } from '../engine/catalog';
 import { canaliseGenome, checkGenome, completeGenome, type Genome } from '../engine/components';
 import type { DesignIntent } from '../engine/design-rules';
+import { DESIGN_CATALOG } from '../engine/design-catalog';
 import { generateSpec } from '../engine/generate';
 import { withPlatforms } from '../engine/platform-spec';
 import type { AppSpec } from '../engine/spec';
@@ -49,6 +50,11 @@ export type BrandOptions = {
    * engine around it, so the rest of the design agrees with your choice.
    */
   components?: Genome;
+  /**
+   * The domain catalog to build structure from (`domain.catalog`, see defineDomain).
+   * Leave out for a design only (the design catalog): tokens, genes, motion and type.
+   */
+  catalog?: Catalog;
 };
 
 /**
@@ -90,7 +96,7 @@ export const createBrand = (options: BrandOptions): AppSpec => {
     ...(options.voice ? { voice: options.voice } : {}),
     ...(options.platforms ? { platforms: [...options.platforms] } : {}),
   };
-  const base = generateSpec({ id: slug(name), name, primary: options.primary, scheme: options.scheme ?? null, vector, seed, ...facts }, fitnessCatalog);
+  const base = generateSpec({ id: slug(name), name, primary: options.primary, scheme: options.scheme ?? null, vector, seed, ...facts }, options.catalog ?? DESIGN_CATALOG);
   const overrides = Object.fromEntries(
     (['font', 'density', 'shape', 'elevation', 'typeRatio', 'motion', 'proportion'] as const).filter((k) => options[k] !== undefined).map((k) => [k, options[k]!]),
   ) as Partial<Record<Knob, string | number>>;

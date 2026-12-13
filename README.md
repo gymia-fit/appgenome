@@ -36,14 +36,14 @@ strict): typechecks, bundles for web and Android, renders. Works with zod 3 or 4
 ```tsx
 import { AppgenomeProvider, Button, Page, Txt, createBrand } from 'appgenome';
 
-const brand = createBrand({ name: 'Corner Gym', primary: '#e4572e' });
+const brand = createBrand({ name: 'Ledger', primary: '#e4572e' });
 
 export default function App() {
   return (
     <AppgenomeProvider brand={brand}>
       <Page>
         <Txt variant="display">Welcome back</Txt>
-        <Button label="Start workout" onPress={() => {}} />
+        <Button label="Get started" onPress={() => {}} />
       </Page>
     </AppgenomeProvider>
   );
@@ -51,13 +51,17 @@ export default function App() {
 ```
 
 `src/ui.ts` is the whole public API; a test walks its import graph and fails if it
-reaches the demo apps or the website. The docs' prop tables and dependency list are
+reaches the demo apps or the website, and another fails if anything in the library core
+imports a domain (see [Extending with a new domain](#extending-with-a-new-domain)). The docs' prop tables and dependency list are
 generated from the code (`npm run docs`), and every usage example on the site is
 compiled against the real API in the tests.
 
 ## A brand is JSON; the apps are generated
 
-Everything that differs between two apps is one small JSON object per business:
+Everything that differs between two apps is one small JSON object per business. The
+design half (name, colour, scheme, the eight-number style vector) fits any kind of app;
+an app with a domain adds the kind of business (`profile`) and the features it runs.
+This one is from the fitness example domain:
 
 ```json
 {
@@ -83,26 +87,81 @@ Optional facts move the whole chain when set, and change nothing when left out:
 | `accessibility` | `{ "contrast": "AA" \| "AAA", "minText": 12..16 }`. AAA lifts every text colour to 7:1. Larger text grows the controls around it, so they keep their proportions. |
 | `voice` | A copy tone id (`hype`, `calm`, `coach`, `friendly`), instead of the one the vector picks. |
 
-An AI model writes it from the logo and a photo: the prompt is `BRAND_PROMPT`
+An AI model writes the design half from the logo: the prompt is `DESIGN_BRAND_PROMPT`
 (shown on the site under Docs → Generate with AI, with a Node script that calls the
 model and validates the answer). Paste the JSON into the editor on the site to see the
 app, or in your project:
 
 ```tsx
-const brand = brandFromJson(BrandJsonSchema.parse(brandJson));
+const brand = designFromJson(DesignBrandSchema.parse(brandJson));
 <AppgenomeProvider brand={brand}>…</AppgenomeProvider>
 ```
 
-The engine decides everything else: navigation, which screens exist, layout, type,
-tokens, component variants and motion. The business logic (members, workouts,
-classes, bookings, sessions in `src/domain/fitness`) is the same for every app.
-With no brand at all you get the **skeleton**: neutral grey, middle values, every
-feature on, so it is plain that no design has been chosen yet.
+For an app with a domain, `appFromJson(domain, json)` also decides navigation, which
+screens exist and their blocks; `appBrandSchema(domain)` and `appBrandPrompt(domain)`
+check and ask for that domain's profiles and features. The fitness example binds them
+as `brandFromJson`, `BrandJsonSchema` and `BRAND_PROMPT` in `src/domain/fitness`, where
+its business logic (members, workouts, classes, bookings, sessions) also lives.
+With no brand at all you get the **skeleton**: neutral grey, middle values, so it is
+plain that no design has been chosen yet.
 
 The site's example is the todo app (`examples/todo`) in three brands:
 `examples/todo/brands/{calm,bold,playful}.json`, each beside its own logo. The design is
 generated from the JSON in the browser; the screens and logic are the same for all three.
 The engine tests use four fitness brands kept as JSON only, in `tests/fixtures/gyms`.
+
+## Extending with a new domain
+
+The library core (`src/ui.ts`, `src/engine`, `src/library`, `src/runtime`, `src/rules`,
+`src/app-dir`, `src/archetypes/{ui,nav}`) knows no domain: `tests/domain-boundary.test.ts`
+fails if any of it imports from `src/domain`. Without a domain you get a design only
+(`createBrand`, `designFromJson`, the default `DESIGN_CATALOG`): tokens, component
+variants, motion and type, for any app. A domain adds structure: what the app's sections
+are, how they may be laid out and navigated, and the rules every app of the kind keeps.
+
+```ts
+import { appFromJson, defineDomain, DESIGN_FONTS, DESIGN_TONES, vec, type Catalog } from 'appgenome';
+
+const catalog: Catalog = {
+  homeIntent: 'shelf',
+  primaryActionIntent: 'scan',
+  intents: [
+    { id: 'shelf', label: 'Shelf', kind: 'destination', priority: 10, required: true, vector: vec({}) },
+    { id: 'loans', label: 'Loans', kind: 'destination', priority: 6, requiresFeature: 'loans', vector: vec({ premium: 0.4 }) },
+    { id: 'scan', label: 'Scan a book', kind: 'flow', priority: 0, reachableVia: ['shelf'], vector: vec({}) },
+  ],
+  navs: [{ id: 'tabs', label: 'Tabs', vector: vec({}), minDestinations: 1, maxDestinations: 5, supportsPrimaryAction: true }],
+  screens: [
+    { id: 'shelf.grid', intent: 'shelf', label: 'Grid', vector: vec({ playfulness: 0.6 }) },
+    { id: 'loans.page', intent: 'loans', label: 'Loans', vector: vec({}) },
+    { id: 'scan.page', intent: 'scan', label: 'Scan', vector: vec({}) },
+  ],
+  fonts: DESIGN_FONTS, // the library's own type and voices; a domain may add or narrow them
+  tones: DESIGN_TONES,
+};
+
+export const library = defineDomain({ id: 'library', label: 'Library', catalog }); // throws on a broken catalog
+
+const spec = appFromJson(library, { ...designBrand, features: { loans: true } });
+<AppgenomeProvider brand={spec} catalog={library.catalog}>…</AppgenomeProvider>
+```
+
+- **Catalog** (`src/engine/catalog.ts`): intents (sections, flows, detail pages), screen
+  archetypes and their blocks, navigation archetypes, and optionally `profiles` (kinds of
+  business), `patterns` (structural conventions) and a `plan` (organs every app must
+  have, journeys that must stay short). The engine only matches, edits and validates it.
+- **Brand JSON**: `appBrandSchema(domain)` accepts only the domain's profiles and
+  features; `appBrandPrompt(domain)` asks a model for them; `skeletonAppFor(domain)` is
+  the grey app with every feature on.
+- **Provider**: pass `catalog={domain.catalog}` so navigation (`TabBar`, `AppNav`,
+  `useLabelOf`) reads your intent labels; `createBrand({ catalog })` builds structure too.
+- **Screens and logic** are yours: render `spec.navigation` and `spec.screens[intent].blocks`
+  with library components. Keep them in your own package; the library never imports them.
+
+`src/domain/fitness` is the worked example, written only against this extension point:
+`fitnessDomain`, its catalog (gym sections, gym types, research-backed patterns and a body
+plan), its brand helpers, business logic, demo data and the (unmounted) `AppRuntime`
+that renders a generated gym app.
 
 ## The website is an App Genome app
 

@@ -5,7 +5,7 @@ import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Txt } from '../ui/primitives';
 import { IconTile, namedIcon, Pressy } from '../ui/kit';
-import { Brandmark, DestinationsMenu, RoutedBackButton, labelOf, ProfileButton, TabBar, TopBar, useIsFlow, useLargeTitle, useWideWeb } from './shared';
+import { Brandmark, DestinationsMenu, RoutedBackButton, useLabelOf, ProfileButton, TabBar, TopBar, useIsFlow, useLargeTitle, useWideWeb } from './shared';
 import { CurrentScreen } from './current';
 
 /**
@@ -13,6 +13,7 @@ import { CurrentScreen } from './current';
  * other destination as a grid of tiles. Holds up to ten destinations.
  */
 export const TabsMore = () => {
+  const labelOf = useLabelOf();
   const { spec } = useApp();
   const nav = useNav();
   const theme = useTheme();

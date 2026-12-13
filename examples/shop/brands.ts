@@ -1,8 +1,8 @@
-import { brandFromJson, parseBrandJson, type AppSpec } from '../../src/ui';
+import { designFromJson, parseDesignBrandJson, type AppSpec } from '../../src/ui';
 
 /**
  * Three stores, one app. Each brand is plain JSON text (what a model would write
- * from a logo and a shop photo); `parseBrandJson` checks it and `brandFromJson`
+ * from a logo and a shop photo); `parseDesignBrandJson` checks it and `designFromJson`
  * grows the whole design from it. Switching store in Account restyles everything.
  */
 
@@ -48,9 +48,9 @@ const specs = new Map<StoreId, AppSpec>();
 export const storeSpec = (id: StoreId): AppSpec => {
   const hit = specs.get(id);
   if (hit) return hit;
-  const parsed = parseBrandJson(STORE_JSON[id]);
+  const parsed = parseDesignBrandJson(STORE_JSON[id]);
   if (!parsed.ok) throw new Error(`Store brand "${id}" is invalid: ${parsed.errors.join('; ')}`);
-  const spec = brandFromJson(parsed.brand);
+  const spec = designFromJson(parsed.brand);
   specs.set(id, spec);
   return spec;
 };

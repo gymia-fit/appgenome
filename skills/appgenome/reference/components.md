@@ -2091,7 +2091,7 @@ Accessibility: Brandmark reads the app name; trailing actions need labels.
 | children | `ReactNode` | yes |  |  |
 | ambient | `Ambient` |  |  | Dress the brand for the hour and the weather (see ambientise). Leave out to keep the brand as it is. |
 | brand | `AppSpec` |  |  | From createBrand() or brandFromJson(). Leave out for the grey skeleton. |
-| catalog | `Catalog` |  | `fitnessCatalog` | Where the brand's fonts are looked up. Defaults to the built-in catalogue, which designFromJson and brandFromJson both use. |
+| catalog | `Catalog` |  | `DESIGN_CATALOG` | The app's domain catalog (`domain.catalog`, see defineDomain): fonts are looked up in it and navigation reads intent labels from it. Defaults to the design catalog, which has no domain. |
 | designCheck | `DesignCheckOption` |  | `true` | Development only (never in a production build): checks the rendered screen against the layout rules and shows a pill with what breaks them (web; console warnings on native). `false` switches it off; `{ ignore: ['font-sizes'] }` skips rules. Silence one part of the screen with `data-design-ignore="rule"` on it. |
 | fallback | `ReactNode` |  | `null` | Rendered while the brand's fonts load. |
 | frame | `Frame` |  | `'full'` | `full` (default): the app fills whatever holds it. `phone`: on a window wider than `ui.layout.phone` it sits in a phone-width column, full height, and sheets and dialogs open inside that column (on the web) instead of over the whole window. Use it on the outermost provider. |

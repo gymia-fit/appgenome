@@ -2,8 +2,8 @@ import { createContext, useContext, useMemo, useState, type ComponentProps, type
 import { Linking, Platform, Pressable, ScrollView, useWindowDimensions, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Button, Card, Chip, Tap, Txt } from '../archetypes/ui/primitives';
 import { Icon } from '../archetypes/ui/kit';
-import { fitnessCatalog } from '../domain/fitness/catalog';
-import { brandFromJson, BrandJsonSchema } from '../library/brand-json';
+import { DESIGN_CATALOG } from '../engine/design-catalog';
+import { brandFromJson, BrandJsonSchema } from '../domain/fitness/brand';
 import { AppgenomeProvider } from '../runtime/AppgenomeProvider';
 import { themeFrom, type Theme } from '../runtime/theme';
 import { ambientise } from '../engine/ambient';
@@ -116,7 +116,7 @@ const SiteThemed = ({ seed, children }: { seed: number; children: ReactNode }) =
   const reduceMotion = useReduceMotion();
   // The site is a web page: its own parts use the brand's web design, like the library components on it.
   const spec = useMemo(() => specFor(siteSpecFor(seed), 'web'), [seed]);
-  const theme = useMemo(() => themeFrom(personalise(ambientise(spec, ambient), { reduceMotion }), fitnessCatalog), [spec, ambient, reduceMotion]);
+  const theme = useMemo(() => themeFrom(personalise(ambientise(spec, ambient), { reduceMotion }), DESIGN_CATALOG), [spec, ambient, reduceMotion]);
   return (
     <AppgenomeProvider brand={spec} ambient={ambient}>
       <SiteThemeContext.Provider value={theme}>{children}</SiteThemeContext.Provider>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, Text, View, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { fitnessCatalog } from '../domain/fitness/catalog';
+import { DESIGN_CATALOG } from '../engine/design-catalog';
 import { findFont } from '../engine/catalog';
 import { contrastRatio } from '../engine/color';
 import { personalise } from '../engine/personalise';
@@ -32,7 +32,7 @@ const px = (n: number | undefined) => `${Math.round(n ?? 0)}`;
 const FIXES: readonly Fix[] = [
   { id: 'contrast', title: 'Text too faint to read', tokens: ['colors.text', 'colors.bg'], parts: ['Text', 'Card', 'List row'], before: ratio(B.text, B.bg), after: (t) => ratio(t.colors.text, t.colors.bg) },
   { id: 'tiny-text', title: 'Text under 12 px', tokens: ['type.scale'], parts: ['Text', 'Button', 'List row'], before: '8 to 23 px, 5 sizes', after: (t) => `${px(t.type.caption.fontSize)} to ${px(t.type.number.fontSize)} px, one scale` },
-  { id: 'font-families', title: 'Three typefaces', tokens: ['type.faces'], parts: ['Text', 'Button'], before: '3 faces', after: (_t, s) => findFont(fitnessCatalog, s.tokens.font)?.label ?? 'one pairing' },
+  { id: 'font-families', title: 'Three typefaces', tokens: ['type.faces'], parts: ['Text', 'Button'], before: '3 faces', after: (_t, s) => findFont(DESIGN_CATALOG, s.tokens.font)?.label ?? 'one pairing' },
   { id: 'tap-target', title: 'Tap targets too small', tokens: ['ui.hit'], parts: ['Button', 'Chip', 'Switch', 'List row'], before: '12 to 26 px', after: (t) => `${px(t.ui.hit)} px or more` },
   { id: 'accent-budget', title: 'Five accent colours', tokens: ['colors.accent'], parts: ['Button', 'Chip', 'Switch', 'Progress'], before: '5 accents', after: (t) => `1 accent ${t.colors.accent}` },
   { id: 'grid-4pt', title: 'Spacing off the grid', tokens: ['ui.space'], parts: ['Card', 'List row'], before: '1, 3, 9, 13, 17, 22', after: (t) => [...new Set([t.ui.space.tight, t.ui.space.inline, t.ui.space.stack, t.ui.space.inset, t.ui.space.gutter].map(px))].join(', ') },
@@ -55,8 +55,8 @@ const useAppTheme = (given: AppSpec): Theme => {
   const platform = usePreviewPlatform();
   const reduceMotion = useReduceMotion();
   const spec = useMemo(() => specFor(given, platform), [given, platform]);
-  const theme = useMemo(() => themeFrom(personalise(spec, { reduceMotion }), fitnessCatalog), [spec, reduceMotion]);
-  const pairing = findFont(fitnessCatalog, spec.tokens.font);
+  const theme = useMemo(() => themeFrom(personalise(spec, { reduceMotion }), DESIGN_CATALOG), [spec, reduceMotion]);
+  const pairing = findFont(DESIGN_CATALOG, spec.tokens.font);
   useFaces(pairing ? [pairing.display.family, pairing.body.family] : ['inter']);
   return theme;
 };

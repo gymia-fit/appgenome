@@ -3,7 +3,7 @@ import { useMeasuredWidth } from '../ui/measure';
 import { SideNav } from '../ui/sidenav';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { findIntent } from '../../engine/catalog';
-import { fitnessCatalog } from '../../domain/fitness/catalog';
+import { DESIGN_CATALOG } from '../../engine/design-catalog';
 import { useApp } from '../../runtime/app-context';
 import { useNav, useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
@@ -15,7 +15,11 @@ import { useDesignReport } from '../../runtime/design-registry';
 import { usePressFeedback } from '../ui/press';
 
 
-export const labelOf = (intent: string): string => findIntent(fitnessCatalog, intent)?.label ?? intent;
+/** An intent's label from the app's domain catalog (AppgenomeProvider `catalog`); the id itself when it has none. */
+export const useLabelOf = (): ((intent: string) => string) => {
+  const catalog = useApp().catalog ?? DESIGN_CATALOG;
+  return (intent: string) => findIntent(catalog, intent)?.label ?? intent;
+};
 
 /** The title face on a headline: how the brand's name and screen titles read in the top bar. */
 const useTitleFace = () => {
@@ -64,7 +68,7 @@ export const ProfileButton = () => {
  */
 export const useIsFlow = (): boolean => {
   const nav = useNav();
-  return findIntent(fitnessCatalog, nav.route.intent)?.kind === 'flow';
+  return findIntent(useApp().catalog ?? DESIGN_CATALOG, nav.route.intent)?.kind === 'flow';
 };
 
 /**
@@ -261,6 +265,7 @@ export const useWideWeb = (): [boolean, ReturnType<typeof useMeasuredWidth>[1]] 
 export const DestinationsMenu = ({ destinations, current, onPick }: { destinations: readonly string[]; current: string; onPick: (id: string) => void }) => {
   const theme = useTheme();
   const { spec } = useApp();
+  const labelOf = useLabelOf();
   return (
     <View style={{ width: theme.ui.layout.phone / WIDE_COLUMNS, paddingTop: theme.ui.space.gutter, paddingLeft: theme.ui.space.gutter }}>
       <SideNav label="Sections" value={current} onChange={onPick} groups={[{ title: spec.brand.name, items: destinations.map((id) => ({ id, label: labelOf(id) })) }]} />
@@ -272,6 +277,7 @@ export const DestinationsMenu = ({ destinations, current, onPick }: { destinatio
 export const useLargeTitle = (atRoot: boolean): string | undefined => {
   const theme = useTheme();
   const nav = useNav();
+  const labelOf = useLabelOf();
   return atRoot && theme.genes['top-bar']?.title === 'large' ? labelOf(nav.route.intent) : undefined;
 };
 

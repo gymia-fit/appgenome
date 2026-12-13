@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { brandFromJson, BrandJsonSchema, parseBrandJson, parseDesignBrandJson, SKELETON_JSON, skeletonBrand } from '../src/library/brand-json';
+import { parseDesignBrandJson } from '../src/library/brand-json';
+import { brandFromJson, BrandJsonSchema, parseBrandJson, SKELETON_JSON, skeletonBrand } from '../src/domain/fitness/brand';
 import { contrastRatio, hexToOklch } from '../src/engine/color';
 import { GYM_IDS } from './fixtures/gyms';
 

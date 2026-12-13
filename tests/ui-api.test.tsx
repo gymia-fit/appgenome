@@ -2,14 +2,14 @@
 import { Star } from 'lucide-react-native';
 import { act, type ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
-import { AppgenomeProvider, BackButton, Brandmark, Fab, Icon, Page, Rating, skeletonBrand, Snackbar, TopBar, Txt, useTheme, type IconName } from '../src/ui';
+import { AppgenomeProvider, BackButton, Brandmark, Fab, Icon, Page, Rating, skeletonDesign, Snackbar, TopBar, Txt, useTheme, type IconName } from '../src/ui';
 import { mount } from './render';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 /** The public API's newer promises, checked in a DOM (react-native-web under happy-dom). */
 
-const brand = skeletonBrand();
+const brand = skeletonDesign();
 const inBrand = (ui: ReactElement, logo?: { uri: string }) => (
   <AppgenomeProvider brand={brand} logo={logo}>
     {ui}

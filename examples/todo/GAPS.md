@@ -7,7 +7,7 @@ much each one cost. Sections marked **Fixed in library** have since been fixed i
 
 ## 1. The brand JSON and the prompt only fit gyms
 
-**Fixed in library.** `DesignBrandSchema` (name, tagline, primary, scheme, vector: no gym fields), `DESIGN_BRAND_PROMPT` (asks for the logo only), `parseDesignBrandJson` (also reads a fitness brand and leaves its gym part out) and `designFromJson`, which builds against a one-screen `DESIGN_CATALOG`, so a todo spec carries no gym navigation or screens. `AppgenomeProvider` takes `catalog`. The fitness `BRAND_PROMPT`, `brandFromJson` and `parseBrandJson` are unchanged. The example uses the design half throughout, and the sample brands no longer set `"profile": null`.
+**Fixed in library.** `DesignBrandSchema` (name, tagline, primary, scheme, vector: no gym fields), `DESIGN_BRAND_PROMPT` (asks for the logo only), `parseDesignBrandJson` (also reads a fitness brand and leaves its gym part out) and `designFromJson`, which builds against a one-screen `DESIGN_CATALOG`, so a todo spec carries no gym navigation or screens. `AppgenomeProvider` takes `catalog`. The fitness `BRAND_PROMPT`, `brandFromJson` and `parseBrandJson` now live in `src/domain/fitness` (built on `defineDomain`); the provider and `createBrand` default to `DESIGN_CATALOG`. The example uses the design half throughout, and the sample brands no longer set `"profile": null`.
 
 - **Needed:** a brand for a todo app, written by Claude from a logo.
 - **Library:** `BrandJsonSchema` has `profile: "bigbox" | "boutique" | "crossfit" | "pt" | "yoga"` and

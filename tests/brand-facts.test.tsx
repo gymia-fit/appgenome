@@ -6,7 +6,8 @@ import { checkDesignRules, designSystem, intentFrom } from '../src/engine/design
 import { directionOf } from '../src/engine/locale';
 import { PLATFORMS } from '../src/engine/platform';
 import { seededRandom, STYLE_DIMS, type StyleVector } from '../src/engine/vector';
-import { brandFromJson, brandJsonOf, BrandJsonSchema, designFromJson, parseBrandJson, type BrandJson } from '../src/library/brand-json';
+import { brandJsonOf, designFromJson, type BrandJson } from '../src/library/brand-json';
+import { brandFromJson, BrandJsonSchema, parseBrandJson } from '../src/domain/fitness/brand';
 import { experiment, systemOf } from '../src/library/engine';
 import { buildTokenMap, downstream, tokenGroup } from '../src/library/graph';
 import { themeFrom } from '../src/runtime/theme';

@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { useFitnessApp } from '../../domain/fitness/copy';
 import { View } from 'react-native';
 import { useTrainModel } from '../../domain/fitness/models';
 import type { Workout } from '../../domain/fitness/types';
-import { useApp } from '../../runtime/app-context';
+
 import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Card, Chip, Page, Row, Tap, Txt } from '../ui/primitives';
@@ -69,7 +70,7 @@ export const TrainCollections = () => {
   const m = useTrainModel();
   const nav = useNavActions();
   const theme = useTheme();
-  const { copy } = useApp();
+  const { copy } = useFitnessApp();
   return (
     <Page>
       <ScreenTitle title={copy.library} />

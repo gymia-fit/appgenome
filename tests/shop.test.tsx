@@ -9,7 +9,7 @@ import { ShopApp } from '../examples/shop/App';
 import { STORE_IDS, STORE_JSON, storeSpec } from '../examples/shop/brands';
 import { PRODUCTS } from '../examples/shop/catalog';
 import { clearSavedShop } from '../examples/shop/store';
-import { parseBrandJson } from '../src/ui';
+import { parseDesignBrandJson } from '../src/ui';
 import { mount, settle } from './render';
 
 const byLabel = (el: HTMLElement, role: string, label: string | RegExp): HTMLElement | undefined =>
@@ -28,9 +28,9 @@ const press = async (node: HTMLElement | undefined, what: string) => {
 const bagCount = (el: HTMLElement) => /^Bag, (\d+) items?$/.exec(byLabel(el, 'tab', /^Bag\b/)?.getAttribute('aria-label') ?? '')?.[1] ?? '0';
 
 describe('shop example', () => {
-  it('every store brand is valid JSON for parseBrandJson and generates a distinct design', () => {
+  it('every store brand is valid JSON for parseDesignBrandJson and generates a distinct design', () => {
     for (const id of STORE_IDS) {
-      const parsed = parseBrandJson(STORE_JSON[id]);
+      const parsed = parseDesignBrandJson(STORE_JSON[id]);
       expect(parsed.ok, `${id}: ${parsed.ok ? '' : parsed.errors.join('; ')}`).toBe(true);
     }
     const accents = new Set(STORE_IDS.map((id) => storeSpec(id).brand.primary));

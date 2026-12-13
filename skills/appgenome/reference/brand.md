@@ -1,14 +1,14 @@
 # Brand JSON
 
-The prompt the library ships for turning a logo (and a photo) into brand JSON:
+The prompt the library ships for turning a logo into brand JSON (the look only, for any kind of app):
 
 ```text
-You are measuring a brand for a design engine. I will attach the business's logo and one photo of the place (or describe them).
+You are measuring a brand for a design engine. I will attach the logo (or describe it).
 
 Reply with ONE JSON object and nothing else. Schema:
 
 {
-  "name": string, the business name as written in the logo (max 30 characters),
+  "name": string, the name as written in the logo (max 30 characters),
   "tagline": string, optional, a short line in the brand's voice (max 80 characters),
   "primary": string, the brand's main colour as a 6-digit hex like "#2f6fdb", taken from the logo,
   "scheme": "light" | "dark" | null, null unless the brand is clearly one of them,
@@ -22,8 +22,6 @@ Reply with ONE JSON object and nothing else. Schema:
     "premium": number 0..1, price and polish (0 = budget, everyday, 1 = luxury),
     "playfulness": number 0..1, humour and fun (0 = serious, 1 = playful)
   },
-  "profile": "bigbox" | "boutique" | "crossfit" | "pt" | "yoga" | null, the kind of business (bigbox = Big gym, boutique = Class studio, crossfit = CrossFit box, pt = Personal training, yoga = Yoga / pilates),
-  "features": { "body": boolean, "checkin": boolean, "classes": boolean, "coach": boolean, "community": boolean, "nutrition": boolean, "shop": boolean, "wearables": boolean }, which of these the business offers,
   "platforms": optional, any of ["ios", "android", "web"], where the app ships,
   "secondary": optional, a second brand colour as a 6-digit hex, only if the logo clearly has one,
   "font": optional, one of "forge" | "editorial" | "rounded" | "plain" | "technical" | "geometric" | "luxe" | "athletic", only if the logo's lettering clearly matches one,
@@ -32,5 +30,5 @@ Reply with ONE JSON object and nothing else. Schema:
   "voice": optional, one of "hype" | "calm" | "coach" | "friendly", how the brand talks
 }
 
-Rules: judge the vector from what you see (shapes, colours, type, the photo's mood), not from the business type. Use two decimals. Leave out features you cannot know. No comments, no code fences.
+Rules: judge the vector from what you see (shapes, colours, type, mood), not from what the product does. Use two decimals. No comments, no code fences.
 ```

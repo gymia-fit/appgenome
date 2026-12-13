@@ -6,7 +6,7 @@ import { API_PATH, DEPS_PATH, renderApi, renderDeps } from '../scripts/docs';
 import { importGraph } from '../scripts/deps';
 import { COMPONENTS } from '../src/engine/components';
 import { COMPONENT_DOCS, SETUP } from '../src/docs/content';
-import { SKELETON_JSON } from '../src/library/brand-json';
+import { SKELETON_JSON } from '../src/domain/fitness/brand';
 import api from '../src/docs/api.json';
 
 const ROOT = process.cwd();

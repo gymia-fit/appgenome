@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { brandFromJson, BrandJsonSchema } from '../src/library/brand-json';
+import { brandFromJson, BrandJsonSchema } from '../src/domain/fitness/brand';
 import siteBrand from '../src/site/brand.json';
 import { designConstantsIn, literalsIn } from '../src/rules/static';
 

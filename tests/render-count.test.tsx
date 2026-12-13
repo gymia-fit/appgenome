@@ -7,7 +7,7 @@ import { Avatar, Badge } from '../src/archetypes/ui/controls';
 import { DateTile, Icon, IconTile } from '../src/archetypes/ui/kit';
 import { Divider, ProgressLine, Txt } from '../src/archetypes/ui/primitives';
 import { NavProvider, useNav, useNavActions, type NavActions } from '../src/runtime/router';
-import { AppgenomeProvider, skeletonBrand, useTheme } from '../src/ui';
+import { AppgenomeProvider, skeletonDesign, useTheme } from '../src/ui';
 import type { Theme } from '../src/runtime/theme';
 import { mount, settle } from './render';
 
@@ -25,7 +25,7 @@ describe('no unnecessary re-renders', () => {
       return null;
     };
     const probe = <Probe />;
-    const brand = skeletonBrand();
+    const brand = skeletonDesign();
     let bump = () => {};
     const Parent = () => {
       const [n, setN] = useState(0);

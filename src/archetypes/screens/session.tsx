@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useFitnessApp } from '../../domain/fitness/copy';
 import { Pressable, View } from 'react-native';
 import { useProfileModel, useSessionModel, useTrainModel } from '../../domain/fitness/models';
 import { loadIn } from '../../domain/fitness/insights';
 import { Ring } from '../ui/charts';
 import { StatTile, haptic } from '../ui/blocks';
-import { useApp } from '../../runtime/app-context';
+
 import { useNav, useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Page, ProgressLine, Row, Tap, Txt } from '../ui/primitives';
@@ -18,7 +19,7 @@ import { IconButton } from '../ui/kit';
 const Chooser = ({ styles }: { styles: string[] }) => {
   const train = useTrainModel();
   const nav = useNav();
-  const { copy } = useApp();
+  const { copy } = useFitnessApp();
   const list = train.workouts.filter((w) => styles.includes(w.style));
   return (
     <Page>
@@ -43,7 +44,7 @@ const Finish = ({ withNote }: { withNote: boolean }) => {
   const s = useSessionModel();
   const units = useProfileModel().settings?.units ?? 'kg';
   const nav = useNavActions();
-  const { copy } = useApp();
+  const { copy } = useFitnessApp();
   const [note, setNote] = useState('');
   const [effort, setEffort] = useState(EFFORT_DEFAULT);
   return (
@@ -119,7 +120,7 @@ const Stepper = ({ label, value, step, onChange, suffix }: { label: string; valu
 export const SessionHud = () => {
   const s = useSessionModel();
   const theme = useTheme();
-  const { copy } = useApp();
+  const { copy } = useFitnessApp();
   const units = useProfileModel().settings?.units ?? 'kg';
   const [load, setLoad] = useState(0);
   const [ending, setEnding] = useState(false);
@@ -187,7 +188,7 @@ export const SessionFlow = () => {
   const s = useSessionModel();
   const theme = useTheme();
   const nav = useNavActions();
-  const { copy } = useApp();
+  const { copy } = useFitnessApp();
   const [held, setHeld] = useState(0);
   const [ending, setEnding] = useState(false);
   const [running, setRunning] = useState(false);

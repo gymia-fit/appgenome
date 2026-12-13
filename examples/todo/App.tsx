@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
-import { AppgenomeProvider, designFromJson, paletteFromImageUrl, skeletonBrand, type DesignBrand, type LogoPalette } from '../../src/ui';
+import { AppgenomeProvider, designFromJson, paletteFromImageUrl, skeletonDesign, type DesignBrand, type LogoPalette } from '../../src/ui';
 import { reducer } from './model';
 import { Shell } from './Shell';
 import { loadBrand, loadOnboarded, loadState, saveBrand, saveOnboarded, saveState, TodoContext, type TodoStore } from './store';
@@ -50,7 +50,7 @@ const TodoBody = ({ readPalette = paletteFromImageUrl }: { readPalette?: (uri: s
     });
   }, []);
 
-  const spec = useMemo(() => (brand ? designFromJson(brand) : skeletonBrand()), [brand]);
+  const spec = useMemo(() => (brand ? designFromJson(brand) : skeletonDesign()), [brand]);
   const logoSource = useMemo(() => (logo ? { uri: logo } : undefined), [logo]);
   const store: TodoStore = useMemo(
     () => ({ state, dispatch, brand, applyBrand, logo, setLogo, readPalette, onboarded, setOnboarded }),

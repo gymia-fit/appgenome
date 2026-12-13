@@ -1,9 +1,9 @@
 import { useMemo, type ReactNode } from 'react';
 import { View, type ImageSourcePropType } from 'react-native';
-import { fitnessCatalog } from '../domain/fitness/catalog';
+import { DESIGN_CATALOG } from '../engine/design-catalog';
 import type { AppSpec } from '../engine/spec';
 import { AppContext } from '../runtime/app-context';
-import { copyFor } from '../runtime/copy';
+import { copyFor } from '../domain/fitness/copy';
 import { useFaces } from '../runtime/fonts';
 import { findFont } from '../engine/catalog';
 import { ThemeProvider, themeFrom, type Theme } from '../runtime/theme';
@@ -36,9 +36,9 @@ export const Themed = ({ spec: given, children, width = PREVIEW_WIDTH, logo, pho
   const spec = useMemo(() => specFor(given, platform), [given, platform]);
   // The same pipeline as the page and AppgenomeProvider: the system's reduce-motion setting wins.
   const reduceMotion = useReduceMotion();
-  const generated = useMemo(() => themeFrom(personalise(spec, { reduceMotion }), fitnessCatalog), [spec, reduceMotion]);
+  const generated = useMemo(() => themeFrom(personalise(spec, { reduceMotion }), DESIGN_CATALOG), [spec, reduceMotion]);
   const theme = useMemo(() => (adjust ? adjust(generated) : generated), [generated, adjust]);
-  const pairing = findFont(fitnessCatalog, spec.tokens.font);
+  const pairing = findFont(DESIGN_CATALOG, spec.tokens.font);
   // Load this brand's faces; render meanwhile with fallbacks (they swap in).
   useFaces(pairing ? [pairing.display.family, pairing.body.family] : ['inter']);
   const app = useMemo(() => ({ spec, copy: copyFor(spec.copy.tone, null), logo, photo: photo ?? NO_PHOTO }), [spec, logo, photo]);

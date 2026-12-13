@@ -1,3 +1,5 @@
+import { useApp, type AppContextValue } from '../../runtime/app-context';
+
 /** Copy per tone. A real app would key these per locale as well. */
 
 type Copy = {
@@ -151,3 +153,10 @@ export const copyFor = (tone: string, profile?: string | null): Copy => {
   return patch ? { ...base, ...patch } : base;
 };
 export type { Copy };
+
+/** The app context with the fitness words in it (AppRuntime puts them there). */
+export const useFitnessApp = (): AppContextValue & { copy: Copy } => {
+  const app = useApp();
+  if (!app.copy) throw new Error('useFitnessApp must be used inside the fitness AppRuntime');
+  return app as AppContextValue & { copy: Copy };
+};

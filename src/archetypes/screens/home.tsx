@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
+import { useFitnessApp } from '../../domain/fitness/copy';
 import { View } from 'react-native';
 import { useCore, useHomeModel } from '../../domain/fitness/models';
-import { useApp, useBlocks } from '../../runtime/app-context';
+import { useBlocks } from '../../runtime/app-context';
 import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { SharedHomeBlock } from './home-shared';
@@ -19,7 +20,7 @@ const Loading = () => <Skeleton />;
 const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
   const theme = useTheme();
   const nav = useNavActions();
-  const { copy, photo, spec } = useApp();
+  const { copy, photo, spec } = useFitnessApp();
   const core = useCore();
   const start = (workoutId: string) => {
     m.start(workoutId);
@@ -120,7 +121,7 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
 export const HomeDashboard = () => {
   const m = useHomeModel(['strength', 'conditioning']);
   const blocks = useBlocks('home');
-  const { copy } = useApp();
+  const { copy } = useFitnessApp();
   if (!m.ready) return <Loading />;
   return (
     <Page>
@@ -147,7 +148,7 @@ const Section = ({ title, children, action, onAction }: { title: string; childre
 const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
   const theme = useTheme();
   const nav = useNavActions();
-  const { copy, photo, spec } = useApp();
+  const { copy, photo, spec } = useFitnessApp();
   switch (id) {
     case 'greeting-hero':
       return (

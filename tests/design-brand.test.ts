@@ -2,16 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { hexToOklch } from '../src/engine/color';
 import {
-  BRAND_PROMPT,
-  brandFromJson,
   brandFromLogoColours,
   DESIGN_BRAND_PROMPT,
   designFromJson,
   paletteFromPixels,
-  parseBrandJson,
   parseDesignBrandJson,
-  SKELETON_JSON,
 } from '../src/ui';
+import { BRAND_PROMPT, brandFromJson, parseBrandJson, SKELETON_JSON } from '../src/domain/fitness';
 
 /** A design brand (look only) for apps that are not gyms, and a brand straight from a logo's pixels. */
 
