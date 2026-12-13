@@ -23,6 +23,16 @@ export const RUNTIME_RULES = {
     severity: 'error',
     where: ['dom'],
   },
+  'overflows-container': {
+    category: 'layout',
+    title: 'Content wider than the card it sits in',
+    why: 'A control or label that runs past its card is cut off or pokes out of it; offscreen only sees the screen edges.',
+    fix: 'Let the row wrap (flexWrap) or stack it, or let the part shrink (flexShrink / minWidth: 0), so everything stays inside its container.',
+    severity: 'error',
+    where: ['dom'],
+    params: { tolerance: { default: 1, min: 0, max: 8 } },
+    related: ['offscreen'],
+  },
   'text-overlap': {
     category: 'layout',
     title: 'Text drawn over text',

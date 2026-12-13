@@ -253,6 +253,36 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     if (g.left < hug || g.right > vw - hug) add('edge-hug', el, `${q(label(el))} touches the ${g.left < hug ? 'left' : 'right'} edge of the screen`, label(el));
   }
 
+  // Wider than its container: text or a control running past the card, panel or clipping box
+  // it sits in. offscreen sees only the screen; this sees the box. A part placed on purpose
+  // (absolute or fixed) and anything in a sideways scroller are left alone.
+  if (on('overflows-container')) {
+    const slack = P('overflows-container', 'tolerance', 1);
+    const boxed = (cs: CSSStyleDeclaration) =>
+      cs.overflowX === 'hidden' || cs.overflowX === 'clip' || parseFloat(cs.borderLeftWidth) > 0 || parseFloat(cs.borderRightWidth) > 0 || (cs.backgroundColor !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(cs.backgroundColor));
+    const parts = [...texts, ...(Array.from(root.querySelectorAll('[role=button],[role=switch],[role=checkbox],[role=radio],[role=adjustable],[role=slider],button,input')) as HTMLElement[])];
+    const seen = new Set<Element>();
+    for (const el of parts) {
+      if (seen.has(el) || outside(el) || !visible(el)) continue;
+      seen.add(el);
+      const r = el.getBoundingClientRect();
+      let box: Element | null = null;
+      for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (cs.position === 'absolute' || cs.position === 'fixed') break;
+        if (n !== el && (cs.overflowX === 'auto' || cs.overflowX === 'scroll')) break;
+        if (n !== el && boxed(cs)) {
+          box = n;
+          break;
+        }
+      }
+      if (!box) continue;
+      const b = box.getBoundingClientRect();
+      const past = Math.max(r.right - b.right, b.left - r.left);
+      if (past > slack) add('overflows-container', el, `${q(label(el) || el.getAttribute('role') || 'An element')} runs ${Math.round(past)}px past its container`, `${label(el) || el.tagName.toLowerCase()} ${Math.round(r.left)}..${Math.round(r.right)} in ${Math.round(b.left)}..${Math.round(b.right)}`);
+    }
+  }
+
   const INTERACTIVE = '[role=button],[role=tab],[role=link],[role=checkbox],[role=switch],[role=radio],[role=menuitem],button,a[href]';
   const hit = P('tap-target', 'min', 44);
   const maxIcons = P('anatomy', 'maxIcons', 2);
