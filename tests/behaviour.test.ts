@@ -250,7 +250,10 @@ describe('selection controls (tabs, segmented, tab bar)', () => {
         if (t !== 'dot' && b !== 'dot') expect(FAMILY[t], `${t} tabs, ${b} bar`).toBe(FAMILY[b]);
         if (t === 'underline') expect(g.tabs!.track).toBe('line');
         const n = g['side-nav']!;
-        if (FAMILY[n.indicator!] !== 'dot' && FAMILY[t] !== 'dot') expect(FAMILY[n.indicator!], `${n.indicator} menu, ${t} tabs`).toBe(FAMILY[t]);
+        // Two levels of navigation: the side menu marks its page unlike the top-level links (rule nav-levels-distinct).
+        if (FAMILY[n.indicator!] !== 'dot' && FAMILY[t] !== 'dot') expect(FAMILY[n.indicator!], `${n.indicator} menu, ${t} tabs`).not.toBe(FAMILY[t]);
+        // Bold alone marks the current page only under small-capital titles (rule side-nav-current-unlike-title).
+        if (n.indicator === 'bold') expect(n.header).toBe('caps');
         if (intent.elevation === 'shadow') expect(n.rail).toBe('none');
         if (g.segmented!.mark === 'check') expect(g.segmented!.style).toBe('outlined');
         if (g['tab-bar']!.icon === 'fill-active') expect(['pill', 'solid']).not.toContain(b);

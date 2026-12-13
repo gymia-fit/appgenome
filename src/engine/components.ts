@@ -582,9 +582,6 @@ export const GENOME_RULES: readonly GenomeRule[] = [
       if (!m3 && tabs && bar && SELECTION_FAMILY[bar] !== 'dot' && SELECTION_FAMILY[tabs] !== 'dot' && SELECTION_FAMILY[tabs] !== SELECTION_FAMILY[bar]) return `${tabs} tabs under a ${bar} tab bar`;
       if (seg && tabs && seg === 'underline' && SELECTION_FAMILY[tabs] === 'fill') return `underlined segments beside ${tabs} tabs`;
       if (seg === 'solid' && tabs && tabs !== 'pill') return `accent segments beside ${tabs} tabs`;
-      // The side menu marks its page the way the tabs mark theirs.
-      const side = g['side-nav']?.indicator;
-      if (!m3 && side && tabs && SELECTION_FAMILY[side] !== 'dot' && SELECTION_FAMILY[tabs] !== 'dot' && SELECTION_FAMILY[side] !== SELECTION_FAMILY[tabs]) return `${side} side menu beside ${tabs} tabs`;
       // Today in the week strip is marked like the selected tab: a fill goes with any but a line-marked tab bar.
       if (g['week-strip']?.today === 'fill' && bar && SELECTION_FAMILY[bar] === 'line') return `filled today under a ${bar} tab bar`;
       return null;
@@ -654,10 +651,26 @@ export const GENOME_RULES: readonly GenomeRule[] = [
     check: (g, intent) => (g['side-nav']?.rail === 'line' && intent.elevation === 'shadow' ? 'a rail line on a raised brand' : null),
   },
   {
-    id: 'side-nav-quiet-needs-weight',
-    title: 'Bold-only menus need group titles that stand out: no quiet titles over bold-only items',
-    source: 'https://www.nngroup.com/articles/visual-hierarchy-ux-definition/',
-    check: (g) => (g['side-nav']?.indicator === 'bold' && g['side-nav']?.header === 'muted' ? 'nothing but weight tells groups and the current page apart' : null),
+    id: 'side-nav-current-unlike-title',
+    title: 'In a side menu the current page never looks like a group title: bold alone marks it only under small-capital titles',
+    source: 'https://www.nngroup.com/articles/visual-hierarchy-ux-definition/; https://m3.material.io/components/navigation-drawer/guidelines',
+    check: (g) => {
+      const n = g['side-nav'];
+      // Bold text is what a title is: under a bold headline title, or a quiet one, nothing tells the two apart.
+      return n?.indicator === 'bold' && n.header !== undefined && n.header !== 'caps' ? `bold current page under ${n.header} group titles` : null;
+    },
+  },
+  {
+    id: 'nav-levels-distinct',
+    title: 'Two levels of navigation mark the current page in different ways: a filled top level, a line or dot in the side menu (or the reverse)',
+    source: 'https://m3.material.io/components/navigation-drawer/guidelines; https://m3.material.io/components/tabs/guidelines',
+    check: (g) => {
+      // The header's links wear the tabs' mark (site and AppNav top bars); the side menu is the level under it.
+      const side = g['side-nav']?.indicator;
+      const top = g.tabs?.indicator;
+      if (!side || !top || SELECTION_FAMILY[side] === 'dot' || SELECTION_FAMILY[top] === 'dot') return null;
+      return SELECTION_FAMILY[side] === SELECTION_FAMILY[top] ? `${side} side menu under ${top} top-level links: both ${SELECTION_FAMILY[side] === 'fill' ? 'filled' : 'lined'}` : null;
+    },
   },
   {
     id: 'one-track',
