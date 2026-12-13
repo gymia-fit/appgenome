@@ -30,6 +30,7 @@ Accessibility: Zoom in, zoom out and show-all buttons do with one pointer what a
 | width | `number` | yes |  | The content's own size. |
 | maxHeight | `number` |  |  | The frame's tallest; defaults to the content's height at fit. |
 | maxScale | `number` |  | `3` | The largest zoom, relative to the content's own size. |
+| screen | `{ height: number; onClose: () => void }` |  |  | Internal: drawn full screen, the frame this tall and the content fitted whole. |
 
 ## Card (surface)
 

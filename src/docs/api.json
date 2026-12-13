@@ -2661,9 +2661,15 @@
         "required": false,
         "default": "3",
         "description": "The largest zoom, relative to the content's own size."
+      },
+      {
+        "name": "screen",
+        "type": "{ height: number; onClose: () => void }",
+        "required": false,
+        "description": "Internal: drawn full screen, the frame this tall and the content fitted whole."
       }
     ],
-    "description": "ZoomView: content larger than the screen (a graph, a map, a plan, a wide\ntable drawn as a picture), shown whole and zoomed the way phones do it.\n\n- It opens fitted to its width, so nothing is cut off and the page around it\n  still scrolls with one finger.\n- Two fingers pinch to zoom around the point between them (trackpad pinch\n  and Ctrl + wheel on the web); a double tap zooms in there, or back to fit.\n- Once zoomed in, one finger pans; the content never leaves the frame.\n- Zoom in, zoom out and fit buttons do the same with one pointer, for\n  people who cannot pinch (WCAG 2.5.1, pointer gestures).\n\nTaps reach the content (buttons inside keep working). Transform only (the\nnative driver eases the button steps); with reduced motion they jump.",
+    "description": "ZoomView: content larger than the screen (a graph, a map, a plan, a wide\ntable drawn as a picture), shown whole and zoomed the way phones do it.\n\n- It opens fitted to its width, so nothing is cut off and the page around it\n  still scrolls with one finger.\n- Two fingers pinch to zoom around the point between them (trackpad pinch\n  and Ctrl + wheel on the web); a double tap zooms in there, or back to fit.\n- Once zoomed in, one finger pans; the content never leaves the frame.\n- Zoom in and zoom out buttons do the same with one pointer, for people\n  who cannot pinch (WCAG 2.5.1, pointer gestures).\n- The middle button opens it full screen, fitted whole to the screen, with\n  the same gestures and buttons; it (or Close, or Escape / Back) closes it.\n\nTaps reach the content (buttons inside keep working). Transform only (the\nnative driver eases the button steps); with reduced motion they jump.",
     "source": "src/archetypes/ui/zoom.tsx"
   },
   "BackButton": {
