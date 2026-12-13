@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { literalsIn } from '../src/rules/static';
+import { designConstantsIn, literalsIn } from '../src/rules/static';
 
 /**
  * Archetypes may only read design tokens. Every size, radius, spacing,
@@ -30,7 +30,7 @@ describe('no hardcoded design values in archetypes', () => {
   });
 
   it('every size, spacing, radius, colour and shadow in src/archetypes comes from the theme', () => {
-    const found = files(ROOT).flatMap((f) => literalsIn(readFileSync(f, 'utf8')).map((l) => `${f.replace(/\\/g, '/')}  ${l}`));
+    const found = files(ROOT).flatMap((f) => { const text = readFileSync(f, 'utf8'); return [...literalsIn(text), ...designConstantsIn(text)].map((l) => `${f.replace(/\\/g, '/')}  ${l}`); });
     expect(found).toEqual([]);
   });
 });

@@ -57,6 +57,26 @@ describe('auditDom with the app rules', () => {
     expect(audit(crowded, loose, 'crowded-bar')).toEqual([]);
   });
 
+  it('flags a sticky top bar that covers too much of a phone screen', () => {
+    const viewport = (window as unknown as { happyDOM: { setViewport: (v: { width: number; height: number }) => void } }).happyDOM;
+    viewport.setViewport({ width: 390, height: 844 });
+    try {
+      const bar = (h: number, sticky = true) =>
+        `<div style="position:${sticky ? 'sticky' : 'static'}"><div role="banner" data-r="0 0 390 ${h}"><a href="#">Home</a><a href="#">Docs</a></div></div><main data-r="0 ${h} 390 2000">Page</main>`;
+      expect(audit(bar(210), ALL, 'bar-height')).toHaveLength(1);
+      expect(audit(bar(210), ALL, 'bar-height')[0]!.message).toContain('210 px tall, 25% of the screen');
+      expect(audit(bar(104), ALL, 'bar-height')).toEqual([]);
+      // A header that scrolls away with the page is not held to it.
+      expect(audit(bar(210, false), ALL, 'bar-height')).toEqual([]);
+      // Wider screens are held to the share alone.
+      viewport.setViewport({ width: 1280, height: 900 });
+      expect(audit(bar(130), ALL, 'bar-height')).toEqual([]);
+      expect(audit(bar(150), ALL, 'bar-height')).toHaveLength(1);
+    } finally {
+      viewport.setViewport({ width: 1024, height: 768 });
+    }
+  });
+
   it('without rules it runs only the original layout rules, as before', () => {
     expect(audit('<div role="button"></div>', null, 'a11y-name')).toEqual([]);
     expect(audit('<div role="button"></div>', ALL, 'a11y-name')).toHaveLength(1);
@@ -170,5 +190,46 @@ describe('component-tree rules (native and web)', () => {
     await new Promise((done) => setTimeout(done, 5));
     expect(error).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('cut-off content and large drawings', () => {
+  it('clipped: text cut by a container that hides overflow, not by one that scrolls or a ZoomView', () => {
+    const box = (style: string, extra = '') => `<div style="${style}" data-r="0 0 300 100" ${extra}><p data-r="0 80 300 60">The rest of the rules list</p></div>`;
+    expect(audit(box('overflow:hidden'), ALL, 'clipped')).toHaveLength(1);
+    expect(audit(box('overflow:hidden'), ALL, 'clipped')[0]!.message).toContain('cut 40 px');
+    expect(audit(box('overflow-y:auto'), ALL, 'clipped')).toEqual([]);
+    expect(audit(box('overflow:hidden', 'data-ag-zoom="frame"'), ALL, 'clipped')).toEqual([]);
+    expect(audit(`<div style="overflow:hidden" data-r="0 0 300 100"><p data-r="0 10 300 60">Fits</p></div>`, ALL, 'clipped')).toEqual([]);
+  });
+
+  it('pan-zoom: a drawing far wider than its sideways scroller', () => {
+    const scroller = (zoom = '') => {
+      const el = `<div style="overflow-x:auto" data-r="0 0 390 300" ${zoom}><svg data-r="0 0 1400 300"><text>graph</text></svg></div>`;
+      return el;
+    };
+    document.body.innerHTML = '';
+    const run = (html: string) => {
+      document.body.innerHTML = `<style>* { opacity: 1 }</style>${html}`;
+      const sc = document.querySelector('[style*="overflow-x"]') as HTMLElement | null;
+      if (sc) Object.defineProperty(sc, 'scrollWidth', { value: 1400 });
+      return auditDom(document, { rules: DESIGN_RULES, resolved: ALL }).filter((f) => f.rule === 'pan-zoom');
+    };
+    expect(run(scroller())).toHaveLength(1);
+    expect(run(scroller('data-ag-zoom="frame"'))).toEqual([]);
+  });
+
+  it('zoom-locked: a viewport that blocks pinch-zoom', () => {
+    const run = (content: string) => {
+      document.head.innerHTML = `<meta name="viewport" content="${content}">`;
+      return audit('<p>Hi</p>', ALL, 'zoom-locked');
+    };
+    try {
+      expect(run('width=device-width, initial-scale=1, user-scalable=no')).toHaveLength(1);
+      expect(run('width=device-width, maximum-scale=1')).toHaveLength(1);
+      expect(run('width=device-width, initial-scale=1')).toEqual([]);
+    } finally {
+      document.head.innerHTML = '';
+    }
   });
 });

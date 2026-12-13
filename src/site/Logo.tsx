@@ -13,7 +13,8 @@ import { usePop } from './motion';
  * and a new brand gets a new logo; the same brand always gets the same one.
  */
 
-export const SiteLogo = ({ name }: { name: string }) => {
+/** The site's mark and name; `markOnly` keeps just the mark, for a one-row bar on a phone. */
+export const SiteLogo = ({ name, markOnly }: { name: string; markOnly?: boolean }) => {
   const theme = useTheme();
   const { spec } = useApp();
   const reduce = useReduceMotion();
@@ -26,9 +27,11 @@ export const SiteLogo = ({ name }: { name: string }) => {
       <Animated.View style={[{ width: size, height: size }, spin]}>
         <LogoMark size={size} />
       </Animated.View>
-      <Txt variant="headline" style={{ fontFamily: theme.type.title.fontFamily, fontWeight: theme.type.title.fontWeight, textTransform: theme.type.title.textTransform }}>
-        {name}
-      </Txt>
+      {markOnly ? null : (
+        <Txt variant="headline" style={{ fontFamily: theme.type.title.fontFamily, fontWeight: theme.type.title.fontWeight, textTransform: theme.type.title.textTransform }}>
+          {name}
+        </Txt>
+      )}
     </View>
   );
 };

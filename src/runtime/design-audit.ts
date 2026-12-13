@@ -310,7 +310,12 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
       const cs = getComputedStyle(path);
       if (cs.stroke === 'none' || cs.fill !== 'none' || Number(cs.strokeOpacity) < 0.05) continue;
       const length = typeof path.getTotalLength === 'function' ? path.getTotalLength() : 0;
-      const ctm = path.getScreenCTM?.();
+      // getScreenCTM misses CSS transforms on the page around the drawing (a ZoomView's scale):
+      // map the path to its svg, then the svg to the screen by its drawn box.
+      const local = path.getCTM?.();
+      const svgBox = svg.getBoundingClientRect();
+      const k = svgBox.width / (svg.width?.baseVal?.value || svgBox.width || 1);
+      const ctm = local ? { local, k, left: svgBox.left, top: svgBox.top } : null;
       if (length <= 0) continue;
       // Only the part of the drawing on screen: a scroller or clipping box hides the rest anyway.
       const box = shown(svg);
@@ -321,7 +326,11 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
       let hidden = 0;
       let cover: Element | null = null;
       for (let d = 0; d <= length; d += step) {
-        const p = path.getPointAtLength(d).matrixTransform(ctm);
+        // A line ends on the blocks it joins: its first and last sample touch them by design,
+        // and under a zoom the shared edge rounds to either side.
+        if (d < step || d > length - step) continue;
+        const q0 = path.getPointAtLength(d).matrixTransform(ctm.local);
+        const p = { x: ctm.left + q0.x * ctm.k, y: ctm.top + q0.y * ctm.k };
         if (p.x < box.left || p.y < box.top || p.x >= box.right || p.y >= box.bottom || p.x >= vw || p.y >= vh) continue;
         const top = document.elementFromPoint(p.x, p.y);
         if (!top || svg.contains(top) || top.contains(svg) || outside(top) || floating(top)) continue;
@@ -355,10 +364,13 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
         if ((t.textContent ?? '').trim().length <= 24 && t.getBoundingClientRect().height > lh * 1.5) add('anatomy', el, `${q(label(el))} has its label on two lines`, `${label(el)}: label on two lines`);
       }
     }
+    // Inside a ZoomView a control is drawn smaller at fit and people zoom in to tap it:
+    // hold it to the size it has at 1:1 (layout size, before the zoom transform).
+    const zoomed = el.closest('[data-ag-zoom]') ? { width: (el as HTMLElement).offsetWidth || r.width, height: (el as HTMLElement).offsetHeight || r.height } : r;
     // Half a pixel of slack: a box moving on a fractional transform measures 43.999 for 44.
-    if ((r.width < hit - 0.5 || r.height < hit - 0.5) && r.width * r.height > 0) {
+    if ((zoomed.width < hit - 0.5 || zoomed.height < hit - 0.5) && r.width * r.height > 0) {
       const name = label(el) || el.getAttribute('role') || el.tagName.toLowerCase();
-      add('tap-target', el, `${q(name)} is ${Math.round(r.width)} x ${Math.round(r.height)}, under ${hit} x ${hit}`, `${name} ${Math.round(r.width)}x${Math.round(r.height)}`);
+      add('tap-target', el, `${q(name)} is ${Math.round(zoomed.width)} x ${Math.round(zoomed.height)}, under ${hit} x ${hit}`, `${name} ${Math.round(zoomed.width)}x${Math.round(zoomed.height)}`);
     }
   }
 
@@ -688,6 +700,78 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     if (controls.length <= maxInBar) continue;
     const names = controls.map((el) => label(el) || el.getAttribute('aria-label') || '?');
     add('crowded-bar', bar, `${controls.length} things to press in one bar (at most ${maxInBar}): ${names.map(q).join(', ')}`, names.join(' / '));
+  }
+
+  // Pinch-zoom must stay on: a viewport that locks it fails WCAG 1.4.4 on every phone.
+  if (on('zoom-locked') && root === document) {
+    const meta = document.querySelector('meta[name="viewport"]');
+    const content = (meta?.getAttribute('content') ?? '').toLowerCase().replace(/\s/g, '');
+    const max = /maximum-scale=([\d.]+)/.exec(content);
+    if (/user-scalable=(no|0)/.test(content) || (max && Number(max[1]) < 2)) add('zoom-locked', meta, `The viewport blocks zooming (${content})`, content);
+  }
+
+  // Cut off: content that runs past a container which hides overflow and does not scroll.
+  // A ZoomView frame clips on purpose (its content pans and zooms).
+  if (on('clipped')) {
+    const tol = P('clipped', 'tolerance', 2);
+    const clips = (n: Element) => {
+      const cs = getComputedStyle(n);
+      return (cs.overflow === 'hidden' || cs.overflowY === 'hidden' || cs.overflow === 'clip' || cs.overflowY === 'clip') && cs.overflowY !== 'auto' && cs.overflowY !== 'scroll';
+    };
+    const seen = new Set<Element>();
+    for (const el of Array.from(root.querySelectorAll('*')).filter((n) => n.childElementCount === 0 && (n.textContent ?? '').trim() !== '')) {
+      if (outside(el) || !visible(el) || silenced(el, 'clipped') || el.closest('[data-ag-zoom],[role=tooltip]')) continue;
+      let box: Element | null = null;
+      // Content on the move (a marquee, a carousel track) slides past the edge on purpose.
+      let moving = false;
+      for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (cs.overflowY === 'auto' || cs.overflowY === 'scroll' || cs.overflowX === 'auto' || cs.overflowX === 'scroll') break;
+        if (!clips(n) && cs.transform && cs.transform !== 'none') moving = true;
+        if (clips(n)) {
+          box = n;
+          break;
+        }
+      }
+      if (!box || moving || seen.has(box)) continue;
+      const a = el.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      if (b.height === 0 || b.width === 0) continue;
+      const cut = Math.max(a.bottom - b.bottom, b.top - a.top, a.right - b.right, b.left - a.left);
+      if (cut > tol && a.top < b.bottom && a.bottom > b.top) {
+        seen.add(box);
+        add('clipped', el, `${q(label(el) || (el.textContent ?? '').trim().slice(0, 40))} is cut ${Math.round(cut)} px by its container`, (el.textContent ?? '').trim().slice(0, 40));
+      }
+    }
+  }
+
+  // A drawing much wider than its sideways scroller: show it whole in a ZoomView instead.
+  if (on('pan-zoom')) {
+    const ratio = P('pan-zoom', 'ratio', 1.5);
+    for (const sc of Array.from(root.querySelectorAll('*')).filter((n) => {
+      const cs = getComputedStyle(n);
+      return (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && (n as HTMLElement).scrollWidth > n.getBoundingClientRect().width * ratio;
+    })) {
+      if (outside(sc) || !visible(sc) || silenced(sc, 'pan-zoom') || sc.closest('[data-ag-zoom]')) continue;
+      const w = sc.getBoundingClientRect().width;
+      const drawing = Array.from(sc.querySelectorAll('svg,canvas,[role=img]')).find((d) => d.getBoundingClientRect().width > w * ratio);
+      if (drawing) add('pan-zoom', sc, `A drawing ${Math.round(drawing.getBoundingClientRect().width)} px wide scrolls sideways in a ${Math.round(w)} px frame`, `${Math.round(drawing.getBoundingClientRect().width)} px`);
+    }
+  }
+
+  // A bar that stays on screen costs its height on every screen: at most a share of the
+  // viewport, and on a phone no more than an app bar plus one row of tabs.
+  if (on('bar-height')) {
+    const maxShare = P('bar-height', 'maxShare', 0.15);
+    const maxPhone = P('bar-height', 'maxPhone', 120);
+    const compact = P('bar-height', 'compactWidth', 600);
+    const BAR = 'header,[role=banner],[data-ag-bar="top"]';
+    const limit = Math.min(maxShare * vh, window.innerWidth < compact ? maxPhone : Infinity);
+    for (const bar of Array.from(root.querySelectorAll(BAR)).filter((b) => !b.parentElement?.closest(BAR))) {
+      if (outside(bar) || !visible(bar) || silenced(bar, 'bar-height') || !floating(bar)) continue;
+      const h = bar.getBoundingClientRect().height;
+      if (h > limit + 1) add('bar-height', bar, `The top bar is ${Math.round(h)} px tall, ${Math.round((h / vh) * 100)}% of the screen (at most ${Math.round(limit)} px here)`, `${Math.round(h)} px`);
+    }
   }
 
   // A top bar holds plain glyphs and words, never a filled button (iOS bar buttons, M3 app-bar

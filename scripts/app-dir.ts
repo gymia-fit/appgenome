@@ -16,7 +16,7 @@ import { readAppDir } from '../src/app-dir/read';
 import { buildManifest } from '../src/app-dir/manifest';
 import { checkSitemap } from '../src/app-dir/sitemap-rules';
 import type { CompileIssue } from '../src/app-dir/compile';
-import { literalsIn } from '../src/rules/static';
+import { designConstantsIn, literalsIn } from '../src/rules/static';
 
 const importPath = (from: string, to: string) => {
   const r = relative(dirname(from), to).replace(/\\/g, '/').replace(/\.tsx?$/, '');
@@ -33,7 +33,8 @@ const main = async () => {
   // Component files (by people or AI) may only read design tokens, like the archetypes.
   const rel = (f: string) => relative(root, f).replace(/\\/g, '/');
   const literalIssues: CompileIssue[] = [...Object.values(compiled.components.blocks), ...Object.values(compiled.components.layouts)].flatMap((file) => {
-    const found = literalsIn(readFileSync(file, 'utf8'));
+    const text = readFileSync(file, 'utf8');
+    const found = [...literalsIn(text), ...designConstantsIn(text)];
     return found.length > 0 ? [{ level: 'warn' as const, code: 'component.literals', path: rel(file), message: `hard-coded design values (${found.slice(0, 4).join(', ')}): read them from useTheme()` }] : [];
   });
   const issues = [...compiled.issues, ...checkSitemap(compiled), ...literalIssues];

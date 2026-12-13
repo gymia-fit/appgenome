@@ -29,9 +29,9 @@ const auroraOf = (accent: string, second: string): Hex[] => {
 
 /** Where each blob sits (share of the area) and how far and how slowly it drifts. */
 const BLOBS = [
-  { x: 0.72, y: 0.38, size: 0.62, dx: -40, dy: 30, ms: 16_000 },
-  { x: 0.88, y: 0.72, size: 0.5, dx: 30, dy: -36, ms: 21_000 },
-  { x: 0.55, y: 0.8, size: 0.44, dx: 36, dy: 24, ms: 18_000 },
+  { x: 0.72, y: 0.38, share: 0.62, dx: -40, dy: 30, ms: 16_000 },
+  { x: 0.88, y: 0.72, share: 0.5, dx: 30, dy: -36, ms: 21_000 },
+  { x: 0.55, y: 0.8, share: 0.44, dx: 36, dy: 24, ms: 18_000 },
 ] as const;
 
 /** Slow in, slow out: drifting light never starts or stops with a jolt. */
@@ -40,7 +40,7 @@ const SWAY = Easing.inOut(Easing.sin);
 const Blob = ({ color, w, h, spec, still, dark }: { color: Hex; w: number; h: number; spec: (typeof BLOBS)[number]; still: boolean; dark: boolean }) => {
   const t = useLoop(spec.ms, !still, { easing: SWAY, yoyo: true });
   const drift = useAnimatedStyle(() => ({ transform: [{ translateX: t.value * spec.dx }, { translateY: t.value * spec.dy }] }));
-  const size = Math.max(w, h) * spec.size;
+  const size = Math.max(w, h) * spec.share;
   const id = `aurora${Math.round(spec.x * 100)}`;
   return (
     <Animated.View style={[{ position: 'absolute', left: w * spec.x - size / 2, top: h * spec.y - size / 2, width: size, height: size }, drift]}>
@@ -99,7 +99,9 @@ export const Particles = () => {
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
     // Faded out on the reading side: nothing moves behind the headline and its paragraph.
-    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 28%,#000 62%);mask-image:linear-gradient(90deg,transparent 28%,#000 62%)';
+    const fill = '100%';
+    const fade = 'linear-gradient(90deg,transparent 28%,#000 62%)';
+    Object.assign(canvas.style, { position: 'absolute', inset: '0', width: fill, height: fill, pointerEvents: 'none', webkitMaskImage: fade, maskImage: fade });
     el.appendChild(canvas);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -206,24 +208,23 @@ export const Particles = () => {
 /* ------------------------------- device frame ------------------------------ */
 
 const FLOAT_MS = 6_500;
-const FLOAT_PX = 8;
 
 /**
- * The live preview in a device frame that floats a few pixels up and down,
- * with a glow of the accent under it. The frame's radius follows the brand's
- * corners; its bezel is the theme's text colour.
+ * The live preview in a device frame that floats a little up and down. Every
+ * part of the frame comes from the brand: its border and fill from the
+ * library's raised surface, its corner from the brand's surface radius (the
+ * screen inside is clipped to the same corner, so nothing pokes out), its lift
+ * from the elevation scale, and the float distance from the spacing scale.
  */
 export const DeviceFrame = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => {
   const { theme } = useSite();
   const still = useReduceMotion();
   const y = useLoop(FLOAT_MS / 2, !still, { easing: SWAY, yoyo: true });
-  const float = useAnimatedStyle(() => ({ transform: [{ translateY: -FLOAT_PX * y.value }] }));
-  const bezel = theme.ui.space.inline;
-  const radius = theme.shape.surface + bezel;
-  const glow = web ? ({ boxShadow: `0 40px 90px -30px ${theme.colors.accent}99, 0 12px 30px -12px ${theme.colors.text}40` } as ViewStyle) : theme.lift(3);
+  const lift = theme.ui.space.tight;
+  const float = useAnimatedStyle(() => ({ transform: [{ translateY: -lift * y.value }] }));
   return (
     <Animated.View style={[float, style]}>
-      <View style={[{ padding: bezel, borderRadius: radius, backgroundColor: theme.colors.text }, glow]}>{children}</View>
+      <View style={[theme.surface(3), { borderRadius: theme.shape.surface, overflow: 'hidden' }]}>{children}</View>
     </Animated.View>
   );
 };

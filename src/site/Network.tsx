@@ -13,6 +13,8 @@ import { PLATFORM_LABEL, type DesignPlatform } from '../engine/platform';
 import { Pill, usePageWidth, usePreviewPlatformSwitch, useSiteSheet, type SiteColors } from './chrome';
 import { specFor } from '../engine/platform-spec';
 import { Swatch } from '../archetypes/ui/kit';
+import { Sheet } from '../archetypes/ui/controls';
+import { ZoomView } from '../archetypes/ui/zoom';
 import type { Theme } from '../runtime/theme';
 import { EXAMPLES } from './examples';
 import { rulesOfNode, type AttachedRule } from '../library/rules';
@@ -156,7 +158,11 @@ export const Network = ({ spec, onChange, logo, used }: {
   const flat = useMemo(() => flattenTokens(systemOf(drawn)), [drawn]);
   const reached = run ? [...run.step.keys()].filter((k) => inApp.has(k)).length : 0;
   const groupsMoved = run ? new Set(run.changes.map((c) => tokenGroup(c.path))).size : 0;
-  const hovered = lens ? placed.nodes.get(lens) : undefined;
+  // Hover shows a small panel beside the block (pointer only); a pinned block opens a sheet.
+  const hoverOnly = hover && hover !== pinned ? placed.nodes.get(hover) : undefined;
+  const pinnedNode = pinned ? placed.nodes.get(pinned) : undefined;
+  const panelW = (theme.type.body.fontSize ?? 0) * INSPECT_EMS;
+  const titleH = (theme.type.micro.lineHeight ?? theme.type.micro.fontSize ?? 0) + sp.inline;
 
   return (
     <View style={{ gap: sp.inset }}>
@@ -196,8 +202,9 @@ export const Network = ({ spec, onChange, logo, used }: {
         )}
       </View>
 
-      <ScrollView horizontal contentContainerStyle={{ paddingBottom: sp.inline }}>
-        <View style={{ width: placed.width, height: placed.height + 28 }}>
+      {/* The whole network fits the width; pinch, double-tap or the buttons zoom in (rule pan-zoom). */}
+      <ZoomView width={placed.width} height={placed.height + titleH} label="the design network">
+        <View style={{ width: placed.width, height: placed.height + titleH }}>
           <View style={{ flexDirection: 'row', paddingBottom: theme.ui.space.inline }}>
             {COLUMNS.map((c) => (
               <Text key={c} style={[s.colTitle, { width: COL_W[c], marginRight: GAP }]}>{COLUMN_TITLE[c]}</Text>
@@ -244,24 +251,27 @@ export const Network = ({ spec, onChange, logo, used }: {
                 </Pressable>
               );
             })}
-            {hovered ? (
+            {hoverOnly ? (
               <Inspect
-                node={hovered}
+                node={hoverOnly}
                 // Beside the block, on whichever side has room: never over the column it belongs to.
-                left={hovered.x + hovered.w + 12 + INSPECT_W <= placed.width ? hovered.x + hovered.w + 12 : Math.max(0, hovered.x - 12 - INSPECT_W)}
-                top={Math.max(0, Math.min(hovered.y - 40, placed.height - 360))}
+                left={hoverOnly.x + hoverOnly.w + sp.inset + panelW <= placed.width ? hoverOnly.x + hoverOnly.w + sp.inset : Math.max(0, hoverOnly.x - sp.inset - panelW)}
+                top={Math.max(0, Math.min(hoverOnly.y - theme.ui.hit, placed.height - panelW))}
                 spec={spec}
                 flat={flat}
                 changes={run?.changes ?? []}
                 map={map}
                 logo={logo}
-                pinned={pinned === hovered.id}
-                onClose={() => setPinned(null)}
+                pinned={false}
               />
             ) : null}
           </View>
         </View>
-      </ScrollView>
+      </ZoomView>
+      {/* A pinned block opens in the library's sheet: it scrolls on its own and is never cut off by the graph. */}
+      <Sheet visible={pinnedNode !== undefined} title={pinnedNode ? titleOf(pinnedNode) : ''} onClose={() => setPinned(null)}>
+        {pinnedNode ? <Inspect node={pinnedNode} spec={spec} flat={flat} changes={run?.changes ?? []} map={map} logo={logo} pinned /> : null}
+      </Sheet>
     </View>
   );
 };
@@ -310,23 +320,27 @@ const edgePath = (a: Placed, b: Placed, cols: ReadonlyMap<Column, Lane>, dims: {
   return `${d} C${mid},${py} ${mid},${y2} ${x2},${y2}`;
 };
 
-const INSPECT_W = 320;
+/** The hover panel's width, in body-text ems. */
+const INSPECT_EMS = 20;
+
+const titleOf = (node: Placed) => (node.column === 'input' ? KNOB_LABEL[node.label as Knob] : node.label);
 
 /** The panel next to a hovered block: its values, and the components it reaches rendered in this app's theme. */
-const Inspect = ({ node, left, top, spec, flat, changes, map, logo, pinned, onClose }: {
+const Inspect = ({ node, left, top, spec, flat, changes, map, logo, pinned }: {
   node: Placed;
-  left: number;
-  top: number;
+  /** Where the hover panel sits; a pinned one fills the sheet it opens in. */
+  left?: number;
+  top?: number;
   spec: AppSpec;
   flat: Record<string, TokenValue>;
   changes: Change[];
   map: ReturnType<typeof buildTokenMap>;
   logo?: ImageSourcePropType;
   pinned: boolean;
-  onClose: () => void;
 }) => {
   const { C, theme, s } = useSiteSheet(sheet);
   const sp = theme.ui.space;
+  const panelW = (theme.type.body.fontSize ?? 0) * INSPECT_EMS;
   const rules = useMemo(() => (pinned ? rulesOfNode(map, spec, node.id) : []), [pinned, map, spec, node.id]);
   const reach = [...downstream(map, [node.id])].filter((id) => id.startsWith('c:')).map((id) => id.slice(2));
   const direct = map.edges.filter((e) => e.from === node.id && e.to.startsWith('c:')).map((e) => e.to.slice(2));
@@ -337,15 +351,8 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, pinned, onCl
   const genes = node.id.startsWith('c:') ? completeGenome(spec.components, spec.tokens)[node.id.slice(2)] ?? {} : {};
   const made = [...upstream(map, [node.id])].filter((id) => id.startsWith('in:')).map((id) => KNOB_LABEL[id.slice(3) as Knob]);
   return (
-    <View role={pinned ? undefined : 'tooltip'} style={[s.inspect, { left, top }, pinned && { maxHeight: PINNED_MAX_H }]} pointerEvents={pinned ? 'auto' : 'none'}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={s.inspectTitle}>{node.column === 'input' ? KNOB_LABEL[node.label as Knob] : node.label}</Text>
-        {pinned ? (
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close">
-            <Text style={[s.hint, { color: C.text }]}>Close</Text>
-          </Pressable>
-        ) : null}
-      </View>
+    <View role={pinned ? undefined : 'tooltip'} style={pinned ? { gap: sp.inline } : [s.inspect, { left, top, width: panelW }]} pointerEvents={pinned ? 'auto' : 'none'}>
+      {!pinned ? <Text style={s.inspectTitle}>{titleOf(node)}</Text> : null}
       {!pinned ? <Text style={[s.hint, { color: C.accent }]}>Click to pin and see its rules</Text> : null}
       <Text style={s.hint}>
         {node.column === 'input'
@@ -367,7 +374,7 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, pinned, onCl
       {previews.map((id) => (
         <View key={id} style={{ gap: sp.tight }}>
           <Text style={[s.mono, { color: C.faint }]}>{COMPONENTS.find((c) => c.id === id)?.label}</Text>
-          <Themed spec={spec} width={INSPECT_W - 24} logo={logo}>
+          <Themed spec={spec} width={panelW - sp.stack * 2} logo={logo}>
             <ComponentPreview id={id} />
           </Themed>
         </View>
@@ -376,9 +383,6 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, pinned, onCl
   );
 };
 
-const PINNED_MAX_H = 640;
-/** The rule list's tallest, in body-text lines. */
-const RULES_EMS = 14;
 
 const KIND_LABEL: Readonly<Record<AttachedRule['kind'], string>> = { design: 'Design', motion: 'Motion', proportion: 'Proportion', genome: 'Variants' };
 
@@ -390,7 +394,8 @@ const RuleList = ({ rules }: { rules: AttachedRule[] }) => {
   <View style={{ gap: sp.inline, borderTopWidth: theme.system.border.width, borderTopColor: C.border, paddingTop: sp.inline }}>
     <Text style={s.label}>{`Rules attached (${rules.length})`}</Text>
     {rules.length === 0 ? <Text style={s.hint}>No rule depends on this element.</Text> : null}
-    <ScrollView style={{ maxHeight: (theme.type.body.fontSize ?? 0) * RULES_EMS }} nestedScrollEnabled>
+    {/* No inner scroller: the sheet around it scrolls (rule nested-scroll). */}
+    <View>
       {rules.map((r) => (
         <View key={r.id} style={{ flexDirection: 'row', gap: sp.inline, paddingVertical: sp.tight }}>
           <Text style={{ color: r.message ? C.bad : C.ok, fontSize: theme.type.caption.fontSize }}>{r.message ? '✕' : '✓'}</Text>
@@ -400,7 +405,7 @@ const RuleList = ({ rules }: { rules: AttachedRule[] }) => {
           </View>
         </View>
       ))}
-    </ScrollView>
+    </View>
   </View>
   );
 };
@@ -418,6 +423,6 @@ const sheet = (C: SiteColors, t: Theme) =>
   colTitle: { color: C.faint, fontSize: t.type.micro.fontSize, fontWeight: t.ui.weight.bold, letterSpacing: t.type.label.letterSpacing, textTransform: 'uppercase' },
   node: { position: 'absolute', height: t.ui.hit, borderRadius: t.shape.field, borderWidth: t.system.border.width, borderColor: C.border, backgroundColor: C.panel, justifyContent: 'center', paddingHorizontal: t.ui.space.inline },
   nodeText: { color: C.text, fontSize: t.type.micro.fontSize },
-  inspect: { position: 'absolute', width: INSPECT_W, backgroundColor: C.bg, borderRadius: t.shape.surface, borderWidth: t.system.border.width, borderColor: C.accent, padding: t.ui.space.stack, gap: t.ui.space.inline, zIndex: 10 },
+  inspect: { position: 'absolute', backgroundColor: C.bg, borderRadius: t.shape.surface, borderWidth: t.system.border.width, borderColor: C.accent, padding: t.ui.space.stack, gap: t.ui.space.inline, zIndex: 10 },
   inspectTitle: { color: C.text, fontSize: t.type.body.fontSize, fontWeight: t.ui.weight.bold },
 });

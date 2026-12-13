@@ -13,14 +13,11 @@ import { Network } from './Network';
 /** The fourth input: no brand at all. */
 const SKELETON = 'skeleton';
 
-/** A device mock-up: an iPhone-sized frame with its bezel and corner. */
-const PHONE_W = 360;
+/** A device mock-up: an iPhone-sized screen (width in body-text ems) in the library's raised surface. */
+const PHONE_EMS = 22.5;
 const PHONE_RATIO = 2.05;
 /** react-native-web renders this as data-design-scope: the phone counts as its own screen. */
 const PHONE_SCOPE = { dataSet: { designScope: 'showcase' } };
-const PHONE_BEZEL = 10;
-const PHONE_CORNER = 44;
-const LOGO = 64;
 /** Widths in body-text lines. */
 const WIDE_EMS = 70;
 /** The brand file editor's widest. */
@@ -83,6 +80,7 @@ export const Showcase = ({ onOpenDocs }: { onOpenDocs: (page: string) => void })
   const logo = example ? example.logo : NO_IMAGE;
   const edited = texts[id] !== jsonText(id);
   // Beside the phone the marks take a column; on a narrow screen they sit above it.
+  const PHONE_W = em * PHONE_EMS;
   const narrow = width - sp.gutter * 2 < PHONE_W + theme.ui.hit + sp.stack;
   const phoneW = Math.min(PHONE_W, width - sp.gutter * 2 - (narrow ? 0 : theme.ui.hit + sp.stack));
 
@@ -213,11 +211,11 @@ const InputCard = ({ name, logo, active, onPress }: { name: string; logo?: Image
 
 const sheet = (C: SiteColors, t: Theme) =>
   StyleSheet.create({
-  phone: { borderRadius: PHONE_CORNER, overflow: 'hidden', borderWidth: PHONE_BEZEL, borderColor: C.panelAlt, backgroundColor: C.bg, alignSelf: 'center' },
+  phone: { ...t.surface(3), borderRadius: t.shape.surface, overflow: 'hidden', alignSelf: 'center' },
   fact: { flexDirection: 'row', borderBottomWidth: t.system.border.width, borderBottomColor: C.border, paddingVertical: t.ui.space.inline },
   input: { backgroundColor: C.panel, borderRadius: t.shape.surface, borderWidth: t.system.border.width, borderColor: C.border, padding: t.ui.space.inset, gap: t.ui.space.stack, minWidth: (t.type.body.fontSize ?? 0) * CARD_EMS, flexGrow: 1 },
   inputOn: { borderColor: C.accent },
-  logo: { width: LOGO, height: LOGO, borderRadius: t.shape.surface, backgroundColor: C.panelAlt },
+  logo: { width: t.ui.brandmark, height: t.ui.brandmark, borderRadius: t.shape.surface, backgroundColor: C.panelAlt },
   blank: { borderWidth: t.system.border.width, borderStyle: 'dashed', borderColor: C.faint },
   // Body size, not caption: iOS zooms into any input under 16 px (rule input-font-16).
   editor: { fontFamily: MONO, fontSize: t.type.body.fontSize, color: C.text, backgroundColor: C.panel, borderWidth: t.system.border.width, borderColor: C.border, borderRadius: t.shape.surface, padding: t.ui.space.stack, textAlignVertical: 'top' },

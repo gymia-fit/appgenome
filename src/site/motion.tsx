@@ -194,9 +194,8 @@ export const ScrollProgress = ({ progress, color, height }: { progress: SharedVa
 };
 
 /** A soft shadow under the sticky header that fades in once the page moves under it. */
-export const ScrollShade = ({ y, color }: { y: SharedValue<number>; color: string }) => {
+export const ScrollShade = ({ y, shadow }: { y: SharedValue<number>; shadow: ViewStyle }) => {
   const shade = useAnimatedStyle(() => ({ opacity: interpolate(y.value, [0, SHADE_PX], [0, 1], Extrapolation.CLAMP) }));
-  const shadow = web ? ({ boxShadow: `0 10px 30px -18px ${color}` } as ViewStyle) : { shadowColor: color, shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 };
   return <Animated.View pointerEvents="none" aria-hidden style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, shadow, shade]} />;
 };
 

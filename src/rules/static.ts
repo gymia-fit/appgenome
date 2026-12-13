@@ -49,3 +49,17 @@ export const placeholdersIn = (source: string, words: readonly string[]): string
 
 /** The rules this file implements (the rulebook test checks the lists agree). */
 export const STATIC_RULE_IDS = ['no-literals', 'no-font-scale-lock', 'placeholder-copy'] as const;
+
+/**
+ * Style props fed by a module constant that is a bare number (`const BEZEL = 10`
+ * then `borderWidth: BEZEL`): a design value hidden behind a name, which
+ * literalsIn cannot see. Returns "prop: NAME (value)".
+ */
+export const designConstantsIn = (source: string): string[] => {
+  const consts = new Map<string, string>();
+  for (const m of source.matchAll(/^const ([A-Z][A-Z0-9_]*) = (-?[\d_.]+)\s*;/gm)) consts.set(m[1]!, m[2]!);
+  const out: string[] = [];
+  const PROPS = /\b(border\w*|padding\w*|margin\w*|gap|rowGap|columnGap|fontSize|lineHeight|letterSpacing|shadow\w*|elevation|opacity)\s*:\s*([A-Z][A-Z0-9_]*)\b/g;
+  for (const m of source.matchAll(PROPS)) if (consts.has(m[2]!)) out.push(`${m[1]}: ${m[2]} (${consts.get(m[2]!)})`);
+  return out;
+};
