@@ -283,6 +283,51 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     }
   }
 
+  // Hidden connector: a long line (an SVG path: a graph edge, a timeline, a chart link)
+  // with stretches drawn under an opaque block. Sampled along its length; whatever is on
+  // top at a sample point, if it is not the drawing or behind it, hides the line there.
+  if (on('connector-hidden')) {
+    const minLength = P('connector-hidden', 'minLength', 48);
+    const maxHidden = P('connector-hidden', 'maxHidden', 8);
+    const STEP = 4;
+    const MAX_SAMPLES = 160;
+    const opaque = (n: Element) => {
+      const bg = getComputedStyle(n).backgroundColor;
+      return bg !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(bg);
+    };
+    for (const path of Array.from(root.querySelectorAll('svg path')) as SVGPathElement[]) {
+      const svg = path.ownerSVGElement;
+      if (!svg || outside(path) || !visible(svg)) continue;
+      const cs = getComputedStyle(path);
+      if (cs.stroke === 'none' || cs.fill !== 'none' || Number(cs.strokeOpacity) < 0.05) continue;
+      const length = typeof path.getTotalLength === 'function' ? path.getTotalLength() : 0;
+      const ctm = path.getScreenCTM?.();
+      if (length <= 0) continue;
+      // Only the part of the drawing on screen: a scroller or clipping box hides the rest anyway.
+      const box = shown(svg);
+      // Judged on screen: an icon path is long in its own units but small where it is drawn.
+      const extent = path.getBoundingClientRect();
+      if (Math.max(extent.width, extent.height) < minLength || !ctm || !box) continue;
+      const step = Math.max(STEP, length / MAX_SAMPLES);
+      let hidden = 0;
+      let cover: Element | null = null;
+      for (let d = 0; d <= length; d += step) {
+        const p = path.getPointAtLength(d).matrixTransform(ctm);
+        if (p.x < box.left || p.y < box.top || p.x >= box.right || p.y >= box.bottom || p.x >= vw || p.y >= vh) continue;
+        const top = document.elementFromPoint(p.x, p.y);
+        if (!top || svg.contains(top) || top.contains(svg) || outside(top)) continue;
+        // Something drawn over the line: hidden if it, or a box it sits in above the drawing, is opaque.
+        let hides = false;
+        for (let n: Element | null = top; n && !n.contains(svg); n = n.parentElement) if (opaque(n)) hides = true;
+        if (hides) {
+          hidden += step;
+          cover = cover ?? top;
+        }
+      }
+      if (hidden > maxHidden && cover) add('connector-hidden', path, `A line runs ${Math.round(hidden)}px under ${q(label(cover) || 'a block')}`, `line ${Math.round(length)}px, ${Math.round(hidden)}px hidden under ${label(cover) || cover.tagName.toLowerCase()}`);
+    }
+  }
+
   const INTERACTIVE = '[role=button],[role=tab],[role=link],[role=checkbox],[role=switch],[role=radio],[role=menuitem],button,a[href]';
   const hit = P('tap-target', 'min', 44);
   const maxIcons = P('anatomy', 'maxIcons', 2);

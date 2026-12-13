@@ -33,6 +33,16 @@ export const RUNTIME_RULES = {
     params: { tolerance: { default: 1, min: 0, max: 8 } },
     related: ['offscreen'],
   },
+  'connector-hidden': {
+    category: 'layout',
+    title: 'A connecting line runs under a block',
+    why: 'A line drawn beneath blocks shows only in the gaps between them: it reads as cut, and the link it stands for is lost.',
+    fix: 'Route the line around the blocks (through the gaps between them, or around the column), or draw it above them.',
+    severity: 'error',
+    where: ['dom'],
+    params: { minLength: { default: 48, min: 16, max: 400 }, maxHidden: { default: 8, min: 0, max: 64 } },
+    related: ['text-overlap'],
+  },
   'text-overlap': {
     category: 'layout',
     title: 'Text drawn over text',
