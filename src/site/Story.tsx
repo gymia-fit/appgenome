@@ -1,37 +1,50 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, useWindowDimensions, View, type ImageSourcePropType } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Image, Platform, useWindowDimensions, View, type ImageSourcePropType } from 'react-native';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Line } from 'react-native-svg';
-import { NATIVE_DRIVER } from '../archetypes/ui/motion';
 import { LogoMark } from '../archetypes/ui/logo-mark';
 import { Card } from '../archetypes/ui/primitives';
 import type { Hex } from '../engine/color';
 import { RuleScope } from '../runtime/rule-scope';
 import { useReduceMotion } from '../runtime/a11y';
 import { H, T, usePageWidth, useSite } from './chrome';
-import { Reveal } from './Decor';
+import { Lift, Reveal, useLoop } from './motion';
 import { EXAMPLES } from './examples';
 import { MARQUEE_MS, marqueeBrands } from './marquee-brands';
 
 /* --------------------------------- marquee -------------------------------- */
 
+const web = Platform.OS === 'web' && typeof window !== 'undefined';
+
 /**
  * Brands sliding past, each with the mark the engine drew for it (the same
- * logo rules the site's own mark meets). One slow loop; still for reduced
- * motion, where the row scrolls by hand instead.
+ * logo rules the site's own mark meets). One slow loop on the UI thread; it
+ * eases to a stop under the pointer so a name can be read, and picks up
+ * from there. Still for reduced motion, where the row scrolls by hand.
  */
 export const LogoMarquee = () => {
   const { theme } = useSite();
   const still = useReduceMotion();
   const brands = useMemo(marqueeBrands, []);
   const [half, setHalf] = useState(0);
-  const x = useRef(new Animated.Value(0)).current;
+  // How far through one lap, 0 -> 1; the row is drawn twice, so a lap ends where it began.
+  const lap = useSharedValue(0);
+  const run = (from: number) => {
+    lap.value = withSequence(
+      withTiming(1, { duration: (1 - from) * MARQUEE_MS, easing: Easing.linear }),
+      withTiming(0, { duration: 0 }),
+      withRepeat(withTiming(1, { duration: MARQUEE_MS, easing: Easing.linear }), -1),
+    );
+  };
   useEffect(() => {
     if (still || half === 0) return;
-    x.setValue(0);
-    const loop = Animated.loop(Animated.timing(x, { toValue: -half, duration: MARQUEE_MS, easing: Easing.linear, useNativeDriver: NATIVE_DRIVER }));
-    loop.start();
-    return () => loop.stop();
-  }, [x, half, still]);
+    lap.value = 0;
+    run(0);
+    return () => cancelAnimation(lap);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [half, still]);
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: -half * lap.value }] }));
+  const hold = web && !still ? ({ onPointerEnter: () => cancelAnimation(lap), onPointerLeave: () => run(lap.value) } as object) : null;
   const sp = theme.ui.space;
   const mark = theme.ui.avatar.md;
   const row = (copy: number) => (
@@ -48,8 +61,8 @@ export const LogoMarquee = () => {
   const fade = Platform.OS === 'web' ? ({ maskImage: 'linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent)' } as object) : null;
   return (
     <RuleScope rules={{ 'overflows-container': 'off', offscreen: 'off', 'edge-hug': 'off' }} reason="A marquee: the row slides past, clipped on purpose behind faded edges">
-    <View style={[{ overflow: 'hidden', width: '100%' }, fade]} accessibilityLabel={`Logos the engine drew for ${brands.length} made-up brands`}>
-      <Animated.View style={{ flexDirection: 'row', transform: [{ translateX: x }] }}>
+    <View {...hold} style={[{ overflow: 'hidden', width: '100%' }, fade]} accessibilityLabel={`Logos the engine drew for ${brands.length} made-up brands`}>
+      <Animated.View style={[{ flexDirection: 'row' }, slide]}>
         {row(0)}
         {still ? null : row(1)}
       </Animated.View>
@@ -65,37 +78,42 @@ export const LogoMarquee = () => {
 const BENTO_EMS = 56;
 const PULSE_MS = 2_400;
 
+type Point = { x: number; y: number };
+
+/** One pulse riding a link, a lap behind the one before it; moved on the UI thread, never re-rendered. */
+const Pulse = ({ a, b, phase, t, size, color }: { a: Point; b: Point; phase: number; t: SharedValue<number>; size: number; color: string }) => {
+  const ride = useAnimatedStyle(() => {
+    const p = (t.value + phase) % 1;
+    return { transform: [{ translateX: a.x + (b.x - a.x) * p - size / 2 }, { translateY: a.y + (b.y - a.y) * p - size / 2 }] };
+  });
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size / 2, backgroundColor: color, opacity: 0.9 }, ride]} />;
+};
+
+const PULSE_EASING = Easing.inOut(Easing.quad);
+
 /** The engine as a small network: a brand node on the left, tokens in the middle, components on the right, a pulse running along each link. */
 const MiniNetwork = ({ width, height }: { width: number; height: number }) => {
   const { theme, C } = useSite();
   const still = useReduceMotion();
-  const t = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (still) return;
-    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: PULSE_MS, easing: Easing.inOut(Easing.quad), useNativeDriver: false }));
-    loop.start();
-    return () => loop.stop();
-  }, [t, still]);
+  const t = useLoop(PULSE_MS, !still, { easing: PULSE_EASING });
   const col = (k: number, n: number) => Array.from({ length: n }, (_, i) => ({ x: (width * (k * 2 + 1)) / 6, y: (height * (i + 1)) / (n + 1) }));
   const brand = col(0, 1);
   const tokens = col(1, 4);
   const parts = col(2, 3);
   const links = [...tokens.map((b) => [brand[0]!, b] as const), ...tokens.flatMap((a, i) => [parts[i % 3]!, parts[(i + 1) % 3]!].map((b) => [a, b] as const))];
-  const [pos, setPos] = useState(0);
-  useEffect(() => {
-    const id = t.addListener(({ value }) => setPos(value));
-    return () => t.removeListener(id);
-  }, [t]);
   const dot = theme.ui.space.tight;
+  const line = theme.system.border.width || 1;
+  // Three layers: links, the pulses riding them (Reanimated views), then the nodes on top.
   return (
-    <Svg width={width} height={height} aria-hidden>
-      {links.map(([a, b], i) => <Line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={C.border} strokeWidth={theme.system.border.width || 1} />)}
-      {still ? null : links.map(([a, b], i) => {
-        const p = (pos + i / links.length) % 1;
-        return <Circle key={`p${i}`} cx={a.x + (b.x - a.x) * p} cy={a.y + (b.y - a.y) * p} r={dot / 2} fill={C.accent} opacity={0.9} />;
-      })}
-      {[...brand, ...tokens, ...parts].map((n, i) => <Circle key={`n${i}`} cx={n.x} cy={n.y} r={dot * (i === 0 ? 2 : 1.25)} fill={i === 0 ? C.accent : C.panel} stroke={C.accent} strokeWidth={theme.system.border.width || 1} />)}
-    </Svg>
+    <View style={{ width, height }} aria-hidden>
+      <Svg width={width} height={height} style={{ position: 'absolute' }}>
+        {links.map(([a, b], i) => <Line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={C.border} strokeWidth={line} />)}
+      </Svg>
+      {still ? null : links.map(([a, b], i) => <Pulse key={i} a={a} b={b} phase={i / links.length} t={t} size={dot} color={C.accent} />)}
+      <Svg width={width} height={height} style={{ position: 'absolute' }} pointerEvents="none">
+        {[...brand, ...tokens, ...parts].map((n, i) => <Circle key={`n${i}`} cx={n.x} cy={n.y} r={dot * (i === 0 ? 2 : 1.25)} fill={i === 0 ? C.accent : C.panel} stroke={C.accent} strokeWidth={line} />)}
+      </Svg>
+    </View>
   );
 };
 
@@ -156,11 +174,13 @@ export const HowBento = ({ components }: { components: number }) => {
   );
   const card = (c: (typeof cards)[number], i: number, flex: number, side = false) => (
     <Reveal key={c.n} delay={i * 90} style={{ flex: wide ? flex : undefined }}>
-      {/* A wide last card: its picture beside the words, not above them. */}
-      <Card style={[{ flex: 1, gap: sp.stack }, side && wide && { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: sp.section }]}>
-        {c.art}
-        {words(c)}
-      </Card>
+      <Lift style={{ flex: 1 }}>
+        {/* A wide last card: its picture beside the words, not above them. */}
+        <Card style={[{ flex: 1, gap: sp.stack }, side && wide && { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: sp.section }]}>
+          {c.art}
+          {words(c)}
+        </Card>
+      </Lift>
     </Reveal>
   );
   return (

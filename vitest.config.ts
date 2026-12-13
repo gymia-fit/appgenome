@@ -6,6 +6,8 @@ export default defineConfig({
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
     // The fleet-wide checks generate hundreds of brands; under a parallel run they need more than the 5 s default.
     testTimeout: 30_000,
+    // Reanimated (the site's motion) gets react-native-web's style compiler (see the file).
+    setupFiles: ['tests/setup/reanimated.ts'],
     // .tsx tests render real components through react-native-web (the site's path); they opt into a DOM with @vitest-environment happy-dom.
     server: { deps: { inline: [/react-native/, /expo/, /@react-native/] } },
   },

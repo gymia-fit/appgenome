@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Dices } from 'lucide-react-native';
 import { Tap } from '../archetypes/ui/primitives';
 import { Icon } from '../archetypes/ui/kit';
@@ -9,6 +10,9 @@ import { Docs, GUIDES } from './Docs';
 import { Sky, SkySweep } from './Sky';
 import { SiteLogo } from './Logo';
 import { Landing } from './Landing';
+import { PageIn, ScrollProgress, ScrollShade, usePageScroll } from './motion';
+
+type Scroller = ComponentRef<typeof Animated.ScrollView>;
 
 /**
  * The website: landing at `/`, docs at `?p=docs/<page>`. The brand used by
@@ -37,7 +41,7 @@ const read = (): Nav => {
  */
 export const Site = () => {
   const [{ page, seed, os }, setState] = useState(read);
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scroller = useRef<Scroller>(null);
 
   useEffect(() => {
     if (!web) return;
@@ -87,7 +91,7 @@ type Nav = { page: string; seed: number; os: DesignPlatform };
 
 const GUIDE_IDS: readonly string[] = GUIDES.map((g) => g.id);
 
-const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: number; os: DesignPlatform; go: (to: string) => void; push: (next: Nav, replace?: boolean) => void; scroller: RefObject<ComponentRef<typeof ScrollView> | null> }) => {
+const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: number; os: DesignPlatform; go: (to: string) => void; push: (next: Nav, replace?: boolean) => void; scroller: RefObject<Scroller | null> }) => {
   const { theme, C } = useSite();
   const { page: pageWidth } = usePageWidth();
   const docs = page.startsWith('docs/') ? page.slice(5) : null;
@@ -95,12 +99,15 @@ const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: 
   const line = theme.system.border.width;
   const bar = { width: '100%', maxWidth: pageWidth, alignSelf: 'center', paddingHorizontal: theme.ui.space.gutter, paddingVertical: theme.ui.space.inset, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: theme.ui.space.stack } as const;
   const guide = docs !== null && GUIDE_IDS.includes(docs);
+  const { y, progress, onScroll } = usePageScroll();
 
   return (
-    <ScrollView ref={scroller} style={{ flex: 1, backgroundColor: C.bg }} stickyHeaderIndices={[0]}>
+    <Animated.ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} stickyHeaderIndices={[0]}>
       {/* Stays on top as the page scrolls; on the web the page shows through, blurred (glass). */}
       <View role="banner" style={[{ borderBottomWidth: line, borderBottomColor: C.border, backgroundColor: web ? `${C.bg}d9` : C.bg, zIndex: 10 }, web ? ({ backdropFilter: 'saturate(1.4) blur(14px)', WebkitBackdropFilter: 'saturate(1.4) blur(14px)' } as object) : null]}>
+        <ScrollShade y={y} color={C.text} />
         <SkySweep />
+        <ScrollProgress progress={progress} color={C.accent} height={Math.max(2, line * 2)} />
         <View style={bar}>
           {/* Wraps on a phone, so the chips never run past the screen edge. */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.ui.space.inset, flexShrink: 1, maxWidth: '100%' }}>
@@ -118,7 +125,7 @@ const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: 
           </View>
         </View>
       </View>
-      {docs !== null ? <Docs page={docs} go={go} seed={seed} /> : <Landing go={go} seed={seed} />}
+      <PageIn key={docs ?? 'home'}>{docs !== null ? <Docs page={docs} go={go} seed={seed} /> : <Landing go={go} seed={seed} />}</PageIn>
       <View style={{ borderTopWidth: line, borderTopColor: C.border, marginTop: theme.ui.space.section }}>
         <View style={bar}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.ui.space.inset, flexShrink: 1, minWidth: 0 }}>
@@ -129,7 +136,7 @@ const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: 
           <Link role="caption" label="Source on GitHub" onPress={() => openUrl(SOURCE_URL)} />
         </View>
       </View>
-    </ScrollView>
+    </Animated.ScrollView>
   );
 };
 

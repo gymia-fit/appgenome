@@ -21,7 +21,8 @@ import type { Theme } from '../runtime/theme';
 import { Showcase } from './Showcase';
 import { MiniApp, PREVIEW_EMS } from './MiniApp';
 import { FixIt } from './FixIt';
-import { Aurora, DeviceFrame, Particles, Reveal } from './Decor';
+import { Aurora, DeviceFrame, Particles } from './Decor';
+import { Enter, Lift, Reveal } from './motion';
 import { HowBento, LogoMarquee } from './Story';
 
 /** An example card's narrowest width. */
@@ -58,25 +59,32 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
         <Particles />
         <Section>
           <View style={[{ gap: sp.section }, wide && { flexDirection: 'row', alignItems: 'center' }]}>
-            <Reveal style={{ flex: 1, gap: sp.gutter }}>
-              <Eyebrow>Open source · React Native and Expo</Eyebrow>
-              <H level={1}>Your logo in.{'\n'}Your app design out.</H>
-              <T role="body" muted style={{ maxWidth: measure }}>
-                Give App Genome a brand. It designs the whole app for it: colours, type, layout and the look of every component. Same brand, same app, every time.
-              </T>
-              <View style={{ flexDirection: 'row', gap: sp.stack, flexWrap: 'wrap' }}>
+            {/* Each line arrives a beat after the one above it (Reanimated FadeInDown). */}
+            <View style={{ flex: 1, gap: sp.gutter }}>
+              <Enter step={0}>
+                <Eyebrow>Open source · React Native and Expo</Eyebrow>
+              </Enter>
+              <Enter step={1}>
+                <H level={1}>Your logo in.{'\n'}Your app design out.</H>
+              </Enter>
+              <Enter step={2}>
+                <T role="body" muted style={{ maxWidth: measure }}>
+                  Give App Genome a brand. It designs the whole app for it: colours, type, layout and the look of every component. Same brand, same app, every time.
+                </T>
+              </Enter>
+              <Enter step={3} style={{ flexDirection: 'row', gap: sp.stack, flexWrap: 'wrap' }}>
                 <Btn kind="primary" label="Try it" onPress={() => go('#try')} />
                 <Btn label="Read the docs" onPress={() => go('docs/introduction')} />
-              </View>
-            </Reveal>
-            <Reveal delay={120} style={{ alignItems: 'center', gap: sp.stack }}>
+              </Enter>
+            </View>
+            <Enter step={2} style={{ alignItems: 'center', gap: sp.stack }}>
               <DeviceFrame>
                 <Themed spec={hero} width={em * PREVIEW_EMS}>
                   <MiniApp />
                 </Themed>
               </DeviceFrame>
               <T role="micro" faint>This site is designed by it too. Press Remix at the top.</T>
-            </Reveal>
+            </Enter>
           </View>
         </Section>
       </View>
@@ -130,12 +138,14 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
         <Row gap="stack" style={{ flexWrap: 'wrap', alignItems: 'stretch' }}>
           {EXAMPLES.map((x, i) => (
             <Reveal key={x.id} delay={i * 90} style={{ flex: 1, minWidth: em * CARD_EMS }}>
-              <Panel style={{ flex: 1 }}>
-                <Eyebrow>{x.kind}</Eyebrow>
-                <H level={3}>{x.title}</H>
-                <T muted>{x.blurb}</T>
-                <Btn label={`Open the ${x.short}`} onPress={() => openApp(x.id, os)} />
-              </Panel>
+              <Lift style={{ flex: 1 }}>
+                <Panel style={{ flex: 1 }}>
+                  <Eyebrow>{x.kind}</Eyebrow>
+                  <H level={3}>{x.title}</H>
+                  <T muted>{x.blurb}</T>
+                  <Btn label={`Open the ${x.short}`} onPress={() => openApp(x.id, os)} />
+                </Panel>
+              </Lift>
             </Reveal>
           ))}
         </Row>
