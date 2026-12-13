@@ -1,0 +1,55 @@
+{
+  "brandJson": {
+    "name": "Penny",
+    "tagline": "Money, calmly.",
+    "primary": "#0f8b8d",
+    "scheme": "light",
+    "vector": {
+      "energy": 0.35,
+      "calm": 0.75,
+      "warmth": 0.4,
+      "minimalism": 0.7,
+      "density": 0.5,
+      "community": 0.25,
+      "premium": 0.75,
+      "playfulness": 0.2
+    },
+    "font": "luxe"
+  },
+  "font": {
+    "id": "luxe",
+    "label": "DM Serif Display + Inter",
+    "display": {
+      "family": "dm-serif-display",
+      "weight": "400",
+      "uppercase": false,
+      "letterSpacing": -0.2
+    },
+    "body": {
+      "family": "inter"
+    }
+  },
+  "logoTones": {
+    "primary": "#0f8b8d",
+    "second": "#539bc5",
+    "mix": "#10687a",
+    "light": "#55bdbf",
+    "dark": "#01585a"
+  },
+  "colors": {
+    "bg": "#f3f8f8",
+    "surface": "#ffffff",
+    "surfaceAlt": "#e6eded",
+    "border": "#cedada",
+    "text": "#111717",
+    "textMuted": "#585f5f",
+    "accent": "#0f8b8d",
+    "onAccent": "#0d1313",
+    "accentSoft": "#a7f9fa",
+    "accentText": "#037476",
+    "success": "#02823b",
+    "danger": "#cf3640",
+    "secondary": "#0f8b8d"
+  },
+  "scheme": "light"
+}

@@ -52,3 +52,10 @@ describe('site logo', () => {
     // Twelve whole-library shuffles: seconds alone, longer when every test file runs at once.
   }, 30_000);
 });
+
+describe('the AI test page', () => {
+  it('shows the prompt the models were given, word for word', async () => {
+    const { PENNY } = await import('../src/site/ai-test');
+    expect(PENNY.prompt).toBe(readFileSync(join(__dirname, '..', 'experiments', 'penny', 'PROMPT.md'), 'utf8').trimEnd());
+  });
+});

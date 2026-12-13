@@ -20,7 +20,7 @@ const SIZES = [
   { name: 'desktop', width: 1280, height: 900 },
 ] as const;
 // Remixed looks too (&seed=): a colour pair that holds on the site's own brand can fail on another.
-const ROUTES = ['/', '/?p=docs/introduction', '/?p=docs/installation', '/?p=docs/rules', '/?seed=4', '/?p=docs/installation&seed=4', '/?p=docs/introduction&seed=5', '/?p=docs/installation&seed=7', '/?app=todo', '/?app=shop', '/?app=todo&os=android', '/?app=shop&os=ios', '/?os=ios', '/?os=android', ...(process.env.ROUTES?.split(',') ?? [])];
+const ROUTES = ['/', '/?p=docs/introduction', '/?p=docs/installation', '/?p=docs/rules', '/?p=docs/ai-test', '/?seed=4', '/?p=docs/installation&seed=4', '/?p=docs/introduction&seed=5', '/?p=docs/installation&seed=7', '/?app=todo', '/?app=shop', '/?app=todo&os=android', '/?app=shop&os=ios', '/?os=ios', '/?os=android', ...(process.env.ROUTES?.split(',') ?? [])];
 const PAGES = Number(process.env.PAGES ?? 12);
 
 const scrollBy = async (page: Page, dy: number): Promise<boolean> =>
