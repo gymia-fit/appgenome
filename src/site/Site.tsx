@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
-import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Dices } from 'lucide-react-native';
 import { Tap } from '../archetypes/ui/primitives';
@@ -22,8 +22,8 @@ type Scroller = ComponentRef<typeof Animated.ScrollView>;
 const SOURCE_URL = 'https://github.com/gymia-fit/appgenome';
 const web = Platform.OS === 'web' && typeof window !== 'undefined';
 /**
- * Under this width (in ems of body text) the header is one row: the mark, the links
- * (scrolling sideways when they do not fit) and Remix as a glyph. Two wrapped rows
+ * Under this width (in ems of body text) the header is one row: the mark, the two
+ * main sections and Remix as a glyph; nothing in it scrolls. Two wrapped rows
  * covered a quarter of a phone screen (rule bar-height).
  */
 const ONE_ROW_EMS = 40;
@@ -114,12 +114,14 @@ const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: 
     </Pressable>
   );
   const remix = <RemixChip seed={seed} compact={narrow} onPress={() => push({ page, seed: seed + 1, os }, true)} />;
+  // On a phone the bar keeps the two sections people move between; "Try it" is the hero's
+  // first button and GitHub is in the footer, so the row fits without scrolling (rule bar-scroll).
   const links = (
     <>
-      <Link label="Try it" onPress={() => go('#try')} />
+      {narrow ? null : <Link label="Try it" onPress={() => go('#try')} />}
       <Link label="Docs" active={guide} onPress={() => go('docs/introduction')} />
       <Link label="Components" active={docs !== null && !guide} onPress={() => go('docs/button')} />
-      <Link label="GitHub ↗" onPress={() => openUrl(SOURCE_URL)} />
+      {narrow ? null : <Link label="GitHub ↗" onPress={() => openUrl(SOURCE_URL)} />}
     </>
   );
 
@@ -131,12 +133,10 @@ const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: 
         <SkySweep />
         <ScrollProgress progress={progress} color={C.accent} height={Math.max(2, line * 2)} />
         {narrow ? (
-          // One row on a phone: the mark, the links (sideways if they do not fit), Remix as a glyph.
+          // One row on a phone, never scrolling sideways: the mark, the main sections, Remix as a glyph.
           <View style={[bar, { flexWrap: 'nowrap', paddingVertical: theme.ui.space.tight, gap: theme.ui.space.inline }]}>
             {home}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', columnGap: theme.ui.space.inset }}>
-              {links}
-            </ScrollView>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', columnGap: theme.ui.space.inset }}>{links}</View>
             {remix}
           </View>
         ) : (

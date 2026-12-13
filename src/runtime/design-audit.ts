@@ -759,6 +759,19 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     }
   }
 
+  // Nothing in a top bar scrolls sideways: links past the edge are invisible and the first can rest cut.
+  if (on('bar-scroll')) {
+    const BAR = 'header,[role=banner],[data-ag-bar="top"]';
+    for (const bar of Array.from(root.querySelectorAll(BAR)).filter((b) => !b.parentElement?.closest(BAR))) {
+      if (outside(bar) || !visible(bar) || silenced(bar, 'bar-scroll')) continue;
+      const scroller = [bar, ...Array.from(bar.querySelectorAll('*'))].find((n) => {
+        const cs = getComputedStyle(n);
+        return cs.overflowX === 'auto' || cs.overflowX === 'scroll';
+      });
+      if (scroller) add('bar-scroll', scroller, `The top bar scrolls sideways${label(scroller) ? `: ${q(label(scroller))}` : ''}`, label(scroller));
+    }
+  }
+
   // A bar that stays on screen costs its height on every screen: at most a share of the
   // viewport, and on a phone no more than an app bar plus one row of tabs.
   if (on('bar-height')) {
