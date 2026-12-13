@@ -119,7 +119,8 @@ export const TopBar = ({ leading, title, trailing }: { leading?: ReactNode; titl
       <BarContext.Provider value>
         {leading}
         {inBar}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.tight }}>{trailing}</View>
+        {/* Actions always sit at the trailing edge (HIG, M3), even when nothing leads the bar. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.tight, marginLeft: 'auto' }}>{trailing}</View>
       </BarContext.Provider>
     </View>
   );

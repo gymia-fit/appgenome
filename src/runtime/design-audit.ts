@@ -553,6 +553,131 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     add('one-primary', kept[maxPrimary]!, `${kept.length} main buttons ${where}: ${names.map(q).join(', ')}`, names.join(' / '));
   }
 
+  // Two main buttons in one row: a group needs one clear choice (Carbon, Atlassian, GOV.UK).
+  if (on('adjacent-primary')) {
+    const near = P('adjacent-primary', 'gap', 96);
+    const mains = Array.from(root.querySelectorAll('[data-kind="primary"]')).filter((el) => !outside(el) && visible(el) && !silenced(el, 'adjacent-primary'));
+    const rects = mains.map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width * r.height > 0);
+    for (let i = 0; i < rects.length; i++)
+      for (let j = i + 1; j < rects.length; j++) {
+        // Only within one screen: previews of other brands side by side are separate apps.
+        const SCOPE = '[aria-modal="true"],[role=dialog],[role=alertdialog],[data-design-scope]';
+        if (rects[i]!.el.closest(SCOPE) !== rects[j]!.el.closest(SCOPE)) continue;
+        const a = rects[i]!.r;
+        const b = rects[j]!.r;
+        const rowOverlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        const gapX = Math.max(a.left, b.left) - Math.min(a.right, b.right);
+        const colOverlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const gapY = Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom);
+        // Beside each other in a row, or stacked straight on top of each other in a button column.
+        if ((rowOverlap > Math.min(a.height, b.height) / 2 && gapX < near) || (colOverlap > Math.min(a.width, b.width) / 2 && gapY >= 0 && gapY < near / 3))
+          add('adjacent-primary', rects[j]!.el, `${q(label(rects[i]!.el))} and ${q(label(rects[j]!.el))} are both main buttons, side by side`, `${label(rects[i]!.el)} / ${label(rects[j]!.el)}`);
+      }
+  }
+
+  // Two banners or hero blocks straight on top of each other.
+  if (on('stacked-banners')) {
+    const near = P('stacked-banners', 'gap', 48);
+    const blocks = Array.from(root.querySelectorAll('[data-ag-block]'))
+      // An empty marker (PhotoHero's overlay) stands for the block it covers.
+      .map((el) => (el.childElementCount === 0 && el.parentElement ? el.parentElement : el))
+      .filter((el) => !outside(el) && visible(el) && !silenced(el, 'stacked-banners'))
+      .map((el) => ({ el, r: el.getBoundingClientRect() }))
+      .filter(({ r }) => r.width * r.height > 0)
+      .sort((x, y) => x.r.top - y.r.top);
+    for (let i = 1; i < blocks.length; i++) {
+      const a = blocks[i - 1]!.r;
+      const b = blocks[i]!.r;
+      const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const gap = b.top - a.bottom;
+      if (across > Math.min(a.width, b.width) / 2 && gap > -1 && gap < near) add('stacked-banners', blocks[i]!.el, `${q(label(blocks[i]!.el) || 'A banner')} sits straight under ${q(label(blocks[i - 1]!.el) || 'another banner')}`, `${label(blocks[i - 1]!.el)} / ${label(blocks[i]!.el)}`);
+    }
+  }
+
+  // Leading tiles in neighbouring list rows must not touch.
+  if (on('list-leading-gap')) {
+    const min = P('list-leading-gap', 'min', 4);
+    const leads = Array.from(root.querySelectorAll('[data-ag-lead]')).filter((el) => !outside(el) && visible(el) && !silenced(el, 'list-leading-gap'));
+    // The visual itself: the slot's first child (the slot carries the inset that keeps the rows apart).
+    const boxes = leads.map((el) => ({ el, r: (el.firstElementChild ?? el).getBoundingClientRect() })).filter(({ r }) => r.height > 0).sort((x, y) => x.r.top - y.r.top);
+    for (let i = 1; i < boxes.length; i++) {
+      const a = boxes[i - 1]!.r;
+      const b = boxes[i]!.r;
+      const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const gap = b.top - a.bottom;
+      if (across > 0 && gap >= -1 && gap < min) add('list-leading-gap', boxes[i]!.el, `List icons ${Math.max(0, Math.round(gap))}px apart, under ${min}px`, `leading gap ${Math.round(gap)}px`);
+    }
+  }
+
+  // Navigation: where you are is marked, announced, and unlike the menu's titles and the other level's mark.
+  const NAV = '[role=navigation],nav,[role=banner],header,[role=tablist]';
+  const currents = Array.from(root.querySelectorAll('[aria-current]:not([aria-current="false"])')).filter((el) => !outside(el) && visible(el));
+  if (on('nav-current-marked')) {
+    const byNav = new Map<Element, Element[]>();
+    for (const el of currents) {
+      const nav = el.parentElement?.closest(NAV);
+      if (nav) byNav.set(nav, [...(byNav.get(nav) ?? []), el]);
+    }
+    for (const [nav, els] of byNav) if (els.length > 1 && !silenced(nav, 'nav-current-marked')) add('nav-current-marked', els[1]!, `${els.length} items marked current in ${q(nav.getAttribute('aria-label') ?? 'one menu')}`, els.map(label).join(' / '));
+  }
+  /** The text inside an element that carries its look (the deepest node with text). */
+  const textOf = (el: Element): Element => {
+    for (const n of Array.from(el.querySelectorAll('*'))) if (n.childElementCount === 0 && (n.textContent ?? '').trim()) return n;
+    return el;
+  };
+  const opaqueBg = (el: Element): boolean => {
+    for (const n of [el, ...Array.from(el.querySelectorAll('*'))]) {
+      const r = n.getBoundingClientRect();
+      const t = textOf(el).getBoundingClientRect();
+      // A fill that sits behind the label: as wide as it at least.
+      const bg = getComputedStyle(n).backgroundColor;
+      const m = /rgba?\(([^)]+)\)/.exec(bg);
+      const alpha = m ? Number(m[1]!.split(',')[3] ?? 1) : 0;
+      if (alpha > 0.1 && r.width >= t.width && r.height >= t.height) return true;
+    }
+    return false;
+  };
+  if (on('nav-title-like-current')) {
+    for (const cur of currents) {
+      const nav = cur.closest('[role=navigation],nav');
+      if (!nav || silenced(nav, 'nav-title-like-current')) continue;
+      if (opaqueBg(cur)) continue;
+      const ct = getComputedStyle(textOf(cur));
+      const titles = Array.from(nav.querySelectorAll('*')).filter((n) => n.childElementCount === 0 && (n.textContent ?? '').trim() && !n.closest('a,button,[role=link],[role=button],[role=tab],[aria-current]') && visible(n));
+      const twin = titles.find((t) => {
+        const ts = getComputedStyle(t);
+        const ratio = parseFloat(ts.fontSize) / parseFloat(ct.fontSize);
+        return ts.color === ct.color && Math.abs(Number(ts.fontWeight) - Number(ct.fontWeight)) < 200 && ratio > 0.88 && ratio < 1.2 && ts.textTransform === ct.textTransform;
+      });
+      if (twin) add('nav-title-like-current', cur, `The current page ${q(label(cur))} looks like the group title ${q((twin.textContent ?? '').trim())}`, `${label(cur)} ~ ${(twin.textContent ?? '').trim()}`);
+    }
+  }
+  if (on('nav-levels-same-mark')) {
+    const levels = new Map<Element, Element>();
+    for (const cur of currents) {
+      const nav = cur.parentElement?.closest(NAV);
+      if (nav && !levels.has(nav)) levels.set(nav, cur);
+    }
+    const filled = [...levels.entries()].filter(([nav, cur]) => !silenced(nav, 'nav-levels-same-mark') && opaqueBg(cur));
+    if (filled.length > 1) add('nav-levels-same-mark', filled[1]![1], `${filled.map(([, c]) => q(label(c))).join(' and ')} are both marked with a fill, in two levels of navigation`, filled.map(([, c]) => label(c)).join(' / '));
+  }
+
+  // Top bar: actions at the trailing edge; the leading edge is for back, menu or the app's mark.
+  if (on('bar-actions-trailing')) {
+    for (const bar of Array.from(root.querySelectorAll('[data-ag-bar="top"]'))) {
+      if (outside(bar) || !visible(bar) || silenced(bar, 'bar-actions-trailing')) continue;
+      const br = bar.getBoundingClientRect();
+      const LEADING = /back|menu|close|cancel|navigation|home|done/i;
+      for (const b of Array.from(bar.querySelectorAll('button,[role=button]'))) {
+        if (b.parentElement?.closest('button,[role=button]')) continue;
+        const r = b.getBoundingClientRect();
+        const name = b.getAttribute('aria-label') ?? label(b);
+        if (r.width * r.height === 0 || LEADING.test(name)) continue;
+        if (r.right <= br.left + br.width / 3) add('bar-actions-trailing', b, `${q(name)} sits at the leading edge of the top bar`, `${name} leading`);
+      }
+    }
+  }
+
   // A header or toolbar holds a few things to press, not a control panel.
   const maxInBar = P('crowded-bar', 'max', 7);
   const PRESSABLE = 'a[href],button,[role=button],[role=link],[role=tab],[role=radio],[role=switch],[role=checkbox],[role=menuitem]';

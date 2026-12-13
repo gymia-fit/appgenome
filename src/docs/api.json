@@ -2342,7 +2342,6 @@
         "required": false
       }
     ],
-    "description": "One list row: leading visual, title + subtitle, trailing value, chevron when it\ngoes somewhere. Genes: divider (inset under the text, full width, or none) and\ntrailing (chevron or none).",
     "source": "src/archetypes/ui/kit.tsx"
   },
   "ScreenTitle": {

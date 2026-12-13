@@ -119,7 +119,7 @@ describe('Button marks its kind on the web', () => {
 
 describe('DesignCheck overlay', () => {
   it('shows a pill, opens a panel with the finding and its fix, outlines the element, closes on Escape', async () => {
-    document.body.innerHTML = `<div id="app">${primary('Save', '0 0 200 48')}${primary('Publish', '0 60 200 48')}</div>`;
+    document.body.innerHTML = `<div id="app">${primary('Save', '0 0 200 48')}${primary('Publish', '0 200 200 48')}</div>`;
     const { el, root } = await mount(<DesignCheck delay={5} resolved={noTapTarget} />);
     await settle(120);
     const pill = Array.from(el.querySelectorAll('button')).find((b) => /error/.test(b.textContent ?? ''));
@@ -135,7 +135,7 @@ describe('DesignCheck overlay', () => {
     const show = Array.from(panel!.querySelectorAll('button')).find((b) => b.textContent === 'Show');
     await act(async () => show!.click());
     const box = Array.from(el.querySelectorAll<HTMLElement>('[data-design-check][aria-hidden]')).find((n) => n.style.position === 'fixed');
-    expect(box?.style.top).toBe('58px');
+    expect(box?.style.top).toBe('198px');
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
@@ -190,5 +190,44 @@ describe('native: the tree registry', () => {
     registry.add(null, 'B');
     await new Promise((r) => setTimeout(r, 10));
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+const ruleFindings = (id: string): DesignFinding[] => auditDom(document, { rules: DESIGN_RULES, resolved: noTapTarget }).filter((f) => f.rule === id);
+
+describe('auditDom: layout and navigation patterns', () => {
+  it('adjacent-primary: two main buttons side by side, not when far apart', () => {
+    document.body.innerHTML = `<div>${primary('Save', '0 0 120 48')}${primary('Publish', '132 0 120 48')}</div>`;
+    expect(ruleFindings('adjacent-primary')).toHaveLength(1);
+    document.body.innerHTML = `<div>${primary('Save', '0 0 120 48')}${primary('Publish', '0 400 120 48')}</div>`;
+    expect(ruleFindings('adjacent-primary')).toHaveLength(0);
+  });
+
+  it('stacked-banners: a banner straight under another', () => {
+    document.body.innerHTML = `<div><div data-ag-block="banner" aria-label="Sale" style="opacity:1" data-r="0 0 300 80"><span>Sale</span></div><div data-ag-block="banner" aria-label="News" style="opacity:1" data-r="0 92 300 80"><span>News</span></div></div>`;
+    expect(ruleFindings('stacked-banners')).toHaveLength(1);
+    document.body.innerHTML = `<div><div data-ag-block="banner" style="opacity:1" data-r="0 0 300 80"><span>Sale</span></div><p style="opacity:1" data-r="0 92 300 200">Body</p><div data-ag-block="banner" style="opacity:1" data-r="0 400 300 80"><span>News</span></div></div>`;
+    expect(ruleFindings('stacked-banners')).toHaveLength(0);
+  });
+
+  it('list-leading-gap: tiles that touch across rows', () => {
+    const row = (y: number) => `<div data-ag-lead="row" style="opacity:1" data-r="0 ${y} 60 60"><div style="opacity:1" data-r="0 ${y} 60 60"><span>i</span></div></div>`;
+    document.body.innerHTML = `<div>${row(0)}${row(60)}</div>`;
+    expect(ruleFindings('list-leading-gap')).toHaveLength(1);
+    const padded = (y: number) => `<div data-ag-lead="row" style="opacity:1" data-r="0 ${y} 60 68"><div style="opacity:1" data-r="0 ${y + 4} 60 60"><span>i</span></div></div>`;
+    document.body.innerHTML = `<div>${padded(0)}${padded(68)}</div>`;
+    expect(ruleFindings('list-leading-gap')).toHaveLength(0);
+  });
+
+  it('nav-current-marked: one current item per menu', () => {
+    document.body.innerHTML = `<nav aria-label="Docs"><a href="#a" aria-current="page" style="opacity:1" data-r="0 0 100 40">A</a><a href="#b" aria-current="page" style="opacity:1" data-r="0 40 100 40">B</a></nav>`;
+    expect(ruleFindings('nav-current-marked')).toHaveLength(1);
+  });
+
+  it('bar-actions-trailing: an action at the leading edge of the top bar', () => {
+    document.body.innerHTML = `<div data-ag-bar="top" style="opacity:1" data-r="0 0 390 56"><div role="button" aria-label="Search" style="opacity:1" data-r="16 6 44 44"><span>S</span></div></div>`;
+    expect(ruleFindings('bar-actions-trailing')).toHaveLength(1);
+    document.body.innerHTML = `<div data-ag-bar="top" style="opacity:1" data-r="0 0 390 56"><div role="button" aria-label="Back" style="opacity:1" data-r="16 6 44 44"><span>B</span></div><div role="button" aria-label="Search" style="opacity:1" data-r="330 6 44 44"><span>S</span></div></div>`;
+    expect(ruleFindings('bar-actions-trailing')).toHaveLength(0);
   });
 });

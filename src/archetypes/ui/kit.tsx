@@ -338,7 +338,9 @@ export const Pressy = ({
       onPressOut={() => to(0)}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
-      aria-selected={accessibilityState?.selected}
+      // A link marks the page you are on with aria-current (MDN); tabs and choices use aria-selected.
+      aria-selected={accessibilityRole === 'link' ? undefined : accessibilityState?.selected}
+      aria-current={accessibilityRole === 'link' && accessibilityState?.selected ? 'page' : undefined}
       aria-pressed={accessibilityState?.pressed}
       aria-checked={accessibilityState?.checked}
       style={[feedback.style, outer]}
@@ -470,6 +472,11 @@ export const SectionHeader = ({ title, action, onAction }: { title: string; acti
  * goes somewhere. Genes: divider (inset under the text, full width, or none) and
  * trailing (chevron or none).
  */
+/** react-native-web writes dataSet as data-*: the design check finds a row's leading visual (rule list-leading-gap). */
+const LEAD_DATA = { dataSet: { agLead: 'row' } } as const;
+/** Marks a hero or banner block for the design check (rule stacked-banners). */
+const HERO_DATA = { dataSet: { agBlock: 'hero' } } as const;
+
 export const ListRow = ({
   leading,
   leadingControl,
@@ -512,7 +519,8 @@ export const ListRow = ({
         borderColor: theme.colors.border,
       }}
     >
-      {leading}
+      {/* The leading visual keeps a tight inset above and below, so tiles in neighbouring rows never touch (rule list-leading-gap). */}
+      {leading ? <View {...LEAD_DATA} style={{ paddingVertical: theme.ui.space.tight }}>{leading}</View> : null}
       {/* Inset divider starts under the text, not under the leading visual (iOS list style). */}
       <View
         style={{
@@ -665,6 +673,7 @@ export const PhotoHero = ({
         backgroundColor: theme.colors.surfaceAlt,
       }}
     >
+      <View {...HERO_DATA} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       {/* The backdrop of the hero's own words (its label says what it is): decoration (rule image-alt). */}
       <Image source={photo} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors aria-hidden />
       <Scrim band={g.scrim === 'band'} />

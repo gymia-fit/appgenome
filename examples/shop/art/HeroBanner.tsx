@@ -20,6 +20,8 @@ export const HeroBanner = ({ eyebrow, title, body, products, cta, onPress }: { e
   const { accentSoft, surface, accent, text } = theme.colors;
   return (
     <View
+      // The design check counts it as a hero block (rule stacked-banners).
+      {...{ dataSet: { agBlock: 'hero' } }}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{
         borderRadius: theme.shape.surface,

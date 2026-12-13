@@ -20,8 +20,8 @@ const RootBar = ({ brandName, onSearch }: { brandName: string | null; onSearch: 
   const { inBar } = useMainAction();
   return (
     <TopBar
-      leading={brandName ? <Brandmark name={brandName} /> : undefined}
-      title={brandName ? undefined : 'My tasks'}
+      // The app's name is its mark, not a screen title: each screen has its own (ScreenTitle), so the bar never adds a second one.
+      leading={<Brandmark name={brandName ?? 'My tasks'} />}
       trailing={
         <>
           <IconButton icon="search" label="Search" onPress={onSearch} />

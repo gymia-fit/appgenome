@@ -653,7 +653,7 @@ export const Banner = ({ tone = 'info', title, body, action, onAction }: { tone?
         ? { ...theme.surface(1), borderLeftWidth: theme.ui.track.thin, borderLeftColor: color }
         : { borderWidth: theme.ui.track.line / 2, borderColor: color };
   return (
-    <View accessibilityRole={tone === 'danger' ? 'alert' : undefined} style={[{ flexDirection: 'row', gap: theme.ui.space.stack, padding: theme.ui.space.inset, borderRadius: theme.shape.surface, alignItems: 'flex-start' }, frame]}>
+    <View {...BANNER_DATA} accessibilityRole={tone === 'danger' ? 'alert' : undefined} style={[{ flexDirection: 'row', gap: theme.ui.space.stack, padding: theme.ui.space.inset, borderRadius: theme.shape.surface, alignItems: 'flex-start' }, frame]}>
       <Icon name={tone} size="md" color={color} />
       <View style={{ flex: 1, gap: theme.ui.space.tight }}>
         <Txt variant="headline">{title}</Txt>
@@ -674,6 +674,9 @@ const SWIPE_AWAY = 72;
 const SWIPE_FLING = 0.6;
 const SWIPE_OUT = 420;
 const SWIPE_OUT_MS = 160;
+
+/** Marks a banner for the design check (rule stacked-banners); react-native-web writes it as data-ag-block. */
+const BANNER_DATA = { dataSet: { agBlock: 'banner' } } as const;
 
 /** What a message reports: plain news, something done, or something that went wrong. */
 export type SnackbarTone = 'info' | 'success' | 'danger';
