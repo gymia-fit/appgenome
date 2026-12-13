@@ -77,6 +77,12 @@ describe('auditDom with the app rules', () => {
     }
   });
 
+  it('flags a top bar that scrolls sideways', () => {
+    const bar = (inner: string) => `<div role="banner" data-r="0 0 390 52"><a href="#">Home</a>${inner}</div>`;
+    expect(audit(bar('<div style="overflow-x:auto"><a href="#">Try it</a><a href="#">Docs</a></div>'), ALL, 'bar-scroll')).toHaveLength(1);
+    expect(audit(bar('<div><a href="#">Docs</a><a href="#">Components</a></div>'), ALL, 'bar-scroll')).toEqual([]);
+  });
+
   it('without rules it runs only the original layout rules, as before', () => {
     expect(audit('<div role="button"></div>', null, 'a11y-name')).toEqual([]);
     expect(audit('<div role="button"></div>', ALL, 'a11y-name')).toHaveLength(1);

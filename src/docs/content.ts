@@ -14,6 +14,20 @@ export type ComponentDoc = {
 };
 
 export const COMPONENT_DOCS: Readonly<Record<string, ComponentDoc>> = {
+  zoom: {
+    exports: ['ZoomView'],
+    summary: 'A drawing larger than the screen (a graph, a map, a plan) shown whole and zoomed the way phones do it: fitted to the width at first, pinch or double-tap to zoom, one finger pans once zoomed. Never put such a drawing in a sideways scroller.',
+    usage: `import { Card, Txt, ZoomView } from 'appgenome';
+
+export const Example = () => (
+  <ZoomView width={900} height={400} label="the floor plan">
+    <Card>
+      <Txt>Studio A</Txt>
+    </Card>
+  </ZoomView>
+);`,
+    a11y: 'Zoom in, zoom out and show-all buttons do with one pointer what a pinch does (WCAG 2.5.1); each is labelled with what it zooms.',
+  },
   surface: {
     exports: ['Card'],
     summary: 'The base every grouped block sits on. Whether it is outlined, tonal, raised or flat, and its corner, come from the brand.',

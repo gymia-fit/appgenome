@@ -5,3 +5,4 @@
 - Design values come from the theme (`useTheme()`), never literals; `tests/no-literals.test.ts` and the app build check this.
 - Generated files (`*.generated.ts`, `*.registry.tsx`, `*.manifest.json`, `src/docs/*.json`) are rebuilt by scripts; change their sources instead.
 - AI-written variants stay `reviewed: false` until a person reviews them.
+- AI agents building apps with the library: load the skill in `skills/appgenome` (SKILL.md + generated references; `npm run skill` rebuilds it).

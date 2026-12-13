@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ComponentPreview } from '../archetypes/previews';
 import { COMPONENTS, GENE_GROUPS } from '../engine/components';
+import { AiTest } from './AiTest';
 import { openReason, PLATFORM_CONVENTIONS, PLATFORM_LABEL, PLATFORM_OPEN, PLATFORM_RULES, PLATFORMS, platformOptions, platformRuleFor, type DesignPlatform } from '../engine/platform';
 import { genomeFor, specFor } from '../engine/platform-spec';
 import { COMPONENT_DOCS, SETUP } from '../docs/content';
@@ -31,9 +32,10 @@ export const GUIDES = [
   { id: 'variants', label: 'Variants', group: 'design' },
   { id: 'theming', label: 'Tokens', group: 'design' },
   { id: 'rules', label: 'Design rules', group: 'design' },
+  { id: 'ai-test', label: 'AI test', group: 'proof' },
 ] as const;
 
-const GROUP_LABEL = { start: 'Start here', design: 'How the design works' } as const;
+const GROUP_LABEL = { start: 'Start here', design: 'How the design works', proof: 'Proof' } as const;
 const LEVEL_LABEL = { atom: 'Basic components', molecule: 'Combined components', organism: 'Big components' } as const;
 
 const SOURCE = 'https://github.com/gymia-fit/appgenome/blob/main/';
@@ -58,7 +60,7 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
         value={page}
         onChange={(id) => go(`docs/${id}`)}
         groups={[
-          ...(['start', 'design'] as const).map((group) => ({ title: GROUP_LABEL[group], items: GUIDES.filter((g) => g.group === group).map((g) => ({ id: g.id, label: g.label })) })),
+          ...(['start', 'design', 'proof'] as const).map((group) => ({ title: GROUP_LABEL[group], items: GUIDES.filter((g) => g.group === group).map((g) => ({ id: g.id, label: g.label })) })),
           ...(['atom', 'molecule', 'organism'] as const).map((level) => ({ title: LEVEL_LABEL[level], items: COMPONENTS.filter((c) => c.level === level).map((c) => ({ id: c.id, label: c.label })) })),
         ]}
       />
@@ -76,6 +78,7 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
         {page === 'variants' ? <VariantsGuide seed={seed} /> : null}
         {page === 'theming' ? <Theming /> : null}
         {page === 'rules' ? <Rules /> : null}
+        {page === 'ai-test' ? <AiTest /> : null}
         {COMPONENT_DOCS[page] ? <ComponentPage id={page} seed={seed} /> : null}
         <View style={s.pager}>
           {prev ? <Link label={`← ${title(prev)}`} onPress={() => go(`docs/${prev}`)} /> : <View />}

@@ -79,7 +79,7 @@ export const RUNTIME_RULES = {
     source: 'https://www.w3.org/WAI/WCAG22/Understanding/reflow.html; https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures.html',
     severity: 'error',
     where: ['dom'],
-    params: { ratio: { default: 1.5, min: 1.1, max: 4 } },
+    params: { ratio: { default: 1.1, min: 1.05, max: 4 } },
     related: ['nested-scroll', 'clipped'],
   },
   'zoom-locked': {
@@ -236,6 +236,16 @@ export const RUNTIME_RULES = {
       compactWidth: { default: 600, min: 360, max: 1024 },
     },
     related: ['crowded-bar'],
+  },
+  'bar-scroll': {
+    category: 'navigation',
+    title: 'A top bar that scrolls sideways',
+    why: 'Links in a sideways scroller are hidden past the edge with nothing to say they are there, and the bar can rest scrolled so its first link is cut. A bar is read in one glance; everything in it is visible.',
+    fix: 'Keep what fits on the narrowest screen (the brand mark and the main sections) and move the rest to the page itself or the footer. Never put a scroller in the bar.',
+    source: 'https://www.nngroup.com/articles/hamburger-menus/; https://m3.material.io/components/top-app-bar/guidelines',
+    severity: 'error',
+    where: ['dom'],
+    related: ['bar-height', 'crowded-bar'],
   },
   'bar-filled-action': {
     category: 'navigation',

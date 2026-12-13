@@ -184,11 +184,26 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     (el) => !outside(el) && visible(el) && Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim().length > 0) && onTop(el),
   ) as HTMLElement[];
 
+  // The width the text needs on one line, measured with its own font: scrollWidth under an
+  // ellipsis can report the box, not the text (Chrome), and hide a cut by a pixel.
+  const measure = document.createElement('canvas').getContext('2d');
+  const needs = (el: HTMLElement, cs: CSSStyleDeclaration): number => {
+    if (!measure) return el.scrollWidth;
+    measure.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const spacing = parseFloat(cs.letterSpacing) || 0;
+    const text = ownText(el);
+    return measure.measureText(cs.textTransform === 'uppercase' ? text.toUpperCase() : text).width + spacing * text.length;
+  };
   for (const el of texts) {
     const cs = getComputedStyle(el);
-    if (el.scrollWidth > el.clientWidth + 1 && (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden' || cs.whiteSpace === 'nowrap')) {
+    // Held to one line: no wrapping, or an ellipsis with no multi-line clamp (a two-line clamp wraps first).
+    const oneLine = cs.whiteSpace === 'nowrap' || (cs.textOverflow === 'ellipsis' && (!cs.webkitLineClamp || cs.webkitLineClamp === 'none' || cs.webkitLineClamp === '1'));
+    const wide = Math.max(el.scrollWidth, oneLine && el.childElementCount === 0 ? needs(el, cs) : 0);
+    if (wide > el.clientWidth + 1 && (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden' || cs.whiteSpace === 'nowrap')) {
       add('truncated', el, `${q(label(el))} is cut off`, label(el));
-    } else if (cs.webkitLineClamp && cs.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 2) {
+    } else if (cs.webkitLineClamp && cs.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + Math.max(2, (parseFloat(cs.lineHeight) || 0) / 2)) {
+      // A hidden line adds a whole line height. A tall face (DM Serif, Anton) only pokes its
+      // font box a few px past a tight line height, and no glyph is cut: that is not a clamp.
       add('truncated', el, `${q(label(el))} is cut off at its last line`, `${label(el)} (line clamp)`);
     }
     const text = (el.innerText || '').trim();
@@ -747,7 +762,7 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
 
   // A drawing much wider than its sideways scroller: show it whole in a ZoomView instead.
   if (on('pan-zoom')) {
-    const ratio = P('pan-zoom', 'ratio', 1.5);
+    const ratio = P('pan-zoom', 'ratio', 1.1);
     for (const sc of Array.from(root.querySelectorAll('*')).filter((n) => {
       const cs = getComputedStyle(n);
       return (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && (n as HTMLElement).scrollWidth > n.getBoundingClientRect().width * ratio;
@@ -756,6 +771,19 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
       const w = sc.getBoundingClientRect().width;
       const drawing = Array.from(sc.querySelectorAll('svg,canvas,[role=img]')).find((d) => d.getBoundingClientRect().width > w * ratio);
       if (drawing) add('pan-zoom', sc, `A drawing ${Math.round(drawing.getBoundingClientRect().width)} px wide scrolls sideways in a ${Math.round(w)} px frame`, `${Math.round(drawing.getBoundingClientRect().width)} px`);
+    }
+  }
+
+  // Nothing in a top bar scrolls sideways: links past the edge are invisible and the first can rest cut.
+  if (on('bar-scroll')) {
+    const BAR = 'header,[role=banner],[data-ag-bar="top"]';
+    for (const bar of Array.from(root.querySelectorAll(BAR)).filter((b) => !b.parentElement?.closest(BAR))) {
+      if (outside(bar) || !visible(bar) || silenced(bar, 'bar-scroll')) continue;
+      const scroller = [bar, ...Array.from(bar.querySelectorAll('*'))].find((n) => {
+        const cs = getComputedStyle(n);
+        return cs.overflowX === 'auto' || cs.overflowX === 'scroll';
+      });
+      if (scroller) add('bar-scroll', scroller, `The top bar scrolls sideways${label(scroller) ? `: ${q(label(scroller))}` : ''}`, label(scroller));
     }
   }
 

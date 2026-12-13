@@ -19,6 +19,7 @@
     "app:variant": "tsx scripts/app-variant.ts",
     "app:minimal": "tsx scripts/app-dir.ts examples/minimal/app examples/minimal/catalog.generated.ts",
     "docs": "tsx scripts/docs.ts",
+    "skill": "tsx scripts/skill.ts",
     "usage": "tsx scripts/usage.ts",
     "logos": "tsx scripts/example-logos.ts",
     "design-check": "tsx scripts/design-check.ts",
