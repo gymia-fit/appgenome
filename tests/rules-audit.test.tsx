@@ -83,6 +83,19 @@ describe('auditDom with the app rules', () => {
     expect(audit(bar('<div><a href="#">Docs</a><a href="#">Components</a></div>'), ALL, 'bar-scroll')).toEqual([]);
   });
 
+  it('target-spacing: buttons and fields stacked with no space between them', () => {
+    const btn = (t: string, y: number) => `<div role="button" data-kind="primary" aria-label="${t}" data-r="0 ${y} 300 44">${t}</div>`;
+    expect(audit(`<div>${btn('Save', 0)}${btn('Delete', 44)}</div>`, ALL, 'target-spacing')).toHaveLength(1);
+    expect(audit(`<div>${btn('Save', 0)}${btn('Delete', 60)}</div>`, ALL, 'target-spacing')).toEqual([]);
+  });
+
+  it('label-proximity: a label no nearer its own field than the one above', () => {
+    const form = (labelY: number, fieldY: number) =>
+      `<div><input aria-label="Amount" data-r="0 0 300 44"><div data-ag-text="label" data-r="0 ${labelY} 300 16">Category</div><div role="combobox" aria-label="Category" data-r="0 ${fieldY} 300 44">Dining out</div></div>`;
+    expect(audit(form(52, 76), ALL, 'label-proximity')).toHaveLength(1);
+    expect(audit(form(68, 88), ALL, 'label-proximity')).toEqual([]);
+  });
+
   it('without rules it runs only the original layout rules, as before', () => {
     expect(audit('<div role="button"></div>', null, 'a11y-name')).toEqual([]);
     expect(audit('<div role="button"></div>', ALL, 'a11y-name')).toHaveLength(1);

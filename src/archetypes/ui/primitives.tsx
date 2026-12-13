@@ -76,6 +76,8 @@ export const Txt = memo(({
   const longCaps = theme.type[variant].textTransform === 'uppercase' && plainText(children).length > capsMax;
   return (
     <Text
+      // Labels are marked for the design check (label-proximity): a label sits nearer its own control.
+      {...(variant === 'label' ? ({ dataSet: { agText: 'label' } } as object) : null)}
       numberOfLines={numberOfLines}
       // Dynamic Type: follow the system text size; big display text caps earlier so lines still fit.
       maxFontSizeMultiplier={variant === 'display' || variant === 'number' ? theme.ui.textScale.display : theme.ui.textScale.body}

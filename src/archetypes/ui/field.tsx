@@ -81,6 +81,8 @@ export const Field = <T extends string = string>(p: FieldProps<T>) => {
   const theme = useTheme();
   const { control } = controlFor(theme.genes, askOf(p), useFieldTuning());
   const gap = { gap: theme.ui.space.tight };
+  // Radio and checkbox rows are padded out to the touch target, so their marks already sit below the label.
+  const padded = { gap: 0 };
   if (p.ask === 'toggle') {
     if (control === 'switch') return <Switch value={p.value} onChange={p.onChange} label={p.label} hint={p.hint} />;
     return (
@@ -102,7 +104,7 @@ export const Field = <T extends string = string>(p: FieldProps<T>) => {
           <Segmented value={p.value} options={p.options} onChange={p.onChange} label={p.label} />
         </View>
       ) : control === 'radio' ? (
-        <View style={gap}>
+        <View style={padded}>
           {p.labelHidden ? null : <Txt variant="label">{p.label}</Txt>}
           <RadioGroup value={p.value} options={p.options} onChange={p.onChange} label={p.label} />
         </View>
@@ -124,7 +126,7 @@ export const Field = <T extends string = string>(p: FieldProps<T>) => {
         {control === 'chips' ? (
           <ChipGroup value={p.value} options={p.options} onChange={p.onChange} label={p.label} labelHidden={p.labelHidden} />
         ) : (
-          <View accessibilityLabel={p.label} style={gap}>
+          <View accessibilityLabel={p.label} style={padded}>
             {p.labelHidden ? null : <Txt variant="label">{p.label}</Txt>}
             {p.options.map((o) => {
               const on = p.value.includes(o.value);

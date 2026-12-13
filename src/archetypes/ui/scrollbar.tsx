@@ -1,3 +1,4 @@
+import { useInSheet } from './overlay';
 import { createContext, useEffect, useId, type ReactNode } from 'react';
 import { Platform, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useTheme, type Theme } from '../../runtime/theme';
@@ -88,7 +89,11 @@ export const useScrollbarScopeId = (): string => `s${useId().replace(/[^a-zA-Z0-
  */
 export const ScrollArea = ({ children, ...props }: ScrollViewProps & { children?: ReactNode }) => {
   const id = useScrollbarScopeId();
-  const { platform } = useTheme();
+  const theme = useTheme();
+  const { platform } = theme;
+  // A sheet already scrolls: a second scroller inside it would trap the finger and drop the
+  // sheet's spacing, so here the content simply keeps the sheet's rhythm (rule nested-scroll).
+  if (useInSheet()) return <View style={{ gap: theme.ui.space.inset }}>{children}</View>;
   return (
     <View {...scrollbarScope(id, platform)} style={{ flexShrink: 1, minHeight: 0 }}>
       <ScrollbarStyle scope={id} />

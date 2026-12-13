@@ -787,6 +787,89 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     }
   }
 
+  // Controls that can be filled in or pressed, as a person sees them (a field's box, a button).
+  const CONTROL = 'input,textarea,select,[role=combobox],[role=radiogroup],[role=switch],[data-kind],button';
+  const controls = () =>
+    Array.from(root.querySelectorAll(CONTROL))
+      .filter((el) => !el.parentElement?.closest(CONTROL) && !outside(el) && visible(el))
+      .map((el) => {
+        // A text input's visible box is its bordered container, not the bare input.
+        let box: Element = el;
+        const painted = (n: Element) => {
+          const cs = getComputedStyle(n);
+          const bg = cs.backgroundColor;
+          return parseFloat(cs.borderBottomWidth) > 0 || (!!bg && bg !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(bg));
+        };
+        if (el.matches('input,textarea')) for (let n = el.parentElement, i = 0; n && i < 3; n = n.parentElement, i++) if (painted(n)) { box = n; break; }
+        if (box !== el || painted(el)) return { el, r: box.getBoundingClientRect() };
+        // Otherwise what is drawn inside it: a radio or a text button keeps a larger touch area
+        // around its marks, which a person does not see.
+        const parts = [el, ...Array.from(el.querySelectorAll('*'))]
+          .filter((n) => visible(n) && (painted(n) || (n.childElementCount === 0 && (n.textContent ?? '').trim() !== '') || n.matches('svg,img')))
+          .map((n) => n.getBoundingClientRect())
+          .filter((b) => b.width > 0 && b.height > 0);
+        if (parts.length === 0) return { el, r: el.getBoundingClientRect() };
+        const top = Math.min(...parts.map((b) => b.top)), bottom = Math.max(...parts.map((b) => b.bottom));
+        const left = Math.min(...parts.map((b) => b.left)), right = Math.max(...parts.map((b) => b.right));
+        return { el, r: new DOMRect(left, top, right - left, bottom - top) };
+      })
+      .filter((c) => c.r.width > 0 && c.r.height > 0);
+  const across = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  // Two things are compared only on the same layer (a sheet, or the page under it) and in the same scroller.
+  const LAYER = '[role=dialog],[aria-modal="true"]';
+  const scrollerOf = (n: Element) => {
+    for (let p = n.parentElement; p && p !== document.body; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (cs.overflowY === 'auto' || cs.overflowY === 'scroll') return p;
+    }
+    return null;
+  };
+  const together = (a: Element, b: Element) => a.closest(LAYER) === b.closest(LAYER) && scrollerOf(a) === scrollerOf(b);
+  // Not hidden behind something else (a sheet's header it scrolled under, a scrim).
+  const uncovered = (n: Element) => {
+    if (typeof document.elementFromPoint !== 'function') return true;
+    const r = n.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + Math.min(r.width / 2, 8), r.top + r.height / 2);
+    return !hit || hit === n || n.contains(hit) || hit.contains(n);
+  };
+
+  // Stacked targets need space between them (Material: 8 dp).
+  if (on('target-spacing')) {
+    const min = P('target-spacing', 'min', 8);
+    // Buttons and form fields in the page's flow. List rows touch by design (a table), and a
+    // floating button or a bar sits over the content on purpose.
+    const list = controls().filter((c) => c.el.matches('[data-kind],input,textarea,select,[role=combobox]') && !c.el.closest('[role=tablist],[role=list],[data-ag-zoom]') && !floating(c.el));
+    for (const a of list)
+      for (const b of list) {
+        if (a === b || b.r.top < a.r.bottom - 1 || !together(a.el, b.el)) continue;
+        const gap = b.r.top - a.r.bottom;
+        if (gap >= min || across(a.r, b.r) < Math.min(a.r.width, b.r.width) / 2) continue;
+        // Only the nearest control below counts.
+        if (list.some((c) => c !== a && c !== b && c.r.top >= a.r.bottom - 1 && c.r.bottom <= b.r.top + 1 && across(a.r, c.r) > 0)) continue;
+        if (silenced(b.el, 'target-spacing')) continue;
+        add('target-spacing', b.el, `${q(label(b.el) || 'A control')} is ${Math.max(0, Math.round(gap))} px under ${q(label(a.el) || 'the control above')}, at least ${min} px apart`, `${label(a.el)} / ${label(b.el)}`);
+      }
+  }
+
+  // A field's label sits nearer its own control than the one above (Gestalt proximity).
+  if (on('label-proximity')) {
+    const ratio = P('label-proximity', 'ratio', 1.5);
+    const list = controls();
+    for (const lab of Array.from(root.querySelectorAll('[data-ag-text="label"]'))) {
+      if (outside(lab) || !visible(lab) || silenced(lab, 'label-proximity') || lab.closest('[data-ag-zoom]') || lab.closest(CONTROL) || lab.closest('[role=button],a[href]') || !uncovered(lab)) continue;
+      const r = lab.getBoundingClientRect();
+      const mine = list.filter((c) => together(c.el, lab) && across(c.r, r) > 0);
+      const below = mine.filter((c) => c.r.top >= r.bottom - 1).sort((x, y) => x.r.top - y.r.top)[0];
+      const above = mine.filter((c) => c.r.bottom <= r.top + 1).sort((x, y) => y.r.bottom - x.r.bottom)[0];
+      if (!below || !above) continue;
+      const own = below.r.top - r.bottom;
+      const prev = r.top - above.r.bottom;
+      // Only a label that names the control right under it (within two of its own lines).
+      if (own > r.height * 2) continue;
+      if (prev < own * ratio || prev < own + 4) add('label-proximity', lab, `${q(label(lab))} is ${Math.round(prev)} px under the control above and ${Math.round(own)} px over its own`, label(lab));
+    }
+  }
+
   // A bar that stays on screen costs its height on every screen: at most a share of the
   // viewport, and on a phone no more than an app bar plus one row of tabs.
   if (on('bar-height')) {
