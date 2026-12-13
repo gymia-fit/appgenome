@@ -221,7 +221,7 @@ export const Network = ({ spec, onChange, logo, used }: {
                   <Path
                     key={`${e.from}>${e.to}`}
                     d={edgePath(a, b, placed.cols, { node: NODE_H, row: ROW, gap: GAP, height: placed.height })}
-                    stroke={lit ? (focus ? C.accent : C.ok) : C.border}
+                    stroke={lit ? C.second : C.border}
                     strokeOpacity={lit ? 0.9 : focus || run ? 0.25 : 0.6}
                     strokeWidth={lit ? 1.5 : 1}
                     fill="none"
@@ -243,7 +243,7 @@ export const Network = ({ spec, onChange, logo, used }: {
                   style={[
                     s.node,
                     { left: n.x, top: n.y, width: n.w, opacity: active ? 1 : 0.3 },
-                    moved && { borderColor: C.ok, backgroundColor: C.panelAlt },
+                    moved && { borderColor: C.second, backgroundColor: C.panelAlt },
                     lens === n.id && { borderColor: C.accent, backgroundColor: C.panelAlt },
                   ]}
                 >

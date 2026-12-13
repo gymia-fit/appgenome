@@ -53,3 +53,18 @@ describe('the site uses sound marks', () => {
     expect(marqueeProblems()).toEqual([]);
   });
 });
+
+describe('logoSecond', () => {
+  it('is the colour the mark draws its second part in, at 3:1 on the page', async () => {
+    const { logoSecond, logoTones } = await import('../src/engine/logo');
+    const { contrastRatio } = await import('../src/engine/color');
+    const { shuffleLibrary } = await import('../src/library/engine');
+    for (let seed = 1; seed <= 40; seed++) {
+      const c = shuffleLibrary(seed).tokens.colors;
+      const second = logoSecond(c);
+      expect(contrastRatio(second, c.bg)).toBeGreaterThanOrEqual(3);
+      const drawn = logoTones(c.accent, c.secondary !== c.accent ? c.secondary : undefined).second;
+      if (contrastRatio(drawn, c.bg) >= 3) expect(second).toBe(drawn);
+    }
+  });
+});

@@ -1,5 +1,5 @@
 import { hashString as hashOf } from './vector';
-import { hexToOklch, oklchToHex, shift, type Hex } from './color';
+import { hexToOklch, oklchToHex, shift, type Hex, ensureContrast } from './color';
 import type { StyleVector } from './vector';
 
 /**
@@ -324,6 +324,15 @@ export const logoTones = (primary: Hex, second?: Hex): Readonly<Record<LogoTone,
     dark: shift(primary, { l: Math.max(0.18, p.l - 0.16) }),
   };
 };
+
+/**
+ * The second colour as the logo draws it: the brand's own second colour, or
+ * the one the mark derives when the brand has none. Graphics beside the logo
+ * (lines, marks, pulses) use it so the page and the mark agree; it is lifted to
+ * 3:1 on `bg` (WCAG 1.4.11, non-text contrast).
+ */
+export const logoSecond = (colors: { accent: string; secondary: string; bg: string }): Hex =>
+  ensureContrast(logoTones(colors.accent as Hex, colors.secondary !== colors.accent ? (colors.secondary as Hex) : undefined).second, colors.bg as Hex, 3);
 
 /* ------------------------------- checks ------------------------------- */
 
