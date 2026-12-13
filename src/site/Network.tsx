@@ -6,10 +6,12 @@ import { fitnessCatalog } from '../domain/fitness/catalog';
 import { findFont } from '../engine/catalog';
 import { canaliseGenome, COMPONENTS, completeGenome } from '../engine/components';
 import type { AppSpec } from '../engine/spec';
-import { FONT_OPTIONS, flattenTokens, KNOB_OPTIONS, KNOBS, PROPORTION_STEPS, systemOf, withKnobs, type Change, type Knob, type TokenValue } from '../library/engine';
+import { FONT_OPTIONS, flattenTokens, KNOB_OPTIONS, KNOBS, knobValue, PROPORTION_STEPS, systemOf, withKnobs, type Change, type Knob, type TokenValue } from '../library/engine';
 import { buildTokenMap, chainOf, COLUMNS, downstream, ids, tokenGroup, upstream, type Column, type MapNode } from '../library/graph';
 import { Themed } from './Themed';
-import { Pill, usePageWidth, useSiteSheet, type SiteColors } from './chrome';
+import { PLATFORM_LABEL, type DesignPlatform } from '../engine/platform';
+import { Pill, usePageWidth, usePreviewPlatformSwitch, useSiteSheet, type SiteColors } from './chrome';
+import { specFor } from '../engine/platform-spec';
 import { Swatch } from '../archetypes/ui/kit';
 import type { Theme } from '../runtime/theme';
 import { EXAMPLES } from './examples';
@@ -40,6 +42,7 @@ const PREVIEWS_SHOWN = 2;
 
 const COLUMN_TITLE: Readonly<Record<Column, string>> = { input: 'Inputs', token: 'Tokens', atom: 'Atoms', molecule: 'Molecules', organism: 'Organisms' };
 const KNOB_LABEL: Readonly<Record<Knob, string>> = {
+  platform: 'Platform',
   primary: 'Brand colour',
   scheme: 'Light / dark',
   font: 'Type pairing',
@@ -53,9 +56,9 @@ const KNOB_LABEL: Readonly<Record<Knob, string>> = {
 /** Brand colours to try: the example brands' own. */
 const COLOURS = EXAMPLES.map((e) => e.brand.primary);
 const optionsOf = (k: Knob): readonly (string | number)[] => (k === 'font' ? FONT_OPTIONS : k === 'proportion' ? PROPORTION_STEPS : k === 'primary' ? COLOURS : KNOB_OPTIONS[k]);
-const currentOf = (spec: AppSpec, k: Knob): string | number =>
-  k === 'primary' ? spec.brand.primary : k === 'scheme' ? spec.brand.scheme : k === 'proportion' ? spec.tokens.proportion ?? 1 : spec.tokens[k];
-const optionLabel = (k: Knob, o: string | number) => (k === 'font' ? findFont(fitnessCatalog, String(o))?.label ?? String(o) : String(o));
+const currentOf = knobValue;
+const optionLabel = (k: Knob, o: string | number) =>
+  k === 'font' ? findFont(fitnessCatalog, String(o))?.label ?? String(o) : k === 'platform' ? PLATFORM_LABEL[o as DesignPlatform] ?? String(o) : String(o);
 
 const isHex = (v: TokenValue) => typeof v === 'string' && /^#[0-9a-f]{6,8}$/i.test(v);
 const Val = ({ v }: { v: TokenValue }) => {
@@ -81,10 +84,13 @@ export const Network = ({ spec, onChange, logo, used }: {
 }) => {
   const { C, theme, s } = useSiteSheet(sheet);
   const sp = theme.ui.space;
-  const map = useMemo(() => buildTokenMap(spec), [spec]);
+  const preview = usePreviewPlatformSwitch();
+  // The spec as the previews draw it: for the platform the site's switch shows.
+  const drawn = useMemo(() => specFor(spec, preview.os), [spec, preview.os]);
+  const map = useMemo(() => buildTokenMap(drawn), [drawn]);
   const { measure } = usePageWidth();
   const { node: NODE_H, row: ROW, col: COL_W, gap: GAP } = useMemo(() => dimsOf(theme), [theme]);
-  const [knob, setKnob] = useState<Knob>('density');
+  const [knob, setKnob] = useState<Knob>('platform');
   const [hover, setHover] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
   const [run, setRun] = useState<{ before: AppSpec; label: string; changes: Change[]; step: Map<string, number> } | null>(null);
@@ -99,8 +105,10 @@ export const Network = ({ spec, onChange, logo, used }: {
   }, [run, tick, last]);
 
   const apply = (o: string | number) => {
-    const chain = chainOf(map, spec, knob, o);
-    const moved = withKnobs(spec, { [knob]: o });
+    // The platform is also the site's preview switch: the app above is drawn for it too.
+    if (knob === 'platform') preview.setOs(o as DesignPlatform);
+    const chain = chainOf(map, drawn, knob, o);
+    const moved = withKnobs(drawn, { [knob]: o });
     const next = { ...moved, components: canaliseGenome(spec.components ?? {}, moved.tokens) };
     setRun({ before: spec, label: `${KNOB_LABEL[knob]} → ${optionLabel(knob, o)}`, changes: chain.changes, step: chain.step });
     setTick(0);
@@ -114,7 +122,9 @@ export const Network = ({ spec, onChange, logo, used }: {
     const input = ids.input(knob);
     const moved = new Set(map.edges.filter((e) => e.from === input).map((e) => e.to));
     const reads = map.edges.filter((e) => moved.has(e.from) && inApp.has(e.to));
-    return new Set([input, ...reads.map((e) => e.from), ...reads.map((e) => e.to)]);
+    // A platform also reaches components directly (their native variants), not only through tokens.
+    const direct = [...moved].filter((id) => inApp.has(id));
+    return new Set([input, ...direct, ...reads.map((e) => e.from), ...reads.map((e) => e.to)]);
   }, [map, knob, inApp]);
 
   // Layout: one column per level, each centred on the tallest.
@@ -139,7 +149,7 @@ export const Network = ({ spec, onChange, logo, used }: {
   const litByRun = (id: string) => !!run && (run.step.get(id) ?? Infinity) <= tick;
   const on = (id: string) => (focus ? focus.has(id) : run ? litByRun(id) : true);
 
-  const flat = useMemo(() => flattenTokens(systemOf(spec)), [spec]);
+  const flat = useMemo(() => flattenTokens(systemOf(drawn)), [drawn]);
   const reached = run ? [...run.step.keys()].filter((k) => inApp.has(k)).length : 0;
   const groupsMoved = run ? new Set(run.changes.map((c) => tokenGroup(c.path))).size : 0;
   const hovered = lens ? placed.nodes.get(lens) : undefined;
@@ -152,9 +162,9 @@ export const Network = ({ spec, onChange, logo, used }: {
         <View style={s.row}>
           {optionsOf(knob).map((o) =>
             knob === 'primary' ? (
-              <Pressable key={String(o)} onPress={() => apply(o)} accessibilityRole="button" accessibilityLabel={`Brand colour ${o}`} style={[s.dot, { backgroundColor: String(o) }, currentOf(spec, knob) === o && s.dotOn]} />
+              <Pressable key={String(o)} onPress={() => apply(o)} accessibilityRole="button" accessibilityLabel={`Brand colour ${o}`} style={[s.dot, { backgroundColor: String(o) }, currentOf(drawn, knob) === o && s.dotOn]} />
             ) : (
-              <Pill key={String(o)} label={optionLabel(knob, o)} active={currentOf(spec, knob) === o} onPress={() => apply(o)} />
+              <Pill key={String(o)} label={optionLabel(knob, o)} active={currentOf(drawn, knob) === o} onPress={() => apply(o)} />
             ),
           )}
         </View>

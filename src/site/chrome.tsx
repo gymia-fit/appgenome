@@ -37,6 +37,8 @@ const SiteThemeContext = createContext<Theme | null>(null);
 const PreviewPlatformContext = createContext<{ os: DesignPlatform; setOs: (os: DesignPlatform) => void }>({ os: 'ios', setOs: () => undefined });
 export const PreviewPlatformProvider = PreviewPlatformContext.Provider;
 export const usePreviewPlatform = (): DesignPlatform => useContext(PreviewPlatformContext).os;
+/** The preview platform and its setter: the network's Platform input moves the same switch. */
+export const usePreviewPlatformSwitch = () => useContext(PreviewPlatformContext);
 
 /** Platform marks (shapes from Simple Icons, CC0) drawn on a 24 grid; the web is a globe. */
 const MARK: Record<Exclude<DesignPlatform, 'web'>, string> = {

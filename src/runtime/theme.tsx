@@ -87,7 +87,7 @@ const FALLBACK_FONT: FontPairingDef = {
 };
 
 export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
-  const system = systemFor(spec.tokens, typeFitFor(catalog, spec.tokens.font));
+  const system = systemFor(spec.tokens, typeFitFor(catalog, spec.tokens.font), spec.platform);
   const colors = system.colors;
   const font = findFont(catalog, spec.tokens.font) ?? FALLBACK_FONT;
   const display = familyFor(font.display.family);

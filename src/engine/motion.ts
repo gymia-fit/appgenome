@@ -1,3 +1,4 @@
+import { profileFor } from './platform-profile';
 import type { DesignIntent } from './design-rules';
 
 /**
@@ -69,6 +70,8 @@ const TEMPO: Readonly<Record<DesignIntent['motion'], number>> = { snappy: 0.8, g
 /** Duration grows with the square root of travel: twice as far is not twice as long. */
 const PER_SQRT_PX = 14;
 const STEP_MS = 10;
+/** The shortest screen push (rule transition-by-depth: 200 to 400 ms). */
+const PUSH_MIN_MS = 200;
 /** A stagger never makes the last of eight items wait longer than this. */
 export const STAGGER_BUDGET = 360;
 export const STAGGER_ITEMS = 8;
@@ -94,9 +97,10 @@ const BASE: Readonly<Record<Exclude<MotionRole, 'exit' | 'overlayOut' | 'fade'>,
 };
 
 export const motionSystem = (intent: DesignIntent, g: MotionGeometry): MotionSystem => {
-  const tempo = TEMPO[intent.motion];
+  // The brand's tempo, run at the platform's pace (iOS springs a little longer, the web shorter).
+  const tempo = TEMPO[intent.motion] * profileFor(intent.platform).tempo;
   const ms = (base: number, distance: number) => Math.round((tempo * (base + PER_SQRT_PX * Math.sqrt(distance))) / STEP_MS) * STEP_MS;
-  const pressScale = intent.shape === 'sharp' ? 0.98 : intent.shape === 'round' ? 0.96 : 0.97;
+  const pressScale = profileFor(intent.platform).pressScale ?? (intent.shape === 'sharp' ? 0.98 : intent.shape === 'round' ? 0.96 : 0.97);
   const travel: Readonly<Record<keyof typeof BASE, number>> = {
     press: g.button * (1 - pressScale),
     toggle: g.switchTravel,
@@ -111,7 +115,9 @@ export const motionSystem = (intent: DesignIntent, g: MotionGeometry): MotionSys
   const role = (r: keyof typeof BASE, curve: Curve): Motion => ({ duration: ms(BASE[r], travel[r]), curve, distance: travel[r] });
   const enter = role('enter', 'decelerate');
   const overlayIn = role('overlayIn', 'decelerate');
-  const push = role('push', 'standard');
+  // A screen push never drops under the floor of rule transition-by-depth, whatever tempo the brand and platform give it.
+  const pushed = role('push', 'standard');
+  const push = tempo === 0 ? pushed : { ...pushed, duration: Math.max(PUSH_MIN_MS, pushed.duration) };
   const stagger = Math.min(
     Math.round((tempo * (intent.density === 'compact' ? 20 : intent.density === 'airy' ? 40 : 30)) / STEP_MS) * STEP_MS,
     Math.floor(STAGGER_BUDGET / STAGGER_ITEMS),

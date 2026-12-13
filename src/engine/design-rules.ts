@@ -3,6 +3,7 @@ import { MOTION_RULES, motionSystem, type MotionSystem } from './motion';
 import { apcaContrast, contrastRatio, ensureContrast, hexToOklch, MIN_STATUS_DISTANCE, oklabDistance, oklchToHex, TONE_STEP, type ColorTokens, type Hex } from './color';
 import type { StyleVector } from './vector';
 import type { DesignPlatform } from './platform';
+import { profileFor } from './platform-profile';
 import { findFace, fitSize, FIT } from './fonts';
 
 /**
@@ -262,14 +263,16 @@ const uiTokens = (
   base: { inset: number; button: number; row2: number; tabBar: number; step: (n: number) => number; space: readonly number[] },
 ): UiTokens => {
   const d = intent.density;
+  const pf = profileFor(intent.platform);
   const pick = <T,>(compact: T, regular: T, airy: T): T => (d === 'compact' ? compact : d === 'airy' ? airy : regular);
   // From the scaled spacing (allometry): the spacing scale moves these with everything else.
   const stack = Math.min(pick(base.space[3]!, base.space[3]!, base.space[4]!), base.inset - 4);
-  const gutter = Math.max(16, base.inset);
+  // The platform's margin, never under the card inset and always a step under the section gap (rule spacing-hierarchy).
+  const gutter = Math.min(Math.max(pf.gutter, base.inset), base.space[7]! - GRID);
   const section = base.space[7]!;
   const leading = pick(40, 48, 48);
   const fab = base.button + 4;
-  const topBar = pick(56, 56, 64);
+  const topBar = pf.topBar[d];
   const bg = hexToOklch(colors.bg);
   const dark = bg.l < 0.5;
   // Shadows are a darker, slightly brand-tinted version of the background, never pure black.
@@ -277,7 +280,7 @@ const uiTokens = (
   const lift = (level: number): Shadow =>
     intent.elevation !== 'shadow' || level === 0
       ? { color: shadowColor, opacity: 0, radius: 0, offsetY: 0, android: 0 }
-      : { color: shadowColor, opacity: (dark ? 0.4 : 0.08) + 0.04 * (level - 1), radius: 4 * level + 4, offsetY: 2 * level, android: level * 2 };
+      : { color: shadowColor, opacity: Math.round(((dark ? 0.4 : 0.08) + 0.04 * (level - 1)) * pf.shadow * 100) / 100, radius: Math.round((4 * level + 4) * pf.shadow), offsetY: Math.round(2 * level * pf.shadow), android: Math.round(level * 2 * pf.shadow) };
   const onMedia = oklchToHex({ l: 0.98, c: 0.01, h: bg.h });
   const overlayAlpha = 0.6;
   const core = pick(168, 200, 216);
@@ -297,7 +300,7 @@ const uiTokens = (
     space: { hairline: 2, tight: 4, inline: 8, stack, inset: base.inset, gutter, section, pageEnd: base.tabBar + section },
     // hero: the icon in a large tile, half its size like the small tile's (anatomy tile-icon-share).
     icon: { xs: 12, sm: 16, md: 20, lg: 24, xl: 32, hero: leading },
-    hit: MIN_TOUCH,
+    hit: Math.max(MIN_TOUCH, pf.hit),
     leading,
     avatar: { sm: 32, md: leading, lg: leading * 2 },
     fab,
@@ -310,7 +313,7 @@ const uiTokens = (
     qr: core - 16,
     column: { narrow: 2 * leading - 8, wide: 2 * leading + 8 },
     // Two readable columns and a gutter between them: wider than that, lines and cards drift apart.
-    layout: { phone: onGrid(leading * PHONE_LEADINGS), readable: onGrid(BODY_SIZE * READABLE_EMS), maxContent: onGrid(2 * onGrid(BODY_SIZE * READABLE_EMS) + gutter), sheet: SHEET_SHARE },
+    layout: { phone: onGrid(leading * PHONE_LEADINGS), readable: onGrid(pf.body * READABLE_EMS), maxContent: onGrid(2 * onGrid(pf.body * READABLE_EMS) + gutter), sheet: SHEET_SHARE },
     codeTracking: 4,
     dot: 8,
     sheetHandle: { width: 36, height: 4 },
@@ -338,7 +341,7 @@ const uiTokens = (
     textScale: { body: 2, display: 1.3 },
     transition: { push: motion.roles.push.duration, fade: motion.roles.fade.duration, distance: motion.roles.push.distance },
     motion,
-    haptic: intent.motion === 'still' ? 'none' : intent.motion === 'gentle' ? 'light' : 'medium',
+    haptic: !pf.haptics || intent.motion === 'still' ? 'none' : intent.motion === 'gentle' ? 'light' : 'medium',
   };
 };
 
@@ -359,10 +362,13 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: Ty
   const space = scaledSpacing(intent.density, proportion);
   const shapes = SHAPES[intent.shape];
   const r = intent.typeRatio;
-  const step = (n: number) => BODY_SIZE * r ** n;
+  // The platform sets the ground (body size, control heights); the brand's ratio builds the scale on it.
+  const pf = profileFor(intent.platform);
+  const d = intent.density;
+  const step = (n: number) => pf.body * r ** n;
 
   // Component sizes: never under the touch minimum; density only trims visual height.
-  const button = intent.density === 'compact' ? 44 : intent.density === 'airy' ? 52 : 48;
+  const button = Math.max(MIN_TOUCH, pf.button[d]);
   const chip = 32;
   const inset = space[intent.density === 'compact' ? 4 : 5]!;
 
@@ -373,7 +379,7 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: Ty
   const tracking = fit?.uppercase ? CAPS_TRACKING : 0;
   const displayMax = fitSize(face, { chars: FIT.displayChars, width: FIT.width, lines: FIT.displayLines, caps: !!fit?.uppercase, tracking, max: MAX_DISPLAY });
   const titleMax = fitSize(face, { chars: FIT.titleChars, width: FIT.titleWidth, lines: FIT.titleLines, caps: !!fit?.uppercase, tracking, max: MAX_TITLE });
-  const ui = uiTokens(intent, colors, { inset, button, row2: intent.density === 'compact' ? 64 : 72, tabBar: intent.density === 'compact' ? 56 : 64, step, space });
+  const ui = uiTokens(intent, colors, { inset, button, row2: pf.row2[d], tabBar: pf.tabBar[d], step, space });
   return {
     intent,
     space,
@@ -394,23 +400,23 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: Ty
       // Phone widths: display text capped (M3 mobile headline/display roles stay ≤ 36–40).
       display: role(Math.min(step(4), displayMax)),
       title: role(Math.min(step(2), titleMax)),
-      body: role(BODY_SIZE),
+      body: role(pf.body),
       label: role(labelSize(step), CAPS_TRACKING * labelSize(step)),
       caption: role(labelSize(step)),
       number: role(Math.min(step(5), MAX_NUMBER)),
     },
     size: {
-      touch: 48,
+      touch: Math.max(48, pf.hit),
       button,
       chip,
-      input: button,
-      row: intent.density === 'compact' ? 48 : 56,
-      row2: intent.density === 'compact' ? 64 : 72,
-      tabBar: intent.density === 'compact' ? 56 : 64,
+      input: Math.max(MIN_TOUCH, pf.input[d]),
+      row: pf.row[d],
+      row2: pf.row2[d],
+      tabBar: pf.tabBar[d],
       icon: 24,
     },
     motion: { short: ui.motion.roles.toggle.duration, medium: ui.motion.roles.expand.duration, long: ui.motion.roles.overlayIn.duration },
-    state: { hover: 0.08, focus: 0.1, pressed: 0.1, dragged: 0.16, disabledContent: 0.38, disabledContainer: 0.12 },
+    state: { hover: pf.hover, focus: 0.1, pressed: 0.1, dragged: 0.16, disabledContent: 0.38, disabledContainer: 0.12 },
     inset,
     iconStroke: intent.shape === 'sharp' ? 2.25 : intent.shape === 'round' ? 1.75 : 2,
     ui,
@@ -726,9 +732,9 @@ export const checkDesignRules = (system: DesignSystem, scheme: 'dark' | 'light')
 ];
 
 /** The design system for stored spec tokens. */
-export const systemFor = (tokens: DesignIntent & { colors: ColorTokens; proportion?: number }, fit?: TypeFit): DesignSystem =>
+export const systemFor = (tokens: DesignIntent & { colors: ColorTokens; proportion?: number }, fit?: TypeFit, platform?: DesignPlatform): DesignSystem =>
   designSystem(
-    { density: tokens.density, shape: tokens.shape, elevation: tokens.elevation, typeRatio: tokens.typeRatio, motion: tokens.motion },
+    { density: tokens.density, shape: tokens.shape, elevation: tokens.elevation, typeRatio: tokens.typeRatio, motion: tokens.motion, ...(platform ? { platform } : {}) },
     tokens.colors,
     fit,
     tokens.proportion ?? 1,
