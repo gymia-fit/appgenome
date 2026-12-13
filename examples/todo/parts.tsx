@@ -1,20 +1,22 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
-import { BackButton, Card, Checkbox, Enter, Exit, haptic, Icon, ListRow, Page, TopBar, useTheme } from '../../src/ui';
+import { BackButton, Card, Checkbox, Enter, Exit, haptic, Icon, ListRow, Page, TopBar, useMainAction, useTheme } from '../../src/ui';
 import { priorityColor } from './look';
 import { dueLabel, isOverdue, type Task } from './model';
 import { useFloating, useUi } from './nav';
 import { useTodo } from './store';
 
-/** A screen's scrolling body: the library's Page, with the new-task button and the snackbar stacked in its slots. */
+/** A screen's scrolling body: the library's Page, with the new-task button (where it floats) and the snackbar stacked in its slots. */
 export const Screen = (props: Omit<ComponentProps<typeof Page>, 'fab' | 'snackbar'>) => {
-  const { fab, snackbar } = useFloating();
-  return <Page {...props} fab={fab} snackbar={snackbar} />;
+  const { snackbar } = useFloating();
+  const { floating } = useMainAction();
+  return <Page {...props} fab={floating} snackbar={snackbar} />;
 };
 
-/** Top bar of a detail screen: a way back, and optional actions. */
+/** Top bar of a detail screen: a way back, optional actions, and the new-task button where the platform puts it in the bar (iOS). */
 export const BackBar = ({ trailing }: { trailing?: ReactNode }) => {
   const ui = useUi();
-  return <TopBar leading={<BackButton onPress={ui.back} />} trailing={trailing} />;
+  const { inBar } = useMainAction();
+  return <TopBar leading={<BackButton onPress={ui.back} />} trailing={inBar || trailing ? <>{trailing}{inBar}</> : undefined} />;
 };
 
 /** Completes or reopens a task, with Undo in the snackbar. */

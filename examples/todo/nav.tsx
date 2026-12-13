@@ -62,9 +62,9 @@ export const useUi = (): Ui => {
   return v;
 };
 
-/** What floats over the current screen: its new-task button and the app's snackbar. Each screen's Page stacks them. */
-export type Floating = { fab: ReactNode; snackbar: ReactNode };
+/** What floats over the current screen: the app's snackbar. (The new-task button is placed by AppNav, per platform.) Each screen's Page stacks it. */
+export type Floating = { snackbar: ReactNode };
 
-export const FloatingContext = createContext<Floating>({ fab: null, snackbar: null });
+export const FloatingContext = createContext<Floating>({ snackbar: null });
 
 export const useFloating = (): Floating => useContext(FloatingContext);

@@ -76,7 +76,7 @@ Optional facts move the whole chain when set, and change nothing when left out:
 
 | Field | What it changes |
 |---|---|
-| `platforms` | `["ios", "android", "web"]`, where the app ships. Each platform sets its own ground under the brand: body and small-text size, touch area, control and bar heights, margins, motion tempo, depth, hover and haptics. It also gets its own native genome. |
+| `platforms` | `["ios", "android", "web"]`, where the app ships. Each platform sets its own ground under the brand: body and small-text size, touch area, control and bar heights, margins, motion tempo, depth, hover and haptics. It also gets its own native genome. `AppNav` places the tabs and the one main action: a tab bar with the action in the top bar on iOS, the M3 navigation bar with a floating action on Android, a side menu with the action on top on a wide web window. |
 | `secondary` | A second brand colour. Chips, selection and tonal buttons take its hue; charts fill with it. |
 | `font` | A font pairing id, instead of the one the vector picks. |
 | `locale` | A language tag (`"ar-EG"`). Right-to-left languages mirror every row; prices and dates are written for it. |
