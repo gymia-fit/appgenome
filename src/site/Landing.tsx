@@ -21,6 +21,7 @@ const openApp = (id: string) => {
 };
 import type { Theme } from '../runtime/theme';
 import { Showcase } from './Showcase';
+import { FixIt } from './FixIt';
 
 /** The same small screen in any brand, so only the design differs between previews. */
 export const MiniApp = () => {
@@ -96,6 +97,11 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
             <T role="micro" faint>This site is designed by it too. Press Remix at the top.</T>
           </View>
         </View>
+      </Section>
+
+      {/* 2. Before and after: a broken screen, one press, the network repairs it. */}
+      <Section eyebrow="Before and after" title="One press, a clean app" intro="This screen was made by hand and breaks seven design rules. Press Fix it: each rule moves its tokens, the tokens reach the components that read them, and the screen is drawn again.">
+        <FixIt spec={hero} />
       </Section>
 
       {/* 2. How it works: three steps. */}
