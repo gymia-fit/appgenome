@@ -481,6 +481,8 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
       const a = rects[i]!;
       const b = rects[j]!;
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      // A hover card is drawn over what is under it on purpose, and goes when the pointer leaves.
+      if (a.el.closest('[role=tooltip]') || b.el.closest('[role=tooltip]')) continue;
       const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
       const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       if (w > overlap && h > overlap && getComputedStyle(a.el).position !== 'absolute' && getComputedStyle(b.el).position !== 'absolute')
@@ -549,6 +551,50 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     if (controls.length <= maxInBar) continue;
     const names = controls.map((el) => label(el) || el.getAttribute('aria-label') || '?');
     add('crowded-bar', bar, `${controls.length} things to press in one bar (at most ${maxInBar}): ${names.map(q).join(', ')}`, names.join(' / '));
+  }
+
+  // A top bar holds plain glyphs and words, never a filled button (iOS bar buttons, M3 app-bar
+  // icon buttons). The web may keep a quiet filled circle, not a loud one (an accent disc).
+  const webContrast = P('bar-filled-action', 'webContrast', 3);
+  for (const bar of on('bar-filled-action') ? Array.from(root.querySelectorAll('[data-ag-bar="top"]')) : []) {
+    if (outside(bar) || !visible(bar)) continue;
+    const platform = bar.getAttribute('data-ag-platform') ?? 'web';
+    const barBg = bgOf(bar);
+    for (const el of Array.from(bar.querySelectorAll(PRESSABLE)).filter((c) => visible(c) && !c.parentElement?.closest(PRESSABLE))) {
+      if (silenced(el, 'bar-filled-action')) continue;
+      // The fill may sit on an inner view that fills the button (react-native-web's Pressable wraps it).
+      const w = el.getBoundingClientRect().width;
+      const painted = [el, ...Array.from(el.querySelectorAll('*'))]
+        .filter((n) => n.getBoundingClientRect().width >= w * 0.6)
+        .map((n) => rgb(getComputedStyle(n).backgroundColor))
+        .find((c) => c.length >= 3 && (c[3] ?? 1) >= 0.1);
+      const c = painted ?? [];
+      if (c.length < 3 || !Array.isArray(barBg)) continue;
+      const ratio = (Math.max(lum(c), lum(barBg)) + 0.05) / (Math.min(lum(c), lum(barBg)) + 0.05);
+      const worded = ((el as HTMLElement).innerText ?? '').trim().length > 0;
+      const bad = platform === 'web' ? !worded && ratio >= webContrast : ratio > 1.01;
+      const name = label(el) || el.getAttribute('aria-label') || 'A button';
+      if (bad) add('bar-filled-action', el, `${q(name)} is a filled button in the ${platform === 'web' ? '' : `${platform} `}top bar`, `${name} ${ratio.toFixed(2)}:1 on the bar`);
+    }
+  }
+
+  // iOS and Android never draw a scrollbar: a scroller on a screen drawn for them shows no bar or gutter.
+  const platformAt = (el: Element) => el.closest('[data-ag-platform]')?.getAttribute('data-ag-platform') ?? document.documentElement.getAttribute('data-ag-platform');
+  for (const el of on('phone-scrollbar') ? Array.from(root.querySelectorAll('*')) : []) {
+    const h = el as HTMLElement;
+    if (h.scrollHeight <= h.clientHeight && h.scrollWidth <= h.clientWidth) continue;
+    const p = platformAt(el);
+    if (p !== 'ios' && p !== 'android') continue;
+    const cs = getComputedStyle(h);
+    if (!/(auto|scroll)/.test(cs.overflowY + cs.overflowX)) continue;
+    const across = h.offsetWidth - h.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+    const down = h.offsetHeight - h.clientHeight - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth);
+    const gutter = Math.max(across, down);
+    // A headless browser hides every scrollbar, so the style decides too: a phone scroller hides its own.
+    const styled = (cs as CSSStyleDeclaration & { scrollbarWidth?: string }).scrollbarWidth;
+    const shows = gutter > 0 || (styled !== undefined && styled !== '' && styled !== 'none');
+    const what = gutter > 0 ? `A ${Math.round(gutter)}px scrollbar` : 'A scrollbar';
+    if (shows && !silenced(el, 'phone-scrollbar')) add('phone-scrollbar', el, `${what} on a screen drawn for ${p === 'ios' ? 'iOS' : 'Android'}`, `${label(el) || el.tagName.toLowerCase()} ${Math.round(gutter)}px ${styled ?? ''}`);
   }
 
   const seen = new Set<string>();

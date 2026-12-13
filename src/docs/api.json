@@ -922,6 +922,29 @@
     "description": "Text field with a visible label (never placeholder-only, NN/g), focus ring in\nthe accent, error text under the field (one line, or a list when there are\nseveral). Styles: outlined, filled, underline; label above the field or\ninside it. `ref` reaches the input itself (focus it when a sheet opens).",
     "source": "src/archetypes/ui/controls.tsx"
   },
+  "BarContext": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "value",
+        "type": "T",
+        "required": true
+      },
+      {
+        "name": "children",
+        "type": "ReactNode | undefined",
+        "required": false
+      }
+    ],
+    "description": "True inside a top bar (TopBar provides it): IconButton then draws as the platform's bar allows.",
+    "source": "src/archetypes/ui/kit.tsx"
+  },
+  "barTone": {
+    "kind": "function",
+    "props": [],
+    "description": "How a button in a top bar may be drawn (rule platform-top-bar-action). No\nbar draws a filled accent circle: the main action is a plain glyph in the\naccent (HIG bar button, M3 standard icon button). iOS and Android bars hold\nplain glyphs only; the web may keep a quiet filled circle.",
+    "source": "src/archetypes/ui/kit.tsx"
+  },
   "Icon": {
     "kind": "component",
     "props": [
@@ -991,12 +1014,12 @@
       },
       {
         "name": "tone",
-        "type": "'plain' | 'filled' | 'accent' | 'media'",
+        "type": "IconButtonTone",
         "required": false,
-        "default": "'plain'"
+        "default": "'plain'",
+        "description": "`tint`: no fill, the glyph in the accent. In a top bar the platform decides (barTone)."
       }
     ],
-    "description": "Round icon-only button; always labelled, always a full touch target. With\n`selected` it is a toggle (a wishlist heart): on, the glyph is filled in the\naccent (or `selectedIcon` is drawn instead), and screen readers hear it as\npressed. Leave `selected` out for a plain button.",
     "source": "src/archetypes/ui/kit.tsx"
   },
   "IconTile": {

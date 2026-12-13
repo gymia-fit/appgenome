@@ -8,7 +8,7 @@ import { useApp } from '../../runtime/app-context';
 import { useNav, useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Txt } from '../ui/primitives';
-import { Icon, IconButton, type IconSource } from '../ui/kit';
+import { BarContext, Icon, IconButton, type IconSource } from '../ui/kit';
 import { Badge } from '../ui/controls';
 import { useStrings } from '../../runtime/strings';
 import { useDesignReport } from '../../runtime/design-registry';
@@ -111,10 +111,16 @@ export const TopBar = ({ leading, title, trailing }: { leading?: ReactNode; titl
   const place = theme.genes['top-bar']?.title ?? 'inline';
   const sp = theme.ui.space;
   const bar = (inBar: ReactNode) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: inBar ? sp.inline : undefined, paddingHorizontal: sp.gutter, minHeight: theme.ui.topBar, backgroundColor: theme.colors.bg }}>
-      {leading}
-      {inBar}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.tight }}>{trailing}</View>
+    // dataSet: the design check finds the bar and the platform it is drawn for (rule bar-filled-action).
+    <View
+      {...{ dataSet: { agBar: 'top', agPlatform: theme.platform } }}
+      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: inBar ? sp.inline : undefined, paddingHorizontal: sp.gutter, minHeight: theme.ui.topBar, backgroundColor: theme.colors.bg }}
+    >
+      <BarContext.Provider value>
+        {leading}
+        {inBar}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.tight }}>{trailing}</View>
+      </BarContext.Provider>
     </View>
   );
   if (!title) return bar(null);
@@ -269,4 +275,4 @@ export const useLargeTitle = (atRoot: boolean): string | undefined => {
 };
 
 /** The one main action set in the bar instead of floating, where the brand's FAB stays in place (iOS has no floating buttons). */
-export const InlineAction = ({ label, onPress }: { label: string; onPress: () => void }) => <IconButton icon="session" label={label} tone="accent" onPress={onPress} />;
+export const InlineAction = ({ label, onPress }: { label: string; onPress: () => void }) => <IconButton icon="session" label={label} tone="tint" onPress={onPress} />;

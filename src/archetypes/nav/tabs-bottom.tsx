@@ -2,15 +2,17 @@ import { View } from 'react-native';
 import { useApp } from '../../runtime/app-context';
 import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
+import { Fab } from '../ui/extended';
 import { Icon, namedIcon, Pressy } from '../ui/kit';
 import { Brandmark, DestinationsMenu, InlineAction, RoutedBackButton, labelOf, ProfileButton, TabBar, TopBar, useIsFlow, useLargeTitle, useWideWeb } from './shared';
 import { CurrentScreen } from './current';
 
 /**
- * Bottom tab bar with a raised centre action. Destinations are tabs; flows
- * (the workout session) take the whole screen; details push with a back bar.
- * Where the FAB stays in place (iOS), the action sits in the top bar; on a wide
- * web window the tabs become a side menu.
+ * Bottom tab bar. Destinations are tabs; flows (the workout session) take the
+ * whole screen; details push with a back bar. The main action: a plain glyph
+ * in the top bar where the FAB stays in place (iOS), a FAB floating above the
+ * tabs on Android (a tab bar holds destinations only), a raised centre button
+ * in the bar on the web. On a wide web window the tabs become a side menu.
  */
 export const TabsBottom = () => {
   const { spec } = useApp();
@@ -22,6 +24,7 @@ export const TabsBottom = () => {
   const [wide, onLayout] = useWideWeb();
   const title = useLargeTitle(isTab);
   const inline = wide || theme.genes.fab?.place === 'inline';
+  const docked = !inline && theme.platform === 'web';
   const start = () => primaryAction && nav.go(primaryAction);
 
   return (
@@ -42,12 +45,17 @@ export const TabsBottom = () => {
         ) : null}
         <View style={{ flex: 1 }}>
           <CurrentScreen />
+          {!inline && !docked && primaryAction && isTab ? (
+            <View pointerEvents="box-none" style={{ position: 'absolute', end: theme.ui.space.gutter, bottom: theme.ui.space.gutter, zIndex: theme.ui.z.overlay }}>
+              <Fab icon="session" label="Start workout" onPress={start} />
+            </View>
+          ) : null}
         </View>
         {isTab && !wide ? (
           <TabBar
             items={destinations.map((id) => ({ id, label: labelOf(id), icon: namedIcon(id), active: nav.route.intent === id && !nav.canGoBack, onPress: () => nav.switchTo(id) }))}
             center={
-              primaryAction && !inline ? (
+              primaryAction && docked ? (
                 <Pressy
                   accessibilityLabel="Start workout"
                   onPress={start}

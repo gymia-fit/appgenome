@@ -19,7 +19,7 @@ const SIZES = [
   { name: 'phone', width: 390, height: 844 },
   { name: 'desktop', width: 1280, height: 900 },
 ] as const;
-const ROUTES = ['/', '/?p=docs/introduction', '/?p=docs/rules', '/?app=todo', '/?app=shop', ...(process.env.ROUTES?.split(',') ?? [])];
+const ROUTES = ['/', '/?p=docs/introduction', '/?p=docs/rules', '/?app=todo', '/?app=shop', '/?os=ios', '/?os=android', ...(process.env.ROUTES?.split(',') ?? [])];
 const PAGES = Number(process.env.PAGES ?? 12);
 
 const scrollBy = async (page: Page, dy: number): Promise<boolean> =>

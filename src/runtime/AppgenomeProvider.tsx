@@ -102,7 +102,7 @@ export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform
               {scrollScope !== undefined ? <ScrollbarStyle scope={scrollScope} /> : null}
               <DesignCheckHost option={designCheck} resolved={resolved}>
                 <DirectionRoot direction={theme.direction}>
-                  {frame === 'phone' ? <AppFrame scope={scrollScope ? scrollbarScope(scrollScope) : undefined}>{children}</AppFrame> : children}
+                  {frame === 'phone' ? <AppFrame scope={scrollScope ? scrollbarScope(scrollScope, theme.platform) : undefined}>{children}</AppFrame> : children}
                 </DirectionRoot>
               </DesignCheckHost>
             </ScrollbarScopeContext.Provider>
