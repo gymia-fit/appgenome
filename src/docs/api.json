@@ -2225,7 +2225,7 @@
         "description": "What it reports; shown as a glyph when the brand's status gene asks for one."
       }
     ],
-    "description": "Snackbar (toast): a brief message about an action just taken, with at most\none action (usually Undo). Leaves on its own. Its genes place it at the\nbottom (M3), at the top (iOS-style banner) or in a bottom corner (desktop\ntoast), with or without a status glyph. Pinned, it keeps `offset` clear of\nits edge (a bar or a fab). In Page's `snackbar` slot it takes its place in\nthe stack instead: above Page's footer, under its fab.",
+    "description": "Snackbar (toast): a brief message about an action just taken, with at most\none action (usually Undo). Leaves on its own. Its genes place it at the\nbottom (M3), at the top (iOS-style banner) or in a bottom corner (desktop\ntoast), with or without a status glyph. A close button takes it away at\nonce; on iOS and Android it can also be swiped away (sideways, or back\ntowards its edge). Pinned, it keeps `offset` clear of\nits edge (a bar or a fab). In Page's `snackbar` slot it takes its place in\nthe stack instead: above Page's footer, under its fab.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Tabs": {

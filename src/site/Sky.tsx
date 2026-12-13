@@ -222,14 +222,19 @@ export const Sky = () => {
   const sp = theme.ui.space;
   const name = `${DAYLIGHT_LABEL[ambient.daylight]} · ${WEATHER_LABEL[ambient.weather]}`;
   // The menu fits the window: never wider than it, shifted left when the chip sits near the right edge.
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const menuWidth = Math.min((theme.type.body.fontSize ?? 0) * MENU_EMS, windowWidth - sp.gutter * 2);
   const anchor = useRef<View>(null);
   const [shift, setShift] = useState(0);
+  // Opens towards the roomier side: down from the header, up from the footer at the page's end.
+  const [up, setUp] = useState(false);
   useEffect(() => {
     if (!open) return;
-    anchor.current?.measureInWindow((x) => setShift(Math.min(0, windowWidth - sp.gutter - (x + menuWidth))));
-  }, [open, windowWidth, menuWidth, sp.gutter]);
+    anchor.current?.measureInWindow((x, y, _w, h) => {
+      setShift(Math.min(0, windowWidth - sp.gutter - (x + menuWidth)));
+      setUp(y + h / 2 > windowHeight / 2);
+    });
+  }, [open, windowWidth, windowHeight, menuWidth, sp.gutter]);
   return (
     <View ref={anchor} style={{ zIndex: 10 }}>
       <Tap label={`Site dressed for ${name}, ${SOURCE_LABEL[source]}. Change`} expanded={open} onPress={() => setOpen((o) => !o)}>
@@ -247,9 +252,8 @@ export const Sky = () => {
           exiting={reduce ? undefined : FadeOut.duration(theme.ui.motion.roles.exit.duration || 1)}
           style={{
             position: 'absolute',
-            top: '100%',
+            ...(up ? { bottom: '100%', marginBottom: sp.inline } : { top: '100%', marginTop: sp.inline }),
             left: shift,
-            marginTop: sp.inline,
             width: menuWidth,
             padding: sp.inset,
             gap: sp.stack,
