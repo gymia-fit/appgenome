@@ -1044,11 +1044,11 @@ export default function App() {
     </AppgenomeProvider>
   );
 }`,
-  fromJson: `import { AppgenomeProvider, Button, Page, Txt, brandFromJson, BrandJsonSchema } from 'appgenome';
+  fromJson: `import { AppgenomeProvider, Button, Page, Txt, designFromJson, DesignBrandSchema } from 'appgenome';
 import brandJson from './brand.json'; // what the AI model wrote
 
 // Throws with a clear message if the JSON breaks the schema.
-const brand = brandFromJson(BrandJsonSchema.parse(brandJson));
+const brand = designFromJson(DesignBrandSchema.parse(brandJson));
 
 export default function App() {
   return (
@@ -1056,19 +1056,19 @@ export default function App() {
     <AppgenomeProvider brand={brand}>
       <Page>
         <Txt variant="display">Welcome back</Txt>
-        <Button label="Start workout" onPress={() => undefined} />
+        <Button label="Get started" onPress={() => undefined} />
       </Page>
     </AppgenomeProvider>
   );
 }`,
   /** Node script, run outside the app (needs @anthropic-ai/sdk). Not compiled by the docs test. */
-  aiScript: `// npm install @anthropic-ai/sdk   then: npx tsx brand.ts logo.png photo.png
+  aiScript: `// npm install @anthropic-ai/sdk   then: npx tsx brand.ts logo.png
 // Sign in once with \`ant auth login\` (or set ANTHROPIC_API_KEY).
 import Anthropic from '@anthropic-ai/sdk';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { BRAND_PROMPT, parseBrandJson } from './src/appgenome/ui';
+import { DESIGN_BRAND_PROMPT, parseDesignBrandJson } from './src/appgenome/ui';
 
-const [logo, photo] = process.argv.slice(2);
+const [logo] = process.argv.slice(2);
 const image = (file: string) => ({
   type: 'image' as const,
   source: { type: 'base64' as const, media_type: 'image/png' as const, data: readFileSync(file).toString('base64') },
@@ -1080,12 +1080,12 @@ const response = await client.beta.messages.create({
   max_tokens: 16000,
   betas: ['server-side-fallback-2026-07-01'],
   fallbacks: 'default', // another model answers if this one declines
-  messages: [{ role: 'user', content: [image(logo!), image(photo!), { type: 'text', text: BRAND_PROMPT }] }],
+  messages: [{ role: 'user', content: [image(logo!), { type: 'text', text: DESIGN_BRAND_PROMPT }] }],
 });
 if (response.stop_reason === 'refusal') throw new Error('The model declined. Try other images.');
 
 const text = response.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
-const parsed = parseBrandJson(text);
+const parsed = parseDesignBrandJson(text);
 if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
 writeFileSync('brand.json', JSON.stringify(parsed.brand, null, 2) + '\n');
 console.log('wrote brand.json');`,

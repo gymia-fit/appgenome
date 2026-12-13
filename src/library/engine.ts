@@ -1,5 +1,5 @@
 import { PLATFORMS, type DesignPlatform } from '../engine/platform';
-import { fitnessCatalog } from '../domain/fitness/catalog';
+import { DESIGN_CATALOG } from '../engine/design-catalog';
 import { measureProportions, PROPORTIONS } from '../engine/anatomy';
 import { typeFitFor } from '../engine/catalog';
 import { COMPONENTS, completeGenome, GENOME_RULES, sampleGenome, type Genome } from '../engine/components';
@@ -34,12 +34,12 @@ export const KNOB_OPTIONS: Readonly<Record<Exclude<Knob, 'primary' | 'secondary'
   typeRatio: [1.125, 1.2, 1.25, 1.333],
   motion: ['snappy', 'gentle', 'still'],
 };
-export const FONT_OPTIONS = fitnessCatalog.fonts.map((f) => f.id);
+export const FONT_OPTIONS = DESIGN_CATALOG.fonts.map((f) => f.id);
 export const PROPORTION_STEPS = [0.9, 0.95, 1, 1.05, 1.12] as const;
 
 const PRIMARIES = ['#e4572e', '#2563eb', '#0f8b8d', '#7c3aed', '#c9a227', '#e11d48', '#16a34a', '#1c1c1c', '#db2777', '#0891b2', '#65a30d', '#9333ea'] as const;
 
-export const systemOf = (spec: AppSpec): DesignSystem => systemFor(spec.tokens, typeFitFor(fitnessCatalog, spec.tokens.font), spec.platform);
+export const systemOf = (spec: AppSpec): DesignSystem => systemFor(spec.tokens, typeFitFor(DESIGN_CATALOG, spec.tokens.font), spec.platform);
 
 /**
  * Every rule this library breaks, as readable lines: design system, proportions,
@@ -81,7 +81,7 @@ const drawLibrary = (seed: number, off: ReadonlySet<string>): AppSpec => {
     const random = seededRandom(hashString(`library:${seed}:${attempt}`));
     const vector = Object.fromEntries(STYLE_DIMS.map((d) => [d, random()])) as StyleVector;
     const primary = PRIMARIES[Math.floor(random() * PRIMARIES.length)]!;
-    const base = generateSpec({ id: `lib-${seed}`, name: 'Library', primary, vector, seed: (seed + attempt) >>> 0 }, fitnessCatalog, { explore: 0.3 });
+    const base = generateSpec({ id: `lib-${seed}`, name: 'Library', primary, vector, seed: (seed + attempt) >>> 0 }, DESIGN_CATALOG, { explore: 0.3 });
     const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(random() * xs.length)]!;
     const intent: DesignIntent = {
       density: pick(KNOB_OPTIONS.density) as DesignIntent['density'],
@@ -142,9 +142,10 @@ export const withKnobs = (spec: AppSpec, change: Partial<Record<Knob, string | n
   if (change.direction) tokens.direction = change.direction === 'rtl' ? 'rtl' : undefined;
   for (const k of ['contrast', 'minText', 'direction'] as const) if (tokens[k] === undefined) delete tokens[k];
   // Rebuild through the generator with everything locked except colours, so the palette follows the inputs.
+  // Only the colours are read back, and they come from the brand's look: the spec's domain (profile, features) stays out.
   const rebuilt = generateSpec(
-    { ...brand, seed: brand.seed },
-    fitnessCatalog,
+    { ...brand, seed: brand.seed, profile: null, features: {} },
+    DESIGN_CATALOG,
     { previous: { ...spec, brand, tokens, locks: ['navigation', 'destinations', 'font', 'tone', 'design'] } },
   );
   const platform = change.platform ? (change.platform as DesignPlatform) : spec.platform;
@@ -347,7 +348,7 @@ export const componentSheet = (spec: AppSpec, component: string) => {
 
 /** How different two libraries are (component genes, proportions, voice; navigation does not apply). */
 export const libraryDistance = (a: AppSpec, b: AppSpec): number => {
-  const p = phenotypeDistance(a, b, fitnessCatalog);
+  const p = phenotypeDistance(a, b, DESIGN_CATALOG);
   const intents = (['density', 'shape', 'elevation', 'typeRatio', 'motion', 'font'] as const).filter((k) => a.tokens[k] !== b.tokens[k]).length / 6;
   const colour = (a.brand.scheme !== b.brand.scheme ? 0.5 : 0) + (a.brand.primary !== b.brand.primary ? 0.5 : 0);
   return p.genome * 0.35 + p.proportions * 0.2 + intents * 0.25 + colour * 0.2;

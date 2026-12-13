@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { fitnessCatalog } from '../domain/fitness/catalog';
-import type { Catalog } from '../engine/catalog';
+import { DESIGN_CATALOG, DESIGN_FONTS, DESIGN_TONES } from '../engine/design-catalog';
+import { featuresOf, profilesOf, type Domain } from '../engine/domain';
 import { generateSpec } from '../engine/generate';
 import { withPlatforms } from '../engine/platform-spec';
 import { PLATFORMS } from '../engine/platform';
 import { BrandRuleSettingSchema, type AppSpec } from '../engine/spec';
-import { STYLE_DIMS, vec, type StyleVector } from '../engine/vector';
+import { STYLE_DIMS, type StyleVector } from '../engine/vector';
 
 /**
  * The brand as data. Everything a generated app needs from the business is in
@@ -27,25 +27,11 @@ export const STYLE_MEANING: Readonly<Record<(typeof STYLE_DIMS)[number], string>
   playfulness: 'humour and fun (0 = serious, 1 = playful)',
 };
 
-const collectFeatures = (): string[] => {
-  const out = new Set<string>();
-  const scan = (items: readonly { requiresFeature?: string }[]) => items.forEach((i) => i.requiresFeature && out.add(i.requiresFeature));
-  scan(fitnessCatalog.intents);
-  scan(fitnessCatalog.screens);
-  (fitnessCatalog.profiles ?? []).forEach((p) => Object.keys(p.features ?? {}).forEach((k) => out.add(k)));
-  return [...out].sort();
-};
-
-/** Feature switches the business logic knows. Anything else in the JSON is refused. */
-export const BRAND_FEATURES: readonly string[] = collectFeatures();
-/** Kinds of business the catalog has patterns for. */
-export const BRAND_PROFILES: readonly { id: string; label: string }[] = (fitnessCatalog.profiles ?? []).map((p) => ({ id: p.id, label: p.label }));
-
 const unit = z.number().min(0, 'between 0 and 1').max(1, 'between 0 and 1');
 
-/** Font pairings and voices a brand may name (the catalog's own). */
-export const FONT_IDS = fitnessCatalog.fonts.map((f) => f.id) as [string, ...string[]];
-export const VOICE_IDS = fitnessCatalog.tones.map((t) => t.id) as [string, ...string[]];
+/** Font pairings and voices a brand may name (the library's own design data, shared by every domain). */
+export const FONT_IDS = DESIGN_FONTS.map((f) => f.id) as [string, ...string[]];
+export const VOICE_IDS = DESIGN_TONES.map((t) => t.id) as [string, ...string[]];
 
 /**
  * The design half of a brand: only what drives the look (name, colour, scheme,
@@ -82,19 +68,35 @@ export const DesignBrandSchema = z.object(designShape).strict();
 
 export type DesignBrand = z.infer<typeof DesignBrandSchema>;
 
-/** The fitness brand: the design brand plus the kind of gym and the features it runs. */
-export const BrandJsonSchema = z
-  .object({
-    ...designShape,
-    profile: z.enum(BRAND_PROFILES.map((p) => p.id) as [string, ...string[]]).nullable().optional(),
-    features: z
-      .record(z.string(), z.boolean())
-      .optional()
-      .refine((f) => !f || Object.keys(f).every((k) => BRAND_FEATURES.includes(k)), { message: `known features: ${BRAND_FEATURES.join(', ')}` }),
-  })
-  .strict();
+/**
+ * An app brand: the design brand plus what the business is inside its domain
+ * (`profile`, one of the domain catalog's kinds of business) and the features
+ * it runs. The shape is the same for every domain; which values are allowed
+ * comes from the domain (appBrandSchema).
+ */
+export type BrandJson = DesignBrand & { profile?: string | null; features?: Record<string, boolean> };
 
-export type BrandJson = z.infer<typeof BrandJsonSchema>;
+const schemas = new WeakMap<Domain, z.ZodType<BrandJson>>();
+
+/** The brand JSON schema for one domain: its profiles and features are the only ones accepted. */
+export const appBrandSchema = (domain: Domain): z.ZodType<BrandJson> => {
+  const known = schemas.get(domain);
+  if (known) return known;
+  const features = featuresOf(domain.catalog);
+  const profiles = profilesOf(domain.catalog).map((p) => p.id);
+  const schema = z
+    .object({
+      ...designShape,
+      profile: (profiles.length ? z.enum(profiles as [string, ...string[]]) : z.never()).nullable().optional(),
+      features: z
+        .record(z.string(), z.boolean())
+        .optional()
+        .refine((f) => !f || Object.keys(f).every((k) => features.includes(k)), { message: features.length ? `known features: ${features.join(', ')}` : `the ${domain.label} domain has no features` }),
+    })
+    .strict() as z.ZodType<BrandJson>;
+  schemas.set(domain, schema);
+  return schema;
+};
 
 export type BrandJsonResult = { ok: true; brand: BrandJson } | { ok: false; errors: string[] };
 
@@ -112,21 +114,21 @@ const readJson = (text: string): { ok: true; raw: unknown } | { ok: false; error
 
 const issuesOf = (error: z.ZodError): string[] => error.issues.map((i) => `${i.path.join('.') || 'brand'}: ${i.message}`);
 
-/** Reads JSON text (as pasted from a model, code fences allowed) and checks it against the schema. */
-export const parseBrandJson = (text: string): BrandJsonResult => {
+/** Reads JSON text (as pasted from a model, code fences allowed) and checks it against the domain's schema. */
+export const parseAppBrandJson = (domain: Domain, text: string): BrandJsonResult => {
   const read = readJson(text);
   if (!read.ok) return read;
-  const parsed = BrandJsonSchema.safeParse(read.raw);
+  const parsed = appBrandSchema(domain).safeParse(read.raw);
   if (parsed.success) return { ok: true, brand: parsed.data };
   return { ok: false, errors: issuesOf(parsed.error) };
 };
 
-/** Keys a domain brand adds (a fitness brand's `profile` and `features`): a design brand reads past them. */
+/** Keys an app brand adds (its `profile` and `features`): a design brand reads past them. */
 const DOMAIN_KEYS: readonly string[] = ['profile', 'features'];
 
 /**
  * parseBrandJson for a design brand: the same forgiving reading (code fences,
- * path-based errors). A fitness brand JSON also passes: its `profile` and
+ * path-based errors). An app brand JSON also passes: its `profile` and
  * `features` are left out, since a design does not use them. Anything else
  * unknown is refused, so a typo does not pass silently.
  */
@@ -153,11 +155,11 @@ const factsOf = (brand: DesignBrand) => ({
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'brand';
 
 /**
- * The whole app design from a brand JSON: navigation, screens, tokens,
- * component genes, motion. Deterministic. Pass `others` (apps already issued
- * in the same fleet) and the engine keeps this one apart from them.
+ * The whole app design from a brand JSON, for one domain: navigation, screens,
+ * tokens, component genes, motion. Deterministic. Pass `others` (apps already
+ * issued in the same fleet) and the engine keeps this one apart from them.
  */
-export const brandFromJson = (brand: BrandJson, others: readonly AppSpec[] = []): AppSpec =>
+export const appFromJson = (domain: Domain, brand: BrandJson, others: readonly AppSpec[] = []): AppSpec =>
   withPlatforms(withRules(brand.rules, generateSpec(
     {
       id: slug(brand.name),
@@ -170,29 +172,15 @@ export const brandFromJson = (brand: BrandJson, others: readonly AppSpec[] = [])
       profile: brand.profile ?? null,
       ...factsOf(brand),
     },
-    fitnessCatalog,
+    domain.catalog,
     others.length ? { others: [...others], diversityWeight: FLEET_DIVERSITY } : {},
   )));
 
-/**
- * The catalogue a design-only brand is generated against: one screen and one
- * navigation, so the spec carries no business structure, only the design
- * (tokens, component genes, motion, type). Fonts and copy tones are the
- * library's own (design data, the same set every brand chooses from).
- */
-export const DESIGN_CATALOG: Catalog = {
-  homeIntent: 'home',
-  primaryActionIntent: null,
-  intents: [{ id: 'home', label: 'Home', kind: 'destination', priority: 10, required: true, vector: vec({}) }],
-  navs: [{ id: 'single', label: 'One screen', vector: vec({}), minDestinations: 1, maxDestinations: 1, supportsPrimaryAction: false }],
-  screens: [{ id: 'home.page', intent: 'home', label: 'Page', vector: vec({}) }],
-  fonts: fitnessCatalog.fonts,
-  tones: fitnessCatalog.tones,
-};
+export { DESIGN_CATALOG };
 
 /**
  * A design for any kind of app from a design brand: tokens, component genes,
- * motion and type, derived the way brandFromJson derives them, with no gym
+ * motion and type, derived the way appFromJson derives them, with no domain
  * screens, navigation or features in it. Pass it to AppgenomeProvider.
  * Deterministic: the same JSON always gives the same design.
  */
@@ -236,22 +224,29 @@ export const brandJsonOf = (spec: AppSpec): BrandJson => ({
 });
 
 /**
- * No brand yet: the skeleton. Neutral greys with a dark ink accent (so a primary
- * button still reads as enabled, not greyed out), middle of every style dimension,
- * every feature on, so the structure and the business logic show and nothing
- * looks like a design decision.
+ * No brand yet: the skeleton design. Neutral greys with a dark ink accent (so a
+ * primary button still reads as enabled, not greyed out), middle of every style
+ * dimension, so nothing looks like a design decision. AppgenomeProvider draws
+ * it when no brand is given.
  */
-export const SKELETON_JSON: BrandJson = {
+export const SKELETON_DESIGN: DesignBrand = {
   name: 'Skeleton',
   tagline: 'No brand yet',
   primary: '#2b2f36',
   scheme: 'light',
-  vector: Object.fromEntries(STYLE_DIMS.map((d) => [d, 0.5])) as BrandJson['vector'],
-  profile: null,
-  features: Object.fromEntries(BRAND_FEATURES.map((f) => [f, true])),
+  vector: Object.fromEntries(STYLE_DIMS.map((d) => [d, 0.5])) as DesignBrand['vector'],
 };
 
-export const skeletonBrand = (): AppSpec => brandFromJson(SKELETON_JSON);
+export const skeletonDesign = (): AppSpec => designFromJson(SKELETON_DESIGN);
+
+/** A domain's skeleton app: the skeleton design with every feature of the domain on, so its structure and business logic show. */
+export const skeletonJsonFor = (domain: Domain): BrandJson => ({
+  ...SKELETON_DESIGN,
+  profile: null,
+  features: Object.fromEntries(featuresOf(domain.catalog).map((f) => [f, true])),
+});
+
+export const skeletonAppFor = (domain: Domain): AppSpec => appFromJson(domain, skeletonJsonFor(domain));
 
 const VECTOR_LINES = STYLE_DIMS.map((d) => `    "${d}": number 0..1, ${STYLE_MEANING[d]}`).join(',\n');
 
@@ -282,8 +277,15 @@ ${VECTOR_LINES}
 
 Rules: judge the vector from what you see (shapes, colours, type, mood), not from what the product does. Use two decimals. No comments, no code fences.`;
 
-/** The prompt that turns a logo and a photo into a fitness brand JSON: the design prompt plus the kind of gym and its features. */
-export const BRAND_PROMPT = `You are measuring a brand for a design engine. I will attach the business's logo and one photo of the place (or describe them).
+/**
+ * The prompt that turns a logo and a photo into an app brand JSON for one
+ * domain: the design prompt plus the kind of business and its features, both
+ * read from the domain's catalog.
+ */
+export const appBrandPrompt = (domain: Domain): string => {
+  const profiles = profilesOf(domain.catalog);
+  const features = featuresOf(domain.catalog);
+  return `You are measuring a brand for a design engine. I will attach the business's logo and one photo of the place (or describe them).
 
 Reply with ONE JSON object and nothing else. Schema:
 
@@ -295,9 +297,7 @@ Reply with ONE JSON object and nothing else. Schema:
   "vector": {
 ${VECTOR_LINES}
   },
-  "profile": ${BRAND_PROFILES.map((p) => `"${p.id}"`).join(' | ')} | null, the kind of business (${BRAND_PROFILES.map((p) => `${p.id} = ${p.label}`).join(', ')}),
-  "features": { ${BRAND_FEATURES.map((f) => `"${f}": boolean`).join(', ')} }, which of these the business offers,
-  "platforms": optional, any of ["ios", "android", "web"], where the app ships,
+${profiles.length ? `  "profile": ${profiles.map((p) => `"${p.id}"`).join(' | ')} | null, the kind of business (${profiles.map((p) => `${p.id} = ${p.label}`).join(', ')}),\n` : ''}${features.length ? `  "features": { ${features.map((f) => `"${f}": boolean`).join(', ')} }, which of these the business offers,\n` : ''}  "platforms": optional, any of ["ios", "android", "web"], where the app ships,
   "secondary": optional, a second brand colour as a 6-digit hex, only if the logo clearly has one,
   "font": optional, one of ${FONT_IDS.map((f) => `"${f}"`).join(' | ')}, only if the logo's lettering clearly matches one,
   "locale": optional, the brand's language tag like "en" or "ar-EG", from the words you see,
@@ -306,3 +306,4 @@ ${VECTOR_LINES}
 }
 
 Rules: judge the vector from what you see (shapes, colours, type, the photo's mood), not from the business type. Use two decimals. Leave out features you cannot know. No comments, no code fences.`;
+};

@@ -8,31 +8,77 @@ A brand's whole design from a colour (and, ideally, a measured style vector): to
 
 Source: `src/library/brand.ts`
 
-## brandFromJson (function)
+## appBrandPrompt (function)
 
-The whole app design from a brand JSON: navigation, screens, tokens, component genes, motion. Deterministic. Pass `others` (apps already issued in the same fleet) and the engine keeps this one apart from them.
-
-Source: `src/library/brand-json.ts`
-
-## parseBrandJson (function)
-
-Reads JSON text (as pasted from a model, code fences allowed) and checks it against the schema.
+The prompt that turns a logo and a photo into an app brand JSON for one domain: the design prompt plus the kind of business and its features, both read from the domain's catalog.
 
 Source: `src/library/brand-json.ts`
 
-## skeletonBrand (function)
+## appBrandSchema (function)
+
+The brand JSON schema for one domain: its profiles and features are the only ones accepted.
 
 Source: `src/library/brand-json.ts`
+
+## appFromJson (function)
+
+The whole app design from a brand JSON, for one domain: navigation, screens, tokens, component genes, motion. Deterministic. Pass `others` (apps already issued in the same fleet) and the engine keeps this one apart from them.
+
+Source: `src/library/brand-json.ts`
+
+## parseAppBrandJson (function)
+
+Reads JSON text (as pasted from a model, code fences allowed) and checks it against the domain's schema.
+
+Source: `src/library/brand-json.ts`
+
+## skeletonAppFor (function)
+
+Source: `src/library/brand-json.ts`
+
+## skeletonDesign (function)
+
+Source: `src/library/brand-json.ts`
+
+## skeletonJsonFor (function)
+
+A domain's skeleton app: the skeleton design with every feature of the domain on, so its structure and business logic show.
+
+Source: `src/library/brand-json.ts`
+
+## defineDomain (function)
+
+Checks a domain once, where it is defined, so a broken catalog fails fast and not in the middle of a render.
+
+Source: `src/engine/domain.ts`
+
+## featuresOf (function)
+
+Feature switches a domain's catalog knows (from intents, screens and profiles), sorted.
+
+Source: `src/engine/domain.ts`
+
+## profilesOf (function)
+
+Kinds of business a domain's catalog has patterns for.
+
+Source: `src/engine/domain.ts`
+
+## vec (function)
+
+Builds a vector from a partial one; missing dimensions stay neutral.
+
+Source: `src/engine/vector.ts`
 
 ## designFromJson (function)
 
-A design for any kind of app from a design brand: tokens, component genes, motion and type, derived the way brandFromJson derives them, with no gym screens, navigation or features in it. Pass it to AppgenomeProvider. Deterministic: the same JSON always gives the same design.
+A design for any kind of app from a design brand: tokens, component genes, motion and type, derived the way appFromJson derives them, with no domain screens, navigation or features in it. Pass it to AppgenomeProvider. Deterministic: the same JSON always gives the same design.
 
 Source: `src/library/brand-json.ts`
 
 ## parseDesignBrandJson (function)
 
-parseBrandJson for a design brand: the same forgiving reading (code fences, path-based errors). A fitness brand JSON also passes: its `profile` and `features` are left out, since a design does not use them. Anything else unknown is refused, so a typo does not pass silently.
+parseBrandJson for a design brand: the same forgiving reading (code fences, path-based errors). An app brand JSON also passes: its `profile` and `features` are left out, since a design does not use them. Anything else unknown is refused, so a typo does not pass silently.
 
 Source: `src/library/brand-json.ts`
 
@@ -138,6 +184,12 @@ Source: `src/archetypes/ui/controls.tsx`
 
 Source: `src/archetypes/ui/kit.tsx`
 
+## useLabelOf (hook)
+
+An intent's label from the app's domain catalog (AppgenomeProvider `catalog`); the id itself when it has none.
+
+Source: `src/archetypes/nav/shared.tsx`
+
 ## actionPlacement (function)
 
 Where this theme puts a main action (a wide web window puts it in its side menu).
@@ -242,5 +294,10 @@ export type BrandOptions = {
    * engine around it, so the rest of the design agrees with your choice.
    */
   components?: Genome;
+  /**
+   * The domain catalog to build structure from (`domain.catalog`, see defineDomain).
+   * Leave out for a design only (the design catalog): tokens, genes, motion and type.
+   */
+  catalog?: Catalog;
 };
 ```

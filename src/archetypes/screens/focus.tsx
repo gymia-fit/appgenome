@@ -1,7 +1,8 @@
 import { SharedHomeBlock } from './home-shared';
+import { useFitnessApp } from '../../domain/fitness/copy';
 import { Pressable, View } from 'react-native';
 import { useHomeModel } from '../../domain/fitness/models';
-import { useApp, useBlocks } from '../../runtime/app-context';
+import { useBlocks } from '../../runtime/app-context';
 import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Page, Txt, shortDate } from '../ui/primitives';
@@ -17,7 +18,7 @@ export const HomeFocus = () => {
   const blocks = useBlocks('home');
   const nav = useNavActions();
   const theme = useTheme();
-  const { copy } = useApp();
+  const { copy } = useFitnessApp();
   if (!m.ready) return <Skeleton blocks={['hero', 'row']} />;
   const orb = theme.ui.orb;
   return (

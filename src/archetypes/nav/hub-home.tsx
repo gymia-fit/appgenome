@@ -5,7 +5,7 @@ import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Txt } from '../ui/primitives';
 import { IconButton, IconTile, namedIcon, Pressy } from '../ui/kit';
-import { Brandmark, RoutedBackButton, labelOf, ProfileButton, TopBar, useIsFlow } from './shared';
+import { Brandmark, RoutedBackButton, useLabelOf, ProfileButton, TopBar, useIsFlow } from './shared';
 import { CurrentScreen } from './current';
 
 /**
@@ -13,6 +13,7 @@ import { CurrentScreen } from './current';
  * full-screen menu and returns to home. Quiet, one thing at a time.
  */
 export const HubHome = () => {
+  const labelOf = useLabelOf();
   const { spec } = useApp();
   const nav = useNav();
   const theme = useTheme();

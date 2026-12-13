@@ -3,7 +3,7 @@ import { AccessibilityInfo } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { ComponentPreview } from '../src/archetypes/previews';
 import { COMPONENTS } from '../src/engine/components';
-import { AppgenomeProvider, skeletonBrand, useTheme } from '../src/ui';
+import { AppgenomeProvider, skeletonDesign, useTheme } from '../src/ui';
 import { mount } from './render';
 
 /** Roles a screen reader user acts on: each needs a name, and stateful ones their state. */
@@ -13,7 +13,7 @@ const STATE: Record<string, string> = { switch: 'aria-checked', checkbox: 'aria-
 const nameOf = (n: Element) => (n.getAttribute('aria-label') ?? n.getAttribute('aria-labelledby') ?? n.textContent ?? '').trim();
 
 describe('every component preview is usable with a screen reader', () => {
-  const brand = skeletonBrand();
+  const brand = skeletonDesign();
   for (const def of COMPONENTS) {
     it(def.id, async () => {
       const { el, root } = await mount(
@@ -45,7 +45,7 @@ describe('system settings', () => {
       seen.push(useTheme().motion);
       return null;
     };
-    const brand = { ...skeletonBrand(), tokens: { ...skeletonBrand().tokens, motion: 'snappy' as const } };
+    const brand = { ...skeletonDesign(), tokens: { ...skeletonDesign().tokens, motion: 'snappy' as const } };
     const { root } = await mount(
       <AppgenomeProvider brand={brand}>
         <Probe />

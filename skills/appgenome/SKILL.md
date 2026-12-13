@@ -27,8 +27,10 @@ design around them.
    }
    ```
    With a brand JSON (from the logo, see reference/brand.md):
-   `brandFromJson(BrandJsonSchema.parse(json))`. Its `font` field pins the
+   `designFromJson(DesignBrandSchema.parse(json))`. Its `font` field pins the
    font pairing; `secondary` the second colour.
+   An app with its own structure (intents, screens, navigation) defines a
+   domain with `defineDomain` and builds with `appFromJson(domain, json)`.
 
 ## Rules that keep the design right
 
@@ -79,7 +81,7 @@ design around them.
 - scripts/check-app.ts: the design check for an app (see above).
 
 - reference/components.md: every component, what it is for, a compiled example, its props.
-- reference/functions.md: functions and hooks (createBrand, brandFromJson, formatPrice...).
+- reference/functions.md: functions and hooks (createBrand, designFromJson, defineDomain, formatPrice...).
 - reference/theme.md: the theme's tokens.
 - reference/icons.md: icon names.
 - reference/rules.md: the design rules the check enforces.

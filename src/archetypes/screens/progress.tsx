@@ -1,7 +1,8 @@
 import { View } from 'react-native';
+import { useFitnessApp } from '../../domain/fitness/copy';
 import { useCore, useProfileModel, useProgressModel } from '../../domain/fitness/models';
 import { loadIn } from '../../domain/fitness/insights';
-import { useApp } from '../../runtime/app-context';
+
 import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Bars, Card, Page, Row, Txt, shortDate } from '../ui/primitives';
@@ -75,7 +76,7 @@ export const ProgressJournal = () => {
   const m = useProgressModel();
   const nav = useNavActions();
   const core = useCore();
-  const { copy } = useApp();
+  const { copy } = useFitnessApp();
   return (
     <Page onRefresh={core.actions.load}>
       <ScreenTitle title="Journal" />

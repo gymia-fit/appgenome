@@ -3,7 +3,7 @@ import { createMemoryBackend } from '../src/domain/fitness/backend';
 import { fitnessCatalog } from '../src/domain/fitness/catalog';
 import { DEMO, demoFor } from '../src/domain/fitness/demo';
 import { recommendWorkout } from '../src/domain/fitness/insights';
-import { copyFor } from '../src/runtime/copy';
+import { copyFor } from '../src/domain/fitness/copy';
 
 describe('demo content per gym type', () => {
   it('every gym type has its own demo, and every listed workout exists', async () => {

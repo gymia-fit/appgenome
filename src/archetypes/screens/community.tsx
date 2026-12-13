@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { useFitnessApp } from '../../domain/fitness/copy';
 import { View } from 'react-native';
 import { useCommunityModel } from '../../domain/fitness/models';
-import { useApp } from '../../runtime/app-context';
+
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Divider, List, Row, Tap, Txt } from '../ui/primitives';
 import { Avatar, TextField } from '../ui/controls';
@@ -12,7 +13,7 @@ import { ScreenTitle } from '../ui/kit';
 export const CommunityLeaderboard = () => {
   const m = useCommunityModel();
   const theme = useTheme();
-  const { copy } = useApp();
+  const { copy } = useFitnessApp();
   // The wall grows without end: only the posts near the screen are rendered.
   const header = (
     <>
@@ -57,7 +58,7 @@ export const CommunityLeaderboard = () => {
 export const CommunityCircle = () => {
   const m = useCommunityModel();
   const theme = useTheme();
-  const { copy } = useApp();
+  const { copy } = useFitnessApp();
   const [text, setText] = useState('');
   const header = (
     <>

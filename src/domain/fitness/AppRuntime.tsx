@@ -1,31 +1,31 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, View, type ImageSourcePropType } from 'react-native';
-import { platformOf, type DesignPlatform } from '../engine/platform';
-import { specFor } from '../engine/platform-spec';
-import { NAV_RENDERERS } from '../archetypes/registry';
-import { Txt } from '../archetypes/ui/primitives';
-import { createMemoryBackend, type FitnessBackend } from '../domain/fitness/backend';
-import { demoFor } from '../domain/fitness/demo';
-import { fitnessCatalog } from '../domain/fitness/catalog';
-import { createFitnessCore } from '../domain/fitness/core';
-import { CoreContext } from '../domain/fitness/models';
-import type { AppSpec } from '../engine/spec';
-import { AppContext } from './app-context';
+import { platformOf, type DesignPlatform } from '../../engine/platform';
+import { specFor } from '../../engine/platform-spec';
+import { NAV_RENDERERS } from '../../archetypes/registry';
+import { Txt } from '../../archetypes/ui/primitives';
+import { createMemoryBackend, type FitnessBackend } from './backend';
+import { demoFor } from './demo';
+import { fitnessCatalog } from './catalog';
+import { createFitnessCore } from './core';
+import { CoreContext } from './models';
+import type { AppSpec } from '../../engine/spec';
+import { AppContext } from '../../runtime/app-context';
 import { copyFor } from './copy';
-import { NavProvider } from './router';
-import { ComponentGallery } from '../archetypes/gallery';
-import { ThemeProvider, themeFrom } from './theme';
-import { personalise } from '../engine/personalise';
-import { adapt } from '../engine/plastic';
-import { memberContext } from '../domain/fitness/insights';
+import { NavProvider } from '../../runtime/router';
+import { ComponentGallery } from '../../archetypes/gallery';
+import { ThemeProvider, themeFrom } from '../../runtime/theme';
+import { personalise } from '../../engine/personalise';
+import { adapt } from '../../engine/plastic';
+import { memberContext } from './insights';
 
-import { findFont } from '../engine/catalog';
-import { useFaces } from './fonts';
-import { useReduceMotion } from './a11y';
-import { DesignCheckHost } from './design-check-host';
-import { RulesContext } from './rules-context';
-import { resolveRules, type RuleConfig } from '../rules/config';
+import { findFont } from '../../engine/catalog';
+import { useFaces } from '../../runtime/fonts';
+import { useReduceMotion } from '../../runtime/a11y';
+import { DesignCheckHost } from '../../runtime/design-check-host';
+import { RulesContext } from '../../runtime/rules-context';
+import { resolveRules, type RuleConfig } from '../../rules/config';
 
 /**
  * One runtime renders every generated app. The spec picks the navigation
@@ -83,7 +83,7 @@ export const AppRuntime = ({
   const shown = useMemo(() => personalise(spec, { appearance, reduceMotion }), [spec, appearance, reduceMotion]);
   const theme = useMemo(() => themeFrom(shown, fitnessCatalog), [shown]);
   const resolved = useMemo(() => resolveRules({ brand: spec.rules, app: rules }, theme), [spec.rules, rules, theme]);
-  const app = useMemo(() => ({ spec: lived, copy: copyFor(spec.copy.tone, spec.brand.profile), logo, photo }), [lived, spec, logo, photo]);
+  const app = useMemo(() => ({ spec: lived, copy: copyFor(spec.copy.tone, spec.brand.profile), catalog: fitnessCatalog, logo, photo }), [lived, spec, logo, photo]);
   const Nav = NAV_RENDERERS[spec.navigation.archetype];
   const pairing = findFont(fitnessCatalog, spec.tokens.font);
   // Hold the first paint until the brand's faces are in, so it never flashes the fallback.

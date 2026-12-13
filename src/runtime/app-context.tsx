@@ -1,11 +1,14 @@
 import { createContext, useContext } from 'react';
 import type { ImageSourcePropType } from 'react-native';
+import type { Catalog } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
-import type { Copy } from './copy';
 
 export type AppContextValue = {
   spec: AppSpec;
-  copy: Copy;
+  /** The domain's words, if the app has any (the fitness domain keeps its own in domain/fitness/copy). */
+  copy?: unknown;
+  /** The domain catalog the spec was made from: navigation reads intent labels and kinds from it. Absent = the design catalog. */
+  catalog?: Catalog;
   /** Without one, the brandmark draws a monogram. */
   logo?: ImageSourcePropType;
   photo: ImageSourcePropType;
@@ -15,7 +18,7 @@ export const AppContext = createContext<AppContextValue | null>(null);
 
 export const useApp = (): AppContextValue => {
   const value = useContext(AppContext);
-  if (!value) throw new Error('useApp must be used inside <AppRuntime>');
+  if (!value) throw new Error('useApp must be used inside <AppgenomeProvider>');
   return value;
 };
 

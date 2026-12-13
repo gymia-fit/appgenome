@@ -4,7 +4,7 @@ import { useNav } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Fab } from '../ui/extended';
 import { Icon, namedIcon, Pressy } from '../ui/kit';
-import { Brandmark, DestinationsMenu, InlineAction, RoutedBackButton, labelOf, ProfileButton, TabBar, TopBar, useIsFlow, useLargeTitle, useWideWeb } from './shared';
+import { Brandmark, DestinationsMenu, InlineAction, RoutedBackButton, useLabelOf, ProfileButton, TabBar, TopBar, useIsFlow, useLargeTitle, useWideWeb } from './shared';
 import { CurrentScreen } from './current';
 
 /**
@@ -15,6 +15,7 @@ import { CurrentScreen } from './current';
  * in the bar on the web. On a wide web window the tabs become a side menu.
  */
 export const TabsBottom = () => {
+  const labelOf = useLabelOf();
   const { spec } = useApp();
   const nav = useNav();
   const theme = useTheme();

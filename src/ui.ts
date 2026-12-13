@@ -3,11 +3,15 @@
  * comes from here; nothing here reaches the demo apps or the website.
  */
 export { createBrand, type BrandOptions } from './library/brand';
-export { BRAND_PROMPT, BrandJsonSchema, brandFromJson, parseBrandJson, SKELETON_JSON, skeletonBrand, type BrandJson } from './library/brand-json';
+export { appBrandPrompt, appBrandSchema, appFromJson, parseAppBrandJson, SKELETON_DESIGN, skeletonAppFor, skeletonDesign, skeletonJsonFor, type BrandJson, type BrandJsonResult } from './library/brand-json';
+// Domains: the library knows none. An app defines its own (fitness in src/domain/fitness is one example).
+export { defineDomain, featuresOf, profilesOf, type Domain } from './engine/domain';
+export { DESIGN_FONTS, DESIGN_TONES } from './engine/design-catalog';
+export { STYLE_DIMS, vec, type StyleVector } from './engine/vector';
 export { DESIGN_BRAND_PROMPT, DESIGN_CATALOG, DesignBrandSchema, designFromJson, parseDesignBrandJson, type DesignBrand, type DesignBrandResult } from './library/brand-json';
 export { appNameFromFile, brandFromLogoColours, paletteFromImageUrl, paletteFromPixels, type LogoPalette, type PaletteOptions } from './library/logo-colours';
 export { LIBRARY_STRINGS, useStrings, type LibraryStrings } from './runtime/strings';
-export type { Catalog } from './engine/catalog';
+export type { BlockDef, BodyPlan, Catalog, FontPairingDef, IntentDef, NavArchetypeDef, ProfileDef, ScreenArchetypeDef, ToneDef } from './engine/catalog';
 export type { Frame } from './archetypes/ui/overlay';
 export { AppgenomeProvider } from './runtime/AppgenomeProvider';
 export { PLATFORM_LABEL, PLATFORMS, platformOf, type DesignPlatform } from './engine/platform';
@@ -38,7 +42,7 @@ export { Dialog, Sheet } from './archetypes/ui/controls';
 export { PhotoHero } from './archetypes/ui/kit';
 export { Shelf } from './archetypes/ui/blocks';
 export { ZoomView } from './archetypes/ui/zoom';
-export { BackButton, Brandmark, TabBar, TopBar, type TabBarItem } from './archetypes/nav/shared';
+export { BackButton, Brandmark, TabBar, TopBar, useLabelOf, type TabBarItem } from './archetypes/nav/shared';
 export { AppNav, actionPlacement, useMainAction, type ActionPlacement, type AppNavTab, type MainAction } from './archetypes/nav/app-nav';
 // Charts
 export { ActionSheet, AvatarGroup, Calendar, ChipGroup, Fab, formatPrice, Link, NumberStepper, NumberTicker, OtpInput, Price, Rating, Select, type SheetAction } from './archetypes/ui/extended';

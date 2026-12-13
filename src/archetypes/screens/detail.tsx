@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { useFitnessApp } from '../../domain/fitness/copy';
 import { View } from 'react-native';
 import { useClassModel, useExerciseModel, useLogModel, useProfileModel, useProgramsModel, useTrainModel, useWorkoutModel } from '../../domain/fitness/models';
 import { loadIn } from '../../domain/fitness/insights';
-import { useApp } from '../../runtime/app-context';
+
 import { useNav, useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Page, ProgressLine, Row, Txt, shortDate, timeOf } from '../ui/primitives';
@@ -35,7 +36,7 @@ export const WorkoutPage = () => {
   const nav = useNavActions();
   const theme = useTheme();
   const units = useUnits();
-  const { copy } = useApp();
+  const { copy } = useFitnessApp();
   const w = m.workout;
   if (!w) return <Missing what="Workout" />;
   const sets = w.exercises.reduce((sum, e) => sum + e.sets, 0);

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AppSpec } from '../../src/engine/spec';
-import { brandFromJson, parseBrandJson } from '../../src/library/brand-json';
+import { brandFromJson, parseBrandJson } from '../../src/domain/fitness/brand';
 
 /**
  * Four fitness brands for engine tests: brand JSON only, no app. Generated in

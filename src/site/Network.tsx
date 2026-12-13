@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { ComponentPreview, hasPreview } from '../archetypes/previews';
-import { fitnessCatalog } from '../domain/fitness/catalog';
+import { DESIGN_CATALOG } from '../engine/design-catalog';
 import { findFont } from '../engine/catalog';
 import { canaliseGenome, COMPONENTS, completeGenome } from '../engine/components';
 import type { AppSpec } from '../engine/spec';
@@ -64,7 +64,7 @@ const COLOURS = EXAMPLES.map((e) => e.brand.primary);
 const optionsOf = (k: Knob): readonly (string | number)[] => (k === 'font' ? FONT_OPTIONS : k === 'proportion' ? PROPORTION_STEPS : k === 'primary' || k === 'secondary' ? COLOURS : KNOB_OPTIONS[k]);
 const currentOf = knobValue;
 const optionLabel = (k: Knob, o: string | number) =>
-  k === 'font' ? findFont(fitnessCatalog, String(o))?.label ?? String(o) : k === 'platform' ? PLATFORM_LABEL[o as DesignPlatform] ?? String(o) : String(o);
+  k === 'font' ? findFont(DESIGN_CATALOG, String(o))?.label ?? String(o) : k === 'platform' ? PLATFORM_LABEL[o as DesignPlatform] ?? String(o) : String(o);
 
 const isHex = (v: TokenValue) => typeof v === 'string' && /^#[0-9a-f]{6,8}$/i.test(v);
 const Val = ({ v }: { v: TokenValue }) => {

@@ -8,7 +8,7 @@ import { genomeFor, specFor } from '../engine/platform-spec';
 import { COMPONENT_DOCS, SETUP } from '../docs/content';
 import api from '../docs/api.json';
 import deps from '../docs/deps.json';
-import { BRAND_PROMPT, SKELETON_JSON } from '../library/brand-json';
+import { DESIGN_BRAND_PROMPT, SKELETON_DESIGN } from '../library/brand-json';
 import { Themed } from './Themed';
 import { SideNav } from '../archetypes/ui/sidenav';
 import { RULEBOOK } from '../rules/registry';
@@ -151,19 +151,19 @@ const Installation = () => {
 const Generate = ({ go }: { go: (to: string) => void }) => (
   <>
     <PageTitle trail="Start here" title="Your brand file" summary="One small JSON file describes the brand. An AI model writes it from a logo." />
-    <Block title="What is in it" intro="Name, colour, light or dark, eight numbers for how the brand feels, the kind of business and its features. Nothing else about the app is written by hand." />
+    <Block title="What is in it" intro="Name, colour, light or dark, eight numbers for how the brand feels. An app with a domain (see defineDomain) adds the kind of business and its features. Nothing else about the app is written by hand." />
     <Block title="Make one">
       <Steps
         stacked
         steps={[
-          { title: 'Ask a model', body: 'Attach the logo and one photo, paste this prompt. It answers with the JSON only.', children: <Code title="Prompt" code={BRAND_PROMPT} /> },
-          { title: 'Save it as brand.json', body: 'Or run this script: it sends both images, checks the answer and writes the file.', children: <Code title="brand.ts" code={SETUP.aiScript} /> },
+          { title: 'Ask a model', body: 'Attach the logo, paste this prompt. It answers with the JSON only.', children: <Code title="Prompt" code={DESIGN_BRAND_PROMPT} /> },
+          { title: 'Save it as brand.json', body: 'Or run this script: it sends the logo, checks the answer and writes the file.', children: <Code title="brand.ts" code={SETUP.aiScript} /> },
           { title: 'Use it', body: 'Pass the file to the provider.', children: <Code title="App.tsx" code={SETUP.fromJson} /> },
         ]}
       />
     </Block>
-    <Block title="No brand yet?" intro="Leave it out and you get the skeleton: plain grey, middle values, every feature on. It looks unfinished on purpose; the structure is already real.">
-      <Code title="skeleton brand.json" code={JSON.stringify(SKELETON_JSON, null, 2)} />
+    <Block title="No brand yet?" intro="Leave it out and you get the skeleton: plain grey, middle values. It looks unfinished on purpose; the structure is already real.">
+      <Code title="skeleton brand.json" code={JSON.stringify(SKELETON_DESIGN, null, 2)} />
       <Link label="Try a brand file on the home page →" onPress={() => go('#try')} />
     </Block>
   </>

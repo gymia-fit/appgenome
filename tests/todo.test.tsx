@@ -7,7 +7,7 @@ import { TodoApp } from '../examples/todo/App';
 import { friendlyErrors, SAMPLES } from '../examples/todo/brands';
 import { dayFrom, reducer, search, streak } from '../examples/todo/model';
 import { seedState } from '../examples/todo/seed';
-import { parseBrandJson } from '../src/ui';
+import { parseDesignBrandJson } from '../src/ui';
 import { mount, settle } from './render';
 
 // Tell React this is a test renderer, so act() flushes without warnings.
@@ -59,12 +59,12 @@ afterEach(() => {
 });
 
 describe('todo example: data', () => {
-  it('every sample brand passes parseBrandJson', () => {
-    for (const s of SAMPLES) expect(parseBrandJson(s.text).ok, s.id).toBe(true);
+  it('every sample brand passes parseDesignBrandJson', () => {
+    for (const s of SAMPLES) expect(parseDesignBrandJson(s.text).ok, s.id).toBe(true);
   });
 
   it('brand errors read as plain words', () => {
-    const r = parseBrandJson('{"name":"X","primary":"blue","vector":{}}');
+    const r = parseDesignBrandJson('{"name":"X","primary":"blue","vector":{}}');
     expect(r.ok).toBe(false);
     const words = friendlyErrors(r.ok ? [] : r.errors);
     expect(words.some((w) => w.startsWith('The main colour'))).toBe(true);

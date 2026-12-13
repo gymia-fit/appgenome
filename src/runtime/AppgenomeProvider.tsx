@@ -1,16 +1,15 @@
 import { useContext, useMemo, type ReactNode } from 'react';
 import { ScrollbarScopeContext, ScrollbarStyle, scrollbarScope, useScrollbarScopeId } from '../archetypes/ui/scrollbar';
 import { Platform, type ImageSourcePropType } from 'react-native';
-import { fitnessCatalog } from '../domain/fitness/catalog';
 import { findFont, type Catalog } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
 import { personalise } from '../engine/personalise';
 import { ambientise, type Ambient } from '../engine/ambient';
-import { skeletonBrand } from '../library/brand-json';
+import { DESIGN_CATALOG } from '../engine/design-catalog';
+import { skeletonDesign } from '../library/brand-json';
 import { platformOf, type DesignPlatform } from '../engine/platform';
 import { specFor } from '../engine/platform-spec';
 import { AppContext } from './app-context';
-import { copyFor } from './copy';
 import { useFaces } from './fonts';
 import { useReduceMotion } from './a11y';
 import { ThemeProvider, themeFrom } from './theme';
@@ -30,7 +29,7 @@ const NO_IMAGE: ImageSourcePropType = { uri: '' };
  * the brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral
  * grey, so it is clear no design has been chosen yet.
  */
-export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform.OS), ambient, logo, photo, fallback = null, frame = 'full', catalog = fitnessCatalog, strings, designCheck = true, rules, children }: {
+export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform.OS), ambient, logo, photo, fallback = null, frame = 'full', catalog = DESIGN_CATALOG, strings, designCheck = true, rules, children }: {
   /** From createBrand() or brandFromJson(). Leave out for the grey skeleton. */
   brand?: AppSpec;
   /**
@@ -52,7 +51,10 @@ export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform
    * whole window. Use it on the outermost provider.
    */
   frame?: Frame;
-  /** Where the brand's fonts are looked up. Defaults to the built-in catalogue, which designFromJson and brandFromJson both use. */
+  /**
+   * The app's domain catalog (`domain.catalog`, see defineDomain): fonts are looked up in it and
+   * navigation reads intent labels from it. Defaults to the design catalog, which has no domain.
+   */
   catalog?: Catalog;
   /** The library's own words (Undo, Cancel, Close…), in your language or voice. Anything left out keeps its default; nested providers inherit. */
   strings?: Partial<LibraryStrings>;
@@ -72,7 +74,7 @@ export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform
   rules?: RuleConfig;
   children: ReactNode;
 }) => {
-  const brand = useMemo(() => specFor(given ?? skeletonBrand(), platform), [given, platform]);
+  const brand = useMemo(() => specFor(given ?? skeletonDesign(), platform), [given, platform]);
   // The system's reduce-motion setting wins over the brand's motion.
   const reduceMotion = useReduceMotion();
   const theme = useMemo(() => themeFrom(personalise(ambient ? ambientise(brand, ambient) : brand, { reduceMotion }), catalog), [brand, ambient, reduceMotion, catalog]);
@@ -89,7 +91,7 @@ export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform
   );
   const parentStrings = useContext(StringsContext);
   const words = useMemo(() => (strings ? { ...parentStrings, ...strings } : parentStrings), [parentStrings, strings]);
-  const app = useMemo(() => ({ spec: brand, copy: copyFor(brand.copy.tone, null), logo, photo: photo ?? NO_IMAGE }), [brand, logo, photo]);
+  const app = useMemo(() => ({ spec: brand, catalog, logo, photo: photo ?? NO_IMAGE }), [brand, catalog, logo, photo]);
   const pairing = findFont(catalog, brand.tokens.font);
   const ready = useFaces(pairing ? [pairing.display.family, pairing.body.family] : ['inter']);
   if (!ready) return <>{fallback}</>;

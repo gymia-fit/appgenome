@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppgenomeProvider, auditDom, Button, DESIGN_RULES, skeletonBrand, type DesignFinding } from '../src/ui';
+import { AppgenomeProvider, auditDom, Button, DESIGN_RULES, skeletonDesign, type DesignFinding } from '../src/ui';
 import { DesignCheck } from '../src/runtime/DesignCheck';
 import { createDesignRegistry } from '../src/runtime/design-registry';
 import { resolveRules } from '../src/rules/config';
@@ -106,7 +106,7 @@ describe('auditDom: one primary per screen', () => {
 describe('Button marks its kind on the web', () => {
   it('renders data-kind', async () => {
     const { el, root } = await mount(
-      <AppgenomeProvider brand={skeletonBrand()}>
+      <AppgenomeProvider brand={skeletonDesign()}>
         <Button label="Save" onPress={() => undefined} />
         <Button label="Cancel" kind="secondary" onPress={() => undefined} />
       </AppgenomeProvider>,
@@ -155,7 +155,7 @@ describe('DesignCheck overlay', () => {
     expect(__DEV__).toBe(false);
     document.body.innerHTML = `<div>${primary('Save', '0 0 200 48')}${primary('Publish', '0 60 200 48')}</div>`;
     const { root } = await mount(
-      <AppgenomeProvider brand={skeletonBrand()}>
+      <AppgenomeProvider brand={skeletonDesign()}>
         <Button label="Go" onPress={() => undefined} />
       </AppgenomeProvider>,
     );

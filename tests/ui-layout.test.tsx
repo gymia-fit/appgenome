@@ -20,7 +20,7 @@ import {
   Select,
   Sheet,
   Shelf,
-  skeletonBrand,
+  skeletonDesign,
   Snackbar,
   TabBar,
   Tap,
@@ -38,7 +38,7 @@ import { fitnessCatalog } from '../src/domain/fitness/catalog';
 
 /** The layout, overlay and small-prop additions to the public API, checked in a DOM. */
 
-const brand = skeletonBrand();
+const brand = skeletonDesign();
 const inBrand = (ui: ReactElement, frame?: 'phone' | 'full') => (
   <AppgenomeProvider brand={brand} frame={frame}>
     {ui}

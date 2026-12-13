@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import api from '../src/docs/api.json';
 import { COMPONENT_DOCS } from '../src/docs/content';
-import { BRAND_PROMPT } from '../src/library/brand-json';
+import { DESIGN_BRAND_PROMPT } from '../src/library/brand-json';
 import { RUNTIME_RULES } from '../src/rules/catalogue';
 
 type Prop = { name: string; type: string; required: boolean; default?: string; description?: string };
@@ -100,7 +100,7 @@ const rules = (): string => {
   return `${out.join('\n').trimEnd()}\n`;
 };
 
-const brand = (): string => ['# Brand JSON', '', 'The prompt the library ships for turning a logo (and a photo) into brand JSON:', '', '```text', BRAND_PROMPT.trim(), '```', ''].join('\n');
+const brand = (): string => ['# Brand JSON', '', 'The prompt the library ships for turning a logo into brand JSON (the look only, for any kind of app):', '', '```text', DESIGN_BRAND_PROMPT.trim(), '```', ''].join('\n');
 
 export const SKILL_MD = `---
 name: appgenome
@@ -131,8 +131,10 @@ design around them.
    }
    \`\`\`
    With a brand JSON (from the logo, see reference/brand.md):
-   \`brandFromJson(BrandJsonSchema.parse(json))\`. Its \`font\` field pins the
+   \`designFromJson(DesignBrandSchema.parse(json))\`. Its \`font\` field pins the
    font pairing; \`secondary\` the second colour.
+   An app with its own structure (intents, screens, navigation) defines a
+   domain with \`defineDomain\` and builds with \`appFromJson(domain, json)\`.
 
 ## Rules that keep the design right
 
@@ -183,7 +185,7 @@ design around them.
 - scripts/check-app.ts: the design check for an app (see above).
 
 - reference/components.md: every component, what it is for, a compiled example, its props.
-- reference/functions.md: functions and hooks (createBrand, brandFromJson, formatPrice...).
+- reference/functions.md: functions and hooks (createBrand, designFromJson, defineDomain, formatPrice...).
 - reference/theme.md: the theme's tokens.
 - reference/icons.md: icon names.
 - reference/rules.md: the design rules the check enforces.

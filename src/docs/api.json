@@ -5,33 +5,80 @@
     "description": "A brand's whole design from a colour (and, ideally, a measured style\nvector): tokens, component variants, motion, and the variants again for\neach platform (iOS, Android, web), so the brand looks native on each.\nDeterministic: the same options always give the same design. Pass the\nresult to AppgenomeProvider, which draws the one for the platform it runs on.",
     "source": "src/library/brand.ts"
   },
-  "brandFromJson": {
+  "appBrandPrompt": {
     "kind": "function",
     "props": [],
-    "description": "The whole app design from a brand JSON: navigation, screens, tokens,\ncomponent genes, motion. Deterministic. Pass `others` (apps already issued\nin the same fleet) and the engine keeps this one apart from them.",
+    "description": "The prompt that turns a logo and a photo into an app brand JSON for one\ndomain: the design prompt plus the kind of business and its features, both\nread from the domain's catalog.",
     "source": "src/library/brand-json.ts"
   },
-  "parseBrandJson": {
+  "appBrandSchema": {
     "kind": "function",
     "props": [],
-    "description": "Reads JSON text (as pasted from a model, code fences allowed) and checks it against the schema.",
+    "description": "The brand JSON schema for one domain: its profiles and features are the only ones accepted.",
     "source": "src/library/brand-json.ts"
   },
-  "skeletonBrand": {
+  "appFromJson": {
+    "kind": "function",
+    "props": [],
+    "description": "The whole app design from a brand JSON, for one domain: navigation, screens,\ntokens, component genes, motion. Deterministic. Pass `others` (apps already\nissued in the same fleet) and the engine keeps this one apart from them.",
+    "source": "src/library/brand-json.ts"
+  },
+  "parseAppBrandJson": {
+    "kind": "function",
+    "props": [],
+    "description": "Reads JSON text (as pasted from a model, code fences allowed) and checks it against the domain's schema.",
+    "source": "src/library/brand-json.ts"
+  },
+  "skeletonAppFor": {
     "kind": "function",
     "props": [],
     "source": "src/library/brand-json.ts"
+  },
+  "skeletonDesign": {
+    "kind": "function",
+    "props": [],
+    "source": "src/library/brand-json.ts"
+  },
+  "skeletonJsonFor": {
+    "kind": "function",
+    "props": [],
+    "description": "A domain's skeleton app: the skeleton design with every feature of the domain on, so its structure and business logic show.",
+    "source": "src/library/brand-json.ts"
+  },
+  "defineDomain": {
+    "kind": "function",
+    "props": [],
+    "description": "Checks a domain once, where it is defined, so a broken catalog fails fast and not in the middle of a render.",
+    "source": "src/engine/domain.ts"
+  },
+  "featuresOf": {
+    "kind": "function",
+    "props": [],
+    "description": "Feature switches a domain's catalog knows (from intents, screens and profiles), sorted.",
+    "source": "src/engine/domain.ts"
+  },
+  "profilesOf": {
+    "kind": "function",
+    "props": [],
+    "description": "Kinds of business a domain's catalog has patterns for.",
+    "source": "src/engine/domain.ts"
+  },
+  "vec": {
+    "kind": "function",
+    "props": [],
+    "description": "Builds a vector from a partial one; missing dimensions stay neutral.",
+    "source": "src/engine/vector.ts"
   },
   "designFromJson": {
     "kind": "function",
     "props": [],
-    "description": "A design for any kind of app from a design brand: tokens, component genes,\nmotion and type, derived the way brandFromJson derives them, with no gym\nscreens, navigation or features in it. Pass it to AppgenomeProvider.\nDeterministic: the same JSON always gives the same design.",
+    "description": "A design for any kind of app from a design brand: tokens, component genes,\nmotion and type, derived the way appFromJson derives them, with no domain\nscreens, navigation or features in it. Pass it to AppgenomeProvider.\nDeterministic: the same JSON always gives the same design.",
     "source": "src/library/brand-json.ts"
   },
   "parseDesignBrandJson": {
     "kind": "function",
     "props": [],
-    "description": "parseBrandJson for a design brand: the same forgiving reading (code fences,\npath-based errors). A fitness brand JSON also passes: its `profile` and\n`features` are left out, since a design does not use them. Anything else\nunknown is refused, so a typo does not pass silently.",
+    "description": "parseBrandJson for a design brand: the same forgiving reading (code fences,\npath-based errors). An app brand JSON also passes: its `profile` and\n`features` are left out, since a design does not use them. Anything else\nunknown is refused, so a typo does not pass silently.",
     "source": "src/library/brand-json.ts"
   },
   "appNameFromFile": {
@@ -88,8 +135,8 @@
         "name": "catalog",
         "type": "Catalog",
         "required": false,
-        "default": "fitnessCatalog",
-        "description": "Where the brand's fonts are looked up. Defaults to the built-in catalogue, which designFromJson and brandFromJson both use."
+        "default": "DESIGN_CATALOG",
+        "description": "The app's domain catalog (`domain.catalog`, see defineDomain): fonts are looked up in it and\nnavigation reads intent labels from it. Defaults to the design catalog, which has no domain."
       },
       {
         "name": "designCheck",
@@ -2737,6 +2784,12 @@
       }
     ],
     "description": "Top app bar: leading (brand or back), an optional screen title, trailing\nactions. No border: content scrolls under a quiet bar. Gene top-bar.title\nplaces the title: in the bar after the leading part, centred in the bar\n(M3 centre-aligned), or large under the bar (iOS large title).",
+    "source": "src/archetypes/nav/shared.tsx"
+  },
+  "useLabelOf": {
+    "kind": "hook",
+    "props": [],
+    "description": "An intent's label from the app's domain catalog (AppgenomeProvider `catalog`); the id itself when it has none.",
     "source": "src/archetypes/nav/shared.tsx"
   },
   "AppNav": {
