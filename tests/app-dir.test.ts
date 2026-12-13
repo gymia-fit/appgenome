@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { compileAppDir, checkSitemap, type AppDirEntry } from '../src/app-dir';
 import { readAppDir } from '../src/app-dir/read';
+import { buildManifest } from '../src/app-dir/manifest';
+import { variantBrief } from '../src/app-dir/brief';
 import type { Catalog } from '../src/engine/catalog';
 import { generateSpec, orderBlocks } from '../src/engine/generate';
 import { checkViability, tapDistances } from '../src/engine/plan';
@@ -201,5 +203,63 @@ describe('component routing', () => {
   it('refuses components that name missing pages', () => {
     const { issues } = compileAppDir([...entries, component('ghost', { about: 'shop' })]);
     expect(issues).toContainEqual(expect.objectContaining({ code: 'component.page', path: 'components/ghost' }));
+  });
+});
+
+describe('variants', () => {
+  const dense = { id: 'dense', name: 'Dense', primary: '#336699', vector: vec({ density: 0.95, premium: 0.2 }), features: { classes: true } } as const;
+  const airy = { id: 'airy', name: 'Airy', primary: '#336699', vector: vec({ density: 0.05, premium: 0.95 }), features: { classes: true } } as const;
+  const load = async () => readAppDir('tests/fixtures/app-dir');
+
+  it('reads variants beside their component, and keeps AI ones out until reviewed', async () => {
+    const entries = await load();
+    const next = entries.find((e) => e.file === 'component');
+    expect(next?.file === 'component' && next.variants?.map((v) => v.id)).toEqual(['compact', 'poster']);
+    const compiled = compileAppDir(entries);
+    expect(compiled.issues.map((i) => `${i.code}:${i.path}`)).toEqual(['variant.unreviewed:components/next-class.poster.ts']);
+    const block = compiled.catalog.screens.find((s) => s.id === 'home.default')?.blocks?.find((b) => b.id === 'next-class');
+    expect(block?.variants?.map((v) => v.id)).toEqual(['compact']);
+    expect(Object.keys(compiled.components.blocks)).toEqual(['components/next-class', 'components/next-class#compact']);
+  });
+
+  it('draws each block in the variant closest to the brand', async () => {
+    const entries = await load();
+    const { catalog } = compileAppDir(entries);
+    expect(generateSpec(dense, catalog).screens.home?.variants).toEqual({ 'next-class': 'compact' });
+    expect(generateSpec(airy, catalog).screens.home?.variants).toBeUndefined();
+    // Once a person reviews the AI variant, brands it suits get it.
+    const reviewed = entries.map((e) =>
+      e.file === 'component' ? { ...e, variants: e.variants?.map((v) => (v.id === 'poster' ? { ...v, value: { ...v.value, reviewed: true } } : v)) } : e,
+    );
+    expect(generateSpec(airy, compileAppDir(reviewed).catalog).screens.home?.variants).toEqual({ 'next-class': 'poster' });
+  });
+
+  it('reports a wrong field in the file that has it', () => {
+    const { issues } = compileAppDir([
+      app(),
+      page(['home'], { priority: 'high' }),
+      { file: 'component', name: 'promo', value: { about: 'home', colour: 'red' } as never, variants: [{ id: 'big', value: { author: 'robot' } as never }] },
+    ]);
+    const schema = issues.filter((i) => i.code === 'schema').map((i) => `${i.path} ${i.message.split(':')[0]}`);
+    expect(schema).toEqual(['home/page.ts priority', 'components/promo.ts (file)', 'components/promo.big.ts author']);
+  });
+
+  it('writes a manifest an AI can work from', async () => {
+    const entries = await load();
+    const compiled = compileAppDir(entries);
+    const manifest = buildManifest(compiled, entries, compiled.issues, (f) => f.replace(/^.*app-dir\//, ''));
+    const part = manifest.parts.find((p) => p.id === 'next-class')!;
+    expect(part).toMatchObject({ kind: 'component', describe: expect.stringContaining('next class'), props: { title: 'string' }, component: 'components/next-class.tsx' });
+    expect(part.variants.map((v) => [v.id, v.author, v.reviewed, v.inUse])).toEqual([['compact', 'developer', false, true], ['poster', 'ai', false, false]]);
+    expect('routes' in part && part.routes.map((r) => r.page)).toEqual(['classes', 'home']);
+    expect(Object.keys(manifest.schemas)).toEqual(['page', 'block', 'component', 'variant', 'layout']);
+    expect(JSON.parse(JSON.stringify(manifest))).toBeTruthy();
+  });
+
+  it('writes a brief with the props and the rules', () => {
+    const brief = variantBrief({ name: 'next-class', path: 'components/next-class', variant: 'big', config: { describe: 'Next class.', props: { title: 'string' }, links: ['class'] } });
+    expect(brief).toContain('title: string;');
+    expect(brief).toContain('It may open: class.');
+    expect(brief).toContain('No literal colours');
   });
 });

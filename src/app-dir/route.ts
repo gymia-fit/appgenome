@@ -1,4 +1,4 @@
-import type { BlockDef, IntentDef } from '../engine/catalog';
+import type { BlockDef, IntentDef, VariantDef } from '../engine/catalog';
 import { vec } from '../engine/vector';
 import type { ComponentConfig } from './define';
 
@@ -26,7 +26,7 @@ export type Route = { component: string; page: string; rule: RouteRule; why: str
 export type RoutingInput = {
   home: string;
   pages: readonly IntentDef[];
-  components: readonly { name: string; value: ComponentConfig }[];
+  components: readonly { name: string; value: ComponentConfig; variants?: readonly VariantDef[] }[];
 };
 
 export type Routing = {
@@ -52,7 +52,7 @@ export const routeComponents = ({ home, pages, components }: RoutingInput): Rout
   const unplaced: Routing['unplaced'] = [];
   const unknown: Routing['unknown'] = [];
 
-  for (const { name, value: c } of components) {
+  for (const { name, value: c, variants } of components) {
     const { id, pin } = parseName(name);
     for (const [field, list] of [['about', c.about ? [c.about] : []], ['links', c.links ?? []], ['on', c.on ?? []], ['notOn', c.notOn ?? []]] as const)
       for (const page of list) if (!byId.has(page)) unknown.push({ component: id, field, page });
@@ -90,6 +90,7 @@ export const routeComponents = ({ home, pages, components }: RoutingInput): Rout
           requiresFeature: c.requires ?? about?.requiresFeature,
           plastic: c.context,
           vector: vec(c.style ?? {}),
+          variants,
           aliases: c.aliases,
           pin: pin ?? undefined,
         }).filter(([, v]) => v !== undefined),

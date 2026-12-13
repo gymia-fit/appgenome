@@ -13,7 +13,10 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { compileAppDir } from '../src/app-dir/compile';
 import { readAppDir } from '../src/app-dir/read';
+import { buildManifest } from '../src/app-dir/manifest';
 import { checkSitemap } from '../src/app-dir/sitemap-rules';
+import type { CompileIssue } from '../src/app-dir/compile';
+import { literalsIn } from '../src/rules/static';
 
 const importPath = (from: string, to: string) => {
   const r = relative(dirname(from), to).replace(/\\/g, '/').replace(/\.tsx?$/, '');
@@ -25,8 +28,15 @@ const main = async () => {
   if (!dirArg || !outArg) throw new Error('usage: app-dir <app dir> <out file> [--check]');
   const root = resolve(dirArg);
   const out = resolve(outArg);
-  const compiled = compileAppDir(await readAppDir(root));
-  const issues = [...compiled.issues, ...checkSitemap(compiled)];
+  const entries = await readAppDir(root);
+  const compiled = compileAppDir(entries);
+  // Component files (by people or AI) may only read design tokens, like the archetypes.
+  const rel = (f: string) => relative(root, f).replace(/\\/g, '/');
+  const literalIssues: CompileIssue[] = [...Object.values(compiled.components.blocks), ...Object.values(compiled.components.layouts)].flatMap((file) => {
+    const found = literalsIn(readFileSync(file, 'utf8'));
+    return found.length > 0 ? [{ level: 'warn' as const, code: 'component.literals', path: rel(file), message: `hard-coded design values (${found.slice(0, 4).join(', ')}): read them from useTheme()` }] : [];
+  });
+  const issues = [...compiled.issues, ...checkSitemap(compiled), ...literalIssues];
   for (const r of compiled.routes) console.log(`route ${r.component} -> ${r.page}  (${r.rule}: ${r.why})`);
   for (const i of issues) console.log(`${i.level === 'error' ? 'error' : 'warn '} ${i.code}  ${i.path}: ${i.message}`);
 
@@ -34,7 +44,11 @@ const main = async () => {
   const catalogFile =
     `${header}import type { Catalog } from '${importPath(out, resolve('src/engine/catalog.ts'))}';\n\n` +
     `export const catalog: Catalog = ${JSON.stringify(compiled.catalog, null, 2)};\n`;
-  const files: [string, string][] = [[out, catalogFile]];
+  const manifest = buildManifest(compiled, entries, issues, rel);
+  const files: [string, string][] = [
+    [out, catalogFile],
+    [out.replace(/\.ts$/, '.manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`],
+  ];
 
   const { blocks, layouts } = compiled.components;
   if (Object.keys(blocks).length + Object.keys(layouts).length > 0) {

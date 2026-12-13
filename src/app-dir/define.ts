@@ -13,6 +13,7 @@ import type { StyleVector } from '../engine/vector';
  *   app/<page>/blocks/<id>.ts     defineBlock (prefix "01." = pinned, in that order)
  *   app/<page>/layouts/<id>.ts    defineLayout: one way to draw the page
  *   app/components/<id>.ts        defineComponent: placed on pages by rules (route.ts)
+ *   <name>.<variant>.ts / .tsx    defineVariant: another way to draw a block or component
  *   app/<parent>/<page>/          reached from <parent>
  *   app/<page>/[id]/page.ts       a detail page that takes a parameter
  *   app/(flows)/<page>/           a group: no parent link; pages in (flows) are flows
@@ -59,6 +60,10 @@ export type PageConfig = {
 export type BlockConfig = {
   /** Defaults to the file name in title case. */
   label?: string;
+  /** One or two plain sentences: what the block shows and why a member wants it. Read by people and by AI writing variants. */
+  describe?: string;
+  /** The data the block's component receives: prop name -> TypeScript type. Every variant takes the same props. */
+  props?: Readonly<Record<string, string>>;
   /** 0..10: how much the block matters on its page (0.1 order score per point). */
   priority?: number;
   /** Pages this block opens with one tap. */
@@ -81,6 +86,30 @@ export type ComponentConfig = BlockConfig & {
   on?: readonly string[];
   /** Never on these pages. */
   notOn?: readonly string[];
+};
+
+/**
+ * A variant: another way to draw the same block or component, with the same
+ * props. Files sit beside it: `<name>.<variant>.ts` (this config) and
+ * `<name>.<variant>.tsx` (the component). The engine picks, per brand, the
+ * variant whose style is closest; the plain `<name>.tsx` is the default.
+ * Written by a developer or by an AI: an AI variant is left out of every app
+ * until a person sets `reviewed: true`.
+ */
+export type VariantConfig = {
+  author: 'developer' | 'ai';
+  /** Required before an AI-written variant is used. */
+  reviewed?: boolean;
+  label?: string;
+  /** What is different about this variant, in a sentence. */
+  describe?: string;
+  /** The brands it suits: matched against the brand's style vector. */
+  style?: Style;
+  /** The instruction an AI variant was written from, kept for review and reruns. */
+  prompt?: string;
+  /** The model that wrote it, for AI variants. */
+  model?: string;
+  requires?: string;
 };
 
 export type LayoutConfig = {
@@ -128,5 +157,6 @@ export const defineApp = (config: AppConfig): AppConfig => config;
 export const definePage = (config: PageConfig = {}): PageConfig => config;
 export const defineBlock = (config: BlockConfig = {}): BlockConfig => config;
 export const defineComponent = (config: ComponentConfig = {}): ComponentConfig => config;
+export const defineVariant = (config: VariantConfig): VariantConfig => config;
 export const defineLayout = (config: LayoutConfig = {}): LayoutConfig => config;
 export const defineRules = (rules: readonly RuleInput[]): readonly RuleInput[] => rules;

@@ -341,6 +341,27 @@ page behind a feature flag disappears with it. Routed components join every layo
 their page (`routed: false` opts a layout out); the order is then priority, style and
 the page's rules, as for any block.
 
+Every block and component can have **variants**: other ways to draw it with the same
+props, picked per brand by style. A variant is two files beside it,
+`<name>.<variant>.ts` (`defineVariant`: author, style, describe) and
+`<name>.<variant>.tsx`. A developer or an AI can write one:
+
+```bash
+npm run app:variant -- <app dir> components/next-class bold --ai --model claude --prompt "A bold, high-energy version"
+```
+
+This writes both files with the full brief (what the part is for, its props, its
+links, the rules) on top of the stub, and prints the brief to hand to an AI. AI
+variants are written with `reviewed: false` and no app uses them until a person sets
+it to `true`.
+
+Everything is built to be read and written by AI as well as people: each file is
+plain data checked against a schema (errors name the file and field), components carry
+`describe` and `props`, and `npm run app` also writes `<out>.manifest.json`: pages,
+parts with their routes and variants, every rule with its source, and the JSON Schema
+of each file kind. `AGENTS.md` and `src/app-dir/AGENTS.md` are the instructions for
+coding agents.
+
 What the folders add to the engine:
 
 - **Block priority.** `defineBlock({ priority: 6 })` adds 0.1 per point to the block's

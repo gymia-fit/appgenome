@@ -1,7 +1,8 @@
-import type { BlockDef, BodyPlan, Catalog, IntentDef, IntentKind, ScreenArchetypeDef } from '../engine/catalog';
+import type { BlockDef, BodyPlan, Catalog, IntentDef, IntentKind, ScreenArchetypeDef, VariantDef } from '../engine/catalog';
 import type { PatternRule } from '../engine/patterns';
 import { vec } from '../engine/vector';
-import type { AppConfig, BlockConfig, ComponentConfig, LayoutConfig, PageConfig, RuleInput } from './define';
+import type { AppConfig, BlockConfig, ComponentConfig, LayoutConfig, PageConfig, RuleInput, VariantConfig } from './define';
+import { checkFile, type FileKind } from './schema';
 import { routeComponents, type Route } from './route';
 
 /**
@@ -13,9 +14,12 @@ export type AppDirEntry =
   | { file: 'app'; value: AppConfig }
   | { file: 'page'; segments: readonly string[]; value: PageConfig }
   | { file: 'rules'; segments: readonly string[]; value: readonly RuleInput[] }
-  | { file: 'block'; segments: readonly string[]; name: string; value: BlockConfig; component?: string }
+  | { file: 'block'; segments: readonly string[]; name: string; value: BlockConfig; component?: string; variants?: readonly VariantEntry[] }
   | { file: 'layout'; segments: readonly string[]; name: string; value: LayoutConfig; component?: string }
-  | { file: 'component'; name: string; value: ComponentConfig; component?: string };
+  | { file: 'component'; name: string; value: ComponentConfig; component?: string; variants?: readonly VariantEntry[] };
+
+/** `<name>.<variant>.ts` beside a block or component, and its `.tsx` when there is one. */
+export type VariantEntry = { id: string; value: VariantConfig; component?: string };
 
 export type CompileIssue = { level: 'error' | 'warn'; code: string; path: string; message: string };
 
@@ -34,7 +38,7 @@ export type Compiled = {
   pages: readonly PageNode[];
   /** Where each routed component went, and by which rule. */
   routes: readonly Route[];
-  /** Component files by id: `<page>/<block>`, `components/<id>` and `<page>.<layout>`. */
+  /** Component files by id: `<page>/<block>`, `components/<id>`, `<page>.<layout>`; variants add `#<variant>`. */
   components: { blocks: Record<string, string>; layouts: Record<string, string> };
   issues: CompileIssue[];
 };
@@ -58,6 +62,39 @@ export const compileAppDir = (entries: readonly AppDirEntry[]): Compiled => {
 
   const app = entries.find((e): e is Extract<AppDirEntry, { file: 'app' }> => e.file === 'app')?.value;
   if (!app) throw new Error('app directory needs an app.ts (defineApp)');
+
+  // 0. Every file against its schema: a wrong field is reported where it was written.
+  const where = (e: AppDirEntry): string =>
+    e.file === 'app' ? 'app.ts'
+    : e.file === 'component' ? `components/${e.name}.ts`
+    : e.file === 'page' ? `${pathOf(e.segments)}/page.ts`
+    : e.file === 'rules' ? `${pathOf(e.segments)}/rules.ts`
+    : `${pathOf(e.segments)}/${e.file === 'block' ? 'blocks' : 'layouts'}/${e.name}.ts`;
+  for (const e of entries) {
+    if (e.file === 'app' || e.file === 'rules') continue;
+    for (const m of checkFile(e.file as FileKind, e.value)) error('schema', where(e), m);
+    if (e.file === 'block' || e.file === 'component')
+      for (const v of e.variants ?? []) for (const m of checkFile('variant', v.value)) error('schema', where(e).replace(/\.ts$/, `.${v.id}.ts`), m);
+    if (e.file === 'component' && !e.value.describe) issues.push({ level: 'warn', code: 'component.describe', path: where(e), message: 'add describe: one or two sentences people and AI read before writing a variant' });
+  }
+
+  /** An AI-written variant is used (and registered) only once a person has reviewed it. */
+  const usable = (v: VariantEntry) => v.value.author !== 'ai' || v.value.reviewed === true;
+
+  /** Variants of a block or component: AI-written ones wait for review. */
+  const variantDefs = (e: Extract<AppDirEntry, { file: 'block' | 'component' }>): VariantDef[] | undefined => {
+    const out: VariantDef[] = [];
+    for (const v of e.variants ?? []) {
+      const path = where(e).replace(/\.ts$/, `.${v.id}.ts`);
+      if (!usable(v)) {
+        issues.push({ level: 'warn', code: 'variant.unreviewed', path, message: 'written by AI and not reviewed: left out of every app until reviewed: true' });
+        continue;
+      }
+      if (e.component && !v.component) issues.push({ level: 'warn', code: 'variant.file', path, message: `no ${v.id}.tsx beside it: the default drawing is used` });
+      out.push(clean<VariantDef>({ id: v.id, label: v.value.label ?? titleCase(v.id), vector: vec(v.value.style ?? {}), requiresFeature: v.value.requires, author: v.value.author }));
+    }
+    return out.length > 0 ? out : undefined;
+  };
 
   // 1. Pages: one per folder holding a page.ts.
   const pageEntries = entries.filter((e): e is Extract<AppDirEntry, { file: 'page' }> => e.file === 'page');
@@ -154,15 +191,17 @@ export const compileAppDir = (entries: readonly AppDirEntry[]): Compiled => {
       requiresFeature: e.value.requires,
       plastic: e.value.context,
       vector: vec(e.value.style ?? {}),
+      variants: variantDefs(e),
       aliases: e.value.aliases,
       pin: pin ?? undefined,
     });
     blocksByPage.set(page, [...(blocksByPage.get(page) ?? []), def]);
     if (e.component) blockComponents[`${page}/${id}`] = e.component;
+    for (const v of e.variants ?? []) if (v.component && usable(v)) blockComponents[`${page}/${id}#${v.id}`] = v.component;
   }
   // 2b. Routed components: placed on pages by rules, not listed per page.
   const componentEntries = entries.filter((e): e is Extract<AppDirEntry, { file: 'component' }> => e.file === 'component');
-  const routing = routeComponents({ home: app.home, pages: intents, components: componentEntries });
+  const routing = routeComponents({ home: app.home, pages: intents, components: componentEntries.map((e) => ({ name: e.name, value: e.value, variants: variantDefs(e) })) });
   for (const u of routing.unknown) error('component.page', `components/${u.component}`, `${u.field} names "${u.page}", which is not a page`);
   for (const u of routing.unplaced) issues.push({ level: 'warn', code: 'component.unplaced', path: `components/${u.component}`, message: `no page shows it: ${u.why}` });
   for (const [page, defs] of routing.byPage) {
@@ -170,7 +209,11 @@ export const compileAppDir = (entries: readonly AppDirEntry[]): Compiled => {
     for (const d of defs) if (local.some((b) => b.id === d.id)) error('component.clash', `components/${d.id}`, `${page}/blocks/ already has a block "${d.id}"`);
     blocksByPage.set(page, [...local, ...defs.filter((d) => !local.some((b) => b.id === d.id))]);
   }
-  for (const e of componentEntries) if (e.component) blockComponents[`components/${e.name.replace(/^\d+\./, '')}`] = e.component;
+  for (const e of componentEntries) {
+    const key = `components/${e.name.replace(/^\d+\./, '')}`;
+    if (e.component) blockComponents[key] = e.component;
+    for (const v of e.variants ?? []) if (v.component && usable(v)) blockComponents[`${key}#${v.id}`] = v.component;
+  }
 
   // Pinned blocks open the page in prefix order.
   const pinOrder = (b: BlockDef & { pin?: number }) => b.pin ?? Infinity;

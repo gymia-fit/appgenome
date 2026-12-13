@@ -9,6 +9,7 @@ import {
   findIntent,
   findNav,
   findProfile,
+  findScreen,
   patternsFor,
   screensFor,
   type BlockDef,
@@ -124,6 +125,31 @@ export const orderBlocks = (
   // Pinned blocks are always shown; density decides how many others join them.
   const restCount = Math.max(minBlocks - pinned.length, Math.round(rest.length * (0.45 + vector.density * 0.55)));
   return [...pinned, ...rest.slice(0, restCount)].map((b) => b.id);
+};
+
+/**
+ * Per block, the variant whose style is closest to the brand; the block's own
+ * vector stands for the default drawing. Only non-default picks are returned.
+ * No randomness: adding a variant never moves any other choice.
+ */
+export const chooseVariants = (
+  archetype: ScreenArchetypeDef,
+  blocks: readonly string[],
+  vector: StyleVector,
+  features: Record<string, boolean>,
+): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const def of archetype.blocks ?? []) {
+    if (!blocks.includes(def.id) || !def.variants?.length) continue;
+    let best = { id: 'default', score: affinity(vector, def.vector) };
+    for (const variant of def.variants) {
+      if (!featureOn(features, variant.requiresFeature)) continue;
+      const score = affinity(vector, variant.vector);
+      if (score > best.score) best = { id: variant.id, score };
+    }
+    if (best.id !== 'default') out[def.id] = best.id;
+  }
+  return out;
 };
 
 export const fingerprintOf = (spec: Omit<AppSpec, 'fingerprint'>): string => {
@@ -296,6 +322,18 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
   // screen it starts from, the way a designer adds a link before moving a tab.
   const promoted = promoteForReach(catalog, { navigation: { archetype: nav.id, destinations, primaryAction }, screens }, features, patterns, (id) => isLocked(`blocks:${id}`));
   for (const [id, screen] of Object.entries(promoted)) screens[id] = screen;
+
+  // Variants: each shown block is drawn the way closest to the brand's style.
+  for (const [id, screen] of Object.entries(screens)) {
+    const prevScreen = previous?.screens[id];
+    if (isLocked(`blocks:${id}`) && prevScreen?.variants && prevScreen.archetype === screen.archetype) {
+      screens[id] = { ...screen, variants: prevScreen.variants };
+      continue;
+    }
+    const archetype = findScreen(catalog, screen.archetype);
+    const chosen = archetype ? chooseVariants(archetype, screen.blocks, v, features) : {};
+    if (Object.keys(chosen).length > 0) screens[id] = { ...screen, variants: chosen };
+  }
 
   // The brand's own pick (brand.json font / voice) wins over the vector's, when the catalog has it.
   const chosenFont = input.font && catalog.fonts.some((f) => f.id === input.font) ? input.font : undefined;
