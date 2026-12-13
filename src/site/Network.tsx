@@ -28,7 +28,7 @@ import { rulesOfNode, type AttachedRule } from '../library/rules';
 const mono = Platform.select({ web: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', default: 'monospace' });
 
 /** Column widths in body-text lines (em), so the longest label fits at the page's type size. */
-const COL_EMS: Readonly<Record<Column, number>> = { input: 8, token: 10, atom: 12, molecule: 12, organism: 12 };
+const COL_EMS: Readonly<Record<Column, number>> = { input: 8, token: 14, atom: 12, molecule: 12, organism: 12 };
 /** The diagram's sizes, from the page's tokens: every block is a full tap target (ui.hit). */
 const dimsOf = (t: Theme) => {
   const em = t.type.body.fontSize ?? 0;
@@ -247,7 +247,8 @@ export const Network = ({ spec, onChange, logo, used }: {
             {hovered ? (
               <Inspect
                 node={hovered}
-                left={Math.min(hovered.x + hovered.w + 12, placed.width - INSPECT_W)}
+                // Beside the block, on whichever side has room: never over the column it belongs to.
+                left={hovered.x + hovered.w + 12 + INSPECT_W <= placed.width ? hovered.x + hovered.w + 12 : Math.max(0, hovered.x - 12 - INSPECT_W)}
                 top={Math.max(0, Math.min(hovered.y - 40, placed.height - 360))}
                 spec={spec}
                 flat={flat}

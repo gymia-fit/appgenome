@@ -1,6 +1,6 @@
 import { Enter, NATIVE_DRIVER, Selectable, useMotion, framesOf, framesStyle } from './motion';
 import { memo, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, type LayoutChangeEvent, type TextInputProps, type ViewStyle } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, PanResponder, Platform, ScrollView, StyleSheet, TextInput, View, type LayoutChangeEvent, type TextInputProps, type ViewStyle } from 'react-native';
 import { useOptionalTheme, useTheme } from '../../runtime/theme';
 import { contrastRatio } from '../../engine/color';
 import { Icon, IconButton, IconTile, Swatch, type IconSource } from './kit';
@@ -668,6 +668,13 @@ export const Banner = ({ tone = 'info', title, body, action, onAction }: { tone?
   );
 };
 
+/** Swipe to hide: movement before it counts as a drag, distance or speed that sends it away, how far it travels out. */
+const SWIPE_SLOP = 6;
+const SWIPE_AWAY = 72;
+const SWIPE_FLING = 0.6;
+const SWIPE_OUT = 420;
+const SWIPE_OUT_MS = 160;
+
 /** What a message reports: plain news, something done, or something that went wrong. */
 export type SnackbarTone = 'info' | 'success' | 'danger';
 const STATUS_ICON = { info: 'info', success: 'success', danger: 'danger' } as const;
@@ -676,7 +683,9 @@ const STATUS_ICON = { info: 'info', success: 'success', danger: 'danger' } as co
  * Snackbar (toast): a brief message about an action just taken, with at most
  * one action (usually Undo). Leaves on its own. Its genes place it at the
  * bottom (M3), at the top (iOS-style banner) or in a bottom corner (desktop
- * toast), with or without a status glyph. Pinned, it keeps `offset` clear of
+ * toast), with or without a status glyph. A close button takes it away at
+ * once; on iOS and Android it can also be swiped away (sideways, or back
+ * towards its edge). Pinned, it keeps `offset` clear of
  * its edge (a bar or a fab). In Page's `snackbar` slot it takes its place in
  * the stack instead: above Page's footer, under its fab.
  */
@@ -717,12 +726,42 @@ export const Snackbar = ({
     const id = setTimeout(() => setText(null), leaving);
     return () => clearTimeout(id);
   }, [message, leaving]);
-  if (message === null && text === null) return null;
   const genes = theme.genes.snackbar;
+  const place = genes?.place ?? 'bottom';
+  // Swipe to hide (touch platforms): sideways either way, or back towards the edge it came from.
+  const touch = theme.platform === 'ios' || theme.platform === 'android';
+  const drag = useRef(new Animated.ValueXY()).current;
+  const dismissRef = useRef(onDismiss);
+  dismissRef.current = onDismiss;
+  const placeRef = useRef(place);
+  placeRef.current = place;
+  const swipe = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > SWIPE_SLOP || Math.abs(g.dy) > SWIPE_SLOP,
+      onPanResponderMove: (_, g) => {
+        // Only towards its own edge vertically: a bottom message goes down, a top one up.
+        const toEdge = placeRef.current === 'top' ? Math.min(0, g.dy) : Math.max(0, g.dy);
+        drag.setValue({ x: Math.abs(g.dx) > Math.abs(g.dy) ? g.dx : 0, y: Math.abs(g.dy) >= Math.abs(g.dx) ? toEdge : 0 });
+      },
+      onPanResponderRelease: (_, g) => {
+        const sideways = Math.abs(g.dx) > SWIPE_AWAY || Math.abs(g.vx) > SWIPE_FLING;
+        const down = placeRef.current === 'top' ? g.dy < -SWIPE_AWAY / 2 || g.vy < -SWIPE_FLING : g.dy > SWIPE_AWAY / 2 || g.vy > SWIPE_FLING;
+        if (sideways || down) {
+          const to = sideways ? { x: Math.sign(g.dx || g.vx) * SWIPE_OUT, y: 0 } : { x: 0, y: (placeRef.current === 'top' ? -1 : 1) * SWIPE_OUT / 2 };
+          Animated.timing(drag, { toValue: to, duration: SWIPE_OUT_MS, useNativeDriver: NATIVE_DRIVER }).start(() => {
+            dismissRef.current();
+            drag.setValue({ x: 0, y: 0 });
+          });
+        } else Animated.spring(drag, { toValue: { x: 0, y: 0 }, useNativeDriver: NATIVE_DRIVER }).start();
+      },
+      onPanResponderTerminate: () => Animated.spring(drag, { toValue: { x: 0, y: 0 }, useNativeDriver: NATIVE_DRIVER }).start(),
+    }),
+  ).current;
+  const strings = useStrings();
+  if (message === null && text === null) return null;
   const inverse = genes?.tone !== 'surface';
   const bg = inverse ? theme.colors.text : theme.colors.surface;
   const fg = inverse ? theme.colors.bg : theme.colors.text;
-  const place = genes?.place ?? 'bottom';
   const edge = theme.ui.space.gutter + offset;
   const pinned: ViewStyle =
     place === 'top'
@@ -743,7 +782,9 @@ export const Snackbar = ({
         ...framesStyle(shown, frames),
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.stack, paddingLeft: theme.ui.space.inset, paddingRight: theme.ui.space.tight, minHeight: theme.ui.hit + theme.ui.space.inline, borderRadius: theme.shape.surface, backgroundColor: bg, ...theme.lift(3), borderWidth: inverse ? 0 : theme.system.border.width, borderColor: theme.colors.border }}>
+      <Animated.View
+        {...(touch ? swipe.panHandlers : null)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.stack, paddingLeft: theme.ui.space.inset, paddingRight: theme.ui.space.tight, transform: [{ translateX: drag.x }, { translateY: drag.y }], opacity: drag.x.interpolate({ inputRange: [-SWIPE_OUT, 0, SWIPE_OUT], outputRange: [0, 1, 0] }), minHeight: theme.ui.hit + theme.ui.space.inline, borderRadius: theme.shape.surface, backgroundColor: bg, ...theme.lift(3), borderWidth: inverse ? 0 : theme.system.border.width, borderColor: theme.colors.border }}>
         {glyph ? <Icon name={glyph} size="md" color={glyphColor} /> : null}
         <Txt color={fg} style={{ flex: 1 }}>{text}</Txt>
         {action && onAction ? (
@@ -755,7 +796,11 @@ export const Snackbar = ({
             </Tap>
           )
         ) : null}
-      </View>
+        {/* Close: in the message's own ink, so it reads on the inverse fill. */}
+        <Tap label={strings.close} onPress={onDismiss}>
+          <Icon name="close" size="sm" color={fg} />
+        </Tap>
+      </Animated.View>
     </Animated.View>
   );
 };

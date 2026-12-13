@@ -29,6 +29,15 @@ export const tokenGroup = (path: string): string => {
   return s[0]!;
 };
 
+/** A token group as the docs and code name it: its path on the theme (`ui.space`, `colors.accentText`, `ui.motion.roles.enter`). */
+export const tokenLabel = (path: string): string => {
+  const s = path.split('.');
+  if (path.startsWith('ui.motion.roles.')) return s.slice(0, 4).join('.');
+  if (path.startsWith('ui.motion')) return 'ui.motion';
+  if (s[0] === 'ui' || s[0] === 'colors') return s.slice(0, 2).join('.');
+  return s[0]!;
+};
+
 const optionsOf = (knob: Knob, spec: AppSpec): readonly (string | number)[] =>
   knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : knob === 'primary' ? [spec.brand.primary, '#2563eb', '#e4572e', '#16a34a'] : knob === 'secondary' ? ['#2563eb', '#e4572e', '#16a34a'] : KNOB_OPTIONS[knob];
 
@@ -38,7 +47,12 @@ export const ids = nodeId;
 export const buildTokenMap = (spec: AppSpec): TokenMap => {
   const flat = flattenTokens(systemOf(spec));
   const read = new Map<string, Set<string>>();
-  for (const c of COMPONENTS) read.set(c.id, new Set(tokensOf(c.id, flat).map(([p]) => tokenGroup(p))));
+  const label = new Map<string, string>();
+  for (const c of COMPONENTS) {
+    const paths = tokensOf(c.id, flat).map(([p]) => p);
+    for (const p of paths) label.set(tokenGroup(p), tokenLabel(p));
+    read.set(c.id, new Set(paths.map(tokenGroup)));
+  }
   const shown = new Set([...read.values()].flatMap((s) => [...s]));
 
   const edges: MapEdge[] = [];
@@ -55,7 +69,7 @@ export const buildTokenMap = (spec: AppSpec): TokenMap => {
   const tokens = [...shown].sort((a, b) => a.localeCompare(b));
   const nodes: MapNode[] = [
     ...KNOBS.map((k) => ({ id: nodeId.input(k), column: 'input' as const, label: k })),
-    ...tokens.map((g) => ({ id: nodeId.token(g), column: 'token' as const, label: g })),
+    ...tokens.map((g) => ({ id: nodeId.token(g), column: 'token' as const, label: label.get(g) ?? g })),
     ...COMPONENTS.map((c) => ({ id: nodeId.component(c.id), column: c.level, label: c.label })),
   ];
   return { nodes, edges };
