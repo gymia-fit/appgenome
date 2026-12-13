@@ -236,12 +236,12 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
   }),
   rule({
     id: 'platform-fab-place',
-    title: 'iOS has no floating button: the main action sits in the top bar or on the screen. Android floats it (M3 FAB)',
-    source: `${HIG}toolbars; ${M3}floating-action-button/guidelines`,
+    title: 'iOS has no floating button: the main action is a plain glyph in the top bar or a button on the screen. Android always floats it (M3 FAB), never in the top app bar',
+    source: `${HIG}toolbars; ${M3}floating-action-button/guidelines; ${M3}app-bars/guidelines`,
     component: 'fab',
     gene: 'place',
     native: { ios: ['inline'], android: ['float'], web: ['inline', 'float'] },
-    only: ['ios'],
+    only: ['ios', 'android'],
   }),
   rule({
     id: 'platform-fab-shape',
@@ -938,7 +938,7 @@ const GLYPH = 'SF Symbols and Material Symbols both draw this idea in several wa
 const CONTENT = 'Depends on the content more than the platform: the brand decides';
 
 /** Why the scrollbar's genes are the brand's everywhere. */
-const SCROLLBAR = 'iOS and Android draw their own scroll indicators over the content; on the web the page styles them (CSS Scrollbars), so it is the brand’s';
+const SCROLLBAR = 'iOS and Android never show a scrollbar (a screen drawn for them hides it: rule phone-scrollbar); on the web the page styles it (CSS Scrollbars), so it is the brand’s';
 
 export const PLATFORM_OPEN: Readonly<Record<string, string>> = {
   'button.icon': 'Both platforms allow a button with or without an icon',

@@ -336,7 +336,7 @@ const Inspect = ({ node, left, top, spec, flat, changes, map, logo, pinned, onCl
   const genes = node.id.startsWith('c:') ? completeGenome(spec.components, spec.tokens)[node.id.slice(2)] ?? {} : {};
   const made = [...upstream(map, [node.id])].filter((id) => id.startsWith('in:')).map((id) => KNOB_LABEL[id.slice(3) as Knob]);
   return (
-    <View style={[s.inspect, { left, top }, pinned && { maxHeight: PINNED_MAX_H }]} pointerEvents={pinned ? 'auto' : 'none'}>
+    <View role={pinned ? undefined : 'tooltip'} style={[s.inspect, { left, top }, pinned && { maxHeight: PINNED_MAX_H }]} pointerEvents={pinned ? 'auto' : 'none'}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={s.inspectTitle}>{node.column === 'input' ? KNOB_LABEL[node.label as Knob] : node.label}</Text>
         {pinned ? (

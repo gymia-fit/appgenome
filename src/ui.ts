@@ -24,7 +24,7 @@ export type { AppSpec } from './engine/spec';
 // Atoms
 export { Bars, Button, Card, Chip, Divider, Grid, List, Page, ProgressLine, Row, Tap, Txt } from './archetypes/ui/primitives';
 export { Avatar, Badge, Checkbox, RadioGroup, Slider, Spinner, Switch, TextField, type BadgeTone, type TextFieldInputProps } from './archetypes/ui/controls';
-export { Icon, IconButton, IconTile, Pressy, Skeleton, Swatch, type IconName, type IconSource } from './archetypes/ui/kit';
+export { BarContext, barTone, Icon, IconButton, IconTile, Pressy, Skeleton, Swatch, type IconButtonTone, type IconName, type IconSource } from './archetypes/ui/kit';
 export { haptic, StepIndicator } from './archetypes/ui/blocks';
 export { SideNav, type SideNavGroup, type SideNavItem } from './archetypes/ui/sidenav';
 export { ScrollArea, scrollbarCss, scrollbarLook, type ScrollbarLook } from './archetypes/ui/scrollbar';

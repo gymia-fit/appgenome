@@ -3,8 +3,10 @@ import { Platform, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useTheme, type Theme } from '../../runtime/theme';
 
 /**
- * The scrollbar, on the web (native platforms draw their own, over the
- * content). Genes: width (thin or auto), thumb (muted or accent), track
+ * The scrollbar, on the web. iOS and Android never show a scrollbar: the
+ * system flashes a thin indicator over the content while it scrolls. So a
+ * screen drawn for a phone (a preview, ?os=ios) hides it (rule
+ * phone-scrollbar); only a web design wears the brand's. Genes: width (thin or auto), thumb (muted or accent), track
  * (none or tinted) and shape (round or square). Every value comes from the
  * theme: colours from the palette, thickness from the spacing roles, the
  * thumb's inset from the border width. It is written as CSS, scoped to one
@@ -39,6 +41,7 @@ export const scrollbarCss = (theme: Theme, scope: string | null): string => {
   const self = scope === null ? 'html' : `[${ATTR}="${scope}"]`;
   const all = scope === null ? '*' : `${self}, ${self} *`;
   const bar = (part: string) => (scope === null ? `::-webkit-scrollbar${part}` : `${self}::-webkit-scrollbar${part}, ${self} ::-webkit-scrollbar${part}`);
+  if (theme.platform !== 'web') return [`${all} { scrollbar-width: none; }`, `${bar('')} { display: none; width: 0; height: 0; }`].join('\n');
   return [
     `${all} { scrollbar-width: ${l.width}; scrollbar-color: ${l.thumb} ${l.track}; }`,
     `${bar('')} { width: ${l.size}px; height: ${l.size}px; background: ${l.track}; }`,
@@ -58,7 +61,13 @@ export const ScrollbarStyle = ({ scope }: { scope: string | null }) => {
     el.setAttribute('data-appgenome-scrollbar', scope ?? 'page');
     el.textContent = scrollbarCss(theme, scope);
     document.head.appendChild(el);
-    return () => el.remove();
+    // The design check reads the platform a scope is drawn for (rule phone-scrollbar).
+    const host = scope === null ? document.documentElement : null;
+    host?.setAttribute('data-ag-platform', theme.platform);
+    return () => {
+      el.remove();
+      host?.removeAttribute('data-ag-platform');
+    };
   }, [theme, scope]);
   return null;
 };
@@ -67,7 +76,7 @@ export const ScrollbarStyle = ({ scope }: { scope: string | null }) => {
 export const ScrollbarScopeContext = createContext(false);
 
 /** The props that make a view a scrollbar scope. */
-export const scrollbarScope = (id: string) => ({ dataSet: { agScroll: id } });
+export const scrollbarScope = (id: string, platform?: string) => ({ dataSet: platform ? { agScroll: id, agPlatform: platform } : { agScroll: id } });
 
 /** A safe id for a scope (useId's colons kept out of the CSS selector). */
 export const useScrollbarScopeId = (): string => `s${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -79,8 +88,9 @@ export const useScrollbarScopeId = (): string => `s${useId().replace(/[^a-zA-Z0-
  */
 export const ScrollArea = ({ children, ...props }: ScrollViewProps & { children?: ReactNode }) => {
   const id = useScrollbarScopeId();
+  const { platform } = useTheme();
   return (
-    <View {...scrollbarScope(id)} style={{ flexShrink: 1, minHeight: 0 }}>
+    <View {...scrollbarScope(id, platform)} style={{ flexShrink: 1, minHeight: 0 }}>
       <ScrollbarStyle scope={id} />
       <ScrollView {...props}>{children}</ScrollView>
     </View>

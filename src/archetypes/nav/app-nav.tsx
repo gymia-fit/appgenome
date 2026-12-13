@@ -72,7 +72,7 @@ export const AppNav = ({
   const placement = actionPlacement(theme.genes, menu);
   const placed = useMemo<Placed>(() => {
     if (!action) return { ...NONE, placement };
-    if (placement === 'bar') return { placement, inBar: <IconButton icon={action.icon} label={action.label} tone="accent" onPress={action.onPress} />, floating: null };
+    if (placement === 'bar') return { placement, inBar: <IconButton icon={action.icon} label={action.label} tone="tint" onPress={action.onPress} />, floating: null };
     if (placement === 'float') return { placement, inBar: null, floating: <Fab icon={action.icon} label={action.label} onPress={action.onPress} /> };
     return { placement, inBar: null, floating: null };
   }, [action, placement]);

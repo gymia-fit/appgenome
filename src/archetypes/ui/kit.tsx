@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { memo, useEffect, useId, useRef } from 'react';
+import { createContext, memo, useContext, useEffect, useId, useRef } from 'react';
 import { Animated, Image, Pressable, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
@@ -354,27 +354,44 @@ export const Pressy = ({
  * accent (or `selectedIcon` is drawn instead), and screen readers hear it as
  * pressed. Leave `selected` out for a plain button.
  */
+/** True inside a top bar (TopBar provides it): IconButton then draws as the platform's bar allows. */
+export const BarContext = createContext(false);
+
+export type IconButtonTone = 'plain' | 'filled' | 'accent' | 'media' | 'tint';
+
+/**
+ * How a button in a top bar may be drawn (rule platform-top-bar-action). No
+ * bar draws a filled accent circle: the main action is a plain glyph in the
+ * accent (HIG bar button, M3 standard icon button). iOS and Android bars hold
+ * plain glyphs only; the web may keep a quiet filled circle.
+ */
+export const barTone = (tone: IconButtonTone, platform: string): IconButtonTone =>
+  tone === 'accent' ? 'tint' : tone === 'filled' && platform !== 'web' ? 'plain' : tone;
+
 export const IconButton = ({
   icon,
   label,
   onPress,
-  tone = 'plain',
+  tone: given = 'plain',
   selected,
   selectedIcon,
 }: {
   icon: IconSource;
   label: string;
   onPress: () => void;
-  tone?: 'plain' | 'filled' | 'accent' | 'media';
+  /** `tint`: no fill, the glyph in the accent. In a top bar the platform decides (barTone). */
+  tone?: IconButtonTone;
   /** On or off. Makes it a toggle button (`aria-pressed`). */
   selected?: boolean;
   /** Drawn while selected instead of filling `icon`. */
   selectedIcon?: IconSource;
 }) => {
   const theme = useTheme();
+  const inBar = useContext(BarContext);
+  const tone = inBar ? barTone(given, theme.platform) : given;
   const t = Math.max(theme.system.size.touch - theme.ui.space.tight, theme.ui.hit);
-  const bg = { accent: theme.colors.accent, filled: theme.colors.surfaceAlt, media: theme.ui.media.chip, plain: 'transparent' }[tone];
-  const fg = tone === 'accent' ? theme.colors.onAccent : tone === 'media' ? theme.ui.media.onMedia : theme.colors.text;
+  const bg = { accent: theme.colors.accent, filled: theme.colors.surfaceAlt, media: theme.ui.media.chip, plain: 'transparent', tint: 'transparent' }[tone];
+  const fg = tone === 'accent' ? theme.colors.onAccent : tone === 'media' ? theme.ui.media.onMedia : tone === 'tint' ? theme.colors.accentText : theme.colors.text;
   // On: the accent's text tone on quiet fills, the button's own ink on accent and media fills.
   const on = tone === 'accent' || tone === 'media' ? fg : theme.colors.accentText;
   return (
