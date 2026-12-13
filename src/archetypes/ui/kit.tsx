@@ -21,6 +21,7 @@ import {
   CircleCheck,
   Info,
   Maximize2,
+  Minimize2,
   Minus,
   Plus,
   Search,
@@ -152,8 +153,10 @@ export const ICONS = {
   share: Share2,
   edit: Pencil,
   minus: Minus,
-  /** Zoom back to fit the whole thing. */
+  /** Open full screen. */
   fit: Maximize2,
+  /** Leave full screen. */
+  shrink: Minimize2,
   info: Info,
   success: CircleCheck,
   danger: CircleAlert,

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, PanResponder, Platform, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { Animated, Modal, PanResponder, Platform, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { useStrings } from '../../runtime/strings';
 import { useTheme } from '../../runtime/theme';
 import { useReduceMotion } from '../../runtime/a11y';
@@ -22,8 +22,10 @@ const AT_FIT = 0.01;
  * - Two fingers pinch to zoom around the point between them (trackpad pinch
  *   and Ctrl + wheel on the web); a double tap zooms in there, or back to fit.
  * - Once zoomed in, one finger pans; the content never leaves the frame.
- * - Zoom in, zoom out and fit buttons do the same with one pointer, for
- *   people who cannot pinch (WCAG 2.5.1, pointer gestures).
+ * - Zoom in and zoom out buttons do the same with one pointer, for people
+ *   who cannot pinch (WCAG 2.5.1, pointer gestures).
+ * - The middle button opens it full screen, fitted whole to the screen, with
+ *   the same gestures and buttons; it (or Close, or Escape / Back) closes it.
  *
  * Taps reach the content (buttons inside keep working). Transform only (the
  * native driver eases the button steps); with reduced motion they jump.
@@ -34,6 +36,7 @@ export const ZoomView = ({
   label,
   maxScale = 3,
   maxHeight,
+  screen,
   children,
 }: {
   /** The content's own size. */
@@ -45,14 +48,18 @@ export const ZoomView = ({
   maxScale?: number;
   /** The frame's tallest; defaults to the content's height at fit. */
   maxHeight?: number;
+  /** Internal: drawn full screen, the frame this tall and the content fitted whole. */
+  screen?: { height: number; onClose: () => void };
   children: ReactNode;
 }) => {
   const theme = useTheme();
   const strings = useStrings();
   const still = useReduceMotion();
   const [frame, setFrame] = useState(0);
-  const fit = frame > 0 ? Math.min(1, frame / width) : 1;
-  const frameH = Math.min(height * fit, maxHeight ?? Infinity);
+  const [full, setFull] = useState(false);
+  // In the page: fitted to the width. Full screen: fitted whole into the screen.
+  const fit = frame > 0 ? Math.min(1, frame / width, screen ? screen.height / height : 1) : 1;
+  const frameH = screen ? screen.height : Math.min(height * fit, maxHeight ?? Infinity);
 
   // The live transform, and the numbers it was last set to (gestures read them back).
   const anim = useRef({ scale: new Animated.Value(1), x: new Animated.Value(0), y: new Animated.Value(0) }).current;
@@ -76,9 +83,9 @@ export const ZoomView = ({
     (s: number, tx: number, ty: number) => {
       const { frame: fw, frameH: fh } = size.current;
       const k = Math.min(Math.max(s, fitRef.current), maxScale);
-      const minX = Math.min(0, fw - width * k);
-      const minY = Math.min(0, fh - height * k);
-      return { k, tx: Math.min(0, Math.max(minX, tx)), ty: Math.min(0, Math.max(minY, ty)) };
+      // Larger than the frame: it may move but never leave an empty band. Smaller: centred.
+      const along = (room: number, size: number, t: number) => (room >= size ? (room - size) / 2 : Math.min(0, Math.max(room - size, t)));
+      return { k, tx: along(fw, width * k, tx), ty: along(fh, height * k, ty) };
     },
     [width, height, maxScale],
   );
@@ -108,11 +115,13 @@ export const ZoomView = ({
     const w = e.nativeEvent.layout.width;
     if (Math.abs(w - frame) < 1) return;
     setFrame(w);
-    const f = Math.min(1, w / width);
-    now.current = { scale: f, x: 0, y: 0 };
+    const f = Math.min(1, w / width, screen ? screen.height / height : 1);
+    const x0 = Math.max(0, (w - width * f) / 2);
+    const y0 = screen ? Math.max(0, (screen.height - height * f) / 2) : 0;
+    now.current = { scale: f, x: x0, y: y0 };
     anim.scale.setValue(f);
-    anim.x.setValue(0);
-    anim.y.setValue(0);
+    anim.x.setValue(x0);
+    anim.y.setValue(y0);
   };
 
   // Gestures: pinch with two fingers; pan with one only when zoomed past fit; double tap.
@@ -210,11 +219,50 @@ export const ZoomView = ({
       >
         <Animated.View style={[{ width, height, transformOrigin: '0 0' } as object, content]}>{children}</Animated.View>
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: theme.ui.space.tight }} role="toolbar" aria-label={label}>
+      <View style={{ flexDirection: 'row', justifyContent: screen ? 'center' : 'flex-end', gap: theme.ui.space.tight }} role="toolbar" aria-label={label}>
         <IconButton icon="minus" label={strings.zoomOut(label)} onPress={() => step(-1)} />
-        <IconButton icon="fit" label={strings.zoomFit(label)} onPress={() => { set(fitRef.current, 0, 0, true); setTouchAction('pan-y'); }} />
+        {screen ? (
+          <IconButton icon="shrink" label={strings.exitFullScreen(label)} onPress={screen.onClose} />
+        ) : (
+          <IconButton icon="fit" label={strings.fullScreen(label)} onPress={() => setFull(true)} />
+        )}
         <IconButton icon="plus" label={strings.zoomIn(label)} onPress={() => step(1)} />
       </View>
+      {screen ? null : (
+        <FullScreen visible={full} label={label} onClose={() => setFull(false)}>
+          {(h) => (
+            <ZoomView width={width} height={height} label={label} maxScale={maxScale} screen={{ height: h, onClose: () => setFull(false) }}>
+              {children}
+            </ZoomView>
+          )}
+        </FullScreen>
+      )}
     </View>
+  );
+};
+
+/**
+ * The full-screen view: the page's background edge to edge, the drawing's name
+ * and Close at the top, and the drawing below in every pixel left. Escape on
+ * the web and Back on Android close it.
+ */
+const FullScreen = ({ visible, label, onClose, children }: { visible: boolean; label: string; onClose: () => void; children: (height: number) => ReactNode }) => {
+  const theme = useTheme();
+  const strings = useStrings();
+  const [room, setRoom] = useState(0);
+  const sp = theme.ui.space;
+  // The zoom buttons' row under the frame: a hit-size control and the gap above it.
+  const controls = theme.ui.hit + sp.inline;
+  return (
+    <Modal visible={visible} animationType="fade" onRequestClose={onClose} presentationStyle="fullScreen" statusBarTranslucent>
+      <View style={{ flex: 1, backgroundColor: theme.colors.bg, paddingHorizontal: sp.gutter, paddingVertical: sp.stack, gap: sp.inline }} aria-modal role="dialog" aria-label={label}>
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }}>
+          <IconButton icon="close" label={strings.close} onPress={onClose} />
+        </View>
+        <View style={{ flex: 1 }} onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
+          {room > controls ? children(room - controls) : null}
+        </View>
+      </View>
+    </Modal>
   );
 };

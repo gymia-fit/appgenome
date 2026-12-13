@@ -39,6 +39,7 @@ Pass one to `Icon`, `IconButton`, `IconTile` or a tab. A name not in this list d
 - `edit`
 - `minus`
 - `fit`
+- `shrink`
 - `info`
 - `success`
 - `danger`

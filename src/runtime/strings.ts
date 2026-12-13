@@ -41,7 +41,8 @@ export type LibraryStrings = {
   /** ZoomView's buttons, read out with what they zoom ("Zoom in, Design network"). */
   zoomIn: (label: string) => string;
   zoomOut: (label: string) => string;
-  zoomFit: (label: string) => string;
+  fullScreen: (label: string) => string;
+  exitFullScreen: (label: string) => string;
 };
 
 export const LIBRARY_STRINGS: LibraryStrings = {
@@ -72,7 +73,8 @@ export const LIBRARY_STRINGS: LibraryStrings = {
   actions: 'Actions',
   zoomIn: (label) => `Zoom in, ${label}`,
   zoomOut: (label) => `Zoom out, ${label}`,
-  zoomFit: (label) => `Show all of ${label}`,
+  fullScreen: (label) => `Full screen, ${label}`,
+  exitFullScreen: (label) => `Exit full screen, ${label}`,
 };
 
 export const StringsContext = createContext<LibraryStrings>(LIBRARY_STRINGS);
