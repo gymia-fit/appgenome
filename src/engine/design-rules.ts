@@ -254,8 +254,8 @@ export const MAX_NUMBER = 48;
 const CODE_BG = '#ffffff' as Hex;
 const CODE_FG = '#111111' as Hex;
 
-/** The small-text size shared by label, caption and micro: one step below body, never under MIN_TEXT. */
-const labelSize = (step: (n: number) => number): number => Math.max(MIN_TEXT, Math.round(step(-1)));
+/** The small-text size shared by label, caption and micro: the platform's (HIG footnote, M3 label), else one step below body; never under MIN_TEXT. */
+const labelSize = (step: (n: number) => number, platformSmall: number | null = null): number => Math.max(MIN_TEXT, platformSmall ?? Math.round(step(-1)));
 
 const uiTokens = (
   intent: DesignIntent,
@@ -333,7 +333,7 @@ const uiTokens = (
     spring: motion.spring,
     z: { base: 0, bar: 20, overlay: 30, sheet: 40 },
     // Micro shares the label size (never under MIN_TEXT); it differs by weight and case, not by another size.
-    type: { micro: role(labelSize(base.step), 0), stat: role(Math.min(Math.max(base.step(3), 2 * labelSize(base.step)), 32)), timer: role(pick(72, 88, 96), 0), timerSub: role(pick(36, 44, 48), 0), initials: role(onGrid(leading * 0.8)) },
+    type: { micro: role(labelSize(base.step, pf.small), 0), stat: role(Math.min(Math.max(base.step(3), 2 * labelSize(base.step, pf.small)), 32)), timer: role(pick(72, 88, 96), 0), timerSub: role(pick(36, 44, 48), 0), initials: role(onGrid(leading * 0.8)) },
     // NN/g carousels: a visible slice of the next item is what tells people a row scrolls.
     shelf: { peek: pick(32, 40, 48), wideAspect: 16 / 10, tallAspect: 3 / 4 },
     calendar: { gap: pick(2, 4, 4) },
@@ -401,8 +401,8 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: Ty
       display: role(Math.min(step(4), displayMax)),
       title: role(Math.min(step(2), titleMax)),
       body: role(pf.body),
-      label: role(labelSize(step), CAPS_TRACKING * labelSize(step)),
-      caption: role(labelSize(step)),
+      label: role(labelSize(step, pf.small), CAPS_TRACKING * labelSize(step, pf.small)),
+      caption: role(labelSize(step, pf.small)),
       number: role(Math.min(step(5), MAX_NUMBER)),
     },
     size: {

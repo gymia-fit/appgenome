@@ -16,6 +16,8 @@ import type { DesignPlatform } from './platform';
 export type PlatformProfile = {
   /** Body text size: HIG body 17 pt, M3 body-large 16 sp, 16 px on the web. */
   body: number;
+  /** The small-text size (label, caption, tab and badge text): HIG footnote 13 pt, M3 label-medium 12 sp, 13 px on the web. Null = one step under body on the brand's scale. */
+  small: number | null;
   /** The smallest touch area: HIG 44 pt, M3 48 dp, 44 px on the web (WCAG 2.5.5). */
   hit: number;
   /** Visual control heights per density: button, text field, one-line row, two-line row. */
@@ -46,6 +48,7 @@ const per = (compact: number, regular: number, airy: number): Readonly<Record<De
 export const PLATFORM_PROFILE: Readonly<Record<DesignPlatform | 'none', PlatformProfile>> = {
   none: {
     body: 16,
+    small: null,
     hit: 44,
     button: per(44, 48, 52),
     input: per(44, 48, 52),
@@ -62,6 +65,7 @@ export const PLATFORM_PROFILE: Readonly<Record<DesignPlatform | 'none', Platform
   },
   ios: {
     body: 17,
+    small: 13,
     hit: 44,
     button: per(44, 52, 56),
     input: per(44, 44, 48),
@@ -78,6 +82,7 @@ export const PLATFORM_PROFILE: Readonly<Record<DesignPlatform | 'none', Platform
   },
   android: {
     body: 16,
+    small: 12,
     hit: 48,
     button: per(48, 48, 56),
     input: per(56, 56, 56),
@@ -94,6 +99,7 @@ export const PLATFORM_PROFILE: Readonly<Record<DesignPlatform | 'none', Platform
   },
   web: {
     body: 16,
+    small: 13,
     hit: 44,
     button: per(44, 44, 48),
     input: per(44, 44, 48),
