@@ -14,6 +14,12 @@ export const PENNY = {
   ],
   brandNote:
     'The engine drew the logo from one brand (teal #0f8b8d, calm, premium) and picked DM Serif Display with Inter from the same brand. Both models got the logo files and the font pairing.',
+  /** The three numbers the home page leads with. */
+  highlights: [
+    { value: '⅓', label: 'of the code', detail: '859 lines with App Genome, 2,414 without' },
+    { value: '0', label: 'design values typed by hand', detail: 'against 58 sizes and 20 colours' },
+    { value: '0', label: 'design errors at the end', detail: 'against 25, found by the same check' },
+  ],
   results: [
     { label: 'Typecheck and web build', haiku: 'Pass', opus: 'Pass' },
     { label: 'Code written', haiku: '859 lines, 17 files', opus: '2,414 lines, 18 files' },
