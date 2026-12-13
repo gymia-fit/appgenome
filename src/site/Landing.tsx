@@ -170,7 +170,7 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
                   <Eyebrow>{x.kind}</Eyebrow>
                   <H level={3}>{x.title}</H>
                   <T muted>{x.blurb}</T>
-                  <Btn label={`Open the ${x.short}`} onPress={() => openApp(x.id, os)} />
+                  <Btn label={`Open the ${x.short}`} kind="ghost" onPress={() => openApp(x.id, os)} />
                 </Panel>
               </Lift>
             </Reveal>

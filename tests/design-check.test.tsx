@@ -56,7 +56,7 @@ describe('auditDom: one primary per screen', () => {
     expect(found).toHaveLength(1);
     expect(found[0]!.message).toContain("'Save'");
     expect(found[0]!.message).toContain("'Publish'");
-    expect(found[0]!.fix).toBe('Keep one main action; make the others secondary or ghost.');
+    expect(found[0]!.fix).toBe("Keep one high-emphasis action; give the others emphasis 'medium' or 'low'.");
     expect(found[0]!.selector).toBeTruthy();
     expect(document.querySelector(found[0]!.selector!)?.getAttribute('aria-label')).toBe('Publish');
   });
@@ -127,9 +127,9 @@ describe('DesignCheck overlay', () => {
     await act(async () => pill!.click());
     const panel = el.querySelector('[role="dialog"][aria-label="Design check"]');
     expect(panel).not.toBeNull();
-    expect(panel!.textContent).toContain('More than one main button');
+    expect(panel!.textContent).toContain('More than one main action');
     expect(panel!.textContent).toContain("'Publish'");
-    expect(panel!.textContent).toContain('Keep one main action; make the others secondary or ghost.');
+    expect(panel!.textContent).toContain("Keep one high-emphasis action; give the others emphasis 'medium' or 'low'.");
     // Its own nodes are never audited.
     expect(el.querySelector('[data-design-check]')).not.toBeNull();
     const show = Array.from(panel!.querySelectorAll('button')).find((b) => b.textContent === 'Show');
@@ -176,7 +176,7 @@ describe('native: the tree registry', () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]![0]).toContain("'Save', 'Publish'");
-    expect(warn.mock.calls[0]![0]).toContain('make the others secondary or ghost');
+    expect(warn.mock.calls[0]![0]).toContain("give the others emphasis 'medium' or 'low'");
     off();
     registry.add(screen, 'Publish');
     await new Promise((r) => setTimeout(r, 10));
@@ -190,6 +190,71 @@ describe('native: the tree registry', () => {
     registry.add(null, 'B');
     await new Promise((r) => setTimeout(r, 10));
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('emphasis budget: distinct actions by emphasis', () => {
+  const action = (label: string, emphasis: string, r: string, id = '') =>
+    `<div role="button" data-kind="x" data-emphasis="${emphasis}"${id ? ` data-action="${id}"` : ''} aria-label="${label}" data-r="${r}" style="opacity:1"><span>${label}</span></div>`;
+  const budget = resolveRules({ app: { rules: { 'tap-target': { level: 'off', reason: 'happy-dom has no real sizes' }, 'medium-budget': 'warn', 'one-primary': 'error' } } });
+  const found = (rule: string) => auditDom(document, { rules: DESIGN_RULES, resolved: budget }).filter((f) => f.rule === rule);
+
+  it('the same action repeated (one data-action) counts once', () => {
+    document.body.innerHTML = `<div>${action('Join now', 'high', '0 0 200 48', 'join')}${action('Join today', 'high', '0 300 200 48', 'join')}</div>`;
+    expect(found('one-primary')).toEqual([]);
+  });
+
+  it('two different high actions break one-primary', () => {
+    document.body.innerHTML = `<div>${action('Join', 'high', '0 0 200 48', 'join')}${action('Delete', 'high', '0 300 200 48', 'delete')}</div>`;
+    expect(found('one-primary')).toHaveLength(1);
+  });
+
+  it('three medium actions break medium-budget; two do not', () => {
+    document.body.innerHTML = `<div>${action('Share', 'medium', '0 0 200 48')}${action('Save', 'medium', '0 60 200 48')}</div>`;
+    expect(found('medium-budget')).toEqual([]);
+    document.body.innerHTML = `<div>${action('Share', 'medium', '0 0 200 48')}${action('Save', 'medium', '0 60 200 48')}${action('Copy', 'medium', '0 120 200 48')}</div>`;
+    const f = found('medium-budget');
+    expect(f).toHaveLength(1);
+    expect(f[0]!.message).toContain("'Copy'");
+  });
+
+  it('low actions never count', () => {
+    document.body.innerHTML = `<div>${['A', 'B', 'C', 'D'].map((l, i) => action(l, 'low', `0 ${i * 60} 200 48`)).join('')}</div>`;
+    expect(found('medium-budget')).toEqual([]);
+    expect(found('one-primary')).toEqual([]);
+  });
+
+  it('Button marks emphasis, tone and action on the web', async () => {
+    const { root } = await mount(
+      <AppgenomeProvider brand={skeletonDesign()} designCheck={false}>
+        <Button label="Join" action="join" emphasis="high" onPress={() => undefined} />
+        <Button label="Cancel" kind="secondary" onPress={() => undefined} />
+        <Button label="Remove" emphasis="low" tone="danger" onPress={() => undefined} />
+      </AppgenomeProvider>,
+    );
+    const join = document.querySelector('[aria-label="Join"]')!;
+    expect([join.getAttribute('data-emphasis'), join.getAttribute('data-tone'), join.getAttribute('data-action'), join.getAttribute('data-kind')]).toEqual(['high', 'brand', 'join', 'primary']);
+    const cancel = document.querySelector('[aria-label="Cancel"]')!;
+    expect([cancel.getAttribute('data-emphasis'), cancel.getAttribute('data-tone'), cancel.getAttribute('data-kind')]).toEqual(['medium', 'neutral', 'secondary']);
+    const remove = document.querySelector('[aria-label="Remove"]')!;
+    expect([remove.getAttribute('data-emphasis'), remove.getAttribute('data-tone'), remove.getAttribute('data-action')]).toEqual(['low', 'danger', 'Remove']);
+    root.unmount();
+  });
+
+  it('native: counts distinct high and medium actions per screen', async () => {
+    const say = vi.fn();
+    const registry = createDesignRegistry({ warn: say, error: say, delay: 1 });
+    const screen = {};
+    registry.add(screen, 'Join now', 'high', 'join');
+    registry.add(screen, 'Join today', 'high', 'join');
+    registry.add(screen, 'A', 'medium');
+    registry.add(screen, 'B', 'medium');
+    await new Promise((r) => setTimeout(r, 10));
+    expect(say).not.toHaveBeenCalled();
+    registry.add(screen, 'C', 'medium');
+    await new Promise((r) => setTimeout(r, 10));
+    expect(say).toHaveBeenCalledTimes(1);
+    expect(say.mock.calls[0]![0]).toContain('[medium-budget]');
   });
 });
 

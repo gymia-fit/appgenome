@@ -166,9 +166,15 @@ Fix: Hide it on screens drawn for iOS or Android (scrollbar-width: none; Appgeno
 
 ## one-primary (error)
 
-More than one main button. One main action per screen tells people what to do next; two make them stop and choose.
+More than one main action. One main action per screen tells people what to do next; two make them stop and choose. Distinct actions count, not buttons: the same action repeated (a call to action per section) is one.
 
-Fix: Keep one main action; make the others secondary or ghost.
+Fix: Keep one high-emphasis action; give the others emphasis 'medium' or 'low'.
+
+## medium-budget (warn)
+
+Too many medium-emphasis actions. Medium actions are the alternatives to the main one. Past two, they compete with it and with each other, and the screen stops having a clear order.
+
+Fix: Keep at most two medium-emphasis actions; give the rest emphasis 'low', or move them to a menu.
 
 ## adjacent-primary (error)
 
