@@ -13,6 +13,7 @@ import { SearchScreen } from './screens/Search';
 import { ShopStateProvider, useShop } from './store';
 import { ToastProvider } from './ui';
 import rules from '../../appgenome.rules';
+import { PlatformChoiceProvider, usePlatformChoice } from '../platform';
 
 /**
  * A shop built on appgenome. State and navigation live above the brand, so
@@ -81,15 +82,17 @@ const Shell = () => {
 const Branded = () => {
   const { store } = useShop();
   const spec = useMemo(() => storeSpec(store), [store]);
+  const { platform } = usePlatformChoice();
   return (
     // Phone-first: on a wide browser window the app sits in a phone-width column, and its sheets open inside it.
-    <AppgenomeProvider brand={spec} frame="phone" rules={rules}>
+    <AppgenomeProvider brand={spec} platform={platform} frame="phone" rules={rules}>
       <Shell />
     </AppgenomeProvider>
   );
 };
 
 export const ShopApp = () => (
+  <PlatformChoiceProvider>
   <ShopStateProvider>
     <NavProvider>
       <ToastProvider>
@@ -97,4 +100,5 @@ export const ShopApp = () => (
       </ToastProvider>
     </NavProvider>
   </ShopStateProvider>
+  </PlatformChoiceProvider>
 );

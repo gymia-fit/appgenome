@@ -10,6 +10,7 @@ export { LIBRARY_STRINGS, useStrings, type LibraryStrings } from './runtime/stri
 export type { Catalog } from './engine/catalog';
 export type { Frame } from './archetypes/ui/overlay';
 export { AppgenomeProvider } from './runtime/AppgenomeProvider';
+export { PLATFORM_LABEL, PLATFORMS, platformOf, type DesignPlatform } from './engine/platform';
 export { auditDom, DESIGN_RULES, type AuditOptions, type DesignFinding, type DesignRule, type DesignRuleId } from './runtime/design-audit';
 export type { DesignCheckOption } from './runtime/design-check-host';
 export { RULEBOOK } from './rules/registry';

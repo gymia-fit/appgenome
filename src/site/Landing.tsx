@@ -5,7 +5,7 @@ import { Themed } from './Themed';
 import { usePageSpec } from './chrome';
 import { SETUP } from '../docs/content';
 import deps from '../docs/deps.json';
-import { Btn, Code, Eyebrow, H, Panel, Section, Steps, T, usePageWidth, useSiteSheet, type SiteColors } from './chrome';
+import { Btn, Code, Eyebrow, H, Panel, Section, Steps, T, usePageWidth, usePreviewPlatform, useSiteSheet, type SiteColors } from './chrome';
 
 const EXAMPLES = [
   { id: 'todo', kind: 'Todo app', short: 'todo app', title: 'Your logo, your app', blurb: 'Starts plain grey. Drop your logo and the whole app takes its colours at once; let Claude read it for a sharper brand. Lists, due dates, priorities, tags, steps, Today, Upcoming and stats.' },
@@ -13,8 +13,9 @@ const EXAMPLES = [
 ] as const;
 
 /** Opens an example app full screen on this site. */
-const openApp = (id: string) => {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.search = `?app=${id}`;
+/** Opens an example app, designed for the platform the page's previews are showing. */
+const openApp = (id: string, os: string) => {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.search = `?app=${id}&os=${os}`;
 };
 import type { Theme } from '../runtime/theme';
 import { Showcase } from './Showcase';
@@ -44,6 +45,7 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
   const { width } = useWindowDimensions();
   const wide = width >= em * WIDE_EMS;
   const sp = theme.ui.space;
+  const os = usePreviewPlatform();
   const { measure } = usePageWidth();
   // The preview shows the site's own design: the same seed and sky as the page around it.
   const hero = usePageSpec(seed);
@@ -132,7 +134,7 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
                 <Eyebrow>{x.kind}</Eyebrow>
                 <H level={3}>{x.title}</H>
                 <T muted>{x.blurb}</T>
-                <Btn label={`Open the ${x.short}`} onPress={() => openApp(x.id)} />
+                <Btn label={`Open the ${x.short}`} onPress={() => openApp(x.id, os)} />
               </Panel>
             </Reveal>
           ))}

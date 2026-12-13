@@ -146,6 +146,12 @@
     "description": "Puts a brand's design under every appgenome component below it: theme,\nfonts (loaded before first paint, with a timeout) and the logo and photo\nthe brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral\ngrey, so it is clear no design has been chosen yet.",
     "source": "src/runtime/AppgenomeProvider.tsx"
   },
+  "platformOf": {
+    "kind": "function",
+    "props": [],
+    "description": "A platform from anything `Platform.OS` can be: macOS and Windows builds follow the web's desktop conventions.",
+    "source": "src/engine/platform.ts"
+  },
   "auditDom": {
     "kind": "function",
     "props": [],
