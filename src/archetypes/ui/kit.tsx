@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { createContext, memo, useContext, useEffect, useId, useRef } from 'react';
+import { useInk } from './ink';
 import { Animated, Image, Pressable, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
@@ -279,6 +280,7 @@ const glyphOf = (source: IconSource, glyphs: Readonly<Record<string, string>> | 
 export const Icon = memo(
   ({ name, size = 'lg', px, color, fill, strokeWidth }: { name: IconSource; size?: IconSize; px?: number; color?: string; /** Fills the glyph's shape (a saved heart, an on star). */ fill?: string; strokeWidth?: number }) => {
     const theme = useTheme();
+    const ink = useInk();
     const style = theme.genes.icon;
     const Glyph = glyphOf(name, theme.genes.glyph);
     const s = px ?? theme.ui.icon[size];
@@ -287,7 +289,7 @@ export const Icon = memo(
     return (
       <Glyph
         size={s}
-        color={color ?? theme.colors.text}
+        color={color ?? ink?.text ?? theme.colors.text}
         fill={fill ?? 'none'}
         strokeWidth={strokeWidth ?? (iconStrokeOf(theme.system.iconStroke, style?.weight) * theme.ui.icon.lg) / s}
         strokeLinecap={square ? 'square' : 'round'}

@@ -380,3 +380,29 @@ describe('strings', () => {
     root.unmount();
   });
 });
+
+describe('ink on filled surfaces', () => {
+  it('text and icons on an accent card use onAccent, never the page colours', async () => {
+    const brand = createBrand({ name: 'Penny', primary: '#0f8b8d' });
+    const { el, root } = await mount(
+      <AppgenomeProvider brand={brand}>
+        <Card tone="accent">
+          <Txt variant="label">Total balance</Txt>
+          <Txt variant="number">€8,351.31</Txt>
+          <Txt muted>Across checking, savings and your credit card</Txt>
+          <Price amount={8351.31} currency="EUR" exact size="lg" />
+        </Card>
+      </AppgenomeProvider>,
+    );
+    const on = brand.tokens.colors.onAccent.toLowerCase();
+    const toHex = (c: string) => {
+      const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c);
+      return m ? `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}` : c.toLowerCase();
+    };
+    for (const text of ['Total balance', '€8,351.31', 'Across checking, savings and your credit card', formatPrice(8351.31, { currency: 'EUR', exact: true })]) {
+      const node = Array.from(el.querySelectorAll('div,span')).find((n) => n.textContent === text && n.childElementCount === 0) as HTMLElement;
+      expect(toHex(getComputedStyle(node).color), text).toBe(on);
+    }
+    act(() => root.unmount());
+  });
+});

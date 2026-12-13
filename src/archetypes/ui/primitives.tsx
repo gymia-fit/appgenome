@@ -18,6 +18,7 @@ import { useTheme } from '../../runtime/theme';
 import { weightFix } from '../../runtime/fonts';
 import type { UiTokens } from '../../engine/design-rules';
 import { useMeasuredWidth } from './measure';
+import { InkContext, useInk } from './ink';
 import { usePressFeedback } from './press';
 import { DesignScope, useDesignKind } from '../../runtime/design-registry';
 import { useRules } from '../../runtime/rules-context';
@@ -62,7 +63,15 @@ export const Txt = memo(({
   numberOfLines?: number;
 }) => {
   const theme = useTheme();
+  const ink = useInk();
   const capsMax = paramOf<number>(useRules(), 'caps-length', 'maxChars');
+  // On a filled surface (an accent card) the surface's ink replaces the page's text colours.
+  const quiet = muted || variant === 'label' || variant === 'caption' || variant === 'micro';
+  const inked = ink ? colorStyle(quiet ? ink.muted : ink.text) : null;
+  // A component that passes a page colour (text, textMuted, accentText) gets the surface's ink instead:
+  // those colours were checked against the page, not against this fill.
+  const page: readonly string[] = [theme.colors.text, theme.colors.textMuted, theme.colors.accentText];
+  const own = color && ink && page.includes(color) ? (color === theme.colors.textMuted ? ink.muted : ink.text) : color;
   // Capitals are for short labels (rule caps-length): longer text keeps its own case.
   const longCaps = theme.type[variant].textTransform === 'uppercase' && plainText(children).length > capsMax;
   return (
@@ -70,7 +79,7 @@ export const Txt = memo(({
       numberOfLines={numberOfLines}
       // Dynamic Type: follow the system text size; big display text caps earlier so lines still fit.
       maxFontSizeMultiplier={variant === 'display' || variant === 'number' ? theme.ui.textScale.display : theme.ui.textScale.body}
-      style={[theme.type[variant], longCaps ? NO_CAPS : null, muted ? colorStyle(theme.colors.textMuted) : null, color ? colorStyle(color) : null, style, weightFix(theme.type[variant], style)]}
+      style={[theme.type[variant], longCaps ? NO_CAPS : null, muted && !ink ? colorStyle(theme.colors.textMuted) : null, inked, own ? colorStyle(own) : null, style, weightFix(theme.type[variant], style)]}
     >
       {children}
     </Text>
@@ -216,6 +225,9 @@ export const Page = ({
   );
 };
 
+/** The ink of an accent fill: onAccent for text and quiet text alike (no quieter tone is checked against the accent). */
+const accentInk = (theme: ReturnType<typeof useTheme>) => ({ text: theme.colors.onAccent, muted: theme.colors.onAccent });
+
 export const Card = ({
   children,
   tone = 'surface',
@@ -260,7 +272,7 @@ export const Card = ({
   };
   // With media the card's own padding moves inside, under the picture, and the card clips the picture's corners.
   const framed: ViewStyle = media ? { ...base, paddingHorizontal: 0, paddingTop: 0, overflow: 'hidden' } : base;
-  const content = media ? (
+  const inner = media ? (
     <>
       <View>{media}</View>
       <View style={{ paddingHorizontal: sys.inset, gap: base.gap, flex: 1 }}>{children}</View>
@@ -268,6 +280,8 @@ export const Card = ({
   ) : (
     children
   );
+  // An accent fill carries its own ink: text and glyphs inside use onAccent, the colour checked against it.
+  const content = tone === 'accent' ? <InkContext.Provider value={accentInk(theme)}>{inner}</InkContext.Provider> : inner;
   if (!onPress) return <View style={[framed, style]}>{content}</View>;
   return (
     <Pressable

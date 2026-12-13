@@ -188,7 +188,9 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     const cs = getComputedStyle(el);
     if (el.scrollWidth > el.clientWidth + 1 && (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden' || cs.whiteSpace === 'nowrap')) {
       add('truncated', el, `${q(label(el))} is cut off`, label(el));
-    } else if (cs.webkitLineClamp && cs.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 2) {
+    } else if (cs.webkitLineClamp && cs.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + Math.max(2, (parseFloat(cs.lineHeight) || 0) / 2)) {
+      // A hidden line adds a whole line height. A tall face (DM Serif, Anton) only pokes its
+      // font box a few px past a tight line height, and no glyph is cut: that is not a clamp.
       add('truncated', el, `${q(label(el))} is cut off at its last line`, `${label(el)} (line clamp)`);
     }
     const text = (el.innerText || '').trim();
