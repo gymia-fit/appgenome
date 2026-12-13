@@ -24,6 +24,15 @@ export const readAppDir = async (root: string): Promise<AppDirEntry[]> => {
         if (name === 'rules.ts') entries.push({ file: 'rules', segments, value: (await load(full)) as never });
         continue;
       }
+      if (name === 'components' && segments.length === 0) {
+        for (const f of readdirSync(full).sort()) {
+          if (!f.endsWith('.ts') || f.endsWith('.d.ts')) continue;
+          const id = basename(f, '.ts');
+          const tsx = join(full, `${id}.tsx`);
+          entries.push({ file: 'component', name: id, value: (await load(join(full, f))) as never, component: existsSync(tsx) ? tsx : undefined });
+        }
+        continue;
+      }
       if (name === 'blocks' || name === 'layouts') {
         for (const f of readdirSync(full).sort()) {
           if (!f.endsWith('.ts') || f.endsWith('.d.ts')) continue;

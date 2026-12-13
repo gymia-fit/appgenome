@@ -1,7 +1,8 @@
 import type { BlockDef, BodyPlan, Catalog, IntentDef, IntentKind, ScreenArchetypeDef } from '../engine/catalog';
 import type { PatternRule } from '../engine/patterns';
 import { vec } from '../engine/vector';
-import type { AppConfig, BlockConfig, LayoutConfig, PageConfig, RuleInput } from './define';
+import type { AppConfig, BlockConfig, ComponentConfig, LayoutConfig, PageConfig, RuleInput } from './define';
+import { routeComponents, type Route } from './route';
 
 /**
  * Folder tree -> Catalog. Pure: the build script reads the files and passes
@@ -13,7 +14,8 @@ export type AppDirEntry =
   | { file: 'page'; segments: readonly string[]; value: PageConfig }
   | { file: 'rules'; segments: readonly string[]; value: readonly RuleInput[] }
   | { file: 'block'; segments: readonly string[]; name: string; value: BlockConfig; component?: string }
-  | { file: 'layout'; segments: readonly string[]; name: string; value: LayoutConfig; component?: string };
+  | { file: 'layout'; segments: readonly string[]; name: string; value: LayoutConfig; component?: string }
+  | { file: 'component'; name: string; value: ComponentConfig; component?: string };
 
 export type CompileIssue = { level: 'error' | 'warn'; code: string; path: string; message: string };
 
@@ -30,7 +32,9 @@ export type PageNode = {
 export type Compiled = {
   catalog: Catalog;
   pages: readonly PageNode[];
-  /** Component files by id: `<page>/<block>` and `<page>.<layout>`. */
+  /** Where each routed component went, and by which rule. */
+  routes: readonly Route[];
+  /** Component files by id: `<page>/<block>`, `components/<id>` and `<page>.<layout>`. */
   components: { blocks: Record<string, string>; layouts: Record<string, string> };
   issues: CompileIssue[];
 };
@@ -156,6 +160,18 @@ export const compileAppDir = (entries: readonly AppDirEntry[]): Compiled => {
     blocksByPage.set(page, [...(blocksByPage.get(page) ?? []), def]);
     if (e.component) blockComponents[`${page}/${id}`] = e.component;
   }
+  // 2b. Routed components: placed on pages by rules, not listed per page.
+  const componentEntries = entries.filter((e): e is Extract<AppDirEntry, { file: 'component' }> => e.file === 'component');
+  const routing = routeComponents({ home: app.home, pages: intents, components: componentEntries });
+  for (const u of routing.unknown) error('component.page', `components/${u.component}`, `${u.field} names "${u.page}", which is not a page`);
+  for (const u of routing.unplaced) issues.push({ level: 'warn', code: 'component.unplaced', path: `components/${u.component}`, message: `no page shows it: ${u.why}` });
+  for (const [page, defs] of routing.byPage) {
+    const local = blocksByPage.get(page) ?? [];
+    for (const d of defs) if (local.some((b) => b.id === d.id)) error('component.clash', `components/${d.id}`, `${page}/blocks/ already has a block "${d.id}"`);
+    blocksByPage.set(page, [...local, ...defs.filter((d) => !local.some((b) => b.id === d.id))]);
+  }
+  for (const e of componentEntries) if (e.component) blockComponents[`components/${e.name.replace(/^\d+\./, '')}`] = e.component;
+
   // Pinned blocks open the page in prefix order.
   const pinOrder = (b: BlockDef & { pin?: number }) => b.pin ?? Infinity;
   const strip = ({ pin: _pin, ...b }: BlockDef & { pin?: number }): BlockDef => b;
@@ -181,7 +197,15 @@ export const compileAppDir = (entries: readonly AppDirEntry[]): Compiled => {
             },
           ];
     for (const l of layouts) {
-      const blocks = (l.value.blocks ?? []).map((bid) => {
+      // No list: the layout takes every block of the page, routed components included.
+      // A list names the page's own blocks; routed components join it unless the layout opts out.
+      const routed = l.value.routed === false ? [] : (routing.byPage.get(n.id) ?? []).map((b) => b.id);
+      const listed = l.value.blocks
+        ? [...l.value.blocks, ...routed.filter((id) => !l.value.blocks!.includes(id))]
+        : pool.length > 0
+          ? pool.map((b) => b.id)
+          : undefined;
+      const blocks = (listed ?? []).map((bid) => {
         const def = pool.find((b) => b.id === bid);
         if (!def) error('layout.blocks', `${n.path}/layouts/${l.name}`, `uses block "${bid}", which ${n.id}/blocks/ does not have`);
         return def;
@@ -196,7 +220,7 @@ export const compileAppDir = (entries: readonly AppDirEntry[]): Compiled => {
           intent: n.id,
           label: l.value.label ?? titleCase(l.name),
           vector: vec(l.value.style ?? {}),
-          blocks: l.value.blocks ? ordered : undefined,
+          blocks: listed ? ordered : undefined,
           minBlocks: l.value.minBlocks,
           requiresFeature: l.value.requires,
           links: l.value.links,
@@ -254,6 +278,7 @@ export const compileAppDir = (entries: readonly AppDirEntry[]): Compiled => {
   return {
     catalog,
     pages: nodes.map(({ config: _c, segments: _s, ...n }) => n),
+    routes: routing.routes,
     components: { blocks: blockComponents, layouts: layoutComponents },
     issues,
   };

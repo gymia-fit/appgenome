@@ -151,3 +151,55 @@ describe('sitemap rules', () => {
     ]);
   });
 });
+
+describe('component routing', () => {
+  const component = (name: string, value: object): AppDirEntry => ({ file: 'component', name, value });
+  const entries: AppDirEntry[] = [
+    app({ primaryAction: 'session' }),
+    page(['home'], { priority: 10, required: true }),
+    page(['train'], { priority: 9 }),
+    page(['classes'], { priority: 8, requires: 'classes' }),
+    page(['classes', 'class', '[id]']),
+    page(['(flows)', 'session'], { alsoFrom: ['home', 'train'] }),
+    { file: 'block', segments: ['home'], name: '01.hero', value: {} },
+    { file: 'layout', segments: ['home'], name: 'main', value: { blocks: ['hero'] } },
+    { file: 'layout', segments: ['home'], name: 'quiet', value: { blocks: ['hero'], routed: false } },
+    component('next-class', { about: 'classes', links: ['class'], priority: 8 }),
+    component('start', { links: ['session'], priority: 5 }),
+    component('streak', { about: 'train', priority: 3 }),
+    component('pinned-note', { on: ['train'] }),
+    component('self-link', { about: 'train', links: ['train'] }),
+    component('loose', {}),
+  ];
+  const compiled = compileAppDir(entries);
+  const where = (id: string) => compiled.routes.filter((r) => r.component === id).map((r) => `${r.page}:${r.rule}`);
+
+  it('places each component by the rules', () => {
+    expect(where('next-class')).toEqual(['classes:own-page', 'home:home']);
+    expect(where('start')).toEqual(['home:entry', 'train:entry']);
+    expect(where('streak')).toEqual(['train:own-page']);
+    expect(where('pinned-note')).toEqual(['train:explicit']);
+    expect(where('self-link')).toEqual([]);
+    expect(compiled.issues.filter((i) => i.code === 'component.unplaced').map((i) => i.path)).toEqual(['components/self-link', 'components/loose']);
+  });
+
+  it('adds routed components to layouts, unless a layout opts out', () => {
+    const blocks = (id: string) => compiled.catalog.screens.find((s) => s.id === id)?.blocks?.map((b) => b.id);
+    expect(blocks('home.main')).toEqual(['hero', 'next-class', 'start']);
+    expect(blocks('home.quiet')).toEqual(['hero']);
+    expect(blocks('train.default')).toEqual(['start', 'streak', 'pinned-note']);
+  });
+
+  it('inherits the feature flag of the page it is about', () => {
+    const next = compiled.catalog.screens.find((s) => s.id === 'home.main')?.blocks?.find((b) => b.id === 'next-class');
+    expect(next?.requiresFeature).toBe('classes');
+    const brand = { id: 'b', name: 'B', primary: '#336699', vector: vec({ density: 1 }), features: {} } as const;
+    const spec = generateSpec(brand, compiled.catalog);
+    expect(Object.values(spec.screens).flatMap((s) => s.blocks)).not.toContain('next-class');
+  });
+
+  it('refuses components that name missing pages', () => {
+    const { issues } = compileAppDir([...entries, component('ghost', { about: 'shop' })]);
+    expect(issues).toContainEqual(expect.objectContaining({ code: 'component.page', path: 'components/ghost' }));
+  });
+});

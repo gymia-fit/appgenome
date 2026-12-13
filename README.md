@@ -325,6 +325,22 @@ npm run app -- examples/minimal/app examples/minimal/catalog.generated.ts       
 npm run app -- examples/minimal/app examples/minimal/catalog.generated.ts --check  # CI: fail if stale
 ```
 
+Components can also place themselves. A file in `app/components/` says what it is
+about and what it opens, and routing rules (`src/app-dir/route.ts`) pick its pages;
+`npm run app` prints each route and the rule behind it:
+
+| Rule | When | Goes on |
+| --- | --- | --- |
+| own-page | `about: 'classes'` | Classes: content lives where its subject lives |
+| entry | `links: ['class']`, a detail or flow | every page that opens it |
+| home | `priority` 7 or more | home too: key tasks one glance away |
+| explicit | `on: [...]` | exactly those pages, no other rule |
+
+`notOn` removes pages, a component never sits on a page it links to, and one about a
+page behind a feature flag disappears with it. Routed components join every layout of
+their page (`routed: false` opts a layout out); the order is then priority, style and
+the page's rules, as for any block.
+
 What the folders add to the engine:
 
 - **Block priority.** `defineBlock({ priority: 6 })` adds 0.1 per point to the block's

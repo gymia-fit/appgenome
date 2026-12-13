@@ -12,6 +12,7 @@ import type { StyleVector } from '../engine/vector';
  *   app/<page>/rules.ts           defineRules: pattern rules for this page only
  *   app/<page>/blocks/<id>.ts     defineBlock (prefix "01." = pinned, in that order)
  *   app/<page>/layouts/<id>.ts    defineLayout: one way to draw the page
+ *   app/components/<id>.ts        defineComponent: placed on pages by rules (route.ts)
  *   app/<parent>/<page>/          reached from <parent>
  *   app/<page>/[id]/page.ts       a detail page that takes a parameter
  *   app/(flows)/<page>/           a group: no parent link; pages in (flows) are flows
@@ -69,12 +70,27 @@ export type BlockConfig = {
   aliases?: readonly string[];
 };
 
+/**
+ * A component in app/components/: placed on pages by the routing rules
+ * (src/app-dir/route.ts) from what it is about and what it opens.
+ */
+export type ComponentConfig = BlockConfig & {
+  /** The page whose content it shows: it goes on that page. */
+  about?: string;
+  /** Exactly these pages, instead of the routing rules. */
+  on?: readonly string[];
+  /** Never on these pages. */
+  notOn?: readonly string[];
+};
+
 export type LayoutConfig = {
   /** Defaults to the file name in title case. */
   label?: string;
-  /** The page's blocks this layout can show, in this order. Absent = none. */
+  /** The page's blocks this layout can show, in this order. Absent = every block of the page, routed components included. */
   blocks?: readonly string[];
   minBlocks?: number;
+  /** false: routed components (app/components) are not added to this layout. Default true. */
+  routed?: boolean;
   requires?: string;
   /** Pages every instance of this layout links to, whatever its blocks. */
   links?: readonly string[];
@@ -111,5 +127,6 @@ export type AppConfig = {
 export const defineApp = (config: AppConfig): AppConfig => config;
 export const definePage = (config: PageConfig = {}): PageConfig => config;
 export const defineBlock = (config: BlockConfig = {}): BlockConfig => config;
+export const defineComponent = (config: ComponentConfig = {}): ComponentConfig => config;
 export const defineLayout = (config: LayoutConfig = {}): LayoutConfig => config;
 export const defineRules = (rules: readonly RuleInput[]): readonly RuleInput[] => rules;
