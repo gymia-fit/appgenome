@@ -109,9 +109,9 @@ const MiniNetwork = ({ width, height }: { width: number; height: number }) => {
       <Svg width={width} height={height} style={{ position: 'absolute' }}>
         {links.map(([a, b], i) => <Line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={C.border} strokeWidth={line} />)}
       </Svg>
-      {still ? null : links.map(([a, b], i) => <Pulse key={i} a={a} b={b} phase={i / links.length} t={t} size={dot} color={C.accent} />)}
+      {still ? null : links.map(([a, b], i) => <Pulse key={i} a={a} b={b} phase={i / links.length} t={t} size={dot} color={C.second} />)}
       <Svg width={width} height={height} style={{ position: 'absolute' }} pointerEvents="none">
-        {[...brand, ...tokens, ...parts].map((n, i) => <Circle key={`n${i}`} cx={n.x} cy={n.y} r={dot * (i === 0 ? 2 : 1.25)} fill={i === 0 ? C.accent : C.panel} stroke={C.accent} strokeWidth={line} />)}
+        {[...brand, ...tokens, ...parts].map((n, i) => <Circle key={`n${i}`} cx={n.x} cy={n.y} r={dot * (i === 0 ? 2 : 1.25)} fill={i === 0 ? C.accent : C.panel} stroke={C.second} strokeWidth={line} />)}
       </Svg>
     </View>
   );

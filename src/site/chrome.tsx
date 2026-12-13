@@ -9,6 +9,7 @@ import { themeFrom, type Theme } from '../runtime/theme';
 import { ambientise } from '../engine/ambient';
 import { personalise } from '../engine/personalise';
 import { specFor } from '../engine/platform-spec';
+import { logoSecond } from '../engine/logo';
 import { useReduceMotion } from '../runtime/a11y';
 import { AmbientProvider, useSiteAmbient } from './ambient';
 import siteBrand from './brand.json';
@@ -124,7 +125,12 @@ const SiteThemed = ({ seed, children }: { seed: number; children: ReactNode }) =
 };
 
 /** The site's colours, named for what the pages use them for. */
-export type SiteColors = { bg: string; panel: string; panelAlt: string; border: string; text: string; muted: string; faint: string; accent: string; ok: string; bad: string };
+/**
+ * `accent` is the accent as text (accentText): a fill with words on it uses
+ * theme.colors.accent and onAccent, the pair the palette checks at 4.5:1.
+ * `second` is the brand's second colour (the dot in the logo), for graphics: lines, marks, pulses.
+ */
+export type SiteColors = { bg: string; panel: string; panelAlt: string; border: string; text: string; muted: string; faint: string; accent: string; second: string; ok: string; bad: string };
 
 /** The site's theme and its colours (never a nested preview's). */
 export const useSite = (): { theme: Theme; C: SiteColors } => {
@@ -141,6 +147,8 @@ export const useSite = (): { theme: Theme; C: SiteColors } => {
       // Hints stay readable: the quietest text the palette guarantees at 4.5:1.
       faint: theme.colors.textMuted,
       accent: theme.colors.accentText,
+      // The dot in the logo: the same colour, lifted to 3:1 on the page.
+      second: logoSecond(theme.colors),
       ok: theme.colors.success,
       bad: theme.colors.danger,
     }),
@@ -374,7 +382,8 @@ export const Steps = ({ steps, stacked }: { steps: readonly { title: string; bod
   const row = !stacked && width >= (theme.type.body.fontSize ?? 0) * STEPS_ROW_EMS;
   const dot = theme.ui.avatar.sm;
   const tileFill = theme.genes['icon-tile']?.fill ?? 'soft';
-  const tileBg = tileFill === 'solid' ? C.accent : tileFill === 'outline' ? 'transparent' : tileFill === 'alt' ? C.panelAlt : theme.colors.accentSoft;
+  // A solid tile carries onAccent: it must be filled with the accent that pair was checked against.
+  const tileBg = tileFill === 'solid' ? theme.colors.accent : tileFill === 'outline' ? 'transparent' : tileFill === 'alt' ? C.panelAlt : theme.colors.accentSoft;
   return (
     <View style={[{ gap: sp.stack }, row && { flexDirection: 'row', alignItems: 'stretch' }]}>
       {steps.map((st, i) => (
