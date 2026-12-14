@@ -1,4 +1,5 @@
 {
+  "@anthropic-ai/sdk": "*",
   "@expo-google-fonts/anton": "0.4.2",
   "@expo-google-fonts/barlow-condensed": "0.4.1",
   "@expo-google-fonts/dm-serif-display": "0.4.2",
@@ -7,6 +8,7 @@
   "@expo-google-fonts/nunito": "0.4.2",
   "@expo-google-fonts/sora": "0.4.2",
   "@expo-google-fonts/space-grotesk": "0.4.1",
+  "appgenome": "*",
   "expo-asset": "~12.0.14",
   "expo-font": "~14.0.12",
   "expo-haptics": "~15.0.8",

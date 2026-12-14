@@ -239,6 +239,24 @@
         "type": "Partial<LibraryStrings>",
         "required": false,
         "description": "The library's own words (Undo, Cancel, Close…), in your language or voice. Anything left out keeps its default; nested providers inherit."
+      },
+      {
+        "name": "trends",
+        "type": "Trends",
+        "required": false,
+        "description": "The domain's trends (engine/tuning.ts): the genome leans toward what its apps commonly do."
+      },
+      {
+        "name": "tuning",
+        "type": "Tuning",
+        "required": false,
+        "description": "Changes made by eye in dev mode (usually `tuning.json` next to the brand,\nwritten by `npm run tune -- serve`): gene pins and token steps, on top of\nthe library's own defaults. Defaults to the brand's `tuning`, if any."
+      },
+      {
+        "name": "tuningKey",
+        "type": "string",
+        "required": false,
+        "description": "Which app the tuning belongs to, so nested providers of one app share it. Defaults to the brand's name."
       }
     ],
     "description": "Puts a brand's design under every appgenome component below it: theme,\nfonts (loaded before first paint, with a timeout) and the logo and photo\nthe brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral\ngrey, so it is clear no design has been chosen yet.",
@@ -4075,5 +4093,47 @@
     "props": [],
     "description": "WMO weather code (as Open-Meteo reports it) to a kind of weather.",
     "source": "src/engine/ambient.ts"
+  },
+  "mergeTuning": {
+    "kind": "function",
+    "props": [],
+    "description": "Library defaults first, then the app's own changes (they win), then trends (the app's over the library's).",
+    "source": "src/engine/tuning.ts"
+  },
+  "parseTuning": {
+    "kind": "function",
+    "props": [],
+    "description": "Reads a tuning file; throws with the first problem.",
+    "source": "src/engine/tuning.ts"
+  },
+  "applyTuneChanges": {
+    "kind": "function",
+    "props": [],
+    "description": "Applies changes in order to a tuning, for one brand. Each is schema-checked\nand must keep every rule on every platform its scope covers; one that does\nnot is rejected with the reason, and the rest still apply. An AI's change\nis stored `reviewed: false`.",
+    "source": "src/library/tune.ts"
+  },
+  "buildTrends": {
+    "kind": "function",
+    "props": [],
+    "description": "Shares per gene from the references: all platforms together, and each platform on its own.",
+    "source": "src/library/tune.ts"
+  },
+  "describeForAi": {
+    "kind": "function",
+    "props": [],
+    "description": "The whole brand as plain JSON for a model: per component its genes (with what each option breaks), tunable tokens and trend gaps.",
+    "source": "src/library/tune.ts"
+  },
+  "inspectComponent": {
+    "kind": "function",
+    "props": [],
+    "description": "Everything the inspector shows for one component of one brand on one platform.",
+    "source": "src/library/tune.ts"
+  },
+  "shuffleComponent": {
+    "kind": "function",
+    "props": [],
+    "description": "Shuffle one component: another combination of its genes that keeps every\nrule (neighbours may be redrawn), as setGene changes. Null when the\ncomponent has no other valid look on this brand.",
+    "source": "src/library/tune.ts"
   }
 }

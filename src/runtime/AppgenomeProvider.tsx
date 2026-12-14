@@ -20,6 +20,12 @@ import { DesignCheckHost, type DesignCheckOption } from './design-check-host';
 import { RulesContext } from './rules-context';
 import { DirectionRoot } from './direction';
 import { legacyDesignCheck, mergeRuleConfigs, resolveRules, type RuleConfig } from '../rules/config';
+import { mergeTuning, type Trends, type Tuning } from '../engine/tuning';
+import { LIBRARY_TUNING, useLiveTuning } from './tune-store';
+import { TuneHost } from './tune-host';
+
+/** Dev mode's live tuning runs only in a development build on the web (Metro folds it away in production). */
+const DEV_TUNE = __DEV__ && Platform.OS === 'web';
 
 /** The hero's stand-in when no photo was given: an empty source draws the hero's own surface colour. */
 const NO_IMAGE: ImageSourcePropType = { uri: '' };
@@ -30,7 +36,7 @@ const NO_IMAGE: ImageSourcePropType = { uri: '' };
  * the brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral
  * grey, so it is clear no design has been chosen yet.
  */
-export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform.OS), ambient, logo, photo, fallback = null, frame = 'full', catalog = DESIGN_CATALOG, strings, designCheck = true, rules, children }: {
+export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform.OS), ambient, logo, photo, fallback = null, frame = 'full', catalog = DESIGN_CATALOG, strings, designCheck = true, rules, tuning, tuningKey, trends, children }: {
   /** From createBrand() or brandFromJson(). Leave out for the grey skeleton. */
   brand?: AppSpec;
   /**
@@ -73,10 +79,29 @@ export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform
    * tree rules and the screen scripts. A nested provider uses its parent's rules.
    */
   rules?: RuleConfig;
+  /**
+   * Changes made by eye in dev mode (usually `tuning.json` next to the brand,
+   * written by `npm run tune -- serve`): gene pins and token steps, on top of
+   * the library's own defaults. Defaults to the brand's `tuning`, if any.
+   */
+  tuning?: Tuning;
+  /** Which app the tuning belongs to, so nested providers of one app share it. Defaults to the brand's name. */
+  tuningKey?: string;
+  /** The domain's trends (engine/tuning.ts): the genome leans toward what its apps commonly do. */
+  trends?: Trends;
   children: ReactNode;
 }) => {
   // A brand stored before the current spec version is upgraded as it is read.
-  const brand = useMemo(() => specFor(given ? upgradeSpec(given) : skeletonDesign(), platform), [given, platform]);
+  const drawn = useMemo(() => specFor(given ? upgradeSpec(given) : skeletonDesign(), platform), [given, platform]);
+  const appTuning = tuning ?? given?.tuning;
+  const key = tuningKey ?? drawn.brand.name;
+  // Dev mode (development, web): the inspector edits the tuning live; elsewhere it is the files as shipped.
+  const live = useLiveTuning(DEV_TUNE && !!given, key, drawn, catalog, appTuning);
+  const brand = useMemo(() => {
+    const merged = mergeTuning(live?.library ?? LIBRARY_TUNING, live?.app ?? appTuning, trends ? { version: 1, changes: [], trends } : undefined);
+    if (merged.changes.length === 0 && !merged.trends) return drawn.tuning ? { ...drawn, tuning: undefined } : drawn;
+    return { ...drawn, tuning: merged, ...(live?.preview ? { tuningPreview: true } : {}) };
+  }, [drawn, live, appTuning, trends]);
   // The system's reduce-motion setting wins over the brand's motion.
   const reduceMotion = useReduceMotion();
   const theme = useMemo(() => themeFrom(personalise(ambient ? ambientise(brand, ambient) : brand, { reduceMotion }), catalog), [brand, ambient, reduceMotion, catalog]);
@@ -105,9 +130,11 @@ export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform
             <ScrollbarScopeContext.Provider value>
               {scrollScope !== undefined ? <ScrollbarStyle scope={scrollScope} /> : null}
               <DesignCheckHost option={designCheck} resolved={resolved}>
-                <DirectionRoot direction={theme.direction}>
-                  {frame === 'phone' ? <AppFrame scope={scrollScope ? scrollbarScope(scrollScope, theme.platform) : undefined}>{children}</AppFrame> : children}
-                </DirectionRoot>
+                <TuneHost enabled={DEV_TUNE && !!given} tuneKey={key}>
+                  <DirectionRoot direction={theme.direction}>
+                    {frame === 'phone' ? <AppFrame scope={scrollScope ? scrollbarScope(scrollScope, theme.platform) : undefined}>{children}</AppFrame> : children}
+                  </DirectionRoot>
+                </TuneHost>
               </DesignCheckHost>
             </ScrollbarScopeContext.Provider>
           </RulesContext.Provider>

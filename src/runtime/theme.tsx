@@ -4,8 +4,8 @@ import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 import { ensureContrast, hexToOklch, shift, type ColorTokens } from '../engine/color';
 import type { Genome } from '../engine/components';
 import { platformOf, type DesignPlatform } from '../engine/platform';
-import { genomeFor } from '../engine/platform-spec';
-import { CAPS_TRACKING, systemFor, type DesignSystem, type Shadow, type UiTokens } from '../engine/design-rules';
+import { genomeFor, systemForSpec } from '../engine/platform-spec';
+import { CAPS_TRACKING, type DesignSystem, type Shadow, type UiTokens } from '../engine/design-rules';
 import { findFont, typeFitFor, type Catalog, type FontPairingDef } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
 import { familyFor, resolveText } from './fonts';
@@ -92,7 +92,7 @@ const FALLBACK_FONT: FontPairingDef = {
 };
 
 export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
-  const system = systemFor(spec.tokens, typeFitFor(catalog, spec.tokens.font), spec.platform);
+  const system = systemForSpec(spec, typeFitFor(catalog, spec.tokens.font));
   const colors = system.colors;
   const font = findFont(catalog, spec.tokens.font) ?? FALLBACK_FONT;
   const display = familyFor(font.display.family);
@@ -100,7 +100,7 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
   const transform: TextStyle['textTransform'] = font.display.uppercase ? 'uppercase' : 'none';
   const factor = SPACE[spec.tokens.density];
   const t = system.type;
-  // All caps are always letterspaced, +5–12% of the size (practicaltypography.com/letterspacing.html);
+  // All caps are always letterspaced, +5â€“12% of the size (practicaltypography.com/letterspacing.html);
   // lowercase display text keeps the size-based tightening. The font's own value is added on top.
   const displayTracking = (base: number, size: number) =>
     (font.display.uppercase ? CAPS_TRACKING * size : base) + font.display.letterSpacing;
@@ -154,7 +154,7 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
     gap: (n) => (n <= 0 ? 0 : n < 1 ? 2 : Math.max(4, Math.round((4 * n * factor) / 4) * 4)),
     motion: spec.tokens.motion,
     system,
-    // Brand tints, not a rainbow: the accent, then two neighbours (±25° hue) one lighter, one deeper,
+    // Brand tints, not a rainbow: the accent, then two neighbours (Â±25Â° hue) one lighter, one deeper,
     // each still readable on the surface (3:1 for graphics).
     series: [
       colors.brand,

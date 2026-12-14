@@ -3,7 +3,8 @@ import { upgradeSpec } from './migrate';
 import { CONTRAST_RULES, contrastRatio } from './color';
 import { checkPatterns } from './patterns';
 import { checkReach, checkViability } from './plan';
-import { checkDesignRules, systemFor } from './design-rules';
+import { checkDesignRules } from './design-rules';
+import { systemForSpec } from './platform-spec';
 import { featureOn, findFont, findIntent, findNav, findProfile, findScreen, patternsFor, type Catalog, typeFitFor } from './catalog';
 import { AppSpecSchema, EMPHASIS_BUDGET, type AppSpec, type ScreenAction } from './spec';
 
@@ -170,7 +171,7 @@ export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
     }
   }
 
-  for (const v of checkDesignRules(systemFor(spec.tokens, typeFitFor(catalog, spec.tokens.font)), spec.brand.scheme)) {
+  for (const v of checkDesignRules(systemForSpec(spec, typeFitFor(catalog, spec.tokens.font)), spec.brand.scheme)) {
     issues.push(v.level === 'warn' ? warn(`design.${v.rule}`, 'tokens', v.message) : err(`design.${v.rule}`, 'tokens', v.message));
   }
 

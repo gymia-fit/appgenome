@@ -2159,6 +2159,9 @@ Accessibility: Brandmark reads the app name; trailing actions need labels.
 | platform | `DesignPlatform` |  | `platformOf(Platform.OS)` | Which platform's design to draw: `ios`, `android` or `web`. Defaults to the one the app runs on (Platform.OS), so one brand looks native on each. |
 | rules | `RuleConfig` |  |  | The app's design rules (usually `appgenome.rules.ts`): the highest level, final. Raise or lower any rule, tune its params within bounds, lock it against scopes. Loosening an accessibility rule needs a `reason`. Read by the design check, the tree rules and the screen scripts. A nested provider uses its parent's rules. |
 | strings | `Partial<LibraryStrings>` |  |  | The library's own words (Undo, Cancel, Close…), in your language or voice. Anything left out keeps its default; nested providers inherit. |
+| trends | `Trends` |  |  | The domain's trends (engine/tuning.ts): the genome leans toward what its apps commonly do. |
+| tuning | `Tuning` |  |  | Changes made by eye in dev mode (usually `tuning.json` next to the brand, written by `npm run tune -- serve`): gene pins and token steps, on top of the library's own defaults. Defaults to the brand's `tuning`, if any. |
+| tuningKey | `string` |  |  | Which app the tuning belongs to, so nested providers of one app share it. Defaults to the brand's name. |
 
 ### RuleScope
 

@@ -9,6 +9,7 @@ import api from '../src/docs/api.json';
 import { COMPONENT_DOCS } from '../src/docs/content';
 import { DESIGN_BRAND_PROMPT } from '../src/library/brand-json';
 import { RUNTIME_RULES } from '../src/rules/catalogue';
+import { MAX_STEPS, TUNABLE_PREFIXES, TUNE_GRID } from '../src/engine/tuning';
 
 type Prop = { name: string; type: string; required: boolean; default?: string; description?: string };
 type Entry = { kind: string; props?: Prop[]; signature?: string; description?: string; source?: string };
@@ -100,6 +101,34 @@ const rules = (): string => {
   return `${out.join('\n').trimEnd()}\n`;
 };
 
+const tuning = (): string =>
+  [
+    '# Tuning',
+    '',
+    'Changes made by eye on top of what the engine drew: in dev mode (Alt+T in a development build on the web: hover a component, click it, Shuffle or pick options and sizes, Save) or by an AI with `npm run tune`. Both go through the same checks.',
+    '',
+    '## Changes',
+    '',
+    '- `{ "op": "setGene", "scope": "all" | "ios" | "android" | "web", "component": "<id>", "gene": "<gene>", "option": "<option>", "note"?: "<why>" }` pins one gene of one component. Component ids and their genes are in reference/components.md and in `npm run tune -- describe`.',
+    `- \`{ "op": "tuneToken", "scope": ..., "path": "<token path>", "steps": <-${MAX_STEPS}..${MAX_STEPS}> }\` moves one derived size: one step is ${TUNE_GRID} pt on the grid (four for widths of 160 pt and more). \`steps\` is the total, not a delta: write 2 to sit two steps up, 0 to go back.`,
+    '',
+    'Sizes that may move (everything else, type sizes, colours, motion, opacity, belongs to the rules):',
+    '',
+    ...TUNABLE_PREFIXES.map((p) => `- \`${p}${p.endsWith('.') ? '*' : ''}\``),
+    '',
+    '## Rules',
+    '',
+    '- A change must keep every rule on every platform its scope covers; `all` means every platform the brand ships on. If an option only fits one platform, scope it to that platform.',
+    '- A gene may need a neighbour redrawn to fit (a link rule); the engine does that itself and never touches a pinned gene.',
+    '- The last change to a gene or size wins; platform scopes win over `all`; the app\'s tuning wins over the library defaults (`src/library/tuning.defaults.json`).',
+    '- A change by an AI is stored `reviewed: false` and drawn only in dev mode until a person approves it (in the dev mode panel, or `npm run tune -- review --tuning <file> --write`).',
+    '',
+    '## Trends',
+    '',
+    'A domain can carry trends: for each component gene, the share of reference apps using each option (`npm run tune -- trends <source.json> --out <trends.json>`). Pass them to AppgenomeProvider `trends`: the genome leans toward them while the brand\'s colours, font, intents and every rule hold, and pins still win. A reference written by an AI counts only once reviewed.',
+    '',
+  ].join('\n');
+
 const brand = (): string => ['# Brand JSON', '', 'The prompt the library ships for turning a logo into brand JSON (the look only, for any kind of app):', '', '```text', DESIGN_BRAND_PROMPT.trim(), '```', ''].join('\n');
 
 export const SKILL_MD = `---
@@ -185,9 +214,29 @@ design around them.
    app. Fix warnings too when the fix is clear.
 5. In your final report, give the last check's result (errors, warnings).
 
+## Polish by eye: tuning (optional)
+
+When a screen passes the check but a part still looks off, change that part's
+look through tuning, never with a style of your own (reference/tuning.md):
+
+- \`npm run tune -- describe --brand <brand.json> --component card,chip\` lists,
+  per component, each gene's options (with the rules an option breaks), the
+  sizes it reads and what one grid step would break.
+- Write the changes as JSON (\`{ "op": "setGene", "component": "card", "gene":
+  "header", "option": "inline", "note": "why" }\` or \`{ "op": "tuneToken",
+  "path": "ui.space.section", "steps": 1 }\`) and run \`npm run tune -- apply
+  --brand <brand.json> --tuning tuning.json --changes changes.json --write\`.
+  A change that breaks a rule on any platform it covers is rejected with the
+  reason; pick another. Yours stay \`reviewed: false\` until a person approves
+  them, so say in your report what you changed and why.
+- Pass the file to the provider: \`<AppgenomeProvider brand={brand} tuning={parseTuning(tuningJson)}>\`.
+  In a browser, \`window.__APPGENOME_TUNE__\` (dev build) has the same
+  \`describe\`, \`apply\` and \`save\`.
+
 ## Reference (generated from the code)
 
 - scripts/check-app.ts: the design check for an app (see above).
+- reference/tuning.md: tuning changes, what may move, scopes and review.
 
 - reference/components.md: every component, what it is for, a compiled example, its props.
 - reference/functions.md: functions and hooks (createBrand, designFromJson, defineDomain, formatPrice...).
@@ -205,4 +254,5 @@ export const skillFiles = (): Record<string, string> => ({
   'skills/appgenome/reference/icons.md': icons(),
   'skills/appgenome/reference/rules.md': rules(),
   'skills/appgenome/reference/brand.md': brand(),
+  'skills/appgenome/reference/tuning.md': tuning(),
 });

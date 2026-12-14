@@ -1,5 +1,6 @@
 import type { Catalog, ProfileDef } from './catalog';
 import { sitemapOf, type DomainModel } from './model';
+import type { Trends } from './tuning';
 
 /**
  * A domain: what one kind of app does, described for the engine. The library
@@ -22,6 +23,12 @@ export type Domain = {
    * catalog must hold every page that sitemap has.
    */
   model?: DomainModel;
+  /**
+   * What the domain's apps commonly do, per component gene (engine/tuning.ts), built from
+   * reference apps by `npm run tune -- trends`. Pass it to AppgenomeProvider's `trends`:
+   * brands lean toward it while their colours, font, intents and every rule hold.
+   */
+  trends?: Trends;
 };
 
 /** Checks a domain once, where it is defined, so a broken catalog fails fast and not in the middle of a render. */

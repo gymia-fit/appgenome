@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { STYLE_DIMS, type StyleVector } from './vector';
 import { PLATFORMS } from './platform';
+import { TuningSchema } from './tuning';
 
 /**
  * AppSpec: the complete, serialisable description of one generated app.
@@ -194,6 +195,14 @@ export const AppSpecSchema = z.object({
   fingerprint: z.string(),
   /** The brand's design rules (rules/config.ts BrandRules): may only tighten the library's. Absent = none. */
   rules: z.record(z.string(), BrandRuleSettingSchema).optional(),
+  /**
+   * Changes made by eye on top of what the engine drew (engine/tuning.ts): gene pins,
+   * token steps and a domain's trends. AppgenomeProvider merges the library defaults
+   * and the app's tuning file in here. Absent = none.
+   */
+  tuning: TuningSchema.optional(),
+  /** Draw AI changes not reviewed yet (dev mode only). */
+  tuningPreview: z.boolean().optional(),
 });
 
 export type AppSpec = z.infer<typeof AppSpecSchema>;

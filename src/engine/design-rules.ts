@@ -153,8 +153,11 @@ export type UiTokens = {
    * (the longest comfortable line of body text), `maxContent` (the widest a page
    * gets on a big screen), and `sheet` (the share of the frame a sheet may fill).
    */
-  /** `column`: the narrowest a table column may be and still read (DataTable stacks or scrolls below it). */
-  layout: { phone: number; readable: number; maxContent: number; sheet: number; column: number; direction: 'ltr' | 'rtl' };
+  /**
+   * `column`: the narrowest a table column may be and still read (DataTable stacks or scrolls below it).
+   * `sidebar`: a side column beside a page (PageIndex's index and "On this page").
+   */
+  layout: { phone: number; readable: number; maxContent: number; sheet: number; column: number; sidebar: number; direction: 'ltr' | 'rtl' };
   /** Letter spacing for a code shown to staff (pass ids). */
   codeTracking: number;
   dot: number;
@@ -224,6 +227,11 @@ const PHONE_LEADINGS = 9;
 const READABLE_EMS = 33;
 /** A table column narrower than this many body-text widths wraps every word (DataTable `narrow` gene). */
 const TABLE_COLUMN_EMS = 7;
+/**
+ * A side column (a docs index, "On this page") holds labels of about 28 characters
+ * at half an em each: 14 body-text widths, 224 pt at 16 (shadcn's docs sidebar is 220 to 240 px).
+ */
+const SIDEBAR_EMS = 14;
 /** A sheet may fill this share of its frame's height; the rest stays visible above it, so it reads as a layer. */
 const SHEET_SHARE = 0.85;
 const onGrid = (v: number) => Math.max(0, Math.round(v / GRID) * GRID);
@@ -330,7 +338,7 @@ const uiTokens = (
     qr: core - 16,
     column: { narrow: 2 * leading - 8, wide: 2 * leading + 8 },
     // Two readable columns and a gutter between them: wider than that, lines and cards drift apart.
-    layout: { phone: onGrid(leading * PHONE_LEADINGS), readable: onGrid(pf.body * READABLE_EMS), maxContent: onGrid(2 * onGrid(pf.body * READABLE_EMS) + gutter), sheet: SHEET_SHARE, column: onGrid(pf.body * TABLE_COLUMN_EMS), direction: intent.direction ?? 'ltr' },
+    layout: { phone: onGrid(leading * PHONE_LEADINGS), readable: onGrid(pf.body * READABLE_EMS), maxContent: onGrid(2 * onGrid(pf.body * READABLE_EMS) + gutter), sheet: SHEET_SHARE, column: onGrid(pf.body * TABLE_COLUMN_EMS), sidebar: onGrid(pf.body * SIDEBAR_EMS), direction: intent.direction ?? 'ltr' },
     codeTracking: 4,
     dot: 8,
     sheetHandle: { width: 36, height: 4 },

@@ -64,7 +64,7 @@ export const PageIndex = ({
   const { height: screenH } = useWindowDimensions();
   const [menu, setMenu] = useState(false);
   const [folded, setFolded] = useState(true);
-  const side = theme.ui.layout.column * 2;
+  const side = theme.ui.layout.sidebar;
   const readable = theme.ui.layout.readable;
   const hasSide = width >= side + sp.section + readable;
   const toc = sections.length > 1 && onSection ? (g.toc ?? 'aside') : 'none';

@@ -1,0 +1,6 @@
+{
+  "about": "Reference fitness apps and which option of each component gene their screens use. Add one entry per app and platform you looked at (a model reading screenshots writes by: ai, reviewed: false; a person approves it). Rebuild trends.json with: npm run tune -- trends src/domain/fitness/trends.source.json --out src/domain/fitness/trends.json",
+  "domain": "fitness",
+  "strength": 0.5,
+  "references": []
+}

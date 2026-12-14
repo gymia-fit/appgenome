@@ -27,6 +27,9 @@ import { useReduceMotion } from '../../runtime/a11y';
 import { DesignCheckHost } from '../../runtime/design-check-host';
 import { RulesContext } from '../../runtime/rules-context';
 import { resolveRules, type RuleConfig } from '../../rules/config';
+import { mergeTuning } from '../../engine/tuning';
+import { LIBRARY_TUNING } from '../../runtime/tune-store';
+import { fitnessDomain } from './brand';
 
 /**
  * One runtime renders every generated app. The spec picks the navigation
@@ -59,7 +62,12 @@ export const AppRuntime = ({
   /** The app's design rules (see AppgenomeProvider `rules`). */
   rules?: RuleConfig;
 }) => {
-  const spec = useMemo(() => specFor(upgradeSpec(given), platform), [given, platform]);
+  // The fitness domain's trends and the library's tuning defaults, under the brand's own tuning (engine/tuning.ts).
+  const spec = useMemo(() => {
+    const drawn = specFor(upgradeSpec(given), platform);
+    const tuning = mergeTuning(LIBRARY_TUNING, { version: 1, changes: [], ...(fitnessDomain.trends ? { trends: fitnessDomain.trends } : {}) }, drawn.tuning);
+    return tuning.changes.length || Object.keys(tuning.trends?.genes.all ?? {}).length ? { ...drawn, tuning } : drawn;
+  }, [given, platform]);
   const profile = spec.brand.profile;
   // Example apps show their own kind of gym's content; a real app passes its backend.
   const core = useMemo(() => createFitnessCore(backend ?? createMemoryBackend({ demo: demoFor(profile) })), [backend, profile]);
