@@ -39,7 +39,7 @@ export const tokenLabel = (path: string): string => {
 };
 
 const optionsOf = (knob: Knob, spec: AppSpec): readonly (string | number)[] =>
-  knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : knob === 'primary' ? [spec.brand.primary, '#2563eb', '#e4572e', '#16a34a'] : knob === 'secondary' ? ['#2563eb', '#e4572e', '#16a34a'] : KNOB_OPTIONS[knob];
+  knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : knob === 'primary' ? [spec.brand.primary, '#2563eb', '#e4572e', '#16a34a'] : knob === 'accent' ? ['#2563eb', '#e4572e', '#16a34a'] : KNOB_OPTIONS[knob];
 
 const nodeId = { input: (k: string) => `in:${k}`, token: (g: string) => `tk:${g}`, component: (c: string) => `c:${c}` };
 export const ids = nodeId;

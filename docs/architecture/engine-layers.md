@@ -166,7 +166,7 @@ Migration from today's tokens is mostly renames:
 | `onAccent` | `onBrand` |
 | `accentSoft` | `brandContainer` |
 | `accentText` | `brandText` |
-| `secondary` | `accent` |
+| `secondary` | `accent` (also the brand input: `accent` in brand.json and `createBrand`; `secondary` is still read and stored as `accent`) |
 | `surfaceAlt` | `surfaceSunken` |
 | `border` | `outline` |
 | `text` / `textMuted` | `onSurface` / `onSurfaceMuted` |

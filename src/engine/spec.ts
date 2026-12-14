@@ -40,6 +40,8 @@ export const BrandInputSchema = z.object({
    * when set and changes nothing when absent, so older brands draw exactly as before.
    */
   /** A second brand colour (the `accent` roles: graphics, accent containers). Absent = the brand's own. */
+  accent: hex.optional(),
+  /** @deprecated The old name of `accent`, still read: a brand that gives it gets it as `accent` (brandAccent). */
   secondary: hex.optional(),
   /** BCP 47 language tag ("en", "ar-EG"): sets reading direction and number and date formats. */
   locale: z.string().regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/, 'a language tag like "en" or "ar-EG"').optional(),
@@ -53,6 +55,16 @@ export const BrandInputSchema = z.object({
   platforms: z.array(z.enum(PLATFORMS)).min(1).optional(),
 });
 export type BrandInput = z.infer<typeof BrandInputSchema>;
+
+/**
+ * A brand with its second colour under its current name: `secondary` (the old
+ * name) becomes `accent`, and an `accent` given beside it wins.
+ */
+export const brandAccent = <B extends { accent?: string; secondary?: string }>(brand: B): B => {
+  if (brand.secondary === undefined) return brand;
+  const { secondary, ...rest } = brand;
+  return { ...rest, accent: brand.accent ?? secondary } as B;
+};
 export type BrandInputDraft = z.input<typeof BrandInputSchema>;
 
 /** The colour roles (color.ts ColorTokens); specVersion 1 named them differently (migrate.ts). */

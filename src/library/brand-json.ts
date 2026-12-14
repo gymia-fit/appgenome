@@ -53,6 +53,8 @@ const designShape = {
   /** Where the app ships: each platform gets its native ground (sizes, motion, depth) and genome. */
   platforms: z.array(z.enum(PLATFORMS)).min(1, 'at least one platform').refine((p) => new Set(p).size === p.length, 'each platform once').optional(),
   /** A second brand colour: chips, selection and tonal buttons take its hue. */
+  accent: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'a 6-digit hex colour like "#e4572e"').optional(),
+  /** @deprecated The old name of `accent`, still read. */
   secondary: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'a 6-digit hex colour like "#e4572e"').optional(),
   /** A font pairing, instead of the one the vector picks. */
   font: z.enum(FONT_IDS).optional(),
@@ -144,7 +146,7 @@ export const parseDesignBrandJson = (text: string): DesignBrandResult => {
 
 /** The brand facts beyond the look, as the generator reads them. Absent fields stay absent. */
 const factsOf = (brand: DesignBrand) => ({
-  ...(brand.secondary ? { secondary: brand.secondary as `#${string}` } : {}),
+  ...((brand.accent ?? brand.secondary) ? { accent: (brand.accent ?? brand.secondary) as `#${string}` } : {}),
   ...(brand.locale ? { locale: brand.locale } : {}),
   ...(brand.accessibility ? { access: brand.accessibility } : {}),
   ...(brand.font ? { font: brand.font } : {}),
@@ -216,7 +218,7 @@ export const brandJsonOf = (spec: AppSpec): BrandJson => ({
   profile: spec.brand.profile,
   features: spec.brand.features,
   ...(spec.brand.platforms ? { platforms: spec.brand.platforms } : {}),
-  ...(spec.brand.secondary ? { secondary: spec.brand.secondary } : {}),
+  ...((spec.brand.accent ?? spec.brand.secondary) ? { accent: spec.brand.accent ?? spec.brand.secondary } : {}),
   ...(spec.brand.font ? { font: spec.brand.font } : {}),
   ...(spec.brand.locale ? { locale: spec.brand.locale } : {}),
   ...(spec.brand.access ? { accessibility: spec.brand.access } : {}),
@@ -268,7 +270,7 @@ Reply with ONE JSON object and nothing else. Schema:
 ${VECTOR_LINES}
   },
   "platforms": optional, any of ["ios", "android", "web"], where the app ships,
-  "secondary": optional, a second brand colour as a 6-digit hex, only if the logo clearly has one,
+  "accent": optional, a second brand colour as a 6-digit hex, only if the logo clearly has one,
   "font": optional, one of ${FONT_IDS.map((f) => `"${f}"`).join(' | ')}, only if the logo's lettering clearly matches one,
   "locale": optional, the brand's language tag like "en" or "ar-EG", from the words you see,
   "accessibility": optional, { "contrast": "AA" | "AAA", "minText": 12..16 }, only if asked for,
@@ -298,7 +300,7 @@ Reply with ONE JSON object and nothing else. Schema:
 ${VECTOR_LINES}
   },
 ${profiles.length ? `  "profile": ${profiles.map((p) => `"${p.id}"`).join(' | ')} | null, the kind of business (${profiles.map((p) => `${p.id} = ${p.label}`).join(', ')}),\n` : ''}${features.length ? `  "features": { ${features.map((f) => `"${f}": boolean`).join(', ')} }, which of these the business offers,\n` : ''}  "platforms": optional, any of ["ios", "android", "web"], where the app ships,
-  "secondary": optional, a second brand colour as a 6-digit hex, only if the logo clearly has one,
+  "accent": optional, a second brand colour as a 6-digit hex, only if the logo clearly has one,
   "font": optional, one of ${FONT_IDS.map((f) => `"${f}"`).join(' | ')}, only if the logo's lettering clearly matches one,
   "locale": optional, the brand's language tag like "en" or "ar-EG", from the words you see,
   "accessibility": optional, { "contrast": "AA" | "AAA", "minText": 12..16 }, only if asked for,

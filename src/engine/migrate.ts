@@ -1,6 +1,6 @@
 import { brandPalette } from './brand-palette';
 import type { ColorTokens, Hex } from './color';
-import type { AppSpec } from './spec';
+import { brandAccent, type AppSpec } from './spec';
 
 /** specVersion 1 colour names -> their version 2 roles (docs/architecture/engine-layers.md L3). */
 export const V1_COLOR_RENAMES = {
@@ -38,8 +38,11 @@ const upgradeColors = (spec: Loose, colors: Loose): ColorTokens => {
  * that is not a spec) comes back unchanged; validate it afterwards as usual.
  * Version 1 -> 2 renames the colour roles and adds the new ones.
  */
-export const upgradeSpec = <T>(spec: T): T | AppSpec => {
-  if (!isObject(spec) || spec.specVersion !== 1) return spec;
+export const upgradeSpec = <T>(given: T): T | AppSpec => {
+  if (!isObject(given)) return given;
+  // Any version: the brand's second colour under its current name (secondary -> accent).
+  const spec: Record<string, unknown> = isObject(given.brand) && given.brand.secondary !== undefined ? { ...given, brand: brandAccent(given.brand as { accent?: string; secondary?: string }) } : given;
+  if (spec.specVersion !== 1) return spec === given ? given : (spec as T);
   const tokens = isObject(spec.tokens) ? spec.tokens : {};
   const colors = isObject(tokens.colors) ? tokens.colors : {};
   return { ...spec, specVersion: 2, tokens: { ...tokens, colors: upgradeColors(spec, colors) } } as unknown as AppSpec;

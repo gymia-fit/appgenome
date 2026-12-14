@@ -110,7 +110,7 @@ describe('todo example: a person using it', () => {
     const reads: string[] = [];
     const readPalette = async (uri: string) => {
       reads.push(uri);
-      return { primary: '#1e5adc', secondary: '#2a9d5c', scheme: 'light' as const };
+      return { primary: '#1e5adc', accent: '#2a9d5c', scheme: 'light' as const };
     };
     const { root } = await mount(<TodoApp readPalette={readPalette} />);
     await drop('harbour-tasks.png');

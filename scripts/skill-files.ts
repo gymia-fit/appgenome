@@ -132,7 +132,7 @@ design around them.
    \`\`\`
    With a brand JSON (from the logo, see reference/brand.md):
    \`designFromJson(DesignBrandSchema.parse(json))\`. Its \`font\` field pins the
-   font pairing; \`secondary\` the second colour.
+   font pairing; \`accent\` the second colour (\`secondary\`, its old name, is still read).
    An app with its own structure (intents, screens, navigation) defines a
    domain with \`defineDomain\` and builds with \`appFromJson(domain, json)\`.
 
