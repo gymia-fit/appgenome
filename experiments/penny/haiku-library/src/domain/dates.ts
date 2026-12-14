@@ -1,33 +1,35 @@
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
-
 const pad = (n: number): string => String(n).padStart(2, '0');
 
-/** A date as YYYY-MM-DD, in the device's local calendar. */
-export const isoOf = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/** YYYY-MM for a date, in local time. */
+export const monthKey = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 
-export const todayIso = (): string => isoOf(new Date());
+/** YYYY-MM-DD for a date, in local time. */
+export const dayKey = (d: Date): string => `${monthKey(d)}-${pad(d.getDate())}`;
 
-/** The YYYY-MM part of a date: the month a transaction belongs to. */
-export const monthOf = (iso: string): string => iso.slice(0, 7);
-
-/** A real calendar date for a YYYY-MM-DD string, or null (so 2026-02-31 is refused). */
-export const parseIso = (iso: string): Date | null => {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
-  if (!match) return null;
-  const [, y, m, d] = match;
-  const date = new Date(Number(y), Number(m) - 1, Number(d));
-  return date.getDate() === Number(d) && date.getMonth() === Number(m) - 1 ? date : null;
+/** A real calendar day written as YYYY-MM-DD (rejects 2026-02-30). */
+export const isDayKey = (text: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const [y, m, d] = text.split('-').map(Number) as [number, number, number];
+  const date = new Date(y, m - 1, d);
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
 };
 
-/** "Sat 12 Dec": the heading over a day's transactions. */
-export const dayLabel = (iso: string): string => {
-  const d = parseIso(iso);
-  return d ? `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]?.slice(0, 3)}` : iso;
+/** The Date at local midnight of a YYYY-MM-DD key. */
+export const dateOfKey = (key: string): Date => {
+  const [y, m, d] = key.split('-').map(Number) as [number, number, number];
+  return new Date(y, m - 1, d);
 };
 
-/** "December 2026" for a YYYY-MM-DD date. */
-export const monthTitle = (iso: string): string => {
-  const d = parseIso(iso);
-  return d ? `${MONTHS[d.getMonth()]} ${d.getFullYear()}` : iso;
+export const yesterdayOf = (d: Date): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+
+const dayFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
+const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
+
+/** "Today", "Yesterday", or "Mon, Dec 8" for a day key, relative to now. */
+export const dayLabel = (key: string, now: Date): string => {
+  if (key === dayKey(now)) return 'Today';
+  if (key === dayKey(yesterdayOf(now))) return 'Yesterday';
+  return dayFormat.format(dateOfKey(key));
 };
+
+export const monthLabel = (d: Date): string => monthFormat.format(d);

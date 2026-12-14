@@ -1,60 +1,70 @@
-import { isoOf } from './dates';
-import type { AccountId, AppState, CategoryId, Transaction, TxType } from './types';
+import type { Account, Budgets, EntryType, Transaction } from './types';
+import { monthKey } from './dates';
 
-/** One movement in the current month: the day of the month, then the details. */
-type Row = [day: number, type: TxType, amount: number, category: CategoryId, account: AccountId, note: string];
-
-const ROWS: readonly Row[] = [
-  [1, 'income', 2400, 'salary', 'checking', 'Salary'],
-  [1, 'expense', 980, 'housing', 'checking', 'Rent'],
-  [1, 'income', 4.2, 'other', 'savings', 'Savings interest'],
-  [2, 'expense', 86.45, 'groceries', 'credit', 'Weekly shop'],
-  [2, 'expense', 49, 'transport', 'checking', 'Monthly transit pass'],
-  [3, 'expense', 23.5, 'dining', 'credit', 'Lunch with Sam'],
-  [3, 'expense', 28, 'leisure', 'credit', 'Cinema'],
-  [4, 'expense', 64.2, 'groceries', 'credit', 'Market and bakery'],
-  [4, 'expense', 17.8, 'health', 'checking', 'Pharmacy'],
-  [5, 'expense', 72.15, 'bills', 'checking', 'Electricity'],
-  [5, 'expense', 119, 'shopping', 'credit', 'Winter boots'],
-  [6, 'income', 640, 'freelance', 'checking', 'Design invoice 114'],
-  [6, 'expense', 41.3, 'dining', 'credit', 'Team dinner'],
-  [6, 'expense', 58, 'transport', 'checking', 'Fuel'],
-  [7, 'expense', 92.75, 'groceries', 'credit', 'Weekly shop'],
-  [7, 'expense', 65, 'leisure', 'credit', 'Concert tickets'],
-  [8, 'expense', 34.9, 'shopping', 'credit', 'Books'],
-  [8, 'expense', 6.4, 'dining', 'credit', 'Coffee'],
-  [8, 'expense', 24.99, 'bills', 'checking', 'Phone plan'],
-  [9, 'expense', 45, 'health', 'checking', 'Gym membership'],
-  [9, 'expense', 210, 'shopping', 'credit', 'Jacket'],
-  [10, 'expense', 51.1, 'groceries', 'credit', 'Midweek shop'],
-  [10, 'expense', 18.6, 'transport', 'credit', 'Taxi home'],
-  [10, 'expense', 56.8, 'dining', 'credit', 'Birthday dinner'],
-  [11, 'expense', 12, 'leisure', 'credit', 'Board game night'],
-  [11, 'expense', 73.25, 'groceries', 'credit', 'Weekly shop'],
-  [12, 'expense', 39.9, 'bills', 'checking', 'Internet'],
-  [12, 'expense', 14.5, 'dining', 'credit', 'Lunch'],
-  [12, 'expense', 36, 'health', 'checking', 'Dentist co-pay'],
-  [13, 'expense', 9.8, 'dining', 'credit', 'Coffee and croissant'],
+export const ACCOUNTS: readonly Account[] = [
+  { id: 'checking', name: 'Everyday checking', kind: 'checking', opening: 2140.6, icon: 'inbox' },
+  { id: 'savings', name: 'Savings', kind: 'savings', opening: 6400, icon: 'trend-up' },
+  { id: 'credit', name: 'Credit card', kind: 'credit', opening: -412.35, icon: 'card' },
 ];
 
-/** Seeds the current month. A day after today is moved to today, so nothing is dated in the future. */
-const seedTransactions = (today: Date): Transaction[] =>
-  ROWS.map(([day, type, amount, category, account, note], index) => {
-    const date = new Date(today.getFullYear(), today.getMonth(), Math.min(day, today.getDate()));
-    return { id: `seed-${index + 1}`, type, amount, category, account, date: isoOf(date), note };
-  });
+export const SEED_BUDGETS: Budgets = {
+  groceries: 350,
+  dining: 150,
+  transport: 120,
+  shopping: 150,
+  bills: 260,
+  home: 1250,
+  health: 100,
+  fun: 60,
+  other: 50,
+};
 
-export const seedState = (today: Date = new Date()): AppState => ({
-  transactions: seedTransactions(today),
-  budgets: {
-    groceries: 350,
-    dining: 150,
-    transport: 120,
-    housing: 1000,
-    bills: 200,
-    shopping: 200,
-    health: 100,
-    leisure: 120,
-  },
-  currency: 'EUR',
-});
+/** [day of month, type, amount, category, account, note]. Days are clamped to today, so the month always has data. */
+const SEED_ROWS: ReadonlyArray<readonly [number, EntryType, number, string, string, string]> = [
+  [1, 'income', 3200, 'salary', 'checking', 'December salary'],
+  [1, 'expense', 1150, 'home', 'checking', 'Flat rent'],
+  [2, 'expense', 84.2, 'groceries', 'checking', 'Weekly shop'],
+  [2, 'expense', 38, 'transport', 'credit', 'Train pass top-up'],
+  [3, 'expense', 62.99, 'bills', 'credit', 'Mobile plan'],
+  [3, 'expense', 24.5, 'dining', 'credit', 'Lunch with Sam'],
+  [4, 'expense', 14.99, 'fun', 'credit', 'Streaming'],
+  [4, 'expense', 41.75, 'groceries', 'checking', 'Corner shop'],
+  [5, 'expense', 32, 'health', 'checking', 'Pharmacy'],
+  [5, 'expense', 119, 'shopping', 'credit', 'Winter boots'],
+  [6, 'income', 480, 'freelance', 'checking', 'Logo design invoice'],
+  [6, 'expense', 56.3, 'dining', 'credit', 'Birthday dinner'],
+  [7, 'expense', 12.4, 'transport', 'checking', 'Taxi home'],
+  [7, 'expense', 73.15, 'groceries', 'checking', 'Weekly shop'],
+  [8, 'expense', 118.4, 'bills', 'checking', 'Electricity'],
+  [8, 'expense', 22, 'fun', 'credit', 'Cinema'],
+  [8, 'expense', 18.9, 'dining', 'credit', 'Coffee and cake'],
+  [9, 'expense', 46.5, 'shopping', 'credit', 'Books'],
+  [9, 'expense', 35.6, 'groceries', 'checking', 'Fruit and veg'],
+  [10, 'expense', 64, 'transport', 'credit', 'Fuel'],
+  [10, 'expense', 39.8, 'dining', 'credit', 'Team lunch'],
+  [10, 'expense', 27.85, 'home', 'checking', 'Cleaning supplies'],
+  [11, 'expense', 45, 'health', 'checking', 'Physio session'],
+  [11, 'expense', 92.1, 'groceries', 'checking', 'Weekly shop'],
+  [12, 'expense', 88, 'shopping', 'credit', 'Gift for Mum'],
+  [12, 'expense', 31.4, 'dining', 'credit', 'Sushi night'],
+  [13, 'expense', 35, 'fun', 'credit', 'Concert ticket'],
+  [13, 'expense', 9.8, 'transport', 'checking', 'Bus fare'],
+  [14, 'expense', 26, 'other', 'checking', 'Post office parcel'],
+  [14, 'expense', 17.2, 'dining', 'credit', 'Breakfast out'],
+  [14, 'income', 6.12, 'interest', 'savings', 'Savings interest'],
+];
+
+/** About 30 transactions across the current month, relative to the given day. */
+export const seedTransactions = (today: Date): Transaction[] => {
+  const prefix = monthKey(today);
+  const lastDay = today.getDate();
+  return SEED_ROWS.map(([day, type, amount, categoryId, accountId, note], i) => ({
+    id: `seed-${String(i + 1).padStart(2, '0')}`,
+    type,
+    amount,
+    categoryId,
+    accountId,
+    date: `${prefix}-${String(Math.min(day, lastDay)).padStart(2, '0')}`,
+    note,
+  }));
+};

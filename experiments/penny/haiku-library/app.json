@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "base",
+    "name": "Penny",
     "slug": "base",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -27,8 +27,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-font",
-      "expo-asset"
+      "expo-font"
     ]
   }
 }

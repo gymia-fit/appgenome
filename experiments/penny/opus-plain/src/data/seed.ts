@@ -1,81 +1,91 @@
-import type { Account, Budgets, Category, Transaction } from '../types';
-import { toISODate } from '../format';
-
-export const CATEGORIES: Category[] = [
-  { id: 'salary', name: 'Salary', kind: 'income', color: '#02823b' },
-  { id: 'freelance', name: 'Freelance', kind: 'income', color: '#10687a' },
-  { id: 'interest', name: 'Interest', kind: 'income', color: '#2f6f9f' },
-  { id: 'housing', name: 'Housing', kind: 'expense', color: '#10687a' },
-  { id: 'groceries', name: 'Groceries', kind: 'expense', color: '#0a7a7c' },
-  { id: 'dining', name: 'Eating out', kind: 'expense', color: '#b3405a' },
-  { id: 'transport', name: 'Transport', kind: 'expense', color: '#2f6f9f' },
-  { id: 'utilities', name: 'Bills & utilities', kind: 'expense', color: '#4f5b66' },
-  { id: 'shopping', name: 'Shopping', kind: 'expense', color: '#6b4fa0' },
-  { id: 'entertainment', name: 'Entertainment', kind: 'expense', color: '#a15c00' },
-  { id: 'health', name: 'Health', kind: 'expense', color: '#8a5a2b' },
-];
+import type { Account, Category, Transaction, TransactionType } from '../types';
+import { toIsoDate } from '../utils/dates';
 
 export const ACCOUNTS: Account[] = [
-  { id: 'checking', name: 'Everyday checking', type: 'checking', openingBalance: 184250 },
-  { id: 'savings', name: 'Rainy-day savings', type: 'savings', openingBalance: 1250000 },
-  { id: 'credit', name: 'Credit card', type: 'credit', openingBalance: -31840 },
+  { id: 'checking', name: 'Everyday Checking', kind: 'checking', openingBalance: 184_250 },
+  { id: 'savings', name: 'Rainy Day Savings', kind: 'savings', openingBalance: 865_000 },
+  { id: 'credit', name: 'Travel Credit Card', kind: 'credit', openingBalance: -31_240 },
 ];
 
-export const BUDGETS: Budgets = {
-  housing: 125000,
-  groceries: 42000,
-  dining: 15000,
-  transport: 12000,
-  utilities: 22000,
-  shopping: 20000,
-  entertainment: 6000,
-  health: 8000,
+export const CATEGORIES: Category[] = [
+  { id: 'housing', name: 'Housing', type: 'expense', color: '#0f8b8d' },
+  { id: 'groceries', name: 'Groceries', type: 'expense', color: '#3f7d20' },
+  { id: 'dining', name: 'Dining out', type: 'expense', color: '#c2571a' },
+  { id: 'transport', name: 'Transport', type: 'expense', color: '#3b6fb6' },
+  { id: 'utilities', name: 'Utilities', type: 'expense', color: '#7a5bb0' },
+  { id: 'shopping', name: 'Shopping', type: 'expense', color: '#b8336a' },
+  { id: 'entertainment', name: 'Entertainment', type: 'expense', color: '#8a6d00' },
+  { id: 'health', name: 'Health', type: 'expense', color: '#01585a' },
+  { id: 'salary', name: 'Salary', type: 'income', color: '#02823b' },
+  { id: 'freelance', name: 'Freelance', type: 'income', color: '#10687a' },
+  { id: 'interest', name: 'Interest', type: 'income', color: '#539bc5' },
+];
+
+/** Monthly budgets per expense category, in cents. */
+export const BUDGETS: Record<string, number> = {
+  housing: 125_000,
+  groceries: 42_000,
+  dining: 15_000,
+  transport: 12_000,
+  utilities: 18_000,
+  shopping: 10_000,
+  entertainment: 8_000,
+  health: 6_000,
 };
 
-type Template = [day: number, amount: number, kind: Transaction['kind'], categoryId: string, accountId: string, note: string];
+type SeedRow = [day: number, type: TransactionType, cents: number, category: string, account: string, note: string];
 
-// `day` is the nominal day in a 30-day month; it is scaled to the days that
-// have passed so far, so no seeded transaction lies in the future.
-const TEMPLATES: Template[] = [
-  [1, 320000, 'income', 'salary', 'checking', 'Monthly salary'],
-  [1, 125000, 'expense', 'housing', 'checking', 'Rent'],
-  [2, 6842, 'expense', 'groceries', 'checking', 'Weekly shop'],
-  [2, 450, 'expense', 'dining', 'credit', 'Coffee'],
-  [3, 7900, 'expense', 'transport', 'checking', 'Monthly transit pass'],
-  [4, 1599, 'expense', 'entertainment', 'credit', 'Streaming subscription'],
-  [5, 8975, 'expense', 'utilities', 'checking', 'Electricity'],
-  [6, 4280, 'expense', 'dining', 'credit', 'Dinner with Sam'],
-  [7, 2399, 'expense', 'health', 'credit', 'Pharmacy'],
-  [8, 5413, 'expense', 'groceries', 'checking', 'Market and bakery'],
-  [9, 3999, 'expense', 'utilities', 'checking', 'Mobile and internet'],
-  [10, 6499, 'expense', 'shopping', 'credit', 'Running shoes'],
-  [11, 1250, 'expense', 'dining', 'credit', 'Lunch'],
-  [12, 45000, 'income', 'freelance', 'checking', 'Logo design invoice'],
-  [13, 2600, 'expense', 'transport', 'credit', 'Taxi home'],
-  [14, 7231, 'expense', 'groceries', 'checking', 'Weekly shop'],
-  [15, 3600, 'expense', 'entertainment', 'credit', 'Concert tickets'],
-  [16, 5490, 'expense', 'dining', 'credit', 'Birthday brunch'],
-  [17, 8850, 'expense', 'shopping', 'credit', 'Winter jacket (sale)'],
-  [18, 4500, 'expense', 'health', 'checking', 'Gym membership'],
-  [19, 1840, 'expense', 'transport', 'checking', 'Fuel top-up'],
-  [20, 6120, 'expense', 'groceries', 'checking', 'Weekly shop'],
-  [21, 3275, 'expense', 'dining', 'credit', 'Takeaway night'],
-  [22, 5200, 'expense', 'utilities', 'checking', 'Water and heating'],
-  [23, 2150, 'expense', 'shopping', 'credit', 'Books'],
-  [24, 1650, 'expense', 'dining', 'credit', 'Coffee beans and pastries'],
-  [25, 5890, 'expense', 'groceries', 'checking', 'Groceries'],
-  [26, 1999, 'expense', 'entertainment', 'credit', 'Cinema'],
-  [27, 3000, 'expense', 'transport', 'credit', 'Train to the coast'],
-  [28, 1835, 'income', 'interest', 'savings', 'Monthly interest'],
-  [29, 4120, 'expense', 'dining', 'credit', 'Team lunch'],
-  [30, 4688, 'expense', 'groceries', 'checking', 'Weekly shop'],
+/**
+ * Days are written on a 28-day scale and squeezed into the part of the current
+ * month that has already happened, so no seeded transaction lies in the future.
+ */
+const ROWS: SeedRow[] = [
+  [1, 'income', 342_000, 'salary', 'checking', 'Monthly salary'],
+  [1, 'expense', 115_000, 'housing', 'checking', 'Rent'],
+  [2, 'expense', 6_420, 'groceries', 'checking', 'Weekly shop'],
+  [2, 'expense', 280, 'dining', 'credit', 'Flat white'],
+  [3, 'expense', 4_900, 'transport', 'checking', 'Monthly transit pass'],
+  [4, 'expense', 1_299, 'entertainment', 'credit', 'Streaming subscription'],
+  [5, 'expense', 3_850, 'dining', 'credit', 'Dinner with Sam'],
+  [6, 'expense', 8_940, 'utilities', 'checking', 'Electricity'],
+  [7, 'expense', 5_210, 'groceries', 'checking', 'Farmers market'],
+  [8, 'income', 45_000, 'freelance', 'checking', 'Logo design invoice'],
+  [9, 'expense', 2_499, 'health', 'credit', 'Pharmacy'],
+  [10, 'expense', 6_999, 'shopping', 'credit', 'Running shoes'],
+  [10, 'expense', 1_250, 'dining', 'credit', 'Lunch'],
+  [11, 'expense', 3_200, 'utilities', 'checking', 'Mobile plan'],
+  [12, 'expense', 7_315, 'groceries', 'checking', 'Weekly shop'],
+  [13, 'expense', 2_400, 'entertainment', 'credit', 'Cinema tickets'],
+  [14, 'expense', 3_580, 'transport', 'credit', 'Train to Bristol'],
+  [15, 'income', 20_000, 'freelance', 'checking', 'Website copy'],
+  [15, 'expense', 4_500, 'utilities', 'checking', 'Broadband'],
+  [16, 'expense', 4_560, 'dining', 'credit', 'Birthday brunch'],
+  [17, 'expense', 3_850, 'shopping', 'credit', 'Books'],
+  [18, 'expense', 6_830, 'groceries', 'checking', 'Weekly shop'],
+  [19, 'expense', 1_800, 'transport', 'checking', 'Taxi home'],
+  [20, 'expense', 3_000, 'health', 'checking', 'Yoga class pack'],
+  [21, 'expense', 2_890, 'dining', 'credit', 'Takeaway'],
+  [22, 'expense', 4_200, 'entertainment', 'credit', 'Concert ticket'],
+  [23, 'expense', 2_340, 'groceries', 'checking', 'Top-up shop'],
+  [24, 'expense', 1_999, 'shopping', 'credit', 'Phone case'],
+  [26, 'expense', 3_120, 'dining', 'credit', 'Team dinner'],
+  [28, 'income', 1_842, 'interest', 'savings', 'Savings interest'],
 ];
 
-export function seedTransactions(now: Date = new Date()): Transaction[] {
-  const today = now.getDate();
-  return TEMPLATES.map(([day, amount, kind, categoryId, accountId, note], i) => {
-    const scaled = Math.max(1, Math.min(today, Math.round((day / 30) * today)));
-    const date = toISODate(new Date(now.getFullYear(), now.getMonth(), scaled));
-    return { id: `seed-${i + 1}`, amount, kind, categoryId, accountId, date, note };
+export const seedTransactions = (now: Date = new Date()): Transaction[] => {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const lastDay = now.getDate();
+  return ROWS.map(([day, type, amount, categoryId, accountId, note], i) => {
+    const scaledDay = Math.max(1, Math.min(lastDay, Math.round((day / 28) * lastDay)));
+    return {
+      id: `seed-${i + 1}`,
+      amount,
+      type,
+      categoryId,
+      accountId,
+      date: toIsoDate(new Date(year, month, scaledDay)),
+      note,
+    };
   });
-}
+};

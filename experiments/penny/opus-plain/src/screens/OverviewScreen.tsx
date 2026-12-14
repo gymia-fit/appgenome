@@ -1,195 +1,153 @@
-import React from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { TabKey } from '../types';
-import { sortByDateDesc, summarizeMonth, useStore } from '../state/store';
-import { colors, space } from '../theme';
-import { currentMonthKey, monthLabel, spokenMoney } from '../format';
-import { Screen } from '../components/layout';
-import { Logo } from '../components/Logo';
-import { Button, Card, ProgressBar, SectionTitle, Txt } from '../components/ui';
+import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { LogoMark } from '../components/Logo';
+import { ProgressBar } from '../components/ProgressBar';
+import { Screen } from '../components/Screen';
 import { TransactionRow } from '../components/TransactionRow';
-import { useTransactionEditor } from '../components/TransactionEditor';
+import { Body, Caption, Display, Heading, Label } from '../components/Typography';
+import { sortByDateDesc, useStore } from '../state/store';
+import { colors, fonts, space } from '../theme';
+import type { TabKey, Transaction } from '../types';
+import { currentMonthKey, formatMonth } from '../utils/dates';
+import { formatMoney } from '../utils/money';
+import { inMonth, spendingByCategory, totals } from '../utils/stats';
+import brand from '../../assets/brand/brand.json';
 
-export function OverviewScreen({ onNavigate }: { onNavigate: (tab: TabKey) => void }) {
-  const store = useStore();
-  const editor = useTransactionEditor();
-  const { money, currency } = store;
-  const total = store.accounts.reduce((sum, a) => sum + store.accountBalance(a.id), 0);
-  const month = summarizeMonth(store.transactions);
-  const net = month.income - month.spending;
-  const maxFlow = Math.max(month.income, month.spending, 1);
-  const latest = sortByDateDesc(store.transactions).slice(0, 5);
+type Props = { onNavigate: (tab: TabKey) => void; onEdit: (t: Transaction) => void; onAdd: () => void };
+
+export const OverviewScreen = ({ onNavigate, onEdit, onAdd }: Props) => {
+  const { transactions, accounts, balanceOf, currency, categoryById } = useStore();
+  const month = currentMonthKey();
+
+  const { income, expense, byCategory, latest } = useMemo(() => {
+    const monthTx = inMonth(transactions, month);
+    const t = totals(monthTx);
+    const cats = Object.entries(spendingByCategory(monthTx)).sort((a, b) => b[1] - a[1]);
+    return { ...t, byCategory: cats, latest: sortByDateDesc(transactions).slice(0, 5) };
+  }, [transactions, month]);
+
+  const total = accounts.reduce((s, a) => s + balanceOf(a.id), 0);
+  const net = income - expense;
+  const maxFlow = Math.max(income, expense, 1);
+  const maxCat = byCategory[0]?.[1] ?? 1;
 
   return (
-    <Screen
-      header={
-        <View style={styles.brandRow}>
-          <Logo size={36} />
-          <View style={styles.flex}>
-            <Txt variant="heading" accessibilityRole="header">
-              Penny
-            </Txt>
-            <Txt variant="caption" color={colors.textMuted}>
-              Money, calmly.
-            </Txt>
-          </View>
-          <Button label="Add" icon="plus" compact onPress={() => editor.openNew()} accessibilityLabel="Add transaction" />
+    <Screen>
+      <View style={styles.brandRow}>
+        <LogoMark size={36} />
+        <View>
+          <Heading accessibilityRole="header" style={styles.brandName}>
+            {brand.brandJson.name}
+          </Heading>
+          <Caption>{brand.brandJson.tagline}</Caption>
         </View>
-      }
-    >
-      <View
-        style={styles.hero}
-        accessible
-        accessibilityLabel={`Total balance across ${store.accounts.length} accounts: ${spokenMoney(total, currency)}`}
-      >
-        <Txt variant="label" color={colors.accentSoft}>
-          Total balance
-        </Txt>
-        <Txt variant="display" color={colors.onAccent} numeric adjustsFontSizeToFit numberOfLines={1}>
-          {money(total)}
-        </Txt>
-        <Txt variant="caption" color={colors.onAccent}>
-          Across {store.accounts.length} accounts
-        </Txt>
       </View>
 
-      <Card>
-        <SectionTitle>{monthLabel(currentMonthKey())}</SectionTitle>
-        <FlowBar
-          label="Income"
-          amount={money(month.income)}
-          spoken={spokenMoney(month.income, currency)}
-          ratio={month.income / maxFlow}
-          color={colors.success}
-        />
-        <FlowBar
-          label="Spending"
-          amount={money(month.spending)}
-          spoken={spokenMoney(month.spending, currency)}
-          ratio={month.spending / maxFlow}
-          color={colors.dangerText}
-        />
-        <View style={styles.netRow} accessible accessibilityLabel={`Net this month: ${spokenMoney(net, currency)}`}>
-          <Txt variant="label" color={colors.textMuted}>
-            {net >= 0 ? 'Left over this month' : 'Overspent this month'}
-          </Txt>
-          <Txt variant="bodyStrong" numeric color={net >= 0 ? colors.successText : colors.dangerText}>
-            {money(net, true)}
-          </Txt>
+      <Card style={styles.hero} accessible accessibilityLabel={`Total balance across all accounts: ${formatMoney(total, currency)}`}>
+        <Caption color="#d9f4f4">Total balance</Caption>
+        <Display color="#ffffff" style={styles.heroAmount}>
+          {formatMoney(total, currency)}
+        </Display>
+        <Caption color="#d9f4f4">Across {accounts.length} accounts</Caption>
+      </Card>
+
+      <Card style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Heading>This month</Heading>
+          <Caption>{formatMonth(month)}</Caption>
+        </View>
+        <View accessible accessibilityLabel={`Income ${formatMoney(income, currency)}`} style={styles.flowRow}>
+          <View style={styles.flowLabel}>
+            <Label>Income</Label>
+            <Body style={styles.num} color={colors.success}>
+              {formatMoney(income, currency)}
+            </Body>
+          </View>
+          <ProgressBar value={income / maxFlow} color={colors.success} />
+        </View>
+        <View accessible accessibilityLabel={`Spending ${formatMoney(expense, currency)}`} style={styles.flowRow}>
+          <View style={styles.flowLabel}>
+            <Label>Spending</Label>
+            <Body style={styles.num} color={colors.danger}>
+              {formatMoney(expense, currency)}
+            </Body>
+          </View>
+          <ProgressBar value={expense / maxFlow} color={colors.danger} />
+        </View>
+        <View style={[styles.netBox, { backgroundColor: net >= 0 ? colors.successSoft : colors.dangerSoft }]} accessible>
+          <Body>{net >= 0 ? 'You saved' : 'You overspent by'}</Body>
+          <Label color={net >= 0 ? colors.success : colors.danger} style={styles.num}>
+            {formatMoney(Math.abs(net), currency)}
+          </Label>
         </View>
       </Card>
 
-      <Card>
-        <SectionTitle>Spending by category</SectionTitle>
-        {month.byCategory.length === 0 ? (
-          <Txt color={colors.textMuted}>No spending yet this month.</Txt>
+      <Card style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Heading>Spending by category</Heading>
+        </View>
+        {byCategory.length === 0 ? (
+          <Body muted>No spending yet this month.</Body>
         ) : (
-          <View style={styles.catList}>
-            {month.byCategory.map(({ categoryId, total: catTotal }) => {
-              const cat = store.category(categoryId);
-              const share = month.spending > 0 ? catTotal / month.spending : 0;
-              const pct = Math.round(share * 100);
-              return (
-                <View
-                  key={categoryId}
-                  style={styles.catRow}
-                  accessible
-                  accessibilityLabel={`${cat?.name ?? categoryId}: ${spokenMoney(catTotal, currency)}, ${pct} percent of spending`}
-                >
-                  <View style={styles.catHead}>
-                    <View style={[styles.dot, { backgroundColor: cat?.color ?? colors.textMuted }]} />
-                    <Txt variant="label" style={styles.flex} numberOfLines={1}>
-                      {cat?.name ?? categoryId}
-                    </Txt>
-                    <Txt variant="caption" color={colors.textMuted} numeric>
-                      {pct}%
-                    </Txt>
-                    <Txt variant="label" numeric style={styles.catAmount}>
-                      {money(catTotal)}
-                    </Txt>
+          byCategory.map(([id, cents]) => {
+            const cat = categoryById(id);
+            const share = expense > 0 ? Math.round((cents / expense) * 100) : 0;
+            return (
+              <View
+                key={id}
+                style={styles.catRow}
+                accessible
+                accessibilityLabel={`${cat?.name ?? id}: ${formatMoney(cents, currency)}, ${share} percent of spending`}
+              >
+                <View style={styles.flowLabel}>
+                  <View style={styles.catName}>
+                    <View style={[styles.dot, { backgroundColor: cat?.color }]} />
+                    <Body>{cat?.name ?? id}</Body>
                   </View>
-                  <ProgressBar ratio={share} color={cat?.color ?? colors.textMuted} />
+                  <Body style={styles.num}>
+                    {formatMoney(cents, currency)} <Caption>{share}%</Caption>
+                  </Body>
                 </View>
-              );
-            })}
-          </View>
+                <ProgressBar value={cents / maxCat} color={cat?.color} height={8} />
+              </View>
+            );
+          })
         )}
       </Card>
 
-      <Card>
-        <SectionTitle
-          action={
-            <Button
-              label="See all"
-              tone="ghost"
-              compact
-              onPress={() => onNavigate('transactions')}
-              accessibilityLabel="See all transactions"
-            />
-          }
-        >
-          Latest transactions
-        </SectionTitle>
-        {latest.length === 0 ? (
-          <Txt color={colors.textMuted}>No transactions yet.</Txt>
-        ) : (
-          latest.map((tx) => <TransactionRow key={tx.id} tx={tx} onPress={editor.openEdit} showDate />)
-        )}
+      <Card style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Heading>Latest transactions</Heading>
+        </View>
+        {latest.length === 0 ? <Body muted>No transactions yet.</Body> : null}
+        {latest.map((t) => (
+          <TransactionRow key={t.id} transaction={t} onPress={onEdit} showDate />
+        ))}
+        <View style={styles.actions}>
+          <Button label="See all" variant="secondary" onPress={() => onNavigate('transactions')} style={styles.flex} accessibilityLabel="See all transactions" />
+          <Button label="Add" icon="plus" onPress={onAdd} style={styles.flex} accessibilityLabel="Add transaction" />
+        </View>
       </Card>
     </Screen>
   );
-}
-
-function FlowBar({
-  label,
-  amount,
-  spoken,
-  ratio,
-  color,
-}: {
-  label: string;
-  amount: string;
-  spoken: string;
-  ratio: number;
-  color: string;
-}) {
-  return (
-    <View style={styles.flow} accessible accessibilityLabel={`${label} this month: ${spoken}`}>
-      <View style={styles.flowHead}>
-        <Txt variant="label" color={colors.textMuted}>
-          {label}
-        </Txt>
-        <Txt variant="bodyStrong" numeric>
-          {amount}
-        </Txt>
-      </View>
-      <ProgressBar ratio={ratio} color={color} height={12} />
-    </View>
-  );
-}
+};
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.lg },
-  hero: {
-    backgroundColor: colors.brandDark,
-    borderRadius: 18,
-    padding: space.xl,
-    gap: space.xs,
-  },
-  flow: { gap: space.xs + space.xxs, marginBottom: space.md },
-  flowHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  netRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: space.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  catList: { gap: space.md },
-  catRow: { gap: space.xs + space.xxs },
-  catHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  catAmount: { minWidth: 84, textAlign: 'right' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  brandName: { fontSize: 26, lineHeight: 30, color: colors.brandDark },
+  hero: { backgroundColor: colors.brandDark, borderColor: colors.brandDark, gap: space.xs, paddingVertical: space.xl },
+  heroAmount: { fontSize: 40, lineHeight: 46, fontVariant: ['tabular-nums'] },
+  section: { gap: space.md },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap' },
+  flowRow: { gap: space.xs },
+  flowLabel: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
+  num: { fontFamily: fonts.semibold, fontVariant: ['tabular-nums'] },
+  netBox: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: space.md, borderRadius: 10 },
+  catRow: { gap: 6 },
+  catName: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 },
   dot: { width: 10, height: 10, borderRadius: 5 },
+  actions: { flexDirection: 'row', gap: space.md, marginTop: space.xs },
+  flex: { flex: 1 },
 });

@@ -1,65 +1,56 @@
-import { useState } from 'react';
-import { Card, Page, ProgressLine, Row, ScreenTitle, Txt, useTheme } from 'appgenome';
-import { EXPENSE_CATEGORIES } from '../domain/catalog';
-import { monthOf, monthTitle, todayIso } from '../domain/dates';
-import { cents, inMonth, spentByCategory } from '../domain/ledger';
-import type { CategoryId } from '../domain/types';
-import { useMoney, useStore } from '../store/StoreProvider';
-import { BudgetSheet } from './BudgetSheet';
+import { Card, IconTile, ProgressLine, Row, ScreenTitle, StatTile, Txt, useTheme } from 'appgenome';
+import { View } from 'react-native';
+import { Screen } from '../components/Screen';
+import { categoryById } from '../domain/categories';
+import { monthLabel } from '../domain/dates';
+import { budgetRows, inMonth, type BudgetRow } from '../domain/ledger';
+import { money } from '../domain/money';
+import { useLedger, useUi } from '../state/store';
+
+const BudgetCard = ({ row }: { row: BudgetRow }) => {
+  const { currency } = useLedger();
+  const { openBudget } = useUi();
+  const theme = useTheme();
+  const icon = categoryById(row.categoryId)?.icon ?? 'tag';
+  const status = row.over
+    ? `${money(-row.left, currency)} over budget`
+    : `${money(row.left, currency)} left`;
+  const label = `${row.name}: ${money(row.spent, currency)} spent of ${money(row.limit, currency)}. ${status}. Tap to change the limit.`;
+  return (
+    <Card onPress={() => openBudget(row.categoryId)} accessibilityLabel={label}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.ui.space.inline }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inline, flexShrink: 1 }}>
+          <IconTile icon={icon} />
+          <Txt variant="headline">{row.name}</Txt>
+        </View>
+      </View>
+      <ProgressLine value={Math.min(row.ratio, 1)} />
+      <Txt variant="caption">{`${money(row.spent, currency)} of ${money(row.limit, currency)} spent`}</Txt>
+      <Txt variant="label" color={row.over ? theme.colors.danger : undefined}>{status}</Txt>
+    </Card>
+  );
+};
 
 export const BudgetsScreen = () => {
-  const theme = useTheme();
-  const { transactions, budgets } = useStore();
-  const money = useMoney();
-  const [editing, setEditing] = useState<{ key: number; id: CategoryId } | null>(null);
-  const today = todayIso();
-  const spent = spentByCategory(inMonth(transactions, monthOf(today)));
-
-  const budgeted = EXPENSE_CATEGORIES.filter((c) => budgets[c.id] !== undefined);
-  const budgetedTotal = cents(budgeted.reduce((sum, c) => sum + (budgets[c.id] ?? 0), 0));
-  const budgetedSpent = cents(budgeted.reduce((sum, c) => sum + (spent[c.id] ?? 0), 0));
-  const overCount = budgeted.filter((c) => (spent[c.id] ?? 0) > (budgets[c.id] ?? 0)).length;
+  const { budgets, transactions, currency, now } = useLedger();
+  const rows = budgetRows(budgets, inMonth(transactions, now));
+  const spent = rows.reduce((sum, r) => sum + r.spent, 0);
+  const left = rows.reduce((sum, r) => sum + r.left, 0);
+  const overCount = rows.filter((r) => r.over).length;
 
   return (
-    <Page>
-      <ScreenTitle title="Budgets" overline={monthTitle(today)} />
-
-      <Card>
-        <Txt variant="label">Budgeted this month</Txt>
-        <Txt variant="headline">{`${money(budgetedSpent)} of ${money(budgetedTotal)} spent`}</Txt>
-        <Txt muted>{overCount === 0 ? 'Every budgeted category is within its limit' : `${overCount} ${overCount === 1 ? 'category is' : 'categories are'} over budget`}</Txt>
-      </Card>
-
-      {EXPENSE_CATEGORIES.map((c) => {
-        const budget = budgets[c.id];
-        const amountSpent = spent[c.id] ?? 0;
-        const over = budget !== undefined && amountSpent > budget;
-        const difference = budget === undefined ? 0 : cents(Math.abs(budget - amountSpent));
-        const status =
-          budget === undefined
-            ? 'No budget set. Tap to add one.'
-            : over
-              ? `Over budget by ${money(difference)}`
-              : `${money(difference)} left`;
-        return (
-          <Card
-            key={c.id}
-            accessibilityLabel={`${c.label}: ${money(amountSpent)} spent${budget !== undefined ? ` of ${money(budget)}` : ''}. ${status}. Tap to change the budget.`}
-            onPress={() => setEditing({ key: Date.now(), id: c.id })}
-          >
-            <Row gap="inline">
-              <Txt variant="headline" style={{ flex: 1 }}>{c.label}</Txt>
-              <Txt variant="headline">{budget !== undefined ? `${money(amountSpent)} / ${money(budget)}` : money(amountSpent)}</Txt>
-            </Row>
-            {budget !== undefined ? <ProgressLine value={Math.min(1, amountSpent / budget)} color={over ? theme.colors.danger : undefined} /> : null}
-            <Txt variant="caption" color={over ? theme.colors.danger : undefined} muted={budget === undefined}>
-              {status}
-            </Txt>
-          </Card>
-        );
-      })}
-
-      {editing ? <BudgetSheet key={editing.key} categoryId={editing.id} onClose={() => setEditing(null)} /> : null}
-    </Page>
+    <Screen>
+      <ScreenTitle title="Budgets" overline={monthLabel(now)} />
+      <Row gap="inline">
+        <StatTile label="Spent on budgets" value={money(spent, currency)} />
+        <StatTile label="Left" value={money(left, currency)} />
+      </Row>
+      <Txt variant="caption">
+        {overCount === 0 ? 'Every category is within its limit.' : `${overCount} ${overCount === 1 ? 'category is' : 'categories are'} over budget.`} Tap a category to change its monthly limit.
+      </Txt>
+      {rows.map((row) => (
+        <BudgetCard key={row.categoryId} row={row} />
+      ))}
+    </Screen>
   );
 };

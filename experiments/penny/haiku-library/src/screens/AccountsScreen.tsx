@@ -1,71 +1,63 @@
 import { useState } from 'react';
-import { BackButton, Card, EmptyState, IconTile, ListGroup, ListRow, Page, Price, ScreenTitle, Txt, useTheme } from 'appgenome';
-import { ACCOUNTS } from '../domain/catalog';
-import { newestFirst, balanceOf } from '../domain/ledger';
-import type { Account, AccountId, Transaction } from '../domain/types';
-import { useMoney, useStore } from '../store/StoreProvider';
-import { TransactionRow } from './TransactionRow';
+import { BackButton, Card, IconTile, ListGroup, ListRow, ScreenTitle, Txt, useTheme } from 'appgenome';
+import { Screen } from '../components/Screen';
+import { TransactionGroups } from '../components/TransactionRows';
+import { accountBalance, totalBalance } from '../domain/ledger';
+import { money } from '../domain/money';
+import type { Account, AccountKind } from '../domain/types';
+import { useLedger, useUi } from '../state/store';
 
-export const AccountsScreen = ({ onOpen }: { onOpen: (tx: Transaction) => void }) => {
-  const theme = useTheme();
-  const { transactions, currency } = useStore();
-  const money = useMoney();
-  const [selected, setSelected] = useState<AccountId | null>(null);
-  const account = ACCOUNTS.find((a) => a.id === selected) ?? null;
+const KIND_LABEL: Record<AccountKind, string> = { checking: 'Checking', savings: 'Savings', credit: 'Credit card' };
 
-  if (account) return <AccountDetail account={account} onBack={() => setSelected(null)} onOpen={onOpen} />;
-
+const AccountDetail = ({ account, onBack }: { account: Account; onBack: () => void }) => {
+  const { transactions, currency } = useLedger();
+  const { openTransaction } = useUi();
+  const balance = accountBalance(account, transactions);
+  const owed = account.kind === 'credit';
+  const mine = transactions.filter((t) => t.accountId === account.id);
   return (
-    <Page>
-      <ScreenTitle title="Accounts" overline="Balances today" />
-      <ListGroup title="Your accounts">
-        {ACCOUNTS.map((a, i) => {
-          const balance = balanceOf(a, transactions);
+    <Screen>
+      <BackButton label="All accounts" onPress={onBack} />
+      <ScreenTitle title={account.name} overline={KIND_LABEL[account.kind]} />
+      <Card tone="accent">
+        <Txt variant="caption">{owed ? 'Owed on this card' : 'Balance'}</Txt>
+        <Txt variant="display">{money(Math.abs(balance), currency)}</Txt>
+      </Card>
+      <TransactionGroups transactions={mine} onOpen={openTransaction} empty={{ title: 'No transactions yet', body: 'Add one from the Transactions section.' }} />
+    </Screen>
+  );
+};
+
+export const AccountsScreen = () => {
+  const { accounts, transactions, currency } = useLedger();
+  const theme = useTheme();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = accounts.find((a) => a.id === openId);
+  if (open) return <AccountDetail account={open} onBack={() => setOpenId(null)} />;
+
+  const net = totalBalance(accounts, transactions);
+  return (
+    <Screen>
+      <ScreenTitle title="Accounts" />
+      <Txt variant="caption">{`Net across all accounts: ${money(net, currency)}`}</Txt>
+      <ListGroup>
+        {accounts.map((a, i) => {
+          const balance = accountBalance(a, transactions);
+          const owed = a.kind === 'credit';
           return (
             <ListRow
               key={a.id}
               leading={<IconTile icon={a.icon} />}
               title={a.name}
-              subtitle={a.kindLabel}
-              accessibilityLabel={`${a.name}, ${a.kindLabel}, balance ${money(balance)}`}
-              trailing={<Price amount={balance} currency={currency} exact />}
-              onPress={() => setSelected(a.id)}
-              last={i === ACCOUNTS.length - 1}
+              subtitle={owed ? 'Credit card · owed' : KIND_LABEL[a.kind]}
+              trailing={<Txt variant="headline" color={owed && balance < 0 ? theme.colors.danger : undefined}>{money(Math.abs(balance), currency)}</Txt>}
+              accessibilityLabel={`${a.name}, ${owed ? 'owed' : 'balance'} ${money(Math.abs(balance), currency)}. Tap to see its transactions.`}
+              onPress={() => setOpenId(a.id)}
+              last={i === accounts.length - 1}
             />
           );
         })}
       </ListGroup>
-      <Card tone="soft">
-        <Txt variant="caption" muted color={theme.colors.textMuted}>
-          Tap an account to see its transactions. A credit card balance below zero is what you owe.
-        </Txt>
-      </Card>
-    </Page>
-  );
-};
-
-const AccountDetail = ({ account, onBack, onOpen }: { account: Account; onBack: () => void; onOpen: (tx: Transaction) => void }) => {
-  const { transactions, currency } = useStore();
-  const own = newestFirst(transactions.filter((t) => t.account === account.id));
-  const balance = balanceOf(account, transactions);
-  return (
-    <Page>
-      <BackButton label="Accounts" onPress={onBack} />
-      <ScreenTitle title={account.name} overline={account.kindLabel} />
-      <Card tone="accent">
-        <Txt variant="label">Current balance</Txt>
-        <Price amount={balance} currency={currency} exact size="lg" />
-        <Txt muted>{account.kind === 'credit' && balance < 0 ? 'Owed on this card' : 'Available'}</Txt>
-      </Card>
-      {own.length === 0 ? (
-        <EmptyState icon="list" title="No transactions here" body="Movements on this account appear here." />
-      ) : (
-        <ListGroup title="Transactions">
-          {own.map((t, i) => (
-            <TransactionRow key={t.id} tx={t} last={i === own.length - 1} onPress={onOpen} />
-          ))}
-        </ListGroup>
-      )}
-    </Page>
+    </Screen>
   );
 };

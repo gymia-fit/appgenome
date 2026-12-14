@@ -1,57 +1,36 @@
 import type { IconName } from 'appgenome';
 
 export type Currency = 'EUR' | 'USD' | 'GBP';
-
-export type TxType = 'expense' | 'income';
-
-export type CategoryId =
-  | 'groceries'
-  | 'dining'
-  | 'transport'
-  | 'housing'
-  | 'bills'
-  | 'shopping'
-  | 'health'
-  | 'leisure'
-  | 'salary'
-  | 'freelance'
-  | 'other';
-
-export type AccountId = 'checking' | 'savings' | 'credit';
-
-export type Category = {
-  id: CategoryId;
-  label: string;
-  kind: TxType;
-  icon: IconName;
-};
-
+export type EntryType = 'expense' | 'income';
 export type AccountKind = 'checking' | 'savings' | 'credit';
 
 export type Account = {
-  id: AccountId;
+  id: string;
   name: string;
   kind: AccountKind;
-  kindLabel: string;
-  icon: IconName;
-  /** Balance at the start of the current month. A credit card's is negative while it is owed. */
+  /** Balance before the first seeded transaction. A credit card is negative while money is owed. */
   opening: number;
+  icon: IconName;
 };
 
-/** A dated money movement. `amount` is always positive; `type` gives the sign. `date` is YYYY-MM-DD. */
+export type Category = {
+  id: string;
+  name: string;
+  icon: IconName;
+  type: EntryType;
+};
+
 export type Transaction = {
   id: string;
-  type: TxType;
+  type: EntryType;
+  /** Always positive; the type gives the sign. */
   amount: number;
-  category: CategoryId;
-  account: AccountId;
+  categoryId: string;
+  accountId: string;
+  /** Local calendar day, YYYY-MM-DD. */
   date: string;
   note: string;
 };
 
-export type AppState = {
-  transactions: Transaction[];
-  /** Monthly budget per expense category. A missing key means no budget set. */
-  budgets: Partial<Record<CategoryId, number>>;
-  currency: Currency;
-};
+/** Monthly limit per expense category id. A category without a limit has no budget. */
+export type Budgets = Readonly<Record<string, number>>;

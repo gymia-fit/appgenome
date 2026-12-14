@@ -138,7 +138,7 @@ export const Landing = ({ go, seed }: { go: (to: string) => void; seed: number }
       </Section>
 
       {/* 4b. Research: the AI test, in three numbers. */}
-      <Section eyebrow="Research" title="One prompt, two models" intro="Haiku built a money app with App Genome and its skill; Opus built the same app from the same prompt, logo and fonts without it. The same design check judged both.">
+      <Section eyebrow="Research" title="One prompt, two models" intro="Haiku built a money app with App Genome and its skill; Opus 5.5 built the same app from the same prompt, logo and fonts without it. The same design check judged both.">
         <Row gap="stack" style={{ flexWrap: 'wrap', alignItems: 'stretch' }}>
           {PENNY.highlights.map((h, i) => (
             <Reveal key={h.label} delay={i * 90} style={{ flex: 1, minWidth: em * STAT_EMS }}>

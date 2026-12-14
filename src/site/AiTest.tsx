@@ -5,7 +5,7 @@ import { PENNY } from './ai-test';
 
 /**
  * The AI test on the site: one prompt, the same logo and fonts, Haiku with
- * appgenome and its skill against Opus with plain React Native. The numbers
+ * appgenome and its skill against Opus 5.5 with plain React Native. The numbers
  * are in ai-test.ts; the two apps run live under /experiments/ (built from
  * experiments/penny), and their sources are in the repo.
  */
@@ -55,13 +55,13 @@ export const AiTest = () => {
       <Block title="Try both apps" intro="The real builds from the test, running in your browser. Open them on a phone to see them at the size they were checked at.">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.inline }}>
           <Btn label="Open Haiku + appgenome" kind="primary" onPress={() => openUrl(shipped('experiments/penny-haiku/'))} />
-          <Btn label="Open Opus, no library" kind="secondary" onPress={() => openUrl(shipped('experiments/penny-opus/'))} />
+          <Btn label="Open Opus 5.5, no library" kind="secondary" onPress={() => openUrl(shipped('experiments/penny-opus/'))} />
         </View>
       </Block>
 
       <Block title="Results" intro="The same design check on both apps: every tab, at phone and desktop size, with the library's rules.">
         <View style={{ maxWidth: measure, backgroundColor: C.panel, borderRadius: theme.shape.surface, borderWidth: theme.system.border.width, borderColor: C.border, paddingHorizontal: sp.inset, paddingVertical: sp.inline }}>
-          <Row first label="" haiku="Haiku + appgenome" opus="Opus, no library" />
+          <Row first label="" haiku="Haiku + appgenome" opus="Opus 5.5, no library" />
           {PENNY.results.map((r) => <Row key={r.label} label={r.label} haiku={r.haiku} opus={r.opus} />)}
         </View>
       </Block>
@@ -69,7 +69,7 @@ export const AiTest = () => {
       <Block title="Haiku's app" intro="After it fixed every error the design check reported. Pinch, double-tap or use the buttons to zoom.">
         <Sheet file="experiments/penny/haiku-fixed.png" label="Haiku's Penny after its fixes, five screens" />
       </Block>
-      <Block title="Opus's app">
+      <Block title="Opus's app" intro="Opus 5.5 with plain React Native: no library and no design check.">
         <Sheet file="experiments/penny/opus.png" label="Opus's Penny, five screens" />
       </Block>
 
@@ -82,7 +82,6 @@ export const AiTest = () => {
             </View>
           ))}
         </View>
-        <Sheet file="experiments/penny/haiku-first.png" label="Haiku's Penny before the fixes, five screens" />
       </Block>
 
       <Block title="The prompt" intro="Given to both models word for word, with one note each: use appgenome and its skill, or build the interface with React Native primitives.">

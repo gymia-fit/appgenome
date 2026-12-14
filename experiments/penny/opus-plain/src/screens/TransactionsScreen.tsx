@@ -1,67 +1,59 @@
-import React, { useMemo, useState } from 'react';
-import { ScrollView, SectionList, StyleSheet, TextInput, View } from 'react-native';
-import type { Transaction } from '../types';
-import { sortByDateDesc, useStore } from '../state/store';
-import { colors, fonts, radius, space, touchTarget } from '../theme';
-import { dayHeading, spokenMoney } from '../format';
-import { ScreenHeader, layoutStyles } from '../components/layout';
-import { Button, Chip, IconButton, Txt } from '../components/ui';
+import { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Button, IconButton } from '../components/Button';
+import { Chip } from '../components/Chip';
+import { DayGroups } from '../components/DayGroups';
 import { Icon } from '../components/Icon';
-import { TransactionRow } from '../components/TransactionRow';
-import { useTransactionEditor } from '../components/TransactionEditor';
+import { Screen } from '../components/Screen';
+import { ScreenHeader } from '../components/ScreenHeader';
+import { Body, Caption, Label } from '../components/Typography';
+import { useStore } from '../state/store';
+import { colors, fonts, MIN_TOUCH, radius, space } from '../theme';
+import type { Transaction } from '../types';
+import { formatMoney } from '../utils/money';
+
+type Props = { onEdit: (t: Transaction) => void; onAdd: () => void };
 
 const ALL = 'all';
 
-export function TransactionsScreen() {
-  const store = useStore();
-  const editor = useTransactionEditor();
+export const TransactionsScreen = ({ onEdit, onAdd }: Props) => {
+  const { transactions, categories, accounts, categoryById, accountById, currency } = useStore();
   const [query, setQuery] = useState('');
-  const [categoryId, setCategoryId] = useState<string>(ALL);
-  const [accountId, setAccountId] = useState<string>(ALL);
+  const [categoryId, setCategoryId] = useState(ALL);
+  const [accountId, setAccountId] = useState(ALL);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return sortByDateDesc(store.transactions).filter((t) => {
+    return transactions.filter((t) => {
       if (categoryId !== ALL && t.categoryId !== categoryId) return false;
       if (accountId !== ALL && t.accountId !== accountId) return false;
       if (!q) return true;
-      const cat = store.category(t.categoryId)?.name ?? '';
-      const acc = store.account(t.accountId)?.name ?? '';
-      const amount = (t.amount / 100).toFixed(2);
-      return [t.note, cat, acc, amount].some((s) => s.toLowerCase().includes(q));
+      const haystack = [t.note, categoryById(t.categoryId)?.name, accountById(t.accountId)?.name, (t.amount / 100).toFixed(2)]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
     });
-  }, [store, query, categoryId, accountId]);
+  }, [transactions, query, categoryId, accountId, categoryById, accountById]);
 
-  const sections = useMemo(() => groupByDay(filtered), [filtered]);
   const filtersActive = query !== '' || categoryId !== ALL || accountId !== ALL;
+  const net = filtered.reduce((s, t) => s + (t.type === 'income' ? t.amount : -t.amount), 0);
 
-  const header = (
-    <View style={[layoutStyles.column, styles.headerBlock]}>
-      <ScreenHeader
-        title="Transactions"
-        subtitle={`${filtered.length} ${filtered.length === 1 ? 'transaction' : 'transactions'}${filtersActive ? ' match' : ''}`}
-        right={
-          <Button
-            label="Add"
-            icon="plus"
-            compact
-            onPress={() =>
-              editor.openNew({
-                accountId: accountId !== ALL ? accountId : undefined,
-                categoryId: categoryId !== ALL ? categoryId : undefined,
-                kind: categoryId !== ALL ? store.category(categoryId)?.kind : undefined,
-              })
-            }
-            accessibilityLabel="Add transaction"
-          />
-        }
-      />
+  const clear = () => {
+    setQuery('');
+    setCategoryId(ALL);
+    setAccountId(ALL);
+  };
+
+  return (
+    <Screen>
+      <ScreenHeader title="Transactions" right={<IconButton icon="plus" label="Add transaction" onPress={onAdd} filled />} />
+
       <View style={styles.search}>
         <Icon name="search" size={20} color={colors.textMuted} />
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search notes, categories, amounts"
+          placeholder="Search notes, categories, accounts"
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="Search transactions"
           style={styles.searchInput}
@@ -71,148 +63,67 @@ export function TransactionsScreen() {
         {query ? <IconButton icon="close" label="Clear search" onPress={() => setQuery('')} color={colors.textMuted} /> : null}
       </View>
 
-      <FilterRow label="Category">
-        <Chip label="All categories" selected={categoryId === ALL} onPress={() => setCategoryId(ALL)} />
-        {store.categories.map((c) => (
-          <Chip
-            key={c.id}
-            label={c.name}
-            dotColor={c.color}
-            selected={categoryId === c.id}
-            onPress={() => setCategoryId(c.id)}
-          />
-        ))}
-      </FilterRow>
-      <FilterRow label="Account">
-        <Chip label="All accounts" selected={accountId === ALL} onPress={() => setAccountId(ALL)} />
-        {store.accounts.map((a) => (
-          <Chip key={a.id} label={a.name} selected={accountId === a.id} onPress={() => setAccountId(a.id)} />
-        ))}
-      </FilterRow>
-      {filtersActive ? (
-        <Button
-          label="Clear filters"
-          tone="ghost"
-          compact
-          style={styles.clear}
-          onPress={() => {
-            setQuery('');
-            setCategoryId(ALL);
-            setAccountId(ALL);
-          }}
-        />
-      ) : null}
-    </View>
-  );
+      <View style={styles.filterBlock}>
+        <Label>Category</Label>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Filter by category">
+          <Chip label="All" selected={categoryId === ALL} onPress={() => setCategoryId(ALL)} accessibilityLabel="Category: All" />
+          {categories.map((c) => (
+            <Chip
+              key={c.id}
+              label={c.name}
+              swatch={c.color}
+              selected={categoryId === c.id}
+              onPress={() => setCategoryId(c.id)}
+              accessibilityLabel={`Category: ${c.name}`}
+            />
+          ))}
+        </ScrollView>
+      </View>
 
-  return (
-    <SectionList
-      sections={sections}
-      keyExtractor={(t) => t.id}
-      ListHeaderComponent={header}
-      keyboardShouldPersistTaps="handled"
-      stickySectionHeadersEnabled={false}
-      contentContainerStyle={styles.listContent}
-      renderSectionHeader={({ section }) => (
-        <View
-          style={[layoutStyles.column, styles.dayHeader]}
-          accessible
-          accessibilityRole="header"
-          accessibilityLabel={`${section.title}, net ${spokenMoney(section.net, store.currency)}`}
-        >
-          <Txt variant="label" color={colors.textMuted}>
-            {section.title}
-          </Txt>
-          <Txt variant="caption" color={colors.textMuted} numeric>
-            {store.money(section.net, true)}
-          </Txt>
+      <View style={styles.filterBlock}>
+        <Label>Account</Label>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Filter by account">
+          <Chip label="All" selected={accountId === ALL} onPress={() => setAccountId(ALL)} accessibilityLabel="Account: All" />
+          {accounts.map((a) => (
+            <Chip key={a.id} label={a.name} selected={accountId === a.id} onPress={() => setAccountId(a.id)} accessibilityLabel={`Account: ${a.name}`} />
+          ))}
+        </ScrollView>
+      </View>
+
+      <View style={styles.summary}>
+        <Caption accessibilityLiveRegion="polite">
+          {filtered.length} {filtered.length === 1 ? 'transaction' : 'transactions'} · net {formatMoney(net, currency, { signed: true })}
+        </Caption>
+        {filtersActive ? <Button label="Clear filters" variant="ghost" onPress={clear} /> : null}
+      </View>
+
+      {filtered.length === 0 ? (
+        <View style={styles.empty}>
+          <Body muted>No transactions match.</Body>
+          {filtersActive ? <Button label="Clear filters" variant="secondary" onPress={clear} /> : <Button label="Add transaction" icon="plus" onPress={onAdd} />}
         </View>
+      ) : (
+        <DayGroups transactions={filtered} onPressItem={onEdit} />
       )}
-      renderItem={({ item }) => (
-        <View style={layoutStyles.column}>
-          <TransactionRow tx={item} onPress={editor.openEdit} />
-        </View>
-      )}
-      ListEmptyComponent={
-        <View style={[layoutStyles.column, styles.empty]}>
-          <Txt variant="bodyStrong">No transactions found</Txt>
-          <Txt color={colors.textMuted}>Try another search or clear the filters.</Txt>
-        </View>
-      }
-    />
+    </Screen>
   );
-}
-
-function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.filter}>
-      <Txt variant="label" color={colors.textMuted}>
-        Filter by {label.toLowerCase()}
-      </Txt>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
-        accessibilityRole="radiogroup"
-        accessibilityLabel={`Filter by ${label.toLowerCase()}`}
-      >
-        {children}
-      </ScrollView>
-    </View>
-  );
-}
-
-interface DaySection {
-  title: string;
-  date: string;
-  net: number;
-  data: Transaction[];
-}
-
-function groupByDay(list: Transaction[]): DaySection[] {
-  const sections: DaySection[] = [];
-  for (const t of list) {
-    let last = sections[sections.length - 1];
-    if (!last || last.date !== t.date) {
-      last = { title: dayHeading(t.date), date: t.date, net: 0, data: [] };
-      sections.push(last);
-    }
-    last.data.push(t);
-    last.net += t.kind === 'income' ? t.amount : -t.amount;
-  }
-  return sections;
-}
+};
 
 const styles = StyleSheet.create({
-  listContent: { paddingBottom: space.xxl },
-  headerBlock: { gap: space.md, paddingBottom: space.sm },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    minHeight: touchTarget + 4,
+    minHeight: MIN_TOUCH + 4,
     paddingLeft: space.md,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderColor: colors.border,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
   },
-  searchInput: {
-    flex: 1,
-    minHeight: touchTarget,
-    fontFamily: fonts.body,
-    fontSize: 16,
-    color: colors.text,
-  },
-  filter: { gap: space.xs + space.xxs },
+  searchInput: { flex: 1, minHeight: MIN_TOUCH, fontFamily: fonts.body, fontSize: 16, color: colors.text },
+  filterBlock: { gap: space.sm },
   chips: { gap: space.sm, paddingRight: space.lg },
-  clear: { alignSelf: 'flex-start' },
-  dayHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: space.lg,
-    paddingBottom: space.xs,
-  },
-  empty: { paddingVertical: space.xxl, alignItems: 'center', gap: space.xs },
+  summary: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: MIN_TOUCH },
+  empty: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl },
 });

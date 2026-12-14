@@ -9,8 +9,11 @@ import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
-import { auditDom, DESIGN_RULES } from '/home/claude/appgenome/src/runtime/design-audit';
-import { resolveRules } from '/home/claude/appgenome/src/rules/config';
+import { auditDom, DESIGN_RULES } from '../../src/runtime/design-audit';
+import { resolveRules } from '../../src/rules/config';
+
+/** The folder holding haiku-library/ and opus-plain/, each with its dist/ (EXPERIMENT=..., default: this folder). */
+const ROOT = process.env.EXPERIMENT ?? __dirname;
 
 const TABS = ['Overview', 'Activity|Transactions', 'Budgets', 'Accounts', 'Settings'];
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.json': 'application/json' };
@@ -27,10 +30,10 @@ const serve = (dir: string, port: number) =>
   });
 
 const run = async (name: string, port: number) => {
-  const dist = `/home/claude/experiment/${name}/dist`;
+  const dist = join(ROOT, name, 'dist');
   if (!existsSync(dist)) return { name, error: 'no dist/' };
   const stop = await serve(dist, port);
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -45,7 +48,7 @@ const run = async (name: string, port: number) => {
       await target.click().catch(() => undefined);
       await page.waitForTimeout(800);
     }
-    await page.screenshot({ path: `/home/claude/experiment/shots/${name}-${tab.toLowerCase()}.png` });
+    await page.screenshot({ path: join(ROOT, 'shots', `${name}-${tab.split('|')[0]!.toLowerCase()}.png`) });
     const findings = await page.evaluate(
       ([rules, res]) => {
         const w = window as unknown as { __auditDom: typeof auditDom };
@@ -62,8 +65,8 @@ const run = async (name: string, port: number) => {
 
 const main = async () => {
   const out = [];
-  for (const [name, port] of [['haiku-library', 8201], ['opus-plain', 8202]] as const) out.push(await run(name, port));
-  writeFileSync('/home/claude/experiment/compare.json', JSON.stringify(out, null, 2));
+  for (const [name, port] of [['haiku-library', 8201], ['opus-plain', 8202]] as const) if (!process.env.ONLY || process.env.ONLY === name) out.push(await run(name, port));
+  writeFileSync(join(ROOT, 'compare.json'), JSON.stringify(out, null, 2));
   for (const r of out) {
     if ('error' in r) {
       console.log(r.name, r.error);

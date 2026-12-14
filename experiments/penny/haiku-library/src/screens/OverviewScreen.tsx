@@ -1,88 +1,59 @@
-import { Image, View } from 'react-native';
-import { Card, EmptyState, ListGroup, Page, Price, ProgressLine, Row, ScreenTitle, SectionHeader, StatTile, Txt, useTheme } from 'appgenome';
-import { logo } from '../brand';
-import { EXPENSE_CATEGORIES } from '../domain/catalog';
-import { monthOf, monthTitle, todayIso } from '../domain/dates';
-import { inMonth, newestFirst, spentByCategory, totalBalance, totalOf } from '../domain/ledger';
-import type { Transaction } from '../domain/types';
-import { TransactionRow } from './TransactionRow';
-import { useMoney, useStore } from '../store/StoreProvider';
+import { View } from 'react-native';
+import { Card, ListGroup, ProgressLine, Row, ScreenTitle, SectionHeader, StatTile, Txt, useTheme } from 'appgenome';
+import { Screen } from '../components/Screen';
+import { TransactionRow } from '../components/TransactionRows';
+import { categoryById } from '../domain/categories';
+import { monthLabel } from '../domain/dates';
+import { groupByDay, inMonth, monthTotals, spendingByCategory, totalBalance } from '../domain/ledger';
+import { money } from '../domain/money';
+import { useLedger, useUi } from '../state/store';
 
-const LATEST_COUNT = 5;
-
-export const OverviewScreen = ({ onOpen, onSeeAll }: { onOpen: (tx: Transaction) => void; onSeeAll: () => void }) => {
+export const OverviewScreen = () => {
+  const { accounts, transactions, currency, now } = useLedger();
+  const { openTransaction } = useUi();
   const theme = useTheme();
-  const { transactions, currency } = useStore();
-  const money = useMoney();
-  const today = todayIso();
-  const thisMonth = inMonth(transactions, monthOf(today));
-  const income = totalOf(thisMonth, 'income');
-  const spending = totalOf(thisMonth, 'expense');
-  const spent = spentByCategory(thisMonth);
-  const byCategory = EXPENSE_CATEGORIES.map((c) => ({ category: c, amount: spent[c.id] ?? 0 }))
-    .filter((r) => r.amount > 0)
-    .sort((a, b) => b.amount - a.amount);
-  const latest = newestFirst(transactions).slice(0, LATEST_COUNT);
-  const shareOfIncome = income > 0 ? spending / income : 0;
+  const total = totalBalance(accounts, transactions);
+  const month = inMonth(transactions, now);
+  const { income, spending } = monthTotals(month);
+  const byCategory = spendingByCategory(month);
+  const latest = groupByDay(transactions).flatMap((g) => g.items).slice(0, 5);
+  const spread = { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, gap: theme.ui.space.inline };
 
   return (
-    <Page>
-      <Row gap="inline">
-        <Image source={logo} accessibilityLabel="Penny logo" resizeMode="contain" style={{ width: theme.ui.brandmark, height: theme.ui.brandmark }} />
-        <ScreenTitle title="Overview" overline={monthTitle(today)} />
-      </Row>
-
+    <Screen>
+      <ScreenTitle title="Overview" overline={monthLabel(now)} />
       <Card tone="accent">
-        <Txt variant="label">Total balance</Txt>
-        <Price amount={totalBalance(transactions)} currency={currency} exact size="lg" />
-        <Txt muted>Across checking, savings and your credit card</Txt>
+        <Txt variant="caption">Total balance</Txt>
+        <Txt variant="display">{money(total, currency)}</Txt>
+        <Txt variant="caption">Across {accounts.length} accounts</Txt>
       </Card>
 
+      <SectionHeader title="This month" />
       <Row gap="inline">
-        <StatTile label="Income" value={money(income)} />
-        <StatTile label="Spent" value={money(spending)} better="down" />
+        <StatTile label="Income" value={money(income, currency)} />
+        <StatTile label="Spending" value={money(spending, currency)} />
       </Row>
 
+      <SectionHeader title="Spending by category" />
       <Card>
-        <Txt variant="headline">Income against spending</Txt>
-        <ProgressLine value={shareOfIncome} />
-        <Txt muted>
-          {income > 0 ? `${Math.round(shareOfIncome * 100)}% of this month's income is spent` : 'No income recorded this month yet'}
-        </Txt>
-      </Card>
-
-      <Card>
-        <Txt variant="headline">Spending by category</Txt>
-        {byCategory.length === 0 ? (
-          <EmptyState icon="bag" title="Nothing spent yet" body="Expenses this month appear here." />
-        ) : (
-          byCategory.map((r) => (
-            <View
-              key={r.category.id}
-              accessible
-              accessibilityLabel={`${r.category.label}, ${money(r.amount)}, ${Math.round((r.amount / spending) * 100)}% of spending`}
-              style={{ gap: theme.ui.space.tight }}
-            >
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: theme.ui.space.inline }}>
-                <Txt style={{ flexShrink: 1 }}>{r.category.label}</Txt>
-                <Txt variant="headline">{money(r.amount)}</Txt>
-              </View>
-              <ProgressLine value={r.amount / spending} />
+        {byCategory.length === 0 ? <Txt variant="caption">No spending yet this month.</Txt> : null}
+        {byCategory.map((row) => (
+          <View key={row.categoryId} style={{ gap: theme.ui.space.tight }}>
+            <View style={spread}>
+              <Txt>{categoryById(row.categoryId)?.name ?? 'Other'}</Txt>
+              <Txt variant="headline">{money(row.spent, currency)}</Txt>
             </View>
-          ))
-        )}
+            <ProgressLine value={spending > 0 ? row.spent / spending : 0} />
+          </View>
+        ))}
       </Card>
 
-      <SectionHeader title="Latest transactions" action="See all" onAction={onSeeAll} />
-      {latest.length === 0 ? (
-        <EmptyState icon="list" title="No transactions yet" body="Add one from the Transactions tab." />
-      ) : (
-        <ListGroup>
-          {latest.map((t, i) => (
-            <TransactionRow key={t.id} tx={t} last={i === latest.length - 1} onPress={onOpen} />
-          ))}
-        </ListGroup>
-      )}
-    </Page>
+      <SectionHeader title="Latest transactions" />
+      <ListGroup>
+        {latest.map((t, i) => (
+          <TransactionRow key={t.id} transaction={t} last={i === latest.length - 1} onOpen={openTransaction} />
+        ))}
+      </ListGroup>
+    </Screen>
   );
 };

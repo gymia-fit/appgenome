@@ -1,79 +1,68 @@
-import React from 'react';
+import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import type { Transaction } from '../types';
 import { useStore } from '../state/store';
-import { colors, radius, space, touchTarget } from '../theme';
-import { longDate, shortDate, spokenMoney } from '../format';
-import { Txt } from './ui';
+import { colors, MIN_TOUCH, space } from '../theme';
+import type { Transaction } from '../types';
+import { formatShortDate } from '../utils/dates';
+import { formatMoney } from '../utils/money';
+import { Body, Caption, Label } from './Typography';
 
-export function TransactionRow({
-  tx,
-  onPress,
-  showDate = false,
-  showAccount = true,
-}: {
-  tx: Transaction;
-  onPress: (tx: Transaction) => void;
-  showDate?: boolean;
-  showAccount?: boolean;
-}) {
-  const { category, account, money, currency } = useStore();
-  const cat = category(tx.categoryId);
-  const acc = account(tx.accountId);
-  const signed = tx.kind === 'income' ? tx.amount : -tx.amount;
-  const title = tx.note || cat?.name || 'Transaction';
-  const meta = [cat?.name, showAccount ? acc?.name : null, showDate ? shortDate(tx.date) : null]
-    .filter(Boolean)
-    .join(' · ');
-  const a11y = `${title}, ${tx.kind === 'income' ? 'income' : 'expense'} ${spokenMoney(tx.amount, currency)}, ${
-    cat?.name ?? ''
-  }, ${acc?.name ?? ''}, ${longDate(tx.date)}`;
+type Props = { transaction: Transaction; onPress?: (t: Transaction) => void; showDate?: boolean };
 
+export const TransactionRow = memo(({ transaction: t, onPress, showDate }: Props) => {
+  const { categoryById, accountById, currency } = useStore();
+  const category = categoryById(t.categoryId);
+  const account = accountById(t.accountId);
+  const signed = t.type === 'income' ? t.amount : -t.amount;
+  const amount = formatMoney(signed, currency, { signed: true });
+  const title = t.note || category?.name || 'Transaction';
+  const meta = [category?.name, account?.name, showDate ? formatShortDate(t.date) : null].filter(Boolean).join(' · ');
+  const spoken = `${title}, ${t.type === 'income' ? 'income' : 'expense'} ${formatMoney(t.amount, currency)}, ${meta}`;
+
+  const content = (
+    <>
+      <View style={[styles.dot, { backgroundColor: category?.color ?? colors.border }]} />
+      <View style={styles.text}>
+        <Label numberOfLines={1}>{title}</Label>
+        <Caption numberOfLines={1}>{meta}</Caption>
+      </View>
+      <Body style={styles.amount} color={t.type === 'income' ? colors.success : colors.text}>
+        {amount}
+      </Body>
+    </>
+  );
+
+  if (!onPress) {
+    return (
+      <View style={styles.row} accessible accessibilityLabel={spoken}>
+        {content}
+      </View>
+    );
+  }
   return (
     <Pressable
-      onPress={() => onPress(tx)}
+      onPress={() => onPress(t)}
       accessibilityRole="button"
-      accessibilityLabel={a11y}
+      accessibilityLabel={spoken}
       accessibilityHint="Opens the transaction to edit or delete it"
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <View style={[styles.badge, { backgroundColor: cat?.color ?? colors.textMuted }]}>
-        <Txt variant="label" color={colors.onAccent}>
-          {(cat?.name ?? '?').charAt(0)}
-        </Txt>
-      </View>
-      <View style={styles.text}>
-        <Txt variant="bodyStrong" numberOfLines={1}>
-          {title}
-        </Txt>
-        <Txt variant="caption" color={colors.textMuted} numberOfLines={1}>
-          {meta}
-        </Txt>
-      </View>
-      <Txt variant="bodyStrong" numeric color={tx.kind === 'income' ? colors.successText : colors.text}>
-        {money(signed, true)}
-      </Txt>
+      {content}
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   row: {
+    minHeight: MIN_TOUCH + 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    minHeight: touchTarget + 12,
     paddingVertical: space.sm,
     paddingHorizontal: space.xs,
-    borderRadius: radius.md,
   },
   pressed: { backgroundColor: colors.surfaceAlt },
-  badge: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  text: { flex: 1, gap: space.xxs },
+  dot: { width: 12, height: 12, borderRadius: 6 },
+  text: { flex: 1, minWidth: 0 },
+  amount: { fontVariant: ['tabular-nums'], fontFamily: 'Inter_600SemiBold' },
 });

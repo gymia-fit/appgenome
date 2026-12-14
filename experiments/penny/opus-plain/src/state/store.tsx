@@ -1,142 +1,105 @@
-import React, { createContext, useCallback, useContext, useMemo, useReducer } from 'react';
-import type { Account, Budgets, Category, CurrencyCode, Transaction } from '../types';
+import { createContext, useCallback, useContext, useMemo, useReducer, type ReactNode } from 'react';
 import { ACCOUNTS, BUDGETS, CATEGORIES, seedTransactions } from '../data/seed';
-import { currentMonthKey, formatMoney, monthKey } from '../format';
+import type { Account, Category, CurrencyCode, Transaction, TransactionDraft } from '../types';
 
-interface State {
+type State = {
   transactions: Transaction[];
-  accounts: Account[];
-  categories: Category[];
-  budgets: Budgets;
+  budgets: Record<string, number>;
   currency: CurrencyCode;
-}
+};
 
 type Action =
-  | { type: 'addTx'; tx: Transaction }
-  | { type: 'updateTx'; tx: Transaction }
-  | { type: 'deleteTx'; id: string }
-  | { type: 'setBudget'; categoryId: string; limit: number }
+  | { type: 'add'; draft: TransactionDraft }
+  | { type: 'update'; id: string; draft: TransactionDraft }
+  | { type: 'delete'; id: string }
+  | { type: 'setBudget'; categoryId: string; cents: number }
   | { type: 'setCurrency'; currency: CurrencyCode };
 
-function reducer(state: State, action: Action): State {
+let nextId = 1;
+
+const reducer = (state: State, action: Action): State => {
   switch (action.type) {
-    case 'addTx':
-      return { ...state, transactions: [action.tx, ...state.transactions] };
-    case 'updateTx':
+    case 'add':
       return {
         ...state,
-        transactions: state.transactions.map((t) => (t.id === action.tx.id ? action.tx : t)),
+        transactions: [{ ...action.draft, id: `tx-${Date.now()}-${nextId++}` }, ...state.transactions],
       };
-    case 'deleteTx':
+    case 'update':
+      return {
+        ...state,
+        transactions: state.transactions.map((t) => (t.id === action.id ? { ...action.draft, id: t.id } : t)),
+      };
+    case 'delete':
       return { ...state, transactions: state.transactions.filter((t) => t.id !== action.id) };
     case 'setBudget':
-      return { ...state, budgets: { ...state.budgets, [action.categoryId]: action.limit } };
+      return { ...state, budgets: { ...state.budgets, [action.categoryId]: action.cents } };
     case 'setCurrency':
       return { ...state, currency: action.currency };
   }
-}
+};
 
-function initialState(): State {
-  return {
-    transactions: seedTransactions(),
-    accounts: ACCOUNTS,
-    categories: CATEGORIES,
-    budgets: BUDGETS,
-    currency: 'EUR',
-  };
-}
+const init = (): State => ({ transactions: seedTransactions(), budgets: { ...BUDGETS }, currency: 'EUR' });
 
-interface Store extends State {
-  addTransaction: (tx: Omit<Transaction, 'id'>) => void;
-  updateTransaction: (tx: Transaction) => void;
+type Store = State & {
+  accounts: Account[];
+  categories: Category[];
+  categoryById: (id: string) => Category | undefined;
+  accountById: (id: string) => Account | undefined;
+  /** Opening balance plus every transaction on the account, in cents. */
+  balanceOf: (accountId: string) => number;
+  addTransaction: (draft: TransactionDraft) => void;
+  updateTransaction: (id: string, draft: TransactionDraft) => void;
   deleteTransaction: (id: string) => void;
-  setBudget: (categoryId: string, limit: number) => void;
+  setBudget: (categoryId: string, cents: number) => void;
   setCurrency: (currency: CurrencyCode) => void;
-  /** Format cents in the selected currency. */
-  money: (cents: number, signed?: boolean) => string;
-  category: (id: string) => Category | undefined;
-  account: (id: string) => Account | undefined;
-  accountBalance: (id: string) => number;
-}
+};
 
 const StoreContext = createContext<Store | null>(null);
 
-let idCounter = 0;
-function newId(): string {
-  idCounter += 1;
-  return `tx-${Date.now().toString(36)}-${idCounter}`;
-}
+export const signedAmount = (t: Transaction): number => (t.type === 'income' ? t.amount : -t.amount);
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, undefined, initialState);
+/** Newest first; same-day ties keep the most recently added first. */
+export const sortByDateDesc = (list: Transaction[]): Transaction[] =>
+  list
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => (a.t.date === b.t.date ? a.i - b.i : a.t.date < b.t.date ? 1 : -1))
+    .map(({ t }) => t);
 
-  const addTransaction = useCallback((tx: Omit<Transaction, 'id'>) => {
-    dispatch({ type: 'addTx', tx: { ...tx, id: newId() } });
-  }, []);
-  const updateTransaction = useCallback((tx: Transaction) => dispatch({ type: 'updateTx', tx }), []);
-  const deleteTransaction = useCallback((id: string) => dispatch({ type: 'deleteTx', id }), []);
-  const setBudget = useCallback(
-    (categoryId: string, limit: number) => dispatch({ type: 'setBudget', categoryId, limit }),
-    [],
-  );
-  const setCurrency = useCallback((currency: CurrencyCode) => dispatch({ type: 'setCurrency', currency }), []);
+export const StoreProvider = ({ children }: { children: ReactNode }) => {
+  const [state, dispatch] = useReducer(reducer, undefined, init);
 
-  const value = useMemo<Store>(() => {
-    const categoryMap = new Map(state.categories.map((c) => [c.id, c]));
-    const accountMap = new Map(state.accounts.map((a) => [a.id, a]));
-    const balances = new Map<string, number>(state.accounts.map((a) => [a.id, a.openingBalance]));
-    for (const t of state.transactions) {
-      const prev = balances.get(t.accountId) ?? 0;
-      balances.set(t.accountId, prev + (t.kind === 'income' ? t.amount : -t.amount));
-    }
-    return {
+  const categoryById = useCallback((id: string) => CATEGORIES.find((c) => c.id === id), []);
+  const accountById = useCallback((id: string) => ACCOUNTS.find((a) => a.id === id), []);
+
+  const balances = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const a of ACCOUNTS) map[a.id] = a.openingBalance;
+    for (const t of state.transactions) map[t.accountId] = (map[t.accountId] ?? 0) + signedAmount(t);
+    return map;
+  }, [state.transactions]);
+
+  const value = useMemo<Store>(
+    () => ({
       ...state,
-      addTransaction,
-      updateTransaction,
-      deleteTransaction,
-      setBudget,
-      setCurrency,
-      money: (cents, signed) => formatMoney(cents, state.currency, signed),
-      category: (id) => categoryMap.get(id),
-      account: (id) => accountMap.get(id),
-      accountBalance: (id) => balances.get(id) ?? 0,
-    };
-  }, [state, addTransaction, updateTransaction, deleteTransaction, setBudget, setCurrency]);
+      accounts: ACCOUNTS,
+      categories: CATEGORIES,
+      categoryById,
+      accountById,
+      balanceOf: (id) => balances[id] ?? 0,
+      addTransaction: (draft) => dispatch({ type: 'add', draft }),
+      updateTransaction: (id, draft) => dispatch({ type: 'update', id, draft }),
+      deleteTransaction: (id) => dispatch({ type: 'delete', id }),
+      setBudget: (categoryId, cents) => dispatch({ type: 'setBudget', categoryId, cents }),
+      setCurrency: (currency) => dispatch({ type: 'setCurrency', currency }),
+    }),
+    [state, balances, categoryById, accountById],
+  );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
-}
+};
 
-export function useStore(): Store {
+export const useStore = (): Store => {
   const store = useContext(StoreContext);
   if (!store) throw new Error('useStore must be used inside <StoreProvider>');
   return store;
-}
-
-/** Newest first; ties keep insertion order (newest added first). */
-export function sortByDateDesc(list: Transaction[]): Transaction[] {
-  return [...list].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-}
-
-export interface MonthSummary {
-  income: number;
-  spending: number;
-  byCategory: { categoryId: string; total: number }[];
-}
-
-export function summarizeMonth(transactions: Transaction[], key: string = currentMonthKey()): MonthSummary {
-  let income = 0;
-  let spending = 0;
-  const totals = new Map<string, number>();
-  for (const t of transactions) {
-    if (monthKey(t.date) !== key) continue;
-    if (t.kind === 'income') income += t.amount;
-    else {
-      spending += t.amount;
-      totals.set(t.categoryId, (totals.get(t.categoryId) ?? 0) + t.amount);
-    }
-  }
-  const byCategory = [...totals.entries()]
-    .map(([categoryId, total]) => ({ categoryId, total }))
-    .sort((a, b) => b.total - a.total);
-  return { income, spending, byCategory };
-}
+};

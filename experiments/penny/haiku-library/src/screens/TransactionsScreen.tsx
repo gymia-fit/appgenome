@@ -1,70 +1,49 @@
-import { useState } from 'react';
-import { View } from 'react-native';
-import { EmptyState, ListGroup, Page, Row, ScreenTitle, SearchField, Select, SectionHeader, useMainAction, useTheme } from 'appgenome';
-import { ACCOUNTS, CATEGORIES } from '../domain/catalog';
-import { dayLabel, monthTitle, todayIso } from '../domain/dates';
-import { groupByDay, matchesQuery } from '../domain/ledger';
-import type { AccountId, CategoryId, Transaction } from '../domain/types';
-import { useStore } from '../store/StoreProvider';
-import { TransactionRow } from './TransactionRow';
+import { useMemo, useState } from 'react';
+import { ChipGroup, ScreenTitle, SearchField, useMainAction } from 'appgenome';
+import { Screen } from '../components/Screen';
+import { TransactionGroups } from '../components/TransactionRows';
+import { CATEGORIES, categoryById } from '../domain/categories';
+import { monthLabel } from '../domain/dates';
+import { useLedger, useUi } from '../state/store';
+import type { Transaction } from '../domain/types';
 
-type CategoryFilter = 'all' | CategoryId;
-type AccountFilter = 'all' | AccountId;
+const ALL = 'all';
 
-const CATEGORY_OPTIONS: readonly { value: CategoryFilter; label: string }[] = [
-  { value: 'all', label: 'All categories' },
-  ...CATEGORIES.map((c) => ({ value: c.id, label: c.label })),
-];
-const ACCOUNT_OPTIONS: readonly { value: AccountFilter; label: string }[] = [
-  { value: 'all', label: 'All accounts' },
-  ...ACCOUNTS.map((a) => ({ value: a.id, label: a.name })),
-];
-
-export const TransactionsScreen = ({ onOpen }: { onOpen: (tx: Transaction) => void }) => {
-  const theme = useTheme();
+export const TransactionsScreen = () => {
+  const { transactions, accounts, now } = useLedger();
+  const { openTransaction } = useUi();
+  // The app bar or the floating button, as this platform places the section's one action.
   const main = useMainAction();
-  const { transactions } = useStore();
   const [query, setQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
-  const [accountFilter, setAccountFilter] = useState<AccountFilter>('all');
+  const [categoryId, setCategoryId] = useState(ALL);
+  const [accountId, setAccountId] = useState(ALL);
 
-  const visible = transactions.filter(
-    (t) => (categoryFilter === 'all' || t.category === categoryFilter) && (accountFilter === 'all' || t.account === accountFilter) && matchesQuery(t, query),
-  );
-  const groups = groupByDay(visible);
-  const clear = () => {
-    setQuery('');
-    setCategoryFilter('all');
-    setAccountFilter('all');
-  };
+  const visible = useMemo<Transaction[]>(() => {
+    const needle = query.trim().toLowerCase();
+    return transactions.filter((t) => {
+      if (categoryId !== ALL && t.categoryId !== categoryId) return false;
+      if (accountId !== ALL && t.accountId !== accountId) return false;
+      if (!needle) return true;
+      const category = categoryById(t.categoryId)?.name ?? '';
+      const account = accounts.find((a) => a.id === t.accountId)?.name ?? '';
+      return [t.note, category, account].some((text) => text.toLowerCase().includes(needle));
+    });
+  }, [transactions, accounts, query, categoryId, accountId]);
+
+  const categoryOptions = [{ value: ALL, label: 'All' }, ...CATEGORIES.map((c) => ({ value: c.id, label: c.name }))];
+  const accountOptions = [{ value: ALL, label: 'All accounts' }, ...accounts.map((a) => ({ value: a.id, label: a.name }))];
 
   return (
-    <Page fab={main.floating}>
-      <ScreenTitle title="Transactions" overline={monthTitle(todayIso())} right={main.inBar} />
+    <Screen trailing={main.inBar} floating={main.floating}>
+      <ScreenTitle title="Transactions" overline={monthLabel(now)} />
       <SearchField label="Search transactions" value={query} onChangeText={setQuery} />
-      <Row gap="inline">
-        <View style={{ flex: 1 }}>
-          <Select label="Category" value={categoryFilter} onChange={setCategoryFilter} options={CATEGORY_OPTIONS} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Select label="Account" value={accountFilter} onChange={setAccountFilter} options={ACCOUNT_OPTIONS} />
-        </View>
-      </Row>
-
-      {groups.length === 0 ? (
-        <EmptyState icon="search" title="No transactions match" body="Try another word or clear the filters." action="Clear filters" onAction={clear} />
-      ) : (
-        groups.map((group) => (
-          <View key={group.date} style={{ gap: theme.ui.space.tight }}>
-            <SectionHeader title={dayLabel(group.date)} />
-            <ListGroup>
-              {group.items.map((t, i) => (
-                <TransactionRow key={t.id} tx={t} last={i === group.items.length - 1} onPress={onOpen} />
-              ))}
-            </ListGroup>
-          </View>
-        ))
-      )}
-    </Page>
+      <ChipGroup label="Category" single value={[categoryId]} options={categoryOptions} onChange={(v) => setCategoryId(v[0] ?? ALL)} />
+      <ChipGroup label="Account" single value={[accountId]} options={accountOptions} onChange={(v) => setAccountId(v[0] ?? ALL)} />
+      <TransactionGroups
+        transactions={visible}
+        onOpen={openTransaction}
+        empty={{ title: 'No transactions match', body: 'Try another word, or choose All for category and account.' }}
+      />
+    </Screen>
   );
 };

@@ -1,190 +1,113 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import type { Account, AccountType } from '../types';
-import { sortByDateDesc, useStore } from '../state/store';
-import { colors, radius, space, touchTarget } from '../theme';
-import { dayHeading, spokenMoney } from '../format';
-import { Screen, ScreenHeader } from '../components/layout';
-import { Button, Card, IconButton, Txt } from '../components/ui';
+import { Button, IconButton } from '../components/Button';
+import { Card } from '../components/Card';
+import { DayGroups } from '../components/DayGroups';
 import { Icon } from '../components/Icon';
-import { TransactionRow } from '../components/TransactionRow';
-import { useTransactionEditor } from '../components/TransactionEditor';
+import { Screen } from '../components/Screen';
+import { ScreenHeader } from '../components/ScreenHeader';
+import { Body, Caption, Display, Label } from '../components/Typography';
+import { useStore } from '../state/store';
+import { colors, fonts, MIN_TOUCH, radius, space } from '../theme';
+import type { Account, AccountKind, Transaction } from '../types';
+import { formatMoney } from '../utils/money';
 
-const TYPE_LABEL: Record<AccountType, string> = {
-  checking: 'Checking',
-  savings: 'Savings',
-  credit: 'Credit card',
-};
+const KIND_LABEL: Record<AccountKind, string> = { checking: 'Checking', savings: 'Savings', credit: 'Credit card' };
 
-export function AccountsScreen() {
+type Props = { onEdit: (t: Transaction) => void; onAdd: (accountId: string) => void };
+
+export const AccountsScreen = ({ onEdit, onAdd }: Props) => {
+  const { accounts, balanceOf, currency } = useStore();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const store = useStore();
-  const selected = selectedId ? store.account(selectedId) : undefined;
-  if (selected) return <AccountDetail account={selected} onBack={() => setSelectedId(null)} />;
+  const selected = accounts.find((a) => a.id === selectedId);
 
-  const total = store.accounts.reduce((s, a) => s + store.accountBalance(a.id), 0);
+  if (selected) {
+    return <AccountDetail account={selected} onBack={() => setSelectedId(null)} onEdit={onEdit} onAdd={() => onAdd(selected.id)} />;
+  }
+
+  const net = accounts.reduce((s, a) => s + balanceOf(a.id), 0);
 
   return (
-    <Screen
-      header={
-        <ScreenHeader
-          title="Accounts"
-          subtitle={`Net worth ${store.money(total)}`}
-        />
-      }
-    >
-      {store.accounts.map((a) => {
-        const balance = store.accountBalance(a.id);
-        const count = store.transactions.filter((t) => t.accountId === a.id).length;
+    <Screen>
+      <ScreenHeader title="Accounts" />
+      <Card accessible accessibilityLabel={`Net worth across accounts: ${formatMoney(net, currency)}`}>
+        <Caption>Net across accounts</Caption>
+        <Display style={styles.num}>{formatMoney(net, currency)}</Display>
+      </Card>
+      {accounts.map((a) => {
+        const balance = balanceOf(a.id);
+        const isCredit = a.kind === 'credit';
+        const balanceText = isCredit && balance < 0 ? `${formatMoney(-balance, currency)} owed` : formatMoney(balance, currency);
         return (
           <Pressable
             key={a.id}
             onPress={() => setSelectedId(a.id)}
             accessibilityRole="button"
-            accessibilityLabel={`${a.name}, ${TYPE_LABEL[a.type]}, ${
-              a.type === 'credit' && balance < 0 ? 'owed ' : 'balance '
-            }${spokenMoney(Math.abs(balance), store.currency)}, ${count} transactions`}
+            accessibilityLabel={`${a.name}, ${KIND_LABEL[a.kind]}, balance ${balanceText}`}
             accessibilityHint="Shows this account's transactions"
-            style={({ pressed }) => [styles.accountCard, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.account, pressed && styles.pressed]}
           >
-            <View style={[styles.typeIcon, a.type === 'credit' && styles.typeIconCredit]}>
-              <Icon name="wallet" color={colors.onAccent} />
+            <View style={[styles.kindBadge, isCredit && styles.kindCredit]}>
+              <Icon name="accounts" size={22} color={isCredit ? colors.danger : colors.brandText} />
             </View>
             <View style={styles.flex}>
-              <Txt variant="bodyStrong">{a.name}</Txt>
-              <Txt variant="caption" color={colors.textMuted}>
-                {TYPE_LABEL[a.type]} · {count} transactions
-              </Txt>
+              <Label numberOfLines={1}>{a.name}</Label>
+              <Caption>{KIND_LABEL[a.kind]}</Caption>
             </View>
-            <View style={styles.balance}>
-              <Txt variant="bodyStrong" numeric color={balance < 0 ? colors.dangerText : colors.text}>
-                {store.money(balance)}
-              </Txt>
-              {a.type === 'credit' && balance < 0 ? (
-                <Txt variant="caption" color={colors.textMuted}>
-                  owed
-                </Txt>
-              ) : null}
-            </View>
+            <Body style={styles.balance} color={balance < 0 ? colors.danger : colors.text}>
+              {balanceText}
+            </Body>
             <Icon name="chevron" size={20} color={colors.textMuted} />
           </Pressable>
         );
       })}
     </Screen>
   );
-}
+};
 
-function AccountDetail({ account, onBack }: { account: Account; onBack: () => void }) {
-  const store = useStore();
-  const editor = useTransactionEditor();
-  const balance = store.accountBalance(account.id);
-  const txs = sortByDateDesc(store.transactions.filter((t) => t.accountId === account.id));
-  const moneyIn = txs.filter((t) => t.kind === 'income').reduce((s, t) => s + t.amount, 0);
-  const moneyOut = txs.filter((t) => t.kind === 'expense').reduce((s, t) => s + t.amount, 0);
+type DetailProps = { account: Account; onBack: () => void; onEdit: (t: Transaction) => void; onAdd: () => void };
 
+const AccountDetail = ({ account, onBack, onEdit, onAdd }: DetailProps) => {
+  const { transactions, balanceOf, currency } = useStore();
+  const list = transactions.filter((t) => t.accountId === account.id);
+  const balance = balanceOf(account.id);
   return (
-    <Screen
-      header={
-        <ScreenHeader
-          title={account.name}
-          subtitle={TYPE_LABEL[account.type]}
-          left={<IconButton icon="back" label="Back to accounts" onPress={onBack} />}
-        />
-      }
-    >
-      <Card>
-        <View accessible accessibilityLabel={`Balance ${spokenMoney(balance, store.currency)}`}>
-          <Txt variant="label" color={colors.textMuted}>
-            {account.type === 'credit' ? 'Current balance (negative is owed)' : 'Current balance'}
-          </Txt>
-          <Txt variant="title" numeric color={balance < 0 ? colors.dangerText : colors.text}>
-            {store.money(balance)}
-          </Txt>
-        </View>
-        <View style={styles.inOut}>
-          <View style={styles.flex} accessible accessibilityLabel={`Money in ${spokenMoney(moneyIn, store.currency)}`}>
-            <Txt variant="caption" color={colors.textMuted}>
-              Money in
-            </Txt>
-            <Txt variant="bodyStrong" numeric color={colors.successText}>
-              {store.money(moneyIn, true)}
-            </Txt>
-          </View>
-          <View style={styles.flex} accessible accessibilityLabel={`Money out ${spokenMoney(moneyOut, store.currency)}`}>
-            <Txt variant="caption" color={colors.textMuted}>
-              Money out
-            </Txt>
-            <Txt variant="bodyStrong" numeric>
-              {store.money(-moneyOut)}
-            </Txt>
-          </View>
-        </View>
-      </Card>
-
-      <Button
-        label="Add transaction to this account"
-        icon="plus"
-        onPress={() => editor.openNew({ accountId: account.id })}
+    <Screen>
+      <ScreenHeader
+        title={account.name}
+        subtitle={KIND_LABEL[account.kind]}
+        left={<IconButton icon="back" label="Back to accounts" onPress={onBack} />}
       />
-
-      <Card>
-        <Txt variant="heading" accessibilityRole="header" style={styles.listTitle}>
-          Transactions
-        </Txt>
-        {txs.length === 0 ? (
-          <Txt color={colors.textMuted}>No transactions in this account yet.</Txt>
-        ) : (
-          txs.map((tx, i) => {
-            const showDay = i === 0 || txs[i - 1].date !== tx.date;
-            return (
-              <View key={tx.id}>
-                {showDay ? (
-                  <Txt variant="label" color={colors.textMuted} accessibilityRole="header" style={styles.day}>
-                    {dayHeading(tx.date)}
-                  </Txt>
-                ) : null}
-                <TransactionRow tx={tx} onPress={editor.openEdit} showAccount={false} />
-              </View>
-            );
-          })
-        )}
+      <Card style={styles.detailCard} accessible accessibilityLabel={`Balance ${formatMoney(balance, currency)}`}>
+        <Caption>{account.kind === 'credit' ? 'Current balance (negative = owed)' : 'Current balance'}</Caption>
+        <Display style={styles.num} color={balance < 0 ? colors.danger : colors.text}>
+          {formatMoney(balance, currency)}
+        </Display>
+        <Caption>Opening balance {formatMoney(account.openingBalance, currency)}</Caption>
       </Card>
+      <Button label="Add transaction to this account" icon="plus" onPress={onAdd} />
+      {list.length === 0 ? <Body muted>No transactions on this account yet.</Body> : <DayGroups transactions={list} onPressItem={onEdit} />}
     </Screen>
   );
-}
+};
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  accountCard: {
+  num: { fontVariant: ['tabular-nums'] },
+  account: {
+    minHeight: MIN_TOUCH + 28,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    minHeight: touchTarget + 28,
-    padding: space.lg,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: colors.border,
+    padding: space.lg,
   },
   pressed: { backgroundColor: colors.surfaceAlt },
-  typeIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.accent,
-  },
-  typeIconCredit: { backgroundColor: colors.brandDark },
-  balance: { alignItems: 'flex-end' },
-  inOut: {
-    flexDirection: 'row',
-    gap: space.lg,
-    marginTop: space.md,
-    paddingTop: space.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  listTitle: { marginBottom: space.xs },
-  day: { marginTop: space.md },
+  kindBadge: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' },
+  kindCredit: { backgroundColor: colors.dangerSoft },
+  flex: { flex: 1, minWidth: 0 },
+  balance: { fontFamily: fonts.semibold, fontVariant: ['tabular-nums'] },
+  detailCard: { gap: space.xs },
 });
