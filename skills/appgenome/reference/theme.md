@@ -138,5 +138,7 @@ export type UiTokens = {
   haptic: 'none' | 'light' | 'medium';
   /** Every animation, by role, derived from the sizes that move (engine/motion.ts). */
   motion: MotionSystem;
+  /** How an action looks and feels while it runs, when it is done and when it fails (engine/feedback.ts). */
+  feedback: ActionFeedback;
 };
 ```

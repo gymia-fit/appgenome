@@ -85,7 +85,7 @@ Accessibility: Role button, label from `label`, disabled state announced. Height
 | Prop | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
 | label | `string` | yes |  |  |
-| onPress | `() => void` | yes |  |  |
+| onPress | `() => unknown` | yes |  | What the action does. Return a promise and the engine designs the rest (theme.ui.feedback): no double runs, a spinner only when it is slow, a check and a haptic when it is done, a failure glyph (and a shake on iOS) when it rejects. Show the reason for a failure yourself. |
 | action | `string` |  |  | A stable id for the action. The same action shown twice (a call to action repeated per section) counts once. Absent = the label. |
 | disabled | `boolean` |  |  |  |
 | emphasis | `Emphasis` |  |  | How much the action matters here: at most one high and two medium actions per screen, sheet or dialog. |

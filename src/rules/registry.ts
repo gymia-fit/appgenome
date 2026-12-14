@@ -3,6 +3,7 @@ import { BEHAVIOUR_RULES, FIELD_RULES, MAX_CHIP_LABEL, MAX_CHIPS, MAX_INLINE_OPT
 import { GENOME_RULES } from '../engine/components';
 import { RULES } from '../engine/design-rules';
 import { MOTION_RULES } from '../engine/motion';
+import { FEEDBACK_RULES } from '../engine/feedback';
 import { RUNTIME_RULES } from './catalogue';
 import type { Category, Param, RuleMeta, Stage } from './types';
 
@@ -78,6 +79,7 @@ const motionOrComponent = (id: string): Category => (id.startsWith('motion-') ||
 export const RULEBOOK: Readonly<Record<string, RuleMeta>> = {
   ...generation('tokens', (id) => TOKEN_CATEGORY[id] ?? 'system', RULES),
   ...generation('motion', () => 'motion', MOTION_RULES),
+  ...generation('motion', () => 'motion', FEEDBACK_RULES),
   ...generation('proportion', () => 'anatomy', PROPORTIONS),
   ...generation('genome', motionOrComponent, GENOME_RULES.filter((r) => !BEHAVIOUR_RULES.includes(r))),
   ...generation('behaviour', motionOrComponent, BEHAVIOUR_RULES),

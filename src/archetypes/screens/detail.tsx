@@ -236,9 +236,9 @@ export const ProgramPage = () => {
         </Card>
       </View>
       {current ? (
-        <Button label="Leave program" kind="ghost" {...act('leave-program')} onPress={() => void m.enroll(null)} />
+        <Button label="Leave program" kind="ghost" {...act('leave-program')} onPress={() => m.enroll(null)} />
       ) : (
-        <Button label="Follow this program" {...act('follow-program')} onPress={() => { haptic(theme); void m.enroll(p.id); }} />
+        <Button label="Follow this program" {...act('follow-program')} onPress={() => m.enroll(p.id)} />
       )}
     </Page>
   );

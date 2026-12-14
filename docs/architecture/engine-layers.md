@@ -306,7 +306,15 @@ may repeat per section).
    chosen chip) uses the accent container, so a second colour still shows
    (Material 3 puts its navigation indicator and filter chips there too).
    Medium danger buttons get the danger container instead of an outline.
-3. **Behaviour recipes** (L4b) for actions and states.
+3. **Behaviour recipes** (L4b) for actions and states. *First part done:*
+   action feedback. `theme.ui.feedback` (`src/engine/feedback.ts`) holds the
+   recipe per brand and platform: a spinner only past 300 ms and then for at
+   least 500 ms, a check and a success haptic, a failure glyph, an error
+   haptic and (iOS only) a shake; a still brand or reduce motion never moves
+   or buzzes. `Button` runs it when `onPress` returns a promise (no double
+   runs, size kept, read out to screen readers); rules `busy-delay` and
+   `shake-small`. Still to do: navigation transitions per depth, content
+   entering (stagger, skeleton), gestures.
 4. **Split `generateSpec`** into the layer functions, with the independence
    tests.
 5. **Domain object model + generated sitemap** (L1).

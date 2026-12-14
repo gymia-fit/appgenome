@@ -311,8 +311,9 @@
       },
       {
         "name": "onPress",
-        "type": "() => void",
-        "required": true
+        "type": "() => unknown",
+        "required": true,
+        "description": "What the action does. Return a promise and the engine designs the rest\n(theme.ui.feedback): no double runs, a spinner only when it is slow, a check\nand a haptic when it is done, a failure glyph (and a shake on iOS) when it\nrejects. Show the reason for a failure yourself."
       },
       {
         "name": "action",

@@ -1,6 +1,8 @@
 import { pressedStyle, Selectable, Staggered, useTween } from './motion';
 import { createContext, memo, useContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { Check, CircleAlert } from 'lucide-react-native';
 import {
+  ActivityIndicator,
   Animated,
   FlatList,
   Pressable,
@@ -20,6 +22,8 @@ import type { UiTokens } from '../../engine/design-rules';
 import { useMeasuredWidth } from './measure';
 import { InkContext, useInk } from './ink';
 import { usePressFeedback } from './press';
+import { useActionRun } from './action-run';
+import { iconStrokeOf } from '../../engine/behaviour';
 import { DesignScope, useDesignKind } from '../../runtime/design-registry';
 import { useRules } from '../../runtime/rules-context';
 import { paramOf } from '../../rules/config';
@@ -363,7 +367,13 @@ export const Button = ({
   style,
 }: {
   label: string;
-  onPress: () => void;
+  /**
+   * What the action does. Return a promise and the engine designs the rest
+   * (theme.ui.feedback): no double runs, a spinner only when it is slow, a check
+   * and a haptic when it is done, a failure glyph (and a shake on iOS) when it
+   * rejects. Show the reason for a failure yourself.
+   */
+  onPress: () => unknown;
   /** Shorthand for an emphasis and a tone. danger: a destructive confirm, filled with the danger colour and labelled with the verb. */
   kind?: ButtonKind;
   /** How much the action matters here: at most one high and two medium actions per screen, sheet or dialog. */
@@ -382,14 +392,19 @@ export const Button = ({
   useDesignKind(emphasis, label, id);
   const look = buttonTreatment(theme.colors, theme.system.border.strong, theme.platform, emphasis, tone);
   // The web marks emphasis, tone and action (data-*) so the design check can count the screen's actions; native ignores dataSet.
-  const data = useMemo(() => ({ dataSet: { kind: kindOf(emphasis, tone), emphasis, tone, action: id } }), [emphasis, tone, id]);
   const feedback = usePressFeedback();
+  const { phase, run, shake } = useActionRun(onPress);
+  const data = useMemo(() => ({ dataSet: { kind: kindOf(emphasis, tone), emphasis, tone, action: id, phase } }), [emphasis, tone, id, phase]);
+  const glyph = { size: theme.ui.icon.md, color: look.foreground, strokeWidth: iconStrokeOf(theme.system.iconStroke, theme.genes.icon?.weight) };
+  // While it runs or reports, the label stays (invisible) so the button keeps its size.
+  const shown = phase === 'busy' ? <ActivityIndicator color={look.foreground} /> : phase === 'done' ? <Check {...glyph} /> : phase === 'failed' ? <CircleAlert {...glyph} /> : null;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled, busy: phase === 'running' || phase === 'busy' }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={run}
       {...feedback.props}
       {...data}
       style={({ pressed }) => [
@@ -410,7 +425,10 @@ export const Button = ({
         style,
       ]}
     >
-      <Txt color={look.foreground} style={{ fontWeight: theme.ui.weight.bold }}>{label}</Txt>
+      <Animated.View style={{ alignItems: 'center', justifyContent: 'center', transform: [{ translateX: shake }] }}>
+        <Txt color={look.foreground} style={{ fontWeight: theme.ui.weight.bold, opacity: shown ? 0 : 1 }}>{label}</Txt>
+        {shown ? <View style={StyleSheet.absoluteFill} pointerEvents="none"><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{shown}</View></View> : null}
+      </Animated.View>
     </Pressable>
   );
 };

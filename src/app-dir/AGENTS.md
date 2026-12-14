@@ -56,6 +56,13 @@ Every file is plain data checked against a schema. Unknown fields are errors.
   spread `{...act('finish')}` on each, so a button shown in one state only stays a
   legal hook call.
 
+## What an action does while it runs
+
+- Return the promise from `onPress`: `<Button label="Save" onPress={() => save(draft)} />`.
+  The engine designs busy, done and failed for the brand and platform (no double runs,
+  a spinner only when it is slow, a check, haptics, a shake on iOS). Do not add your own
+  spinner or `busy` state; do show why it failed (catch in the handler).
+
 ## Writing a variant
 
 1. `npm run app:variant -- <app dir> <target> <variant> --ai --model <name> --prompt "<request>"`
