@@ -7,7 +7,7 @@ import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Divider, Page, Row, Tap, Txt } from '../ui/primitives';
 import { Icon, IconTile, ListRow, namedIcon, SectionHeader, Skeleton, ScreenTitle } from '../ui/kit';
-import { Accordion, Avatar, Badge, Banner, Dialog, Spinner } from '../ui/controls';
+import { Accordion, Avatar, Badge, Banner, Dialog } from '../ui/controls';
 import { Field } from '../ui/field';
 
 /* ---------- shop.grid ---------- */
@@ -16,7 +16,6 @@ export const ShopGrid = () => {
   const m = useShopModel();
   const act = useActions('shop');
   const theme = useTheme();
-  const [paying, setPaying] = useState(false);
   return (
     <Page>
       <ScreenTitle title="Shop" right={m.count > 0 ? <Badge value={m.count} /> : undefined} />
@@ -51,21 +50,8 @@ export const ShopGrid = () => {
           );
         })}
       </View>
-      {paying ? (
-        <Row gap="inline" style={{ justifyContent: 'center', minHeight: theme.system.size.button }}>
-          <Spinner label="Placing order" />
-          <Txt muted>Placing your order…</Txt>
-        </Row>
-      ) : m.count > 0 ? (
-        <Button
-          label={`Checkout · ${m.count} items · €${m.total}`}
-          {...act('checkout')}
-          onPress={() => {
-            setPaying(true);
-            void m.checkout().finally(() => setPaying(false));
-          }}
-        />
-      ) : null}
+      {/* The button shows the order going through (busy, then done): the engine's action feedback. */}
+      {m.count > 0 ? <Button label={`Checkout · ${m.count} items · €${m.total}`} {...act('checkout')} onPress={m.checkout} /> : null}
     </Page>
   );
 };

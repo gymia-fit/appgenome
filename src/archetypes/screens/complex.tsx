@@ -229,7 +229,7 @@ export const BodyMetrics = () => {
             <Txt variant="number">{weight.toFixed(1)}</Txt>
             <Button label="+" kind="secondary" {...act('adjust-weight')} onPress={() => setWeight(Math.round((weight + 0.1) * 10) / 10)} />
           </Row>
-          <Button label="Save weight" {...act('save-weight')} onPress={() => void m.logWeight(weight)} />
+          <Button label="Save weight" {...act('save-weight')} onPress={() => m.logWeight(weight)} />
         </Card>
       ) : null}
     </Page>

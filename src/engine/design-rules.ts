@@ -1,5 +1,6 @@
 import { PROPORTIONS } from './anatomy';
 import { MOTION_RULES, motionSystem, type MotionSystem } from './motion';
+import { actionFeedback, FEEDBACK_RULES, type ActionFeedback } from './feedback';
 import { apcaContrast, contrastRatio, ensureContrast, hexToOklch, MIN_STATUS_DISTANCE, oklabDistance, oklchToHex, textContrastFor, TONE_STEP, type ColorTokens, type Hex } from './color';
 import type { StyleVector } from './vector';
 import type { DesignPlatform } from './platform';
@@ -190,6 +191,8 @@ export type UiTokens = {
   haptic: 'none' | 'light' | 'medium';
   /** Every animation, by role, derived from the sizes that move (engine/motion.ts). */
   motion: MotionSystem;
+  /** How an action looks and feels while it runs, when it is done and when it fails (engine/feedback.ts). */
+  feedback: ActionFeedback;
 };
 
 /** Concentric corners: a child inside padding keeps the parent's curve (outer radius minus the gap). */
@@ -349,6 +352,7 @@ const uiTokens = (
     transition: { push: motion.roles.push.duration, fade: motion.roles.fade.duration, distance: motion.roles.push.distance },
     motion,
     haptic: !pf.haptics || intent.motion === 'still' ? 'none' : intent.motion === 'gentle' ? 'light' : 'medium',
+    feedback: actionFeedback(intent.platform, motion, pf.haptics && intent.motion !== 'still'),
   };
 };
 
@@ -744,6 +748,10 @@ export const checkDesignRules = (system: DesignSystem, scheme: 'dark' | 'light')
   }),
   ...MOTION_RULES.flatMap((r) => {
     const message = r.check(system.ui.motion);
+    return message ? [{ rule: r.id, message: `${r.title}: ${message}`, level: 'error' as const }] : [];
+  }),
+  ...FEEDBACK_RULES.flatMap((r) => {
+    const message = r.check(system.ui.feedback);
     return message ? [{ rule: r.id, message: `${r.title}: ${message}`, level: 'error' as const }] : [];
   }),
   // Per-component proportions (anatomy.ts): a nail too big for its finger is an error too.

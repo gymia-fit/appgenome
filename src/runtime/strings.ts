@@ -27,6 +27,8 @@ export type LibraryStrings = {
   /** The saving next to a deal ("Save 20%"). */
   save: (percent: number) => string;
   done: string;
+  /** Read out when an action fails (the app shows why). */
+  failed: string;
   hour: string;
   minute: string;
   previousPage: string;
@@ -63,6 +65,7 @@ export const LIBRARY_STRINGS: LibraryStrings = {
   was: (price, compareAt) => `${price}, was ${compareAt}`,
   save: (percent) => `Save ${percent}%`,
   done: 'Done',
+  failed: 'Not done',
   hour: 'Hour',
   minute: 'Minute',
   previousPage: 'Previous page',
