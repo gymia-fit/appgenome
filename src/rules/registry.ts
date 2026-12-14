@@ -6,6 +6,7 @@ import { MOTION_RULES } from '../engine/motion';
 import { FEEDBACK_RULES } from '../engine/feedback';
 import { TRANSITION_RULES } from '../engine/transitions';
 import { GESTURE_RULES } from '../engine/gesture';
+import { MARKETING_RULES } from '../engine/marketing';
 import { RUNTIME_RULES } from './catalogue';
 import type { Category, Param, RuleMeta, Stage } from './types';
 
@@ -88,6 +89,8 @@ export const RULEBOOK: Readonly<Record<string, RuleMeta>> = {
   ...generation('genome', motionOrComponent, GENOME_RULES.filter((r) => !BEHAVIOUR_RULES.includes(r))),
   ...generation('behaviour', motionOrComponent, BEHAVIOUR_RULES),
   ...generation('field', () => 'forms', FIELD_RULES, FIELD_PARAMS),
+  // The marketing surface's own rules (engine/marketing.ts checkMarketing): story, one action, search snippet, readable type.
+  ...generation('marketing', (id) => (id === 'readable-body' ? 'type' : 'layout'), MARKETING_RULES),
   ...RUNTIME_RULES,
 };
 

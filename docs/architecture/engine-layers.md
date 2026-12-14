@@ -344,4 +344,14 @@ may repeat per section).
    `defineDomain({ model })` checks the catalog holds every page, and
    `checkGeneratedSitemap` runs the sitemap rules on the engine's own output.
    Later: fitness and the example apps written as models.
-6. **Marketing surface.**
+6. **Marketing surface.** *Done:* `src/engine/marketing.ts` +
+   `MarketingPage`. `marketingSpec(spec, facts, model?)` uses the same brand and
+   its own story (hero → proof → features → pricing → FAQ → closing, leaving
+   out what the business has nothing for). Each section's layout is picked by
+   the brand's style vector. It has a display type scale (body 16/18 px,
+   display up to 72 px on the 4 px grid), one primary action repeated where it
+   helps and counted once, a second way in at medium, and SEO title and
+   description cut at a word. Features come from the domain model's most
+   important tasks when the business lists none. Rules `story-order`,
+   `one-primary-action`, `seo-title`, `seo-description` and `readable-body`.
+   Example at `?app=marketing`, checked by the design check.

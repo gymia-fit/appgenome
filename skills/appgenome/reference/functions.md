@@ -82,6 +82,16 @@ daily + critical = 10, rare + occasional = 3: the same 0..10 scale as a hand-wri
 
 Source: `src/engine/model.ts`
 
+## checkMarketing (function)
+
+Source: `src/engine/marketing.ts`
+
+## marketingSpec (function)
+
+The marketing page for an app: the same brand, its own story.
+
+Source: `src/engine/marketing.ts`
+
 ## vec (function)
 
 Builds a vector from a partial one; missing dimensions stay neutral.

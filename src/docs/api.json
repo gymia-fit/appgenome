@@ -81,6 +81,39 @@
     "description": "daily + critical = 10, rare + occasional = 3: the same 0..10 scale as a hand-written page's priority.",
     "source": "src/engine/model.ts"
   },
+  "checkMarketing": {
+    "kind": "function",
+    "props": [],
+    "source": "src/engine/marketing.ts"
+  },
+  "marketingSpec": {
+    "kind": "function",
+    "props": [],
+    "description": "The marketing page for an app: the same brand, its own story.",
+    "source": "src/engine/marketing.ts"
+  },
+  "MarketingPage": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "facts",
+        "type": "MarketingFacts",
+        "required": true
+      },
+      {
+        "name": "onAction",
+        "type": "(id: string) => unknown",
+        "required": true
+      },
+      {
+        "name": "page",
+        "type": "MarketingSpec",
+        "required": true
+      }
+    ],
+    "description": "A marketing page for the brand: pass the engine's `marketingSpec(spec, facts)` and the same facts.",
+    "source": "src/archetypes/marketing.tsx"
+  },
   "vec": {
     "kind": "function",
     "props": [],
