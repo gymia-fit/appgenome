@@ -46,7 +46,7 @@ const COLUMN_TITLE: Readonly<Record<Column, string>> = { input: 'Inputs', token:
 const KNOB_LABEL: Readonly<Record<Knob, string>> = {
   platform: 'Platform',
   primary: 'Brand colour',
-  secondary: 'Second colour',
+  accent: 'Second colour',
   contrast: 'Contrast',
   minText: 'Smallest text',
   direction: 'Direction',
@@ -61,7 +61,7 @@ const KNOB_LABEL: Readonly<Record<Knob, string>> = {
 };
 /** Brand colours to try: the example brands' own. */
 const COLOURS = EXAMPLES.map((e) => e.brand.primary);
-const optionsOf = (k: Knob): readonly (string | number)[] => (k === 'font' ? FONT_OPTIONS : k === 'proportion' ? PROPORTION_STEPS : k === 'primary' || k === 'secondary' ? COLOURS : KNOB_OPTIONS[k]);
+const optionsOf = (k: Knob): readonly (string | number)[] => (k === 'font' ? FONT_OPTIONS : k === 'proportion' ? PROPORTION_STEPS : k === 'primary' || k === 'accent' ? COLOURS : KNOB_OPTIONS[k]);
 const currentOf = knobValue;
 const optionLabel = (k: Knob, o: string | number) =>
   k === 'font' ? findFont(DESIGN_CATALOG, String(o))?.label ?? String(o) : k === 'platform' ? PLATFORM_LABEL[o as DesignPlatform] ?? String(o) : String(o);
@@ -171,7 +171,7 @@ export const Network = ({ spec, onChange, logo, used }: {
         <View style={s.row}>{KNOBS.map((k) => <Pill key={k} label={KNOB_LABEL[k]} active={k === knob} onPress={() => { setKnob(k); setRun(null); setPinned(null); }} />)}</View>
         <View style={s.row}>
           {optionsOf(knob).map((o) =>
-            knob === 'primary' || knob === 'secondary' ? (
+            knob === 'primary' || knob === 'accent' ? (
               <Pressable key={String(o)} onPress={() => apply(o)} accessibilityRole="button" accessibilityLabel={`Brand colour ${o}`} style={[s.dot, { backgroundColor: String(o) }, currentOf(drawn, knob) === o && s.dotOn]} />
             ) : (
               <Pill key={String(o)} label={optionLabel(knob, o)} active={currentOf(drawn, knob) === o} onPress={() => apply(o)} />

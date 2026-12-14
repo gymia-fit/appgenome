@@ -177,7 +177,7 @@ const LogoStep = ({
           <SectionHeader title="Colours from your logo" />
           <Row>
             <Swatch colour={palette.primary} label="Main" />
-            {palette.secondary ? <Swatch colour={palette.secondary} label="Second" /> : null}
+            {palette.accent ? <Swatch colour={palette.accent} label="Second" /> : null}
           </Row>
           <TextField label="App name" value={picked?.name ?? ''} onChangeText={rename} maxLength={NAME_MAX} autoCapitalize="words" />
           {/* One primary: these colours are already on; this keeps them. */}

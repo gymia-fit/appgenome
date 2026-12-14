@@ -23,7 +23,7 @@ Reply with ONE JSON object and nothing else. Schema:
     "playfulness": number 0..1, humour and fun (0 = serious, 1 = playful)
   },
   "platforms": optional, any of ["ios", "android", "web"], where the app ships,
-  "secondary": optional, a second brand colour as a 6-digit hex, only if the logo clearly has one,
+  "accent": optional, a second brand colour as a 6-digit hex, only if the logo clearly has one,
   "font": optional, one of "forge" | "editorial" | "rounded" | "plain" | "technical" | "geometric" | "luxe" | "athletic", only if the logo's lettering clearly matches one,
   "locale": optional, the brand's language tag like "en" or "ar-EG", from the words you see,
   "accessibility": optional, { "contrast": "AA" | "AAA", "minText": 12..16 }, only if asked for,

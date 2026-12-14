@@ -14,7 +14,7 @@ const look = (s: AppSpec) => ({ colors: s.tokens.colors, scheme: s.brand.scheme,
 describe('the engine layers stay independent', () => {
   it('a brand change (colour, accent, contrast) leaves the sitemap and the screens (L1-L2) alone', () => {
     const a = generateSpec(base, fitnessCatalog);
-    const changes: Partial<BrandInputDraft>[] = [{ primary: '#c2410c' }, { primary: '#0f766e', secondary: '#9333ea' }, { access: { contrast: 'AAA' } }];
+    const changes: Partial<BrandInputDraft>[] = [{ primary: '#c2410c' }, { primary: '#0f766e', accent: '#9333ea' }, { access: { contrast: 'AAA' } }];
     for (const change of changes) {
       const b = generateSpec({ ...base, ...change }, fitnessCatalog);
       expect(structure(b), JSON.stringify(change)).toEqual(structure(a));

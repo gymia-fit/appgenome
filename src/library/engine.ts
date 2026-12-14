@@ -18,11 +18,11 @@ import { hashString, seededRandom, STYLE_DIMS, type StyleVector } from '../engin
  */
 
 /** The inputs an owner can turn. Every token is derived from these. */
-export type Knob = 'platform' | 'primary' | 'secondary' | 'scheme' | 'contrast' | 'minText' | 'direction' | 'font' | 'density' | 'shape' | 'elevation' | 'typeRatio' | 'motion' | 'proportion';
+export type Knob = 'platform' | 'primary' | 'accent' | 'scheme' | 'contrast' | 'minText' | 'direction' | 'font' | 'density' | 'shape' | 'elevation' | 'typeRatio' | 'motion' | 'proportion';
 /** Platform first: it sets the ground every other input builds on (body size, touch, heights, tempo, depth). */
-export const KNOBS: readonly Knob[] = ['platform', 'primary', 'secondary', 'scheme', 'contrast', 'minText', 'direction', 'font', 'density', 'shape', 'elevation', 'typeRatio', 'motion', 'proportion'];
+export const KNOBS: readonly Knob[] = ['platform', 'primary', 'accent', 'scheme', 'contrast', 'minText', 'direction', 'font', 'density', 'shape', 'elevation', 'typeRatio', 'motion', 'proportion'];
 
-export const KNOB_OPTIONS: Readonly<Record<Exclude<Knob, 'primary' | 'secondary' | 'proportion' | 'font'>, readonly (string | number)[]>> = {
+export const KNOB_OPTIONS: Readonly<Record<Exclude<Knob, 'primary' | 'accent' | 'proportion' | 'font'>, readonly (string | number)[]>> = {
   platform: PLATFORMS,
   contrast: ['AA', 'AAA'],
   minText: [12, 13, 14],
@@ -123,7 +123,7 @@ export const withKnobs = (spec: AppSpec, change: Partial<Record<Knob, string | n
   const brand = {
     ...spec.brand,
     ...(change.primary ? { primary: change.primary as `#${string}` } : {}),
-    ...(change.secondary ? { secondary: change.secondary as `#${string}` } : {}),
+    ...(change.accent ? { accent: change.accent as `#${string}`, secondary: undefined } : {}),
     ...(change.scheme ? { scheme: change.scheme as 'light' | 'dark' } : {}),
   };
   const tokens = {
@@ -261,7 +261,7 @@ export const tokensOf = (component: string, flat: Record<string, TokenValue>): [
 export const knobValue = (spec: AppSpec, knob: Knob): string | number =>
   knob === 'platform' ? spec.platform ?? ''
   : knob === 'primary' ? spec.brand.primary
-  : knob === 'secondary' ? spec.brand.secondary ?? spec.brand.primary
+  : knob === 'accent' ? spec.brand.accent ?? spec.brand.secondary ?? spec.brand.primary
   : knob === 'scheme' ? spec.brand.scheme
   : knob === 'proportion' ? spec.tokens.proportion ?? 1
   : knob === 'contrast' ? spec.tokens.contrast ?? 'AA'
@@ -272,7 +272,7 @@ export const knobValue = (spec: AppSpec, knob: Knob): string | number =>
 const alternative = (spec: AppSpec, knob: Knob): string | number => {
   const current = knobValue(spec, knob);
   const options: readonly (string | number)[] =
-    knob === 'primary' || knob === 'secondary' ? PRIMARIES : knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : KNOB_OPTIONS[knob];
+    knob === 'primary' || knob === 'accent' ? PRIMARIES : knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : KNOB_OPTIONS[knob];
   const i = options.indexOf(current as never);
   return options[(i + 1) % options.length]!;
 };
@@ -295,7 +295,7 @@ export const knobReach = (spec: AppSpec): Record<Knob, string[]> => {
   for (const knob of KNOBS) {
     const moved = new Set<string>();
     const options: readonly (string | number)[] =
-      knob === 'primary' || knob === 'secondary' ? PRIMARIES.slice(0, 3) : knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : KNOB_OPTIONS[knob];
+      knob === 'primary' || knob === 'accent' ? PRIMARIES.slice(0, 3) : knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : KNOB_OPTIONS[knob];
     for (const o of options) for (const c of experiment(spec, knob, o).changes) moved.add(c.path);
     out[knob] = COMPONENTS.filter((def) => tokensOf(def.id, Object.fromEntries([...moved].map((p) => [p, 0]))).length > 0).map((d) => d.id);
   }

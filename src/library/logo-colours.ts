@@ -14,8 +14,8 @@ import type { DesignBrand } from './brand-json';
 export type LogoPalette = {
   /** The logo's main colour, as #rrggbb. */
   primary: string;
-  /** A second colour clearly apart from the first in hue, when the logo has one. */
-  secondary?: string;
+  /** A second colour clearly apart from the first in hue, when the logo has one (the brand's `accent`). */
+  accent?: string;
   /** `dark` when the logo sits on a mostly black ground, `light` on a mostly white one, else null. */
   scheme: 'light' | 'dark' | null;
 };
@@ -191,7 +191,7 @@ export const paletteFromPixels = (rgba: Uint8ClampedArray | readonly number[], o
   const lead = tails?.first ?? first;
   const second = first.grey ? ranked.find((c) => !c.grey) : tails?.second;
   const scheme = black / opaque > GROUND_SHARE ? 'dark' : white / opaque > GROUND_SHARE ? 'light' : null;
-  return { primary: lead.hex, ...(second ? { secondary: second.hex } : {}), scheme };
+  return { primary: lead.hex, ...(second ? { accent: second.hex } : {}), scheme };
 };
 
 /** Colour chroma at which a brand counts as fully saturated (OKLCH). */
@@ -206,7 +206,8 @@ const round2 = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 100) / 10
  * calm and premium, orange-reds warm and blues cool; a second colour makes the
  * brand a little less spare. `name` is kept to 30 characters.
  */
-export const brandFromLogoColours = ({ name, primary, secondary, scheme }: { name: string; primary: string; secondary?: string; scheme?: 'light' | 'dark' | null }): DesignBrand => {
+export const brandFromLogoColours = ({ name, primary, accent, secondary, scheme }: { name: string; primary: string; accent?: string; /** @deprecated use `accent` */ secondary?: string; scheme?: 'light' | 'dark' | null }): DesignBrand => {
+  const second = accent ?? secondary;
   const { l, c, h } = hexToOklch(primary as `#${string}`);
   const sat = Math.min(1, c / FULL_CHROMA);
   const warm = (1 + Math.cos(((h - WARMEST_HUE) * Math.PI) / 180)) / 2;
@@ -215,7 +216,7 @@ export const brandFromLogoColours = ({ name, primary, secondary, scheme }: { nam
     energy: round2(0.2 + 0.65 * sat),
     calm: round2(0.85 - 0.6 * sat),
     warmth: round2(0.15 + 0.7 * warm),
-    minimalism: round2(secondary ? 0.45 : 0.65),
+    minimalism: round2(second ? 0.45 : 0.65),
     density: 0.4,
     community: 0.4,
     premium: round2(0.3 + 0.45 * (1 - sat) + (bright ? 0 : 0.15)),

@@ -34,6 +34,8 @@ export type BrandOptions = {
   /** Spacing scale, 0.9 to 1.12. */
   proportion?: number;
   /** A second brand colour: the tonal family (chips, selection, tonal buttons) takes its hue. */
+  accent?: `#${string}`;
+  /** @deprecated The old name of `accent`, still read. */
   secondary?: `#${string}`;
   /** BCP 47 language tag: right-to-left languages mirror every row; prices and dates are written for it. */
   locale?: string;
@@ -90,7 +92,7 @@ export const createBrand = (options: BrandOptions): AppSpec => {
   const random = seededRandom(seed);
   const vector = Object.fromEntries(STYLE_DIMS.map((d) => [d, options.vector?.[d] ?? random()])) as StyleVector;
   const facts = {
-    ...(options.secondary ? { secondary: options.secondary } : {}),
+    ...((options.accent ?? options.secondary) ? { accent: options.accent ?? options.secondary } : {}),
     ...(options.locale ? { locale: options.locale } : {}),
     ...(options.accessibility ? { access: options.accessibility } : {}),
     ...(options.voice ? { voice: options.voice } : {}),

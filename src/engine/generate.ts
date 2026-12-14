@@ -17,7 +17,7 @@ import {
   type Catalog,
   type ScreenArchetypeDef,
 } from './catalog';
-import { AppSpecSchema, BrandInputSchema, fitsBudget, type AppSpec, type BrandInputDraft, type Lock, type ScreenAction } from './spec';
+import { AppSpecSchema, brandAccent, BrandInputSchema, fitsBudget, type AppSpec, type BrandInputDraft, type Lock, type ScreenAction } from './spec';
 import { affinity, hashString, seededRandom, similarity, type StyleVector } from './vector';
 
 /**
@@ -224,7 +224,8 @@ type Generation = {
 };
 
 const generationOf = (draft: BrandInputDraft, catalog: Catalog, options: GenerateOptions): Generation => {
-  const input = BrandInputSchema.parse(draft);
+  // The second colour under its current name: `secondary` (the old one) is read as `accent`.
+  const input = brandAccent(BrandInputSchema.parse(draft));
   // A previous spec stored before the current version is upgraded before its locks are read.
   const previous = options.previous ? (upgradeSpec(options.previous) as AppSpec) : undefined;
   const locks = new Set<Lock>(previous?.locks ?? []);
@@ -269,7 +270,7 @@ export const designLayer = (g: Pick<Generation, 'input' | 'v' | 'previous' | 'is
   const access = { ...(contrast ? { contrast } : {}), ...(minText ? { minText } : {}), ...(direction ? { direction } : {}) } as const;
   const colors = isLocked('colors') && previous
     ? previous.tokens.colors
-    : derivePalette(input.primary, scheme, v.warmth, { elevation: intent.elevation, ...(input.secondary ? { accent: input.secondary } : {}), ...(contrast ? { contrast } : {}) });
+    : derivePalette(input.primary, scheme, v.warmth, { elevation: intent.elevation, ...(input.accent ? { accent: input.accent } : {}), ...(contrast ? { contrast } : {}) });
   return { scheme, intent, access, colors };
 };
 

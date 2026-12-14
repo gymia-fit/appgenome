@@ -33,11 +33,11 @@ describe('brand.json facts beyond the look', () => {
   });
 
   it('every field parses, and round-trips through brandJsonOf', () => {
-    const full = { ...BASE, platforms: ['ios', 'android'], secondary: '#2563eb', font: 'editorial', locale: 'ar-EG', accessibility: { contrast: 'AAA', minText: 14 }, voice: 'calm' };
+    const full = { ...BASE, platforms: ['ios', 'android'], accent: '#2563eb', font: 'editorial', locale: 'ar-EG', accessibility: { contrast: 'AAA', minText: 14 }, voice: 'calm' };
     const parsed = parseBrandJson(JSON.stringify(full));
     expect(parsed.ok).toBe(true);
     const s = brandFromJson(BrandJsonSchema.parse(full));
-    expect(BrandJsonSchema.parse(brandJsonOf(s))).toMatchObject({ platforms: ['ios', 'android'], secondary: '#2563eb', font: 'editorial', locale: 'ar-EG', accessibility: { contrast: 'AAA', minText: 14 }, voice: 'calm' });
+    expect(BrandJsonSchema.parse(brandJsonOf(s))).toMatchObject({ platforms: ['ios', 'android'], accent: '#2563eb', font: 'editorial', locale: 'ar-EG', accessibility: { contrast: 'AAA', minText: 14 }, voice: 'calm' });
   });
 
   it('refuses what the catalog does not know', () => {
@@ -46,8 +46,8 @@ describe('brand.json facts beyond the look', () => {
     }
   });
 
-  it('secondary: the accent roles take its hue; graphics get it at 3:1; buttons keep the brand hue', () => {
-    const s = spec({ secondary: '#2563eb' });
+  it('accent: the accent roles take its hue; graphics get it at 3:1; buttons keep the brand hue', () => {
+    const s = spec({ accent: '#2563eb' });
     const hue = (h: string) => hexToOklch(h as Hex).h;
     expect(Math.abs(hue(s.tokens.colors.accentContainer) - hue('#2563eb'))).toBeLessThan(15);
     expect(Math.abs(hue(s.tokens.colors.brandContainer) - hue(s.tokens.colors.brand))).toBeLessThan(15);
@@ -90,7 +90,7 @@ describe('brand.json facts beyond the look', () => {
   it('in the network, each new input moves tokens and reaches components', () => {
     const s = spec();
     const map = buildTokenMap(s);
-    for (const knob of ['secondary', 'contrast', 'minText', 'direction'] as const) {
+    for (const knob of ['accent', 'contrast', 'minText', 'direction'] as const) {
       const reached = [...downstream(map, [`in:${knob}`])].filter((id) => id.startsWith('c:'));
       expect(reached.length, knob).toBeGreaterThan(5);
     }

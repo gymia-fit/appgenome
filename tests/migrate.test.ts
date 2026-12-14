@@ -58,3 +58,30 @@ describe('upgradeSpec: version 1 -> 2', () => {
     expect(next.tokens.colors.brandContainer).toBe(v2.tokens.colors.accentContainer);
   });
 });
+
+describe('the second brand colour is `accent`; `secondary`, its old name, is still read', () => {
+  it('generateSpec, createBrand and brand.json give the same app for either name, stored as accent', async () => {
+    const { createBrand } = await import('../src/library/brand');
+    const { designFromJson, DesignBrandSchema } = await import('../src/library/brand-json');
+    const input = { id: 'two', name: 'Two', primary: '#e4572e', vector: vec({ energy: 0.6 }) } as const;
+    const a = generateSpec({ ...input, accent: '#2563eb' }, DESIGN_CATALOG);
+    const b = generateSpec({ ...input, secondary: '#2563eb' }, DESIGN_CATALOG);
+    expect(b).toEqual(a);
+    expect(b.brand.accent).toBe('#2563eb');
+    expect('secondary' in b.brand).toBe(false);
+    expect(generateSpec({ ...input, accent: '#16a34a', secondary: '#2563eb' }, DESIGN_CATALOG).brand.accent).toBe('#16a34a');
+    expect(createBrand({ name: 'Two', primary: '#e4572e', secondary: '#2563eb' }).tokens.colors).toEqual(createBrand({ name: 'Two', primary: '#e4572e', accent: '#2563eb' }).tokens.colors);
+    const json = { name: 'Two', primary: '#e4572e', vector: Object.fromEntries(Object.keys(vec({})).map((k) => [k, 0.5])) };
+    expect(designFromJson(DesignBrandSchema.parse({ ...json, secondary: '#2563eb' })).tokens.colors).toEqual(designFromJson(DesignBrandSchema.parse({ ...json, accent: '#2563eb' })).tokens.colors);
+  });
+
+  it('a stored spec that says secondary is read as accent, colours unchanged', () => {
+    const stored = { ...v2, brand: { ...v2.brand, accent: undefined, secondary: '#2563eb' } };
+    delete (stored.brand as { accent?: string }).accent;
+    const read = upgradeSpec(stored) as typeof v2;
+    expect(read.brand.accent).toBe('#2563eb');
+    expect('secondary' in read.brand).toBe(false);
+    expect(read.tokens.colors).toEqual(v2.tokens.colors);
+    expect(validateSpec(stored, DESIGN_CATALOG).filter((i) => i.level === 'error')).toEqual([]);
+  });
+});

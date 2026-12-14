@@ -90,7 +90,7 @@ describe('palette from a logo', () => {
   it('a two-colour logo gives a second colour apart in hue', () => {
     const p = paletteFromPixels(pixels([...repeat([214, 40, 40, 255] as const, 300), ...repeat([30, 90, 220, 255] as const, 200)]));
     expect(p.primary).toBe('#d62828');
-    expect(p.secondary).toBe('#1e5adc');
+    expect(p.accent).toBe('#1e5adc');
   });
 
   it('an all-transparent image is an error in plain words', () => {
@@ -126,7 +126,7 @@ describe('logo colours: families, scheme, names', () => {
       for (let j = 0; j < 32; j++) px.push(Math.round(59 + (22 - 59) * t), Math.round(91 + (196 - 91) * t), Math.round(253 + (127 - 253) * t), 255);
     }
     const p = paletteFromPixels(px);
-    expect(p.secondary).toBeDefined();
+    expect(p.accent).toBeDefined();
   });
   it('a logo with no ground gives a light app', async () => {
     const { brandFromLogoColours } = await import('../src/ui');
