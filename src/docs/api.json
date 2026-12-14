@@ -272,6 +272,12 @@
     "props": [],
     "source": "src/runtime/theme.tsx"
   },
+  "upgradeSpec": {
+    "kind": "function",
+    "props": [],
+    "description": "Brings a stored spec up to the current version. A current spec (or anything\nthat is not a spec) comes back unchanged; validate it afterwards as usual.\nVersion 1 -> 2 renames the colour roles and adds the new ones.",
+    "source": "src/engine/migrate.ts"
+  },
   "Bars": {
     "kind": "component",
     "props": [

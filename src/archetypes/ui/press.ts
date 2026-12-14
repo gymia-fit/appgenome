@@ -39,7 +39,7 @@ export const usePressFeedback = (): PressFeedback => {
   }, [web]);
   const props = useMemo<PressFeedback['props']>(
     () => ({
-      ...(ripple ? { android_ripple: { color: theme.colors.accentSoft, foreground: true } } : {}),
+      ...(ripple ? { android_ripple: { color: theme.colors.brandContainer, foreground: true } } : {}),
       ...(web
         ? {
             onHoverIn: () => setHovered(true),
@@ -49,7 +49,7 @@ export const usePressFeedback = (): PressFeedback => {
           }
         : {}),
     }),
-    [ripple, web, theme.colors.accentSoft],
+    [ripple, web, theme.colors.brandContainer],
   );
   const style = useMemo<ViewStyle | undefined>(() => {
     if (!web) return undefined;
@@ -58,7 +58,7 @@ export const usePressFeedback = (): PressFeedback => {
     return {
       cursor: 'pointer',
       ...(hovered ? { opacity: hover } : {}),
-      ...(focused ? { outlineWidth: theme.ui.track.line, outlineStyle: 'solid', outlineColor: theme.colors.accent, outlineOffset: theme.ui.space.hairline } : {}),
+      ...(focused ? { outlineWidth: theme.ui.track.line, outlineStyle: 'solid', outlineColor: theme.colors.brand, outlineOffset: theme.ui.space.hairline } : {}),
     };
   }, [web, hovered, focused, theme]);
   return { props, style, hovered };

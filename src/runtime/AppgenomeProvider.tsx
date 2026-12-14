@@ -1,4 +1,5 @@
 import { useContext, useMemo, type ReactNode } from 'react';
+import { upgradeSpec } from '../engine/migrate';
 import { ScrollbarScopeContext, ScrollbarStyle, scrollbarScope, useScrollbarScopeId } from '../archetypes/ui/scrollbar';
 import { Platform, type ImageSourcePropType } from 'react-native';
 import { findFont, type Catalog } from '../engine/catalog';
@@ -74,7 +75,8 @@ export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform
   rules?: RuleConfig;
   children: ReactNode;
 }) => {
-  const brand = useMemo(() => specFor(given ?? skeletonDesign(), platform), [given, platform]);
+  // A brand stored before the current spec version is upgraded as it is read.
+  const brand = useMemo(() => specFor(given ? upgradeSpec(given) : skeletonDesign(), platform), [given, platform]);
   // The system's reduce-motion setting wins over the brand's motion.
   const reduceMotion = useReduceMotion();
   const theme = useMemo(() => themeFrom(personalise(ambient ? ambientise(brand, ambient) : brand, { reduceMotion }), catalog), [brand, ambient, reduceMotion, catalog]);

@@ -50,11 +50,11 @@ export const TrainList = () => {
                   <Txt variant="headline" numberOfLines={1}>{w.title}</Txt>
                   <Txt variant="caption" numberOfLines={1}>{w.focus}</Txt>
                   <Row gap="inline" style={{ marginTop: theme.ui.space.hairline }}>
-                    <Icon name="clock" size="sm" color={theme.colors.textMuted} />
+                    <Icon name="clock" size="sm" color={theme.colors.onSurfaceMuted} />
                     <Txt variant="caption">{w.minutes} min · {w.level[0]!.toUpperCase() + w.level.slice(1)}</Txt>
                   </Row>
                 </View>
-                <Icon name="next" size="md" color={theme.colors.textMuted} />
+                <Icon name="next" size="md" color={theme.colors.onSurfaceMuted} />
               </Row>
             </Card>
           </View>
@@ -80,7 +80,7 @@ export const TrainCollections = () => {
           <Tap label={`${p.title}, program details`} onPress={() => nav.go('program', { id: p.id })} align="flex-start">
             <Row gap="inline">
               <Txt variant="title">{p.title}</Txt>
-              <Icon name="next" size="md" color={theme.colors.accentText} />
+              <Icon name="next" size="md" color={theme.colors.brandText} />
             </Row>
           </Tap>
           <Txt muted>{p.blurb}</Txt>
@@ -95,7 +95,7 @@ export const TrainCollections = () => {
                     <Txt variant="headline">{w.title}</Txt>
                     <Txt variant="caption">{w.minutes} min</Txt>
                   </View>
-                  <Icon name="next" size="md" color={theme.colors.textMuted} />
+                  <Icon name="next" size="md" color={theme.colors.onSurfaceMuted} />
                 </Row>
               </Card>
             );

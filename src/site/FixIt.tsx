@@ -30,11 +30,11 @@ const ratio = (a: string, b: string) => `${contrastRatio(a as `#${string}`, b as
 const px = (n: number | undefined) => `${Math.round(n ?? 0)}`;
 
 const FIXES: readonly Fix[] = [
-  { id: 'contrast', title: 'Text too faint to read', tokens: ['colors.text', 'colors.bg'], parts: ['Text', 'Card', 'List row'], before: ratio(B.text, B.bg), after: (t) => ratio(t.colors.text, t.colors.bg) },
+  { id: 'contrast', title: 'Text too faint to read', tokens: ['colors.onSurface', 'colors.bg'], parts: ['Text', 'Card', 'List row'], before: ratio(B.text, B.bg), after: (t) => ratio(t.colors.onSurface, t.colors.bg) },
   { id: 'tiny-text', title: 'Text under 12 px', tokens: ['type.scale'], parts: ['Text', 'Button', 'List row'], before: '8 to 23 px, 5 sizes', after: (t) => `${px(t.type.caption.fontSize)} to ${px(t.type.number.fontSize)} px, one scale` },
   { id: 'font-families', title: 'Three typefaces', tokens: ['type.faces'], parts: ['Text', 'Button'], before: '3 faces', after: (_t, s) => findFont(DESIGN_CATALOG, s.tokens.font)?.label ?? 'one pairing' },
   { id: 'tap-target', title: 'Tap targets too small', tokens: ['ui.hit'], parts: ['Button', 'Chip', 'Switch', 'List row'], before: '12 to 26 px', after: (t) => `${px(t.ui.hit)} px or more` },
-  { id: 'accent-budget', title: 'Five accent colours', tokens: ['colors.accent'], parts: ['Button', 'Chip', 'Switch', 'Progress'], before: '5 accents', after: (t) => `1 accent ${t.colors.accent}` },
+  { id: 'accent-budget', title: 'Five accent colours', tokens: ['colors.brand'], parts: ['Button', 'Chip', 'Switch', 'Progress'], before: '5 accents', after: (t) => `1 accent ${t.colors.brand}` },
   { id: 'grid-4pt', title: 'Spacing off the grid', tokens: ['ui.space'], parts: ['Card', 'List row'], before: '1, 3, 9, 13, 17, 22', after: (t) => [...new Set([t.ui.space.tight, t.ui.space.inline, t.ui.space.stack, t.ui.space.inset, t.ui.space.gutter].map(px))].join(', ') },
   { id: 'nested-radius', title: 'Corners that do not match', tokens: ['shape'], parts: ['Card', 'Chip', 'Button'], before: '0, 3, 14, 22', after: (t) => { const r = [...new Set([t.shape.surface, t.shape.chip, t.shape.button].map(px))]; return r.length === 1 ? `${r[0]} everywhere` : r.join(', '); } },
 ];
@@ -254,15 +254,15 @@ const breakTheme = (t: Theme, fixed: ReadonlySet<FixId>): Theme => {
   const has = (id: FixId) => fixed.has(id);
   const colors = {
     ...t.colors,
-    ...(has('contrast') ? {} : { bg: B.bg, surface: B.surface, surfaceAlt: B.surfaceAlt, text: B.text, textMuted: B.muted }),
-    ...(has('accent-budget') ? {} : { accent: B.accent.button, accentSoft: B.accent.chip, accentText: B.accent.progress, onAccent: B.onAccent, success: B.accent.switch, border: B.border }),
+    ...(has('contrast') ? {} : { bg: B.bg, surface: B.surface, surfaceSunken: B.surfaceAlt, onSurface: B.text, onSurfaceMuted: B.muted }),
+    ...(has('accent-budget') ? {} : { brand: B.accent.button, brandContainer: B.accent.chip, brandText: B.accent.progress, onBrand: B.onAccent, success: B.accent.switch, outline: B.border }),
   } as Theme['colors'];
   const type = Object.fromEntries(
     (Object.entries(t.type) as [keyof Theme['type'], TextStyle][]).map(([role, st]) => [
       role,
       {
         ...st,
-        color: MUTED_ROLES.has(role) ? colors.textMuted : colors.text,
+        color: MUTED_ROLES.has(role) ? colors.onSurfaceMuted : colors.onSurface,
         ...(has('tiny-text') ? {} : { fontSize: B.size[role], lineHeight: Math.round(B.size[role] * CRAMPED) }),
         ...(has('font-families') || Platform.OS !== 'web' ? {} : { fontFamily: FACES[role] }),
       },
@@ -277,7 +277,7 @@ const breakTheme = (t: Theme, fixed: ReadonlySet<FixId>): Theme => {
   const shape = has('nested-radius') ? t.shape : { ...t.shape, ...B.radius };
   const surface = (level: 0 | 1 | 2 | 3 = 1) => ({
     ...t.surface(level),
-    backgroundColor: level > 1 ? colors.surfaceAlt : colors.surface,
+    backgroundColor: level > 1 ? colors.surfaceSunken : colors.surface,
     ...(has('accent-budget') ? {} : { borderWidth: B.borderWidth, borderColor: B.border }),
   });
   return { ...t, colors, type, ui, shape, surface, system: { ...t.system, colors, size } };

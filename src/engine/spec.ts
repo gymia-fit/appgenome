@@ -39,7 +39,7 @@ export const BrandInputSchema = z.object({
    * Optional brand facts beyond the look (brand.json): each one moves the chain
    * when set and changes nothing when absent, so older brands draw exactly as before.
    */
-  /** A second brand colour: the tonal family (chips, soft buttons, selection) takes its hue. */
+  /** A second brand colour (the `accent` roles: graphics, accent containers). Absent = the brand's own. */
   secondary: hex.optional(),
   /** BCP 47 language tag ("en", "ar-EG"): sets reading direction and number and date formats. */
   locale: z.string().regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/, 'a language tag like "en" or "ar-EG"').optional(),
@@ -55,21 +55,39 @@ export const BrandInputSchema = z.object({
 export type BrandInput = z.infer<typeof BrandInputSchema>;
 export type BrandInputDraft = z.input<typeof BrandInputSchema>;
 
+/** The colour roles (color.ts ColorTokens); specVersion 1 named them differently (migrate.ts). */
 export const ColorTokensSchema = z.object({
   bg: hex,
   surface: hex,
-  surfaceAlt: hex,
-  border: hex,
-  text: hex,
-  textMuted: hex,
+  surfaceRaised: hex,
+  surfaceSunken: hex,
+  onSurface: hex,
+  onSurfaceMuted: hex,
+  outline: hex,
+  outlineStrong: hex,
+  focus: hex,
+  scrim: hex,
+  brand: hex,
+  onBrand: hex,
+  brandContainer: hex,
+  onBrandContainer: hex,
+  brandText: hex,
   accent: hex,
   onAccent: hex,
-  accentSoft: hex,
-  accentText: hex,
+  accentContainer: hex,
+  onAccentContainer: hex,
   success: hex,
+  onSuccess: hex,
+  successContainer: hex,
+  onSuccessContainer: hex,
+  warning: hex,
+  onWarning: hex,
+  warningContainer: hex,
+  onWarningContainer: hex,
   danger: hex,
-  /** The second brand colour (the primary's own hue when the brand has none): 3:1 on the page, for graphics and the tonal family. */
-  secondary: hex,
+  onDanger: hex,
+  dangerContainer: hex,
+  onDangerContainer: hex,
 });
 
 export const LOCKS = ['colors', 'scheme', 'navigation', 'destinations', 'font', 'tone', 'design'] as const;
@@ -127,7 +145,7 @@ export const BrandRuleSettingSchema = z.union([RuleLevelSchema, z.tuple([RuleLev
 const GenomeSchema = z.record(z.string(), z.record(z.string(), z.string()));
 
 export const AppSpecSchema = z.object({
-  specVersion: z.literal(1),
+  specVersion: z.literal(2),
   brand: BrandInputSchema.extend({ seed: z.number().int().nonnegative(), scheme: SchemeSchema }),
   tokens: z.object({
     colors: ColorTokensSchema,

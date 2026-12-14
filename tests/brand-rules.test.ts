@@ -33,7 +33,7 @@ describe('rules attached to network elements', () => {
   const map = buildTokenMap(spec);
 
   it('a colour token carries its contrast rules; spacing carries the grid', () => {
-    expect(rulesOfTokenGroup(spec, 'color.text').map((r) => r.id)).toContain('contrast-text-on-bg');
+    expect(rulesOfTokenGroup(spec, 'color.onSurface').map((r) => r.id)).toContain('contrast-onSurface-on-bg');
     expect(rulesOfTokenGroup(spec, 'space').map((r) => r.id)).toContain('grid-4pt');
   });
 

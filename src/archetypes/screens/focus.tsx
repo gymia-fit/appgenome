@@ -31,7 +31,7 @@ export const HomeFocus = () => {
               return m.suggested ? (
                 <View key={id} style={{ alignItems: 'center', gap: theme.ui.space.stack }}>
                   {/* Halo rings: the one thing to do, framed, no extra words. */}
-                  <View style={{ width: orb.halo, height: orb.halo, borderRadius: orb.halo / 2, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: orb.halo, height: orb.halo, borderRadius: orb.halo / 2, backgroundColor: theme.colors.brandContainer, alignItems: 'center', justifyContent: 'center' }}>
                   <View style={{ width: orb.ring, height: orb.ring, borderRadius: orb.ring / 2, backgroundColor: theme.ui.accentRing, alignItems: 'center', justifyContent: 'center' }}>
                   <Pressable
                     accessibilityRole="button"
@@ -41,7 +41,7 @@ export const HomeFocus = () => {
                       width: orb.core,
                       height: orb.core,
                       borderRadius: orb.core / 2,
-                      backgroundColor: theme.colors.accent,
+                      backgroundColor: theme.colors.brand,
                       alignItems: 'center',
                       justifyContent: 'center',
                       ...(pressed ? pressedStyle(theme) : null),
@@ -49,8 +49,8 @@ export const HomeFocus = () => {
                       ...theme.lift('glow'),
                     })}
                   >
-                    <Icon name="session" size="xl" color={theme.colors.onAccent} />
-                    <Txt variant="headline" color={theme.colors.onAccent} style={{ textAlign: 'center', fontWeight: theme.ui.weight.heavy }}>{copy.start}</Txt>
+                    <Icon name="session" size="xl" color={theme.colors.onBrand} />
+                    <Txt variant="headline" color={theme.colors.onBrand} style={{ textAlign: 'center', fontWeight: theme.ui.weight.heavy }}>{copy.start}</Txt>
                   </Pressable>
                   </View>
                   </View>

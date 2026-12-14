@@ -52,7 +52,7 @@ export const StatTile = memo(({
   const inline = g.layout === 'inline' && width >= 2 * theme.ui.column.wide;
   const trend = g.trend ?? 'arrow';
   const good = delta === undefined || delta === 0 ? null : (delta > 0) === (better === 'up');
-  const deltaColor = good === null ? theme.colors.textMuted : good ? theme.colors.success : theme.colors.danger;
+  const deltaColor = good === null ? theme.colors.onSurfaceMuted : good ? theme.colors.success : theme.colors.danger;
   const number = (
     <Txt variant={statFits(theme, `${value}${unit ? ` ${unit}` : ''}`, width) ? 'stat' : 'title'} numberOfLines={1}>
       {value}
@@ -166,10 +166,10 @@ export const StepIndicator = ({ step, count }: { step: number; count: number }) 
   const marker = g.marker ?? 'stretch';
   const label = useStrings().step(step + 1, count);
   const { dot, track } = theme.ui;
-  const accent = theme.colors.accent;
-  const rest = theme.colors.surfaceAlt;
+  const accent = theme.colors.brand;
+  const rest = theme.colors.surfaceSunken;
   const caption = g.caption === 'count' ? (
-    <Txt variant="micro" color={theme.colors.textMuted} style={{ fontVariant: ['tabular-nums'] }}>{`${step + 1}/${count}`}</Txt>
+    <Txt variant="micro" color={theme.colors.onSurfaceMuted} style={{ fontVariant: ['tabular-nums'] }}>{`${step + 1}/${count}`}</Txt>
   ) : null;
   const sub = (on: boolean, width: number) => <View style={{ width, height: track.line, borderRadius: track.line / 2, backgroundColor: on ? accent : 'transparent' }} />;
 
@@ -265,8 +265,8 @@ export const WeekStrip = ({
     <View style={{ flexDirection: 'row', gap: theme.ui.space.tight }}>
       {days.map((d) => {
         const on = selected ? d.key === selected : !!d.today;
-        const bg = on && fill ? theme.colors.accent : 'transparent';
-        const fg = on && fill ? theme.colors.onAccent : theme.colors.text;
+        const bg = on && fill ? theme.colors.brand : 'transparent';
+        const fg = on && fill ? theme.colors.onBrand : theme.colors.onSurface;
         const content = (
           <View
             style={{
@@ -278,15 +278,15 @@ export const WeekStrip = ({
               borderRadius: theme.shape.chip,
               backgroundColor: bg,
               borderWidth: on && !fill ? theme.ui.track.line : 0,
-              borderColor: theme.colors.accent,
+              borderColor: theme.colors.brand,
             }}
           >
-            <Txt variant="micro" color={on && fill ? theme.colors.onAccent : theme.colors.textMuted}>{d.weekday}</Txt>
+            <Txt variant="micro" color={on && fill ? theme.colors.onBrand : theme.colors.onSurfaceMuted}>{d.weekday}</Txt>
             <Txt variant="headline" color={fg}>{d.day}</Txt>
             {counts ? (
-              <Txt variant="micro" color={on && fill ? theme.colors.onAccent : theme.colors.textMuted}>{d.count > 0 ? String(d.count) : ' '}</Txt>
+              <Txt variant="micro" color={on && fill ? theme.colors.onBrand : theme.colors.onSurfaceMuted}>{d.count > 0 ? String(d.count) : ' '}</Txt>
             ) : (
-              <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: d.count > 0 ? (on && fill ? theme.colors.onAccent : theme.colors.accent) : 'transparent' }} />
+              <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: d.count > 0 ? (on && fill ? theme.colors.onBrand : theme.colors.brand) : 'transparent' }} />
             )}
           </View>
         );
@@ -326,14 +326,14 @@ export const Timeline = ({ items }: { items: { key: string; time: string; title:
         <View key={it.key} style={{ flexDirection: 'row', gap: theme.ui.space.stack }}>
           {above ? null : <Txt variant="caption" numberOfLines={1} style={{ width: theme.ui.column.narrow, flexShrink: 0, alignSelf: 'flex-start', fontVariant: ['tabular-nums'] }}>{it.time}</Txt>}
           <View style={{ alignItems: 'center', width: marker }}>
-            <View style={{ width: marker, height: marker, borderRadius: marker / 2, marginTop: theme.ui.space.tight, backgroundColor: it.done ? theme.colors.accent : theme.colors.surface, borderWidth: theme.ui.track.line, borderColor: theme.colors.accent }} />
+            <View style={{ width: marker, height: marker, borderRadius: marker / 2, marginTop: theme.ui.space.tight, backgroundColor: it.done ? theme.colors.brand : theme.colors.surface, borderWidth: theme.ui.track.line, borderColor: theme.colors.brand }} />
             {i < items.length - 1 ? (
               dots ? (
                 <View style={{ flex: 1, justifyContent: 'space-evenly' }}>
-                  {[0, 1, 2].map((k) => <View key={k} style={{ width: theme.ui.track.line, height: theme.ui.track.line, borderRadius: theme.ui.track.line / 2, backgroundColor: theme.colors.border }} />)}
+                  {[0, 1, 2].map((k) => <View key={k} style={{ width: theme.ui.track.line, height: theme.ui.track.line, borderRadius: theme.ui.track.line / 2, backgroundColor: theme.colors.outline }} />)}
                 </View>
               ) : (
-                <View style={{ flex: 1, width: theme.ui.track.line, backgroundColor: theme.colors.border }} />
+                <View style={{ flex: 1, width: theme.ui.track.line, backgroundColor: theme.colors.outline }} />
               )
             ) : null}
           </View>
@@ -383,9 +383,9 @@ export const MonthGrid = ({ days, labels }: { days: { date: string; count: numbe
                     width: cell,
                     height: cell,
                     borderRadius: Math.min(theme.shape.chip, cell / 4),
-                    backgroundColor: d.future ? 'transparent' : d.count === 0 ? theme.colors.surfaceAlt : d.count === 1 ? theme.colors.accentSoft : theme.colors.accent,
+                    backgroundColor: d.future ? 'transparent' : d.count === 0 ? theme.colors.surfaceSunken : d.count === 1 ? theme.colors.brandContainer : theme.colors.brand,
                     borderWidth: d.count === 1 ? theme.ui.track.line : 0,
-                    borderColor: theme.colors.accent,
+                    borderColor: theme.colors.brand,
                   }}
                 />
               ))}

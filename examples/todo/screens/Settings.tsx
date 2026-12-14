@@ -28,7 +28,7 @@ export const SettingsScreen = () => {
 
       <Card>
         <Row>
-          <Icon name="image" size="md" color={theme.colors.accentText} />
+          <Icon name="image" size="md" color={theme.colors.brandText} />
           <View style={{ flex: 1, gap: theme.ui.space.hairline }}>
             <Txt variant="headline">{brand ? brand.name : 'No look yet'}</Txt>
             <Txt variant="caption">{brand ? brand.tagline ?? 'Your own look is on.' : 'The app is still plain grey.'}</Txt>

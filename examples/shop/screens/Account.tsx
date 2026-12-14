@@ -70,7 +70,7 @@ export const AccountScreen = () => {
           {shop.addresses.map((a, i) => (
             <ListRow
               key={a.id}
-              leading={<Icon name="parcel" color={theme.colors.accentText} />}
+              leading={<Icon name="parcel" color={theme.colors.brandText} />}
               title={a.id === 'home' ? 'Home' : a.id === 'work' ? 'Work' : a.name}
               // A row subtitle is one line: street and city fit; the full address is on the order.
               subtitle={`${a.street}, ${a.city}`}

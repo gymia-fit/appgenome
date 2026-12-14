@@ -110,37 +110,95 @@ export const shift = (hex: Hex, change: Partial<Oklch>): Hex => {
 
 export type Scheme = 'dark' | 'light';
 
+/**
+ * The colour roles (specVersion 2, docs/architecture/engine-layers.md L3).
+ * Named for what they are, never "primary/secondary": `brand` is the brand
+ * colour, `accent` the optional second one, neutrals carry the rest. Every
+ * `on*` role is the text or icon colour that reads on its partner.
+ */
 export type ColorTokens = {
   bg: Hex;
   surface: Hex;
-  surfaceAlt: Hex;
-  border: Hex;
-  text: Hex;
-  textMuted: Hex;
+  /** A layer above the surface (sheets, menus, cards on cards). */
+  surfaceRaised: Hex;
+  /** A layer below the surface (wells, inputs, quiet fills). */
+  surfaceSunken: Hex;
+  onSurface: Hex;
+  onSurfaceMuted: Hex;
+  /** Decorative edge: dividers, card borders. */
+  outline: Hex;
+  /** An edge that must be seen (input borders, outline buttons): 3:1 on the page and the surface. */
+  outlineStrong: Hex;
+  /** The focus ring: 3:1 on the page and the surface. */
+  focus: Hex;
+  /** Behind sheets and dialogs, drawn with opacity. */
+  scrim: Hex;
+  /** The brand colour as a fill (3:1 on the page): filled buttons, selection, graphics. */
+  brand: Hex;
+  onBrand: Hex;
+  /** A soft fill in the brand hue: tonal buttons, chips, selected rows. */
+  brandContainer: Hex;
+  onBrandContainer: Hex;
+  /** The brand colour as text or a small glyph: links, labels. 4.5:1 on the page, the surface and the container. */
+  brandText: Hex;
+  /** The second brand colour (the brand's own when there is none): 3:1 on the page, for graphics. */
   accent: Hex;
   onAccent: Hex;
-  accentSoft: Hex;
-  /** The accent when it is text or a small glyph: links, labels, badges on a soft tint. Reaches 4.5:1 everywhere it sits. */
-  accentText: Hex;
+  accentContainer: Hex;
+  onAccentContainer: Hex;
+  /** Status colours are read as text ("-3.4 kg"): they meet the text bar on the surface. */
   success: Hex;
+  onSuccess: Hex;
+  successContainer: Hex;
+  onSuccessContainer: Hex;
+  warning: Hex;
+  onWarning: Hex;
+  warningContainer: Hex;
+  onWarningContainer: Hex;
   danger: Hex;
-  /** The second brand colour (the primary's hue when the brand has none): 3:1 on the page, for graphics and the tonal family. */
-  secondary: Hex;
+  onDanger: Hex;
+  dangerContainer: Hex;
+  onDangerContainer: Hex;
 };
+
+/** Every role, in the order the spec lists them. */
+export const COLOR_ROLES = [
+  'bg', 'surface', 'surfaceRaised', 'surfaceSunken', 'onSurface', 'onSurfaceMuted', 'outline', 'outlineStrong', 'focus', 'scrim',
+  'brand', 'onBrand', 'brandContainer', 'onBrandContainer', 'brandText',
+  'accent', 'onAccent', 'accentContainer', 'onAccentContainer',
+  'success', 'onSuccess', 'successContainer', 'onSuccessContainer',
+  'warning', 'onWarning', 'warningContainer', 'onWarningContainer',
+  'danger', 'onDanger', 'dangerContainer', 'onDangerContainer',
+] as const satisfies readonly (keyof ColorTokens)[];
 
 /** Contrast targets the validator enforces (WCAG AA). */
 export const CONTRAST_RULES: ReadonlyArray<{ fg: keyof ColorTokens; bg: keyof ColorTokens; min: number }> = [
-  { fg: 'text', bg: 'bg', min: 4.5 },
-  { fg: 'text', bg: 'surface', min: 4.5 },
-  { fg: 'textMuted', bg: 'bg', min: 4.5 },
-  { fg: 'textMuted', bg: 'surface', min: 4.5 },
-  { fg: 'onAccent', bg: 'accent', min: 4.5 },
+  { fg: 'onSurface', bg: 'bg', min: 4.5 },
+  { fg: 'onSurface', bg: 'surface', min: 4.5 },
+  { fg: 'onSurfaceMuted', bg: 'bg', min: 4.5 },
+  { fg: 'onSurfaceMuted', bg: 'surface', min: 4.5 },
+  { fg: 'outlineStrong', bg: 'bg', min: 3 },
+  { fg: 'outlineStrong', bg: 'surface', min: 3 },
+  { fg: 'focus', bg: 'bg', min: 3 },
+  { fg: 'focus', bg: 'surface', min: 3 },
+  { fg: 'onBrand', bg: 'brand', min: 4.5 },
+  { fg: 'brand', bg: 'bg', min: 3 },
+  { fg: 'onBrandContainer', bg: 'brandContainer', min: 4.5 },
+  { fg: 'brandText', bg: 'bg', min: 4.5 },
+  { fg: 'brandText', bg: 'surface', min: 4.5 },
+  { fg: 'brandText', bg: 'brandContainer', min: 4.5 },
   { fg: 'accent', bg: 'bg', min: 3 },
-  { fg: 'accentText', bg: 'bg', min: 4.5 },
-  { fg: 'accentText', bg: 'surface', min: 4.5 },
-  { fg: 'accentText', bg: 'accentSoft', min: 4.5 },
+  { fg: 'onAccent', bg: 'accent', min: 4.5 },
+  { fg: 'onAccentContainer', bg: 'accentContainer', min: 4.5 },
   { fg: 'success', bg: 'surface', min: 4.5 },
+  { fg: 'onSuccess', bg: 'success', min: 4.5 },
+  { fg: 'onSuccessContainer', bg: 'successContainer', min: 4.5 },
+  { fg: 'warning', bg: 'surface', min: 4.5 },
+  { fg: 'onWarning', bg: 'warning', min: 4.5 },
+  { fg: 'onWarningContainer', bg: 'warningContainer', min: 4.5 },
   { fg: 'danger', bg: 'surface', min: 4.5 },
+  { fg: 'onDanger', bg: 'danger', min: 4.5 },
+  { fg: 'onDangerContainer', bg: 'dangerContainer', min: 4.5 },
 ];
 
 /** Moves `fg` until it reaches `min` against every background in `bgs` (all on the same side of mid-grey). */
@@ -276,8 +334,8 @@ const distinctFrom = (status: Hex, accent: Hex, bg: Hex, scheme: Scheme): Hex =>
 export type PaletteOptions = {
   /** How surfaces separate from the background; 'border' keeps the classic gap. */
   elevation?: 'border' | 'tone' | 'shadow';
-  /** A second brand colour: the tonal family (accentSoft) takes its hue. Absent = the primary's. */
-  secondary?: Hex;
+  /** A second brand colour (the accent roles). Absent = the brand's own. */
+  accent?: Hex;
   /** WCAG level: AA (text 4.5:1) or AAA (text 7:1). Absent = AA. */
   contrast?: 'AA' | 'AAA';
 };
@@ -315,40 +373,61 @@ export const derivePalette = (primary: Hex, scheme: Scheme, warmth = 0.3, option
   const bgL = scheme === 'dark' ? 0.16 : borderless ? 1 - TONE_STEP - 0.005 : 0.975;
   const bg = scheme === 'dark' ? neutral(bgL) : neutral(bgL, tint * 0.6);
   const surface = scheme === 'dark' ? neutral(borderless ? bgL + TONE_STEP + 0.015 : 0.215) : neutral(1, 0);
-  const surfaceAlt = scheme === 'dark' ? neutral(0.27) : neutral(0.94, tint * 0.8);
+  const surfaceSunken = scheme === 'dark' ? neutral(0.27) : neutral(0.94, tint * 0.8);
   // Decorative border = M3 outlineVariant / Radix step 6, a touch more chroma than the neutrals.
-  const border = scheme === 'dark' ? neutral(0.32, tint * 1.4) : neutral(0.88, tint * 1.4);
+  const outline = scheme === 'dark' ? neutral(0.32, tint * 1.4) : neutral(0.88, tint * 1.4);
 
-  // Dark themes: a saturated mid-tone accent vibrates on near-black, so lift it and cap chroma.
+  // Dark themes: a saturated mid-tone brand colour vibrates on near-black, so lift it and cap chroma.
   // (M3: primary tone 40 → 80 in dark, chroma 32 → 26 on phones, i.e. about −20%.)
-  const accentSeed = scheme === 'dark' ? oklchToHex({ l: Math.max(brand.l, 0.72), c: brand.c * 0.8, h: brand.h }) : primary;
-  const { accent, onAccent } = accentPair(ensureContrast(accentSeed, bg, 3), bg, neutral(0.18), scheme);
-  const accentHue = hexToOklch(accent).h;
+  const lift = (seed: Oklch): Hex => oklchToHex({ l: Math.max(seed.l, 0.72), c: seed.c * 0.8, h: seed.h });
+  const brandSeed = scheme === 'dark' ? lift(brand) : primary;
+  const { accent: brandFill, onAccent: onBrand } = accentPair(ensureContrast(brandSeed, bg, 3), bg, neutral(0.18), scheme);
+  const brandHue = hexToOklch(brandFill).h;
   const statusL = scheme === 'dark' ? 0.72 : 0.6;
-  // The second colour, lifted for dark pages like the accent, and at least 3:1 on the page (a graphic, not text).
-  const second = options.secondary ? hexToOklch(options.secondary) : null;
-  const secondarySeed = second && scheme === 'dark' ? oklchToHex({ l: Math.max(second.l, 0.72), c: second.c * 0.8, h: second.h }) : options.secondary;
-  const secondary = secondarySeed ? ensureContrast(secondarySeed, bg, 3) : accent;
-  // The tonal family (soft fills behind chips, selection, tonal buttons) takes the second colour's hue when there is one.
-  const accentSoft = second
-    ? oklchToHex({ l: scheme === 'dark' ? 0.3 : 0.93, c: Math.min(second.c, 0.08), h: second.h })
-    : shift(accent, { l: scheme === 'dark' ? 0.3 : 0.93, c: Math.min(brand.c, 0.08) });
+  // A container is a soft fill of a hue; its on-colour is a deep (light) or pale (dark) tone of the same hue.
+  const containerOf = (hue: number, chroma: number): { fill: Hex; on: Hex } => {
+    const fill = oklchToHex({ l: scheme === 'dark' ? 0.3 : 0.93, c: Math.min(chroma, 0.08), h: hue });
+    const on = ensureContrast(oklchToHex({ l: scheme === 'dark' ? 0.9 : 0.3, c: Math.min(chroma, 0.12), h: hue }), fill, T);
+    return { fill, on };
+  };
+  // Text or an icon on a fill: white or near-black, whichever reads better, then pushed to the bar.
+  const onFill = (fill: Hex): Hex => {
+    const ink = neutral(0.18);
+    const best = contrastRatio('#ffffff', fill) >= contrastRatio(ink, fill) ? '#ffffff' : ink;
+    return ensureContrast(best, fill, T);
+  };
+  const brandContainer = containerOf(brand.h, brand.c);
+  // The second colour, lifted for dark pages like the brand, and at least 3:1 on the page (a graphic, not text).
+  const second = options.accent ? hexToOklch(options.accent) : null;
+  const accent = second ? ensureContrast(scheme === 'dark' ? lift(second) : options.accent!, bg, 3) : brandFill;
+  const accentContainer = second ? containerOf(second.h, second.c) : brandContainer;
+  // Status colours are read as text ("-3.4 kg", "Delete account"), so they meet the text bar, not the 3:1 graphics bar.
+  // Text contrast first, then distinctFrom (which only moves toward more contrast) keeps them apart from the brand.
+  const status = (hue: number, chroma: number) => {
+    const color = distinctFrom(ensureContrastAll(oklchToHex({ l: statusL, c: chroma, h: hue }), [bg, surface], T), brandFill, bg, scheme);
+    const container = containerOf(hexToOklch(color).h, chroma);
+    return { color, on: onFill(color), container: container.fill, onContainer: container.on };
+  };
+  const success = status(separateHue(150, brandHue), 0.15);
+  const warning = status(separateHue(75, brandHue), 0.15);
+  const danger = status(errorHueFor(brandHue), 0.19);
 
   return {
     bg,
     surface,
-    surfaceAlt,
-    border,
+    // Light: cards are already white, so a raised layer is the surface (shadow does the lifting). Dark: lighter as it rises.
+    surfaceRaised: scheme === 'dark' ? neutral(hexToOklch(surface).l + TONE_STEP) : surface,
+    surfaceSunken,
     // Dark text is not pure white (M3 onSurface tone 90).
-    // Body text: WCAG 4.5:1 and APCA Lc 75; secondary: 4.5:1 and Lc 60 (on both page and card).
-    text: ensureApca(
+    // Body text: WCAG 4.5:1 and APCA Lc 75; muted: 4.5:1 and Lc 60 (on both page and card).
+    onSurface: ensureApca(
       options.contrast === 'AAA'
         ? ensureContrastAll(scheme === 'dark' ? neutral(0.93, tint * 0.4) : neutral(0.2), [surface, bg], T)
         : ensureContrast(scheme === 'dark' ? neutral(0.93, tint * 0.4) : neutral(0.2), surface, T),
       surface,
       lcBody,
     ),
-    textMuted: ensureApca(
+    onSurfaceMuted: ensureApca(
       ensureApca(
         ensureContrast(ensureContrast(scheme === 'dark' ? neutral(0.74) : neutral(0.48), bg, T), surface, T),
         surface,
@@ -357,14 +436,31 @@ export const derivePalette = (primary: Hex, scheme: Scheme, warmth = 0.3, option
       bg,
       lcMuted,
     ),
-    accent,
-    onAccent,
-    accentSoft,
-    accentText: ensureContrastAll(accent, [bg, surface, accentSoft], T),
-    // Status colours are read as text ("-3.4 kg", "Delete account"), so they meet the text bar, not the 3:1 graphics bar.
-    // Text contrast first, then distinctFrom (which only moves toward more contrast) keeps it apart from the accent.
-    success: distinctFrom(ensureContrastAll(oklchToHex({ l: statusL, c: 0.15, h: separateHue(150, accentHue) }), [bg, surface], T), accent, bg, scheme),
-    danger: distinctFrom(ensureContrastAll(oklchToHex({ l: statusL, c: 0.19, h: errorHueFor(accentHue) }), [bg, surface], T), accent, bg, scheme),
-    secondary,
+    outline,
+    // WCAG 1.4.11: an edge someone must see to use the control is a graphic, 3:1.
+    outlineStrong: ensureContrastAll(scheme === 'dark' ? neutral(0.5, tint * 1.4) : neutral(0.6, tint * 1.4), [bg, surface], 3),
+    focus: ensureContrastAll(brandFill, [bg, surface], 3),
+    scrim: neutral(0.12, tint * 0.5),
+    brand: brandFill,
+    onBrand,
+    brandContainer: brandContainer.fill,
+    onBrandContainer: brandContainer.on,
+    brandText: ensureContrastAll(brandFill, [bg, surface, brandContainer.fill], T),
+    accent: accent,
+    onAccent: onFill(accent),
+    accentContainer: accentContainer.fill,
+    onAccentContainer: accentContainer.on,
+    success: success.color,
+    onSuccess: success.on,
+    successContainer: success.container,
+    onSuccessContainer: success.onContainer,
+    warning: warning.color,
+    onWarning: warning.on,
+    warningContainer: warning.container,
+    onWarningContainer: warning.onContainer,
+    danger: danger.color,
+    onDanger: danger.on,
+    dangerContainer: danger.container,
+    onDangerContainer: danger.onContainer,
   };
 };

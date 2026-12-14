@@ -1013,7 +1013,7 @@ const brand = createBrand({
 
 const Accent = () => {
   const theme = useTheme(); // every token: colors, type, space, radius, motion…
-  return <Txt color={theme.colors.accentText}>Tokens are yours to read</Txt>;
+  return <Txt color={theme.colors.brandText}>Tokens are yours to read</Txt>;
 };
 
 export const App = () => (

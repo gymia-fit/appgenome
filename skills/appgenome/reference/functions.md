@@ -162,6 +162,12 @@ Source: `src/runtime/rules-context.ts`
 
 Source: `src/runtime/theme.tsx`
 
+## upgradeSpec (function)
+
+Brings a stored spec up to the current version. A current spec (or anything that is not a spec) comes back unchanged; validate it afterwards as usual. Version 1 -> 2 renames the colour roles and adds the new ones.
+
+Source: `src/engine/migrate.ts`
+
 ## buttonTreatment (function)
 
 The colours of one button, from the brand's colour roles. Every text colour is one the palette already holds to its contrast target on that background (engine/color.ts CONTRAST_RULES), so no treatment can fail contrast.

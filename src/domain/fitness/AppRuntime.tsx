@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { upgradeSpec } from '../../engine/migrate';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, View, type ImageSourcePropType } from 'react-native';
 import { platformOf, type DesignPlatform } from '../../engine/platform';
@@ -58,7 +59,7 @@ export const AppRuntime = ({
   /** The app's design rules (see AppgenomeProvider `rules`). */
   rules?: RuleConfig;
 }) => {
-  const spec = useMemo(() => specFor(given, platform), [given, platform]);
+  const spec = useMemo(() => specFor(upgradeSpec(given), platform), [given, platform]);
   const profile = spec.brand.profile;
   // Example apps show their own kind of gym's content; a real app passes its backend.
   const core = useMemo(() => createFitnessCore(backend ?? createMemoryBackend({ demo: demoFor(profile) })), [backend, profile]);

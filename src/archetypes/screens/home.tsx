@@ -43,7 +43,7 @@ const DashboardBlock = ({ id, m }: { id: string; m: HomeModel }) => {
         <Card>
           <Row>
             <IconTile icon="streak" />
-            <Txt variant="stat" color={theme.colors.accentText}>{m.streak}</Txt>
+            <Txt variant="stat" color={theme.colors.brandText}>{m.streak}</Txt>
             <Txt style={{ flex: 1 }}>{copy.streak(m.streak)}</Txt>
           </Row>
         </Card>
@@ -162,12 +162,12 @@ const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
               <View style={{ flex: 1, gap: theme.ui.space.tight }}>
                 <Txt variant="title">{m.suggested.title}</Txt>
                 <Row gap="inline">
-                  <Icon name="clock" size="sm" color={theme.colors.textMuted} />
+                  <Icon name="clock" size="sm" color={theme.colors.onSurfaceMuted} />
                   <Txt variant="caption">{m.suggested.minutes} min · {m.suggested.focus}</Txt>
                 </Row>
               </View>
-              <View accessibilityLabel={copy.start} style={{ width: theme.ui.fab, height: theme.ui.fab, borderRadius: theme.shape.button === theme.system.size.button / 2 ? theme.ui.fab / 2 : theme.shape.button, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="session" size="lg" color={theme.colors.onAccent} />
+              <View accessibilityLabel={copy.start} style={{ width: theme.ui.fab, height: theme.ui.fab, borderRadius: theme.shape.button === theme.system.size.button / 2 ? theme.ui.fab / 2 : theme.shape.button, backgroundColor: theme.colors.brand, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="session" size="lg" color={theme.colors.onBrand} />
               </View>
             </Row>
           </Card>
@@ -181,7 +181,7 @@ const SanctuaryBlock = ({ id, m }: { id: string; m: HomeModel }) => {
               <View
                 key={i}
                 accessibilityLabel={count > 0 ? 'practised' : 'rest day'}
-                style={{ width: theme.ui.icon.xs, height: theme.ui.icon.xs, borderRadius: theme.ui.icon.xs / 2, backgroundColor: count > 0 ? theme.colors.accent : theme.colors.border }}
+                style={{ width: theme.ui.icon.xs, height: theme.ui.icon.xs, borderRadius: theme.ui.icon.xs / 2, backgroundColor: count > 0 ? theme.colors.brand : theme.colors.outline }}
               />
             ))}
             <Txt muted style={{ marginLeft: theme.ui.space.inline }}>{m.weekCount >= m.goalPerWeek ? `${m.weekCount} this week · goal met` : `${m.weekCount} of ${m.goalPerWeek}`}</Txt>

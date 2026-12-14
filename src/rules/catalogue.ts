@@ -225,7 +225,7 @@ export const RUNTIME_RULES = {
     category: 'colour',
     title: 'Text below WCAG AA contrast',
     why: 'Low-contrast text is hard to read in sunlight and for people with low vision.',
-    fix: 'Use a theme text colour on its own surface (text / textMuted on bg or surface, onAccent on accent).',
+    fix: 'Use a theme text colour on its own surface (onSurface / onSurfaceMuted on bg or surface, onBrand on brand).',
     source: `${WCAG}/contrast-minimum.html`,
     severity: 'error',
     protected: true,

@@ -30,15 +30,16 @@ describe('emphasis and tone', () => {
     expect(mediumStyleFor('ios')).toBe('fill');
     expect(mediumStyleFor('android')).toBe('fill');
     expect(mediumStyleFor('web')).toBe('outline');
-    expect(buttonTreatment(colors, strong, 'ios', 'medium', 'brand')).toEqual({ background: colors.accentSoft, foreground: colors.accentText, border: null });
-    expect(buttonTreatment(colors, strong, 'web', 'medium', 'brand')).toEqual({ background: 'transparent', foreground: colors.accentText, border: colors.accentText });
+    expect(buttonTreatment(colors, strong, 'ios', 'medium', 'brand')).toEqual({ background: colors.brandContainer, foreground: colors.onBrandContainer, border: null });
+    expect(buttonTreatment(colors, strong, 'android', 'medium', 'danger')).toEqual({ background: colors.dangerContainer, foreground: colors.onDangerContainer, border: null });
+    expect(buttonTreatment(colors, strong, 'web', 'medium', 'brand')).toEqual({ background: 'transparent', foreground: colors.brandText, border: colors.brandText });
     expect(buttonTreatment(colors, strong, 'web', 'medium', 'neutral').border).toBe(strong);
   });
 
   it('high is filled and low is plain on every platform', () => {
     for (const platform of ['ios', 'android', 'web'] as const) {
-      expect(buttonTreatment(colors, strong, platform, 'high', 'brand')).toEqual({ background: colors.accent, foreground: colors.onAccent, border: null });
-      expect(buttonTreatment(colors, strong, platform, 'low', 'brand')).toEqual({ background: 'transparent', foreground: colors.accentText, border: null });
+      expect(buttonTreatment(colors, strong, platform, 'high', 'brand')).toEqual({ background: colors.brand, foreground: colors.onBrand, border: null });
+      expect(buttonTreatment(colors, strong, platform, 'low', 'brand')).toEqual({ background: 'transparent', foreground: colors.brandText, border: null });
     }
   });
 

@@ -217,7 +217,7 @@ describe('small props', () => {
     const save = labelled('Save')!;
     expect(save.getAttribute('aria-pressed')).toBe('true');
     // On: the heart is filled.
-    expect(save.querySelector('svg')?.getAttribute('fill')).toBe(theme!.colors.accentText);
+    expect(save.querySelector('svg')?.getAttribute('fill')).toBe(theme!.colors.brandText);
     // A plain icon button is not a toggle.
     expect(labelled('Share')?.hasAttribute('aria-pressed')).toBe(false);
     root.unmount();
@@ -394,7 +394,7 @@ describe('ink on filled surfaces', () => {
         </Card>
       </AppgenomeProvider>,
     );
-    const on = brand.tokens.colors.onAccent.toLowerCase();
+    const on = brand.tokens.colors.onBrand.toLowerCase();
     const toHex = (c: string) => {
       const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c);
       return m ? `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}` : c.toLowerCase();

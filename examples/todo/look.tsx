@@ -12,16 +12,16 @@ import type { ListColor, ListIcon, Priority } from './model';
 /** A list colour role, as this brand paints it. */
 export const listColor = (theme: Theme, c: ListColor): string =>
   ({
-    accent: theme.colors.accentText,
+    accent: theme.colors.brandText,
     series1: theme.series[1],
     series2: theme.series[2],
     success: theme.colors.success,
     danger: theme.colors.danger,
-    muted: theme.colors.textMuted,
+    muted: theme.colors.onSurfaceMuted,
   })[c];
 
 export const priorityColor = (theme: Theme, p: Priority): string =>
-  p === 'high' ? theme.colors.danger : p === 'medium' ? theme.colors.accentText : theme.colors.textMuted;
+  p === 'high' ? theme.colors.danger : p === 'medium' ? theme.colors.brandText : theme.colors.onSurfaceMuted;
 
 /**
  * Sizes the tokens do not name. Each is built from the nearest token, so it
@@ -61,7 +61,7 @@ export const ListTile = ({ icon, color }: { icon: ListIcon; color: ListColor }) 
         width: theme.ui.leading,
         height: theme.ui.leading,
         borderRadius: theme.shape.tile,
-        backgroundColor: theme.colors.surfaceAlt,
+        backgroundColor: theme.colors.surfaceSunken,
         alignItems: 'center',
         justifyContent: 'center',
       }}

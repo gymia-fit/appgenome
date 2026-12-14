@@ -25,7 +25,7 @@ export const LogoMark = ({ size, mark: given, recipe, primary, second }: {
   const { spec } = useApp();
   const id = `m${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const mark = useMemo(() => given ?? logoFor(spec.fingerprint, spec.brand.vector, recipe), [given, spec.fingerprint, spec.brand.vector, recipe]);
-  const tones = useMemo(() => logoTones(primary ?? theme.colors.accent, second ?? (theme.colors.secondary !== theme.colors.accent ? theme.colors.secondary : undefined)), [primary, second, theme.colors.accent, theme.colors.secondary]);
+  const tones = useMemo(() => logoTones(primary ?? theme.colors.brand, second ?? (theme.colors.accent !== theme.colors.brand ? theme.colors.accent : undefined)), [primary, second, theme.colors.brand, theme.colors.accent]);
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${LOGO_GRID} ${LOGO_GRID}`}>
       <Defs>

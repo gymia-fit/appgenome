@@ -132,7 +132,7 @@ Fix: Remove allowFontScaling={false}; give the box room (or maxFontSizeMultiplie
 
 Text below WCAG AA contrast. Low-contrast text is hard to read in sunlight and for people with low vision.
 
-Fix: Use a theme text colour on its own surface (text / textMuted on bg or surface, onAccent on accent).
+Fix: Use a theme text colour on its own surface (onSurface / onSurfaceMuted on bg or surface, onBrand on brand).
 
 ## crowded-bar (warn)
 

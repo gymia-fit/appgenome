@@ -131,7 +131,7 @@ export const WelcomeSteps = () => {
         <Button label={last ? 'Start training' : 'Continue'} {...act('continue')} onPress={() => (last ? done() : setStep(step + 1))} />
         {step > 0 ? (
           <Tap label="Back" onPress={() => setStep(step - 1)} style={{ alignSelf: 'center' }}>
-            <Txt variant="headline" color={theme.colors.accentText}>Back</Txt>
+            <Txt variant="headline" color={theme.colors.brandText}>Back</Txt>
           </Tap>
         ) : null}
       </View>

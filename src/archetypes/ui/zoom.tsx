@@ -213,7 +213,7 @@ export const ZoomView = ({
         }}
         {...web}
         style={[
-          { height: frameH, overflow: 'hidden', borderRadius: theme.shape.surface, borderWidth: theme.system.border.width, borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
+          { height: frameH, overflow: 'hidden', borderRadius: theme.shape.surface, borderWidth: theme.system.border.width, borderColor: theme.colors.outline, backgroundColor: theme.colors.surface },
           Platform.OS === 'web' ? ({ touchAction } as object) : null,
         ]}
       >

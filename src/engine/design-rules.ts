@@ -325,11 +325,11 @@ const uiTokens = (
     dot: 8,
     sheetHandle: { width: 36, height: 4 },
     orb: { core, ring: core + 2 * stack, halo: core + 2 * (stack + gutter) },
-    accentRing: withAlpha(colors.accent, 0.2),
+    accentRing: withAlpha(colors.brand, 0.2),
     heroAspect: { wide: 4 / 3, tall: 8 / 7 },
     chart: { sm: leading + 8, md: leading * 2 + 16 },
     elevation: [lift(0), lift(1), lift(2), lift(3)],
-    glow: { color: colors.accent, opacity: intent.elevation === 'border' ? 0 : 0.35, radius: 16, offsetY: 6, android: 6 },
+    glow: { color: colors.brand, opacity: intent.elevation === 'border' ? 0 : 0.35, radius: 16, offsetY: 6, android: 6 },
     media: { onMedia, onMediaMuted: withAlpha(onMedia, 0.85), chip: withAlpha(onMedia, 0.16), scrim: shadowColor, scrimStrength: 0.75, codeBg: CODE_BG, codeFg: CODE_FG },
     overlay: withAlpha(shadowColor, overlayAlpha),
     overlayAlpha,
@@ -383,7 +383,7 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: Ty
   const chip = Math.max(32, onGrid(small * 2.25 + GRID / 2));
   const inset = space[intent.density === 'compact' ? 4 : 5]!;
 
-  const strong = ensureContrast(colors.border, colors.surface, 3);
+  const strong = ensureContrast(colors.outline, colors.surface, 3);
   // Headlines are sized from the face's measured width, so a wide face gets a smaller
   // display size instead of wrapping (a 24-character greeting fits 2 lines at 320 pt).
   const face = fit ? findFace(fit.face) : undefined;
@@ -404,7 +404,7 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: Ty
     },
     border: {
       width: intent.elevation === 'border' ? 1 : 0,
-      subtle: colors.border,
+      subtle: colors.outline,
       strong,
     },
     type: {
@@ -489,7 +489,7 @@ export const RULES: readonly DesignRule[] = [
     source: 'https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html',
     check: (s) => {
       const min = textContrastFor(s.intent.contrast);
-      const pairs = (['text', 'textMuted', 'accentText'] as const).flatMap((fg) => (['bg', 'surface'] as const).map((bg) => ({ fg, bg, ratio: contrastRatio(s.colors[fg], s.colors[bg]) })));
+      const pairs = (['onSurface', 'onSurfaceMuted', 'brandText'] as const).flatMap((fg) => (['bg', 'surface'] as const).map((bg) => ({ fg, bg, ratio: contrastRatio(s.colors[fg], s.colors[bg]) })));
       const low = pairs.filter((p) => p.ratio < min - 0.01);
       return low.length === 0 ? null : low.map((p) => `${p.fg} on ${p.bg} ${p.ratio.toFixed(2)}:1`).join(', ');
     },
@@ -552,7 +552,7 @@ export const RULES: readonly DesignRule[] = [
     source: 'https://m3.material.io/styles/color/roles',
     check: (s, scheme) => {
       if (scheme !== 'dark') return null;
-      return s.colors.bg.toLowerCase() !== '#000000' && s.colors.text.toLowerCase() !== '#ffffff' ? null : 'pure black or pure white in a dark theme';
+      return s.colors.bg.toLowerCase() !== '#000000' && s.colors.onSurface.toLowerCase() !== '#ffffff' ? null : 'pure black or pure white in a dark theme';
     },
   },
   {
@@ -560,8 +560,8 @@ export const RULES: readonly DesignRule[] = [
     title: 'Danger and success are visibly different from the brand accent',
     source: 'https://github.com/material-foundation/material-color-utilities/blob/main/typescript/dynamiccolor/dynamic_scheme.ts',
     check: (s) => {
-      const d = oklabDistance(s.colors.accent, s.colors.danger);
-      const g = oklabDistance(s.colors.accent, s.colors.success);
+      const d = oklabDistance(s.colors.brand, s.colors.danger);
+      const g = oklabDistance(s.colors.brand, s.colors.success);
       return Math.min(d, g) >= MIN_STATUS_DISTANCE - 0.005 ? null : `a status colour is only ${Math.min(d, g).toFixed(3)} (OKLab) from the accent`;
     },
   },
@@ -571,8 +571,8 @@ export const RULES: readonly DesignRule[] = [
     source: 'https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell.html',
     level: 'warn',
     check: (s) => {
-      const body = Math.abs(apcaContrast(s.colors.text, s.colors.surface));
-      const muted = Math.abs(apcaContrast(s.colors.textMuted, s.colors.surface));
+      const body = Math.abs(apcaContrast(s.colors.onSurface, s.colors.surface));
+      const muted = Math.abs(apcaContrast(s.colors.onSurfaceMuted, s.colors.surface));
       return body >= 75 && muted >= 60 ? null : `text Lc ${body.toFixed(0)}, muted Lc ${muted.toFixed(0)}`;
     },
   },
