@@ -330,5 +330,18 @@ may repeat per section).
    every issued spec stays byte-identical; `tests/layers.test.ts` checks that a
    brand change leaves L1-L2 alone, a domain change leaves L3 alone, and a
    platform change leaves L1-L3 alone.
-5. **Domain object model + generated sitemap** (L1).
+5. **Domain object model + generated sitemap** (L1). *Done:*
+   `src/engine/model.ts`. A `DomainModel` lists objects (fields, `belongsTo`)
+   and tasks (verb browse / view / create / run / manage, frequency,
+   importance). `sitemapOf` designs the pages: home; a section per browsed
+   object; an item under its collection or the item it belongs to; create
+   flows from the collection, run flows from the item; settings under the
+   account. Priority comes from frequency + importance (daily + critical =
+   10). The primary action is the most important daily flow, and every core
+   task gets a tap budget from home. `catalogFromModel` turns it into a catalog
+   (a plain layout per page until the domain draws its own, linking its
+   children, and home linking any journey the hierarchy leaves over budget).
+   `defineDomain({ model })` checks the catalog holds every page, and
+   `checkGeneratedSitemap` runs the sitemap rules on the engine's own output.
+   Later: fitness and the example apps written as models.
 6. **Marketing surface.**

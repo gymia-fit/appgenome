@@ -64,6 +64,24 @@ Kinds of business a domain's catalog has patterns for.
 
 Source: `src/engine/domain.ts`
 
+## catalogFromModel (function)
+
+A catalog whose structure the engine designed from the model. The domain brings what it draws (screen layouts, navigation models, fonts, tones); a page with no layout of its own gets a plain one, so every generated page can be drawn and checked from day one.
+
+Source: `src/engine/model.ts`
+
+## sitemapOf (function)
+
+The engine's sitemap for a model. Home is always there. A browsed object is a top-level section; one item opens under its collection (or under the item it belongs to); create and run tasks are flows under where they start; manage tasks are pages under the account. Priorities come from the tasks, the primary action is the most important daily flow, and every core task gets a journey with a tap budget (engine/plan.ts checks it on each app).
+
+Source: `src/engine/model.ts`
+
+## taskPriority (function)
+
+daily + critical = 10, rare + occasional = 3: the same 0..10 scale as a hand-written page's priority.
+
+Source: `src/engine/model.ts`
+
 ## vec (function)
 
 Builds a vector from a partial one; missing dimensions stay neutral.
