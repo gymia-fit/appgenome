@@ -26,6 +26,7 @@ export { RuleScope } from './runtime/rule-scope';
 export { useRules } from './runtime/rules-context';
 export { useTheme, type Theme } from './runtime/theme';
 export type { AppSpec } from './engine/spec';
+export { upgradeSpec, V1_COLOR_RENAMES } from './engine/migrate';
 
 // Atoms
 export { Bars, Button, Card, Chip, Divider, Grid, List, Page, ProgressLine, Row, Tap, Txt } from './archetypes/ui/primitives';

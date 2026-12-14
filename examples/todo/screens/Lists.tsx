@@ -80,7 +80,7 @@ const Swatch = ({ label, on, onPress, children }: { label: string; on: boolean; 
           height: theme.ui.hit,
           borderRadius: theme.shape.tile,
           borderWidth: on ? theme.ui.track.line : 0,
-          borderColor: theme.colors.accent,
+          borderColor: theme.colors.brand,
           alignItems: 'center',
           justifyContent: 'center',
         }}

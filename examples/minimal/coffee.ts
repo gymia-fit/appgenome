@@ -18,7 +18,7 @@ import { coffee } from './catalog';
 const summary = (spec: AppSpec) =>
   [
     `${spec.brand.name}`,
-    `  ${spec.brand.scheme} · ${spec.tokens.font} font · ${spec.copy.tone} tone · accent ${spec.tokens.colors.accent}`,
+    `  ${spec.brand.scheme} · ${spec.tokens.font} font · ${spec.copy.tone} tone · accent ${spec.tokens.colors.brand}`,
     `  nav ${spec.navigation.archetype}: ${spec.navigation.destinations.join(' / ')}${spec.navigation.primaryAction ? `  [+ ${spec.navigation.primaryAction}]` : ''}`,
     `  menu ${spec.screens.menu?.archetype} [${spec.screens.menu?.blocks.join(', ')}]`,
   ].join('\n');

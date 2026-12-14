@@ -45,8 +45,8 @@ export const Brandmark = ({ name: given }: { name?: string }) => {
       <Image source={logo} style={{ width: size, height: size, borderRadius: radius }} accessibilityLabel={`${name} logo`} />
     ) : theme.genes['top-bar']?.brand === 'name' ? null : (
       // The name is read right after it, so the monogram is decoration only.
-      <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: radius, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-        <Txt variant="headline" color={theme.colors.onAccent} style={face}>{name.trim().charAt(0).toUpperCase()}</Txt>
+      <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: radius, backgroundColor: theme.colors.brand, alignItems: 'center', justifyContent: 'center' }}>
+        <Txt variant="headline" color={theme.colors.onBrand} style={face}>{name.trim().charAt(0).toUpperCase()}</Txt>
       </View>
     );
   return (
@@ -91,8 +91,8 @@ export const BackButton = ({ label: given, onPress }: { /** Defaults to the libr
       hitSlop={theme.ui.space.inline}
       style={[feedback.style, { minHeight: theme.system.size.touch, minWidth: theme.system.size.touch, flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.hairline, paddingRight: iconOnly ? 0 : theme.ui.space.stack }]}
     >
-      <Icon name="back" size="lg" color={iconOnly ? theme.colors.text : theme.colors.accentText} />
-      {iconOnly ? null : <Txt variant="headline" color={theme.colors.accentText}>{label}</Txt>}
+      <Icon name="back" size="lg" color={iconOnly ? theme.colors.onSurface : theme.colors.brandText} />
+      {iconOnly ? null : <Txt variant="headline" color={theme.colors.brandText}>{label}</Txt>}
     </Pressable>
   );
 };
@@ -193,7 +193,7 @@ export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactN
     >
       {indicator === 'topline' ? (
         // On the bar's top edge, over the hairline: the tab is lit from above.
-        <View style={{ position: 'absolute', top: -theme.ui.space.tight, width: ind.width, height: line, backgroundColor: it.active ? theme.colors.accent : 'transparent' }} />
+        <View style={{ position: 'absolute', top: -theme.ui.space.tight, width: ind.width, height: line, backgroundColor: it.active ? theme.colors.brand : 'transparent' }} />
       ) : null}
       <View
         style={{
@@ -202,19 +202,20 @@ export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactN
           borderRadius: pill,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: it.active && indicator === 'pill' ? theme.colors.accentSoft : 'transparent',
+          // The selected tab's pill is a selection, not an action: the accent container (Material 3 navigation indicator).
+          backgroundColor: it.active && indicator === 'pill' ? theme.colors.accentContainer : 'transparent',
           borderBottomWidth: indicator === 'underline' ? line : 0,
-          borderColor: it.active ? theme.colors.accent : 'transparent',
+          borderColor: it.active ? theme.colors.brand : 'transparent',
         }}
       >
         {it.active && indicator === 'solid' ? (
-          <View style={{ position: 'absolute', width: ind.height, height: ind.height, borderRadius: ind.height / 2, backgroundColor: theme.colors.accent }} />
+          <View style={{ position: 'absolute', width: ind.height, height: ind.height, borderRadius: ind.height / 2, backgroundColor: theme.colors.brand }} />
         ) : null}
         <Icon
           name={it.icon}
           size="lg"
-          color={it.active ? (indicator === 'solid' ? theme.colors.onAccent : theme.colors.accentText) : theme.colors.textMuted}
-          fill={it.active && filledIcon ? (tint ? theme.colors.accentText : theme.colors.accentSoft) : undefined}
+          color={it.active ? (indicator === 'solid' ? theme.colors.onBrand : indicator === 'pill' ? theme.colors.onAccentContainer : theme.colors.brandText) : theme.colors.onSurfaceMuted}
+          fill={it.active && filledIcon ? (tint ? theme.colors.brandText : indicator === 'pill' ? theme.colors.accentContainer : theme.colors.brandContainer) : undefined}
         />
         {it.badge === undefined || it.badge === '' ? null : (
           // On the icon's top corner, half over it; the tab's name already says it, so it is hidden from screen readers.
@@ -228,9 +229,9 @@ export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactN
           </View>
         )}
       </View>
-      {indicator === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: it.active ? theme.colors.accent : 'transparent' }} /> : null}
+      {indicator === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: it.active ? theme.colors.brand : 'transparent' }} /> : null}
       {labels === 'always' || it.active ? (
-        <Txt variant="micro" numberOfLines={1} style={{ fontWeight: it.active ? theme.ui.weight.bold : theme.ui.weight.medium, color: it.active ? (tint ? theme.colors.accentText : theme.colors.text) : theme.colors.textMuted }}>{it.label}</Txt>
+        <Txt variant="micro" numberOfLines={1} style={{ fontWeight: it.active ? theme.ui.weight.bold : theme.ui.weight.medium, color: it.active ? (tint ? theme.colors.brandText : theme.colors.onSurface) : theme.colors.onSurfaceMuted }}>{it.label}</Txt>
       ) : null}
     </Pressable>
   );
@@ -239,7 +240,7 @@ export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactN
     <View
       // The web marks the tab bar (data-kind) so the design check can count its tabs (rule tab-count).
       {...TAB_BAR_DATA}
-      style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border, paddingHorizontal: theme.ui.space.tight, paddingBottom: theme.ui.space.inline, paddingTop: theme.ui.space.tight }}>
+      style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.outline, paddingHorizontal: theme.ui.space.tight, paddingBottom: theme.ui.space.inline, paddingTop: theme.ui.space.tight }}>
       {items.slice(0, half).map(tab)}
       {center}
       {items.slice(half).map(tab)}

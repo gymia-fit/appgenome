@@ -31,23 +31,23 @@ export const SideNav = ({ groups, value, onChange, label }: { groups: readonly S
         gap: sp.gutter,
         paddingRight: sp.stack,
         borderRightWidth: g.rail === 'line' ? StyleSheet.hairlineWidth : 0,
-        borderRightColor: theme.colors.border,
+        borderRightColor: theme.colors.outline,
       }}
     >
       {groups.map((group) => (
         <View key={group.title} style={{ gap: sp.tight }}>
           <View style={{ paddingHorizontal: filled || indicator === 'bar' ? sp.stack : 0, paddingBottom: sp.tight }}>
             {header === 'caps' ? (
-              <Txt variant="micro" color={theme.colors.accentText} style={{ textTransform: 'uppercase', fontWeight: theme.ui.weight.bold }}>{group.title}</Txt>
+              <Txt variant="micro" color={theme.colors.brandText} style={{ textTransform: 'uppercase', fontWeight: theme.ui.weight.bold }}>{group.title}</Txt>
             ) : header === 'title' ? (
               <Txt variant="headline">{group.title}</Txt>
             ) : (
-              <Txt variant="caption" color={theme.colors.textMuted}>{group.title}</Txt>
+              <Txt variant="caption" color={theme.colors.onSurfaceMuted}>{group.title}</Txt>
             )}
           </View>
           {group.items.map((it) => {
             const on = it.id === value;
-            const ink = on ? (indicator === 'pill' ? theme.colors.onAccent : indicator === 'bold' ? theme.colors.text : theme.colors.accentText) : theme.colors.textMuted;
+            const ink = on ? (indicator === 'pill' ? theme.colors.onBrand : indicator === 'bold' ? theme.colors.onSurface : theme.colors.brandText) : theme.colors.onSurfaceMuted;
             return (
               <Pressy key={it.id} onPress={() => onChange(it.id)} accessibilityRole="link" accessibilityLabel={it.label} accessibilityState={{ selected: on }}>
                 <Selectable on={on}>
@@ -59,17 +59,17 @@ export const SideNav = ({ groups, value, onChange, label }: { groups: readonly S
                       gap: sp.inline,
                       paddingHorizontal: filled || indicator === 'bar' ? sp.stack : 0,
                       borderRadius: filled ? theme.shape.chip : 0,
-                      backgroundColor: on ? (indicator === 'pill' ? theme.colors.accent : indicator === 'tonal' ? theme.colors.accentSoft : 'transparent') : 'transparent',
+                      backgroundColor: on ? (indicator === 'pill' ? theme.colors.brand : indicator === 'tonal' ? theme.colors.brandContainer : 'transparent') : 'transparent',
                       borderLeftWidth: indicator === 'bar' ? line : 0,
-                      borderLeftColor: on ? theme.colors.accent : theme.colors.border,
+                      borderLeftColor: on ? theme.colors.brand : theme.colors.outline,
                     }}
                   >
                     {indicator === 'dot' ? (
-                      <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: on ? theme.colors.accent : 'transparent' }} />
+                      <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: on ? theme.colors.brand : 'transparent' }} />
                     ) : null}
                     <View style={{ gap: sp.hairline }}>
                       <Txt variant="body" color={ink} style={{ fontWeight: on ? theme.ui.weight.bold : theme.ui.weight.medium }}>{it.label}</Txt>
-                      {indicator === 'sub' ? <View style={{ width: theme.ui.icon.lg, height: line, borderRadius: line / 2, backgroundColor: on ? theme.colors.accent : 'transparent' }} /> : null}
+                      {indicator === 'sub' ? <View style={{ width: theme.ui.icon.lg, height: line, borderRadius: line / 2, backgroundColor: on ? theme.colors.brand : 'transparent' }} /> : null}
                     </View>
                   </View>
                 </Selectable>

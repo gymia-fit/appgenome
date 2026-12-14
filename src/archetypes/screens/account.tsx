@@ -29,8 +29,8 @@ export const ShopGrid = () => {
           return (
             <Card key={p.id} style={{ width: '48%', flexGrow: 1 }}>
               {/* No product photos in the catalogue: the kind's icon on the brand tint, not a grey box with a word. */}
-              <View accessibilityLabel={p.tag} style={{ height: theme.system.size.row2, borderRadius: theme.shape.surface, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name={namedIcon(`product-${p.tag}`)} size="xl" color={theme.colors.accentText} />
+              <View accessibilityLabel={p.tag} style={{ height: theme.system.size.row2, borderRadius: theme.shape.surface, backgroundColor: theme.colors.brandContainer, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name={namedIcon(`product-${p.tag}`)} size="xl" color={theme.colors.brandText} />
               </View>
               <Txt numberOfLines={2}>{p.name}</Txt>
               <Row style={{ justifyContent: 'space-between' }}>
@@ -43,7 +43,7 @@ export const ShopGrid = () => {
                   ) : null}
                   {qty > 0 ? <Txt>{qty}</Txt> : null}
                   <Tap label={`Add ${p.name}`} onPress={() => m.add(p.id)}>
-                    <Txt variant="title" color={theme.colors.accentText}>+</Txt>
+                    <Txt variant="title" color={theme.colors.brandText}>+</Txt>
                   </Tap>
                 </Row>
               </Row>

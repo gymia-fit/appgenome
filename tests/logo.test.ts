@@ -63,7 +63,7 @@ describe('logoSecond', () => {
       const c = shuffleLibrary(seed).tokens.colors;
       const second = logoSecond(c);
       expect(contrastRatio(second, c.bg)).toBeGreaterThanOrEqual(3);
-      const drawn = logoTones(c.accent, c.secondary !== c.accent ? c.secondary : undefined).second;
+      const drawn = logoTones(c.brand, c.accent !== c.brand ? c.accent : undefined).second;
       if (contrastRatio(drawn, c.bg) >= 3) expect(second).toBe(drawn);
     }
   });

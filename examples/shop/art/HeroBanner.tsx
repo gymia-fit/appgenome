@@ -17,7 +17,7 @@ export const HeroBanner = ({ eyebrow, title, body, products, cta, onPress }: { e
   const [width, setWidth] = useState(0);
   const picks = products.map(productById).filter((p): p is Product => !!p);
   const [a, b, c] = picks;
-  const { accentSoft, surface, accent, text } = theme.colors;
+  const { brandContainer, surface, brand, onSurface } = theme.colors;
   return (
     <View
       // The design check counts it as a hero block (rule stacked-banners).
@@ -26,24 +26,24 @@ export const HeroBanner = ({ eyebrow, title, body, products, cta, onPress }: { e
       style={{
         borderRadius: theme.shape.surface,
         overflow: 'hidden',
-        backgroundColor: accentSoft,
+        backgroundColor: brandContainer,
         minHeight: width > 0 ? width / theme.ui.heroAspect.wide : undefined,
         flexDirection: 'row',
       }}
     >
       <View style={{ flex: 1, padding: theme.ui.space.inset, gap: theme.ui.space.inline, justifyContent: 'center' }}>
-        <Txt variant="label" color={theme.colors.accentText}>{eyebrow}</Txt>
+        <Txt variant="label" color={theme.colors.brandText}>{eyebrow}</Txt>
         <Txt variant="title">{title}</Txt>
-        <Txt variant="caption" color={theme.colors.text}>{body}</Txt>
+        <Txt variant="caption" color={theme.colors.onSurface}>{body}</Txt>
         <Button label={cta} onPress={onPress} style={{ alignSelf: 'flex-start', marginTop: theme.ui.space.tight }} />
       </View>
       <View accessible accessibilityRole="image" accessibilityLabel={picks.map((p) => p.name).join(', ')} style={{ width: '42%', alignSelf: 'stretch' }}>
         {/* Only the stage part of the drawing, fitted to its column: nothing reaches into the text. */}
         <Svg width="100%" height="100%" viewBox="170 0 190 200" preserveAspectRatio="xMidYMax meet">
           <Path d="M214 200 L214 92 Q214 18 284 18 Q354 18 354 92 L354 200 Z" fill={surface} />
-          <Circle cx={196} cy={40} r={14} fill={accent} opacity={0.35} />
-          <Circle cx={344} cy={176} r={30} fill={accent} opacity={0.18} />
-          <Ellipse cx={278} cy={186} rx={92} ry={8} fill={text} opacity={0.1} />
+          <Circle cx={196} cy={40} r={14} fill={brand} opacity={0.35} />
+          <Circle cx={344} cy={176} r={30} fill={brand} opacity={0.18} />
+          <Ellipse cx={278} cy={186} rx={92} ry={8} fill={onSurface} opacity={0.1} />
           {a ? (
             <G transform="translate(206 8) scale(0.8)">
               <ArtObject kind={a.kind} colour={a.colours[0]!} seed={hashOf(a.id)} />

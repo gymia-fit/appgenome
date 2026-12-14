@@ -292,7 +292,7 @@ export const Icon = memo(
     return (
       <Glyph
         size={s}
-        color={color ?? ink?.text ?? theme.colors.text}
+        color={color ?? ink?.text ?? theme.colors.onSurface}
         fill={fill ?? 'none'}
         strokeWidth={strokeWidth ?? (iconStrokeOf(theme.system.iconStroke, style?.weight) * theme.ui.icon.lg) / s}
         strokeLinecap={square ? 'square' : 'round'}
@@ -400,10 +400,10 @@ export const IconButton = ({
   const inBar = useContext(BarContext);
   const tone = inBar ? barTone(given, theme.platform) : given;
   const t = Math.max(theme.system.size.touch - theme.ui.space.tight, theme.ui.hit);
-  const bg = { accent: theme.colors.accent, filled: theme.colors.surfaceAlt, media: theme.ui.media.chip, plain: 'transparent', tint: 'transparent' }[tone];
-  const fg = tone === 'accent' ? theme.colors.onAccent : tone === 'media' ? theme.ui.media.onMedia : tone === 'tint' ? theme.colors.accentText : theme.colors.text;
+  const bg = { accent: theme.colors.brand, filled: theme.colors.surfaceSunken, media: theme.ui.media.chip, plain: 'transparent', tint: 'transparent' }[tone];
+  const fg = tone === 'accent' ? theme.colors.onBrand : tone === 'media' ? theme.ui.media.onMedia : tone === 'tint' ? theme.colors.brandText : theme.colors.onSurface;
   // On: the accent's text tone on quiet fills, the button's own ink on accent and media fills.
-  const on = tone === 'accent' || tone === 'media' ? fg : theme.colors.accentText;
+  const on = tone === 'accent' || tone === 'media' ? fg : theme.colors.brandText;
   return (
     <Pressy
       onPress={onPress}
@@ -431,8 +431,8 @@ export const IconTile = memo(({ icon, large, tone }: { icon: IconSource; large?:
   const theme = useTheme();
   const size = large ? theme.ui.avatar.lg : theme.ui.leading;
   const fill = tone === 'accent' ? 'solid' : tone === 'alt' ? 'alt' : tone === 'soft' ? 'soft' : theme.genes['icon-tile']?.fill ?? 'soft';
-  const bg = { solid: theme.colors.accent, alt: theme.colors.surfaceAlt, outline: 'transparent', soft: theme.colors.accentSoft }[fill] ?? theme.colors.accentSoft;
-  const fg = fill === 'solid' ? theme.colors.onAccent : fill === 'alt' ? theme.colors.text : theme.colors.accentText;
+  const bg = { solid: theme.colors.brand, alt: theme.colors.surfaceSunken, outline: 'transparent', soft: theme.colors.brandContainer }[fill] ?? theme.colors.brandContainer;
+  const fg = fill === 'solid' ? theme.colors.onBrand : fill === 'alt' ? theme.colors.onSurface : theme.colors.brandText;
   return (
     <View
       style={{
@@ -441,7 +441,7 @@ export const IconTile = memo(({ icon, large, tone }: { icon: IconSource; large?:
         borderRadius: large ? Math.min(size / 2, theme.shape.tile * 2) : theme.shape.tile,
         backgroundColor: bg,
         borderWidth: fill === 'outline' ? theme.system.border.width || StyleSheet.hairlineWidth : 0,
-        borderColor: theme.colors.accent,
+        borderColor: theme.colors.brand,
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -466,8 +466,8 @@ export const SectionHeader = ({ title, action, onAction }: { title: string; acti
       {action && onAction ? (
         <Tap onPress={onAction} role="link" label={action} align="flex-end">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.hairline }}>
-            {chevronOnly ? null : <Txt variant="headline" color={theme.colors.accentText}>{action}</Txt>}
-            <Icon name="next" size={chevronOnly ? 'md' : 'sm'} color={theme.colors.accentText} />
+            {chevronOnly ? null : <Txt variant="headline" color={theme.colors.brandText}>{action}</Txt>}
+            <Icon name="next" size={chevronOnly ? 'md' : 'sm'} color={theme.colors.brandText} />
           </View>
         </Tap>
       ) : null}
@@ -524,7 +524,7 @@ export const ListRow = ({
         gap: theme.ui.space.stack,
         minHeight: subtitle ? theme.system.size.row2 : theme.system.size.row,
         borderBottomWidth: divider === 'full' ? line : 0,
-        borderColor: theme.colors.border,
+        borderColor: theme.colors.outline,
       }}
     >
       {/* The leading visual keeps a tight inset above and below, so tiles in neighbouring rows never touch (rule list-leading-gap). */}
@@ -535,7 +535,7 @@ export const ListRow = ({
           flex: 1,
           alignSelf: 'stretch',
           borderBottomWidth: divider === 'inset' ? line : 0,
-          borderColor: theme.colors.border,
+          borderColor: theme.colors.outline,
           paddingVertical: theme.ui.space.stack,
           flexDirection: 'row',
           alignItems: 'center',
@@ -543,13 +543,13 @@ export const ListRow = ({
         }}
       >
         <View style={{ flex: 1, gap: theme.ui.space.hairline }}>
-          <Txt variant="headline" numberOfLines={1} color={done ? theme.colors.textMuted : undefined} style={done ? { textDecorationLine: 'line-through' } : undefined}>
+          <Txt variant="headline" numberOfLines={1} color={done ? theme.colors.onSurfaceMuted : undefined} style={done ? { textDecorationLine: 'line-through' } : undefined}>
             {title}
           </Txt>
           {subtitle ? <Txt variant="caption" numberOfLines={1}>{subtitle}</Txt> : null}
         </View>
         {trailing}
-        {chevron ? <Icon name="next" size="md" color={theme.colors.textMuted} /> : null}
+        {chevron ? <Icon name="next" size="md" color={theme.colors.onSurfaceMuted} /> : null}
       </View>
     </View>
   );
@@ -592,7 +592,7 @@ export const ListGroup = ({ title, children }: { title?: string; children: React
         style={
           inset
             ? [{ borderRadius: theme.shape.surface, paddingHorizontal: theme.ui.space.inset, overflow: 'hidden' }, theme.surface(1)]
-            : { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border }
+            : { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.outline }
         }
       >
         {children}
@@ -606,14 +606,14 @@ export const DateTile = memo(({ iso }: { iso: string }) => {
   const theme = useTheme();
   const d = new Date(iso);
   const badge = theme.genes['date-tile']?.layout === 'badge';
-  const fg = badge ? theme.colors.onAccent : theme.colors.accentText;
+  const fg = badge ? theme.colors.onBrand : theme.colors.brandText;
   return (
     <View
       style={{
         width: theme.ui.leading,
         height: theme.ui.leading,
         borderRadius: theme.shape.tile,
-        backgroundColor: badge ? theme.colors.accent : theme.colors.accentSoft,
+        backgroundColor: badge ? theme.colors.brand : theme.colors.brandContainer,
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -678,7 +678,7 @@ export const PhotoHero = ({
         aspectRatio: g.aspect === 'tall' ? theme.ui.heroAspect.tall : theme.ui.heroAspect.wide,
         borderRadius: theme.shape.surface,
         overflow: 'hidden',
-        backgroundColor: theme.colors.surfaceAlt,
+        backgroundColor: theme.colors.surfaceSunken,
       }}
     >
       <View {...HERO_DATA} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -700,15 +700,15 @@ export const PhotoHero = ({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: theme.ui.space.inline,
-                backgroundColor: theme.colors.accent,
+                backgroundColor: theme.colors.brand,
                 borderRadius: theme.shape.button,
                 paddingHorizontal: theme.ui.space.inset,
                 height: theme.system.size.touch,
                 ...theme.lift('glow'),
               }}
             >
-              {ctaIcon ? <Icon name="session" size="sm" color={theme.colors.onAccent} /> : null}
-              <Txt variant="headline" color={theme.colors.onAccent}>{cta}</Txt>
+              {ctaIcon ? <Icon name="session" size="sm" color={theme.colors.onBrand} /> : null}
+              <Txt variant="headline" color={theme.colors.onBrand}>{cta}</Txt>
             </View>
           ) : null}
         </View>
@@ -744,7 +744,7 @@ export const Skeleton = ({ blocks = ['hero', 'row', 'row', 'card'] }: { blocks?:
   };
   const square = theme.genes.skeleton?.ends === 'square';
   const line = (fraction: `${number}%`, h: number) => (
-    <View style={{ width: fraction, height: h, borderRadius: square ? theme.system.radius.sm : h / 2, backgroundColor: theme.colors.surfaceAlt }} />
+    <View style={{ width: fraction, height: h, borderRadius: square ? theme.system.radius.sm : h / 2, backgroundColor: theme.colors.surfaceSunken }} />
   );
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading" aria-busy style={{ flex: 1, backgroundColor: theme.colors.bg, padding: u.space.gutter, gap: u.space.inset }}>
@@ -752,7 +752,7 @@ export const Skeleton = ({ blocks = ['hero', 'row', 'row', 'card'] }: { blocks?:
         {line('45%', theme.type.caption.lineHeight as number)}
         {line('70%', theme.type.display.lineHeight as number)}
         {blocks.map((b, i) => (
-          <View key={i} style={{ height: height[b], borderRadius: theme.shape.surface, backgroundColor: theme.colors.surfaceAlt }} />
+          <View key={i} style={{ height: height[b], borderRadius: theme.shape.surface, backgroundColor: theme.colors.surfaceSunken }} />
         ))}
       </Animated.View>
     </View>

@@ -45,12 +45,12 @@ export const Ring = ({ value, size: px, stroke: sw, color, label, sub }: { value
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={theme.colors.surfaceAlt} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={theme.colors.surfaceSunken} strokeWidth={stroke} fill="none" />
         <Circle
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={over ? theme.colors.danger : color ?? theme.colors.accent}
+          stroke={over ? theme.colors.danger : color ?? theme.colors.brand}
           strokeWidth={stroke}
           fill="none"
           strokeLinecap={capOf(theme.genes.progress?.ends)}
@@ -79,7 +79,7 @@ export const RingStack = ({ rings, size: px }: { rings: { value: number; color: 
         const c = 2 * Math.PI * r;
         return (
           <G key={i}>
-            <Circle cx={size / 2} cy={size / 2} r={r} stroke={theme.colors.surfaceAlt} strokeWidth={stroke} fill="none" />
+            <Circle cx={size / 2} cy={size / 2} r={r} stroke={theme.colors.surfaceSunken} strokeWidth={stroke} fill="none" />
             <Circle
               cx={size / 2}
               cy={size / 2}
@@ -115,11 +115,11 @@ export const Gauge = ({ value, size: px, label, sub }: { value: number; size?: n
   };
   const arc = (from: number, to: number) => `M ${point(from)} A ${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${point(to)}`;
   const end = start + (sweep * clamp01(value / 100));
-  const color = value >= 75 ? theme.colors.success : value >= 55 ? theme.colors.accent : theme.colors.danger;
+  const color = value >= 75 ? theme.colors.success : value >= 55 ? theme.colors.brand : theme.colors.danger;
   return (
     <View style={{ width: size, height: size * 0.86, alignItems: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
-        <Path d={arc(start, start + sweep)} stroke={theme.colors.surfaceAlt} strokeWidth={stroke} fill="none" strokeLinecap={capOf(theme.genes.progress?.ends)} />
+        <Path d={arc(start, start + sweep)} stroke={theme.colors.surfaceSunken} strokeWidth={stroke} fill="none" strokeLinecap={capOf(theme.genes.progress?.ends)} />
         {value > 0 ? <Path d={arc(start, end)} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap={capOf(theme.genes.progress?.ends)} /> : null}
       </Svg>
       <View style={{ position: 'absolute', top: size * 0.3, alignItems: 'center' }}>
@@ -172,19 +172,19 @@ export const LineChart = ({
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           {/* The area under the line takes the second brand colour (the accent when the brand has one colour). */}
-          <Stop offset="0" stopColor={theme.colors.secondary} stopOpacity={0.35} />
-          <Stop offset="1" stopColor={theme.colors.secondary} stopOpacity={0} />
+          <Stop offset="0" stopColor={theme.colors.accent} stopOpacity={0.35} />
+          <Stop offset="1" stopColor={theme.colors.accent} stopOpacity={0} />
         </LinearGradient>
       </Defs>
       {genes?.grid === 'lines'
-        ? GRID_STOPS.map((f) => <Path key={f} d={`M 0 ${height * f} L ${width} ${height * f}`} stroke={theme.colors.border} strokeWidth={StyleSheet.hairlineWidth} />)
+        ? GRID_STOPS.map((f) => <Path key={f} d={`M 0 ${height * f} L ${width} ${height * f}`} stroke={theme.colors.outline} strokeWidth={StyleSheet.hairlineWidth} />)
         : null}
       {genes?.fill === 'none' ? null : <Path d={area} fill={`url(#${id})`} />}
-      <Path d={stroke} fill="none" stroke={theme.colors.accent} strokeWidth={theme.ui.track.line + theme.system.iconStroke / 4} strokeLinejoin="round" strokeLinecap={capOf(theme.genes.progress?.ends)} />
+      <Path d={stroke} fill="none" stroke={theme.colors.brand} strokeWidth={theme.ui.track.line + theme.system.iconStroke / 4} strokeLinejoin="round" strokeLinecap={capOf(theme.genes.progress?.ends)} />
       {dots === 'none'
         ? null
         : pts.map(([x, y], i) =>
-            dots === 'all' || i === pts.length - 1 ? <Circle key={i} cx={x} cy={y} r={i === pts.length - 1 ? theme.ui.track.thick : theme.ui.track.line} fill={theme.colors.accent} /> : null,
+            dots === 'all' || i === pts.length - 1 ? <Circle key={i} cx={x} cy={y} r={i === pts.length - 1 ? theme.ui.track.thick : theme.ui.track.line} fill={theme.colors.brand} /> : null,
           )}
     </Svg>
   );
@@ -208,8 +208,8 @@ export const CapacityBar = ({ used, total }: { used: number; total: number }) =>
   const theme = useTheme();
   const share = total === 0 ? 1 : used / total;
   return (
-    <View style={{ height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
-      <View style={{ width: `${Math.round(clamp01(share) * 100)}%`, height: theme.ui.track.thin, backgroundColor: share >= 1 ? theme.colors.danger : share > 0.8 ? theme.colors.accent : theme.colors.success }} />
+    <View style={{ height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: theme.colors.surfaceSunken, overflow: 'hidden' }}>
+      <View style={{ width: `${Math.round(clamp01(share) * 100)}%`, height: theme.ui.track.thin, backgroundColor: share >= 1 ? theme.colors.danger : share > 0.8 ? theme.colors.brand : theme.colors.success }} />
     </View>
   );
 };

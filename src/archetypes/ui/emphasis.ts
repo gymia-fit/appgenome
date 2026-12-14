@@ -1,4 +1,4 @@
-import { contrastRatio, type ColorTokens, type Hex } from '../../engine/color';
+import type { ColorTokens, Hex } from '../../engine/color';
 import type { DesignPlatform } from '../../engine/platform';
 import type { ActionTone, Emphasis } from '../../engine/spec';
 
@@ -61,21 +61,19 @@ export const buttonTreatment = (
   tone: ActionTone,
 ): ButtonTreatment => {
   // Ink on the page: the tone's colour as text, at 4.5:1 on the surface.
-  const ink: Hex = tone === 'brand' ? colors.accentText : tone === 'danger' ? colors.danger : colors.text;
+  const ink: Hex = tone === 'brand' ? colors.brandText : tone === 'danger' ? colors.danger : colors.onSurface;
   if (emphasis === 'high') {
-    if (tone === 'brand') return { background: colors.accent, foreground: colors.onAccent, border: null };
-    if (tone === 'danger') return { background: colors.danger, foreground: onFill(colors, colors.danger), border: null };
+    if (tone === 'brand') return { background: colors.brand, foreground: colors.onBrand, border: null };
+    if (tone === 'danger') return { background: colors.danger, foreground: colors.onDanger, border: null };
     // Neutral high: the page's own text colour as the fill, its surface as the ink.
-    return { background: colors.text, foreground: colors.surface, border: null };
+    return { background: colors.onSurface, foreground: colors.surface, border: null };
   }
   if (emphasis === 'medium') {
-    // Danger has no soft fill in the palette yet: it is outlined everywhere.
-    if (mediumStyleFor(platform) === 'outline' || tone === 'danger') return { background: 'transparent', foreground: ink, border: tone === 'neutral' ? strongBorder : ink };
-    if (tone === 'brand') return { background: colors.accentSoft, foreground: colors.accentText, border: null };
-    return { background: colors.surfaceAlt, foreground: colors.text, border: null };
+    if (mediumStyleFor(platform) === 'outline') return { background: 'transparent', foreground: ink, border: tone === 'neutral' ? strongBorder : ink };
+    if (tone === 'brand') return { background: colors.brandContainer, foreground: colors.onBrandContainer, border: null };
+    if (tone === 'danger') return { background: colors.dangerContainer, foreground: colors.onDangerContainer, border: null };
+    return { background: colors.surfaceSunken, foreground: colors.onSurface, border: null };
   }
   return { background: 'transparent', foreground: ink, border: null };
 };
 
-/** Text on a filled colour: whichever of the surface and the text colour reads better on it. */
-const onFill = (colors: ColorTokens, fill: Hex): Hex => (contrastRatio(colors.surface, fill) >= contrastRatio(colors.text, fill) ? colors.surface : colors.text);

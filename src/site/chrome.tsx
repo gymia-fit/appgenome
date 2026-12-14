@@ -126,8 +126,8 @@ const SiteThemed = ({ seed, children }: { seed: number; children: ReactNode }) =
 
 /** The site's colours, named for what the pages use them for. */
 /**
- * `accent` is the accent as text (accentText): a fill with words on it uses
- * theme.colors.accent and onAccent, the pair the palette checks at 4.5:1.
+ * `accent` is the brand colour as text (brandText): a fill with words on it uses
+ * theme.colors.brand and onBrand, the pair the palette checks at 4.5:1.
  * `second` is the brand's second colour (the dot in the logo), for graphics: lines, marks, pulses.
  */
 export type SiteColors = { bg: string; panel: string; panelAlt: string; border: string; text: string; muted: string; faint: string; accent: string; second: string; ok: string; bad: string };
@@ -140,13 +140,13 @@ export const useSite = (): { theme: Theme; C: SiteColors } => {
     () => ({
       bg: theme.colors.bg,
       panel: theme.colors.surface,
-      panelAlt: theme.colors.surfaceAlt,
-      border: theme.colors.border,
-      text: theme.colors.text,
-      muted: theme.colors.textMuted,
+      panelAlt: theme.colors.surfaceSunken,
+      border: theme.colors.outline,
+      text: theme.colors.onSurface,
+      muted: theme.colors.onSurfaceMuted,
       // Hints stay readable: the quietest text the palette guarantees at 4.5:1.
-      faint: theme.colors.textMuted,
-      accent: theme.colors.accentText,
+      faint: theme.colors.onSurfaceMuted,
+      accent: theme.colors.brandText,
       // The dot in the logo: the same colour, lifted to 3:1 on the page.
       second: logoSecond(theme.colors),
       ok: theme.colors.success,
@@ -288,14 +288,14 @@ export const Link = ({ label, onPress, role = 'caption', active }: { label: stri
           gap: theme.ui.space.tight,
           paddingHorizontal: pad,
           borderRadius: theme.shape.chip,
-          backgroundColor: active && line === 'pill' ? theme.colors.accentSoft : 'transparent',
+          backgroundColor: active && line === 'pill' ? theme.colors.brandContainer : 'transparent',
           borderWidth: active && mark === 'outline' ? theme.system.border.width : 0,
           borderColor: C.accent,
         }}
       >
         {active && line === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: C.accent }} /> : null}
         <View>
-          <T role={role} color={active && line !== 'bold' ? theme.colors.accentText : hover || active ? C.text : C.muted} bold={active} style={underline ? { textDecorationLine: 'underline' } : undefined}>
+          <T role={role} color={active && line !== 'bold' ? theme.colors.brandText : hover || active ? C.text : C.muted} bold={active} style={underline ? { textDecorationLine: 'underline' } : undefined}>
             {label}
           </T>
           {active && line === 'line' ? <View style={{ height: theme.ui.track.line, borderRadius: theme.ui.track.line / 2, backgroundColor: C.accent }} /> : null}
@@ -383,7 +383,7 @@ export const Steps = ({ steps, stacked }: { steps: readonly { title: string; bod
   const dot = theme.ui.avatar.sm;
   const tileFill = theme.genes['icon-tile']?.fill ?? 'soft';
   // A solid tile carries onAccent: it must be filled with the accent that pair was checked against.
-  const tileBg = tileFill === 'solid' ? theme.colors.accent : tileFill === 'outline' ? 'transparent' : tileFill === 'alt' ? C.panelAlt : theme.colors.accentSoft;
+  const tileBg = tileFill === 'solid' ? theme.colors.brand : tileFill === 'outline' ? 'transparent' : tileFill === 'alt' ? C.panelAlt : theme.colors.brandContainer;
   return (
     <View style={[{ gap: sp.stack }, row && { flexDirection: 'row', alignItems: 'stretch' }]}>
       {steps.map((st, i) => (
@@ -391,7 +391,7 @@ export const Steps = ({ steps, stacked }: { steps: readonly { title: string; bod
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp.stack }}>
             {/* The number sits in the brand's icon tile: its shape and fill. */}
             <View style={{ width: dot, height: dot, borderRadius: Math.min(dot / 2, theme.shape.tile), backgroundColor: tileBg, borderWidth: tileFill === 'outline' ? theme.system.border.width : 0, borderColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <T role="caption" bold color={tileFill === 'solid' ? theme.colors.onAccent : theme.colors.accentText}>{String(i + 1)}</T>
+              <T role="caption" bold color={tileFill === 'solid' ? theme.colors.onBrand : theme.colors.brandText}>{String(i + 1)}</T>
             </View>
             <T role="headline" bold style={{ flex: 1 }}>{st.title}</T>
           </View>

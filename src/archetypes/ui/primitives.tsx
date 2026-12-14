@@ -68,10 +68,10 @@ export const Txt = memo(({
   // On a filled surface (an accent card) the surface's ink replaces the page's text colours.
   const quiet = muted || variant === 'label' || variant === 'caption' || variant === 'micro';
   const inked = ink ? colorStyle(quiet ? ink.muted : ink.text) : null;
-  // A component that passes a page colour (text, textMuted, accentText) gets the surface's ink instead:
+  // A component that passes a page colour (onSurface, onSurfaceMuted, brandText) gets the surface's ink instead:
   // those colours were checked against the page, not against this fill.
-  const page: readonly string[] = [theme.colors.text, theme.colors.textMuted, theme.colors.accentText];
-  const own = color && ink && page.includes(color) ? (color === theme.colors.textMuted ? ink.muted : ink.text) : color;
+  const page: readonly string[] = [theme.colors.onSurface, theme.colors.onSurfaceMuted, theme.colors.brandText];
+  const own = color && ink && page.includes(color) ? (color === theme.colors.onSurfaceMuted ? ink.muted : ink.text) : color;
   // Capitals are for short labels (rule caps-length): longer text keeps its own case.
   const longCaps = theme.type[variant].textTransform === 'uppercase' && plainText(children).length > capsMax;
   return (
@@ -81,7 +81,7 @@ export const Txt = memo(({
       numberOfLines={numberOfLines}
       // Dynamic Type: follow the system text size; big display text caps earlier so lines still fit.
       maxFontSizeMultiplier={variant === 'display' || variant === 'number' ? theme.ui.textScale.display : theme.ui.textScale.body}
-      style={[theme.type[variant], longCaps ? NO_CAPS : null, muted && !ink ? colorStyle(theme.colors.textMuted) : null, inked, own ? colorStyle(own) : null, style, weightFix(theme.type[variant], style)]}
+      style={[theme.type[variant], longCaps ? NO_CAPS : null, muted && !ink ? colorStyle(theme.colors.onSurfaceMuted) : null, inked, own ? colorStyle(own) : null, style, weightFix(theme.type[variant], style)]}
     >
       {children}
     </Text>
@@ -184,8 +184,8 @@ export const Page = ({
         onRefresh ? (
           <RefreshControl
             refreshing={refreshing}
-            tintColor={theme.colors.accent}
-            colors={[theme.colors.accent]}
+            tintColor={theme.colors.brand}
+            colors={[theme.colors.brand]}
             onRefresh={() => {
               setRefreshing(true);
               void onRefresh().finally(() => setRefreshing(false));
@@ -228,7 +228,7 @@ export const Page = ({
 };
 
 /** The ink of an accent fill: onAccent for text and quiet text alike (no quieter tone is checked against the accent). */
-const accentInk = (theme: ReturnType<typeof useTheme>) => ({ text: theme.colors.onAccent, muted: theme.colors.onAccent });
+const accentInk = (theme: ReturnType<typeof useTheme>) => ({ text: theme.colors.onBrand, muted: theme.colors.onBrand });
 
 export const Card = ({
   children,
@@ -259,9 +259,9 @@ export const Card = ({
   const theme = useTheme();
   const bg = {
     surface: theme.colors.surface,
-    alt: theme.colors.surfaceAlt,
-    accent: theme.colors.accent,
-    soft: theme.colors.accentSoft,
+    alt: theme.colors.surfaceSunken,
+    accent: theme.colors.brand,
+    soft: theme.colors.brandContainer,
   }[tone];
   const sys = theme.system;
   // The genome picks the surface: outlined, tonal, raised or flat. Tinted cards are always filled.
@@ -491,14 +491,14 @@ export const Chip = ({ label, active, onPress }: { label: string; active?: boole
         style={{
           paddingHorizontal: theme.ui.space.stack,
           borderRadius: theme.shape.chip,
-          backgroundColor: active ? theme.colors.accent : theme.genes.chip?.fill === 'outline' ? 'transparent' : theme.colors.surfaceAlt,
+          backgroundColor: active ? theme.colors.brand : theme.genes.chip?.fill === 'outline' ? 'transparent' : theme.colors.surfaceSunken,
           borderWidth: !active && theme.genes.chip?.fill === 'outline' ? theme.system.border.width || StyleSheet.hairlineWidth : 0,
           borderColor: theme.system.border.strong,
           minHeight: theme.system.size.chip,
           justifyContent: 'center',
         }}
       >
-        <Txt variant="label" color={active ? theme.colors.onAccent : theme.colors.text} style={{ textTransform: 'none', letterSpacing: 0 }}>{label}</Txt>
+        <Txt variant="label" color={active ? theme.colors.onBrand : theme.colors.onSurface} style={{ textTransform: 'none', letterSpacing: 0 }}>{label}</Txt>
         </View>
       </Selectable>
     </Tap>
@@ -524,7 +524,7 @@ export const Bars = ({ values, size = 'sm', labels }: { values: number[]; size?:
             style={{
               flex: 1,
               height: Math.max(theme.ui.track.thin, (v / max) * height),
-              backgroundColor: v > 0 ? theme.colors.accent : theme.colors.surfaceAlt,
+              backgroundColor: v > 0 ? theme.colors.brand : theme.colors.surfaceSunken,
               borderRadius: Math.min(theme.system.radius.sm, theme.ui.track.thin),
             }}
           />
@@ -548,7 +548,7 @@ export const Divider = memo(() => {
   const theme = useTheme();
   const style = theme.genes.divider?.style;
   if (style === 'space') return <View style={{ height: theme.ui.space.inline }} />;
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.border, marginLeft: style === 'inset' ? theme.ui.space.inset : 0 }} />;
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.outline, marginLeft: style === 'inset' ? theme.ui.space.inset : 0 }} />;
 });
 Divider.displayName = 'Divider';
 
@@ -567,14 +567,14 @@ export const ProgressLine = memo(({ value, color }: { value: number; color?: str
       aria-valuemax={100}
       aria-valuenow={Math.round(Math.min(1, Math.max(0, value)) * 100)}
       onLayout={(e) => setTrack(e.nativeEvent.layout.width)}
-      style={{ height: h, backgroundColor: theme.colors.surfaceAlt, borderRadius: radius, overflow: 'hidden' }}
+      style={{ height: h, backgroundColor: theme.colors.surfaceSunken, borderRadius: radius, overflow: 'hidden' }}
     >
       <Animated.View
         style={{
           width: '100%',
           height: '100%',
           borderRadius: radius,
-          backgroundColor: color ?? theme.colors.accent,
+          backgroundColor: color ?? theme.colors.brand,
           opacity: track > 0 ? 1 : 0,
           transform: [{ translateX: fill.interpolate({ inputRange: [0, 1], outputRange: [-track, 0] }) }],
         }}

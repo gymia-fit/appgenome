@@ -114,7 +114,7 @@ export const ExercisePage = () => {
           <Card>
             {e.cues.map((c) => (
               <Row key={c} gap="inline" style={{ alignItems: 'flex-start' }}>
-                <Icon name="check" size="sm" color={theme.colors.accentText} />
+                <Icon name="check" size="sm" color={theme.colors.brandText} />
                 <Txt style={{ flex: 1 }}>{c}</Txt>
               </Row>
             ))}
@@ -268,7 +268,7 @@ export const ClassPage = () => {
           <Txt variant="label">{shortDate(c.startsAt)} · {timeOf(c.startsAt)} · {c.durationMin} min</Txt>
           <Txt variant="display">{c.title}</Txt>
           <Row gap="inline">
-            <Icon name="place" size="sm" color={theme.colors.textMuted} />
+            <Icon name="place" size="sm" color={theme.colors.onSurfaceMuted} />
             <Txt variant="caption">{c.room}</Txt>
           </Row>
         </View>

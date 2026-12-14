@@ -23,8 +23,8 @@ export const CommunityLeaderboard = () => {
         {m.board.map((row, i) => (
           <View key={row.name}>
             {i > 0 ? <Divider /> : null}
-            <Row style={{ padding: theme.ui.space.inset, backgroundColor: row.me ? theme.colors.accentSoft : 'transparent' }}>
-              <Txt variant="title" style={{ width: theme.ui.avatar.sm }} color={i === 0 ? theme.colors.accentText : undefined}>#{i + 1}</Txt>
+            <Row style={{ padding: theme.ui.space.inset, backgroundColor: row.me ? theme.colors.brandContainer : 'transparent' }}>
+              <Txt variant="title" style={{ width: theme.ui.avatar.sm }} color={i === 0 ? theme.colors.brandText : undefined}>#{i + 1}</Txt>
               <Txt style={{ flex: 1, fontWeight: row.me ? '700' : '400' }}>{row.name}</Txt>
               <Txt variant="title">{row.sessions}</Txt>
             </Row>
@@ -44,7 +44,7 @@ export const CommunityLeaderboard = () => {
           <Row style={{ justifyContent: 'space-between' }}>
             <Txt variant="label">{p.author}</Txt>
             <Tap label={`${copy.cheer} ${p.author}`} selected={p.cheeredByMe} align="flex-end" onPress={() => void m.toggleCheer(p.id)}>
-              <Txt variant="label" color={p.cheeredByMe ? theme.colors.accentText : undefined}>▲ {p.cheers} {copy.cheer}</Txt>
+              <Txt variant="label" color={p.cheeredByMe ? theme.colors.brandText : undefined}>▲ {p.cheers} {copy.cheer}</Txt>
             </Tap>
           </Row>
           <Txt>{p.body}</Txt>
@@ -85,7 +85,7 @@ export const CommunityCircle = () => {
           </Row>
           <Txt>{p.body}</Txt>
           <Tap label={copy.cheer} selected={p.cheeredByMe} align="flex-start" onPress={() => void m.toggleCheer(p.id)} style={{ alignSelf: 'flex-start' }}>
-            <Txt color={p.cheeredByMe ? theme.colors.accentText : theme.colors.textMuted}>{p.cheeredByMe ? '♥' : '♡'} {copy.cheer} · {p.cheers}</Txt>
+            <Txt color={p.cheeredByMe ? theme.colors.brandText : theme.colors.onSurfaceMuted}>{p.cheeredByMe ? '♥' : '♡'} {copy.cheer} · {p.cheers}</Txt>
           </Tap>
         </Card>
       )}

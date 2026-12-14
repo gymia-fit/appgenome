@@ -112,7 +112,7 @@ export const SearchScreen = () => {
           />
         </Row>
         <Row gap="tight">
-          <Icon name="truck" size="sm" color={theme.colors.textMuted} />
+          <Icon name="truck" size="sm" color={theme.colors.onSurfaceMuted} />
           <Txt variant="caption">Free delivery on orders over $75.</Txt>
         </Row>
       </Sheet>

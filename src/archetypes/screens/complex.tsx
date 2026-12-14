@@ -57,7 +57,7 @@ export const ClassesTimetable = () => {
                   <Txt muted>{show === 'mine' ? `${shortDate(c.startsAt)} · ` : ''}{c.coach} · {c.room} · {'●'.repeat(c.intensity)}{'○'.repeat(3 - c.intensity)}</Txt>
                 </View>
               </Tap>
-              {c.bookedByMe ? <Txt variant="label" color={theme.colors.success}>Booked</Txt> : c.waitlistedByMe ? <Txt variant="label" color={theme.colors.accentText}>Waitlist</Txt> : null}
+              {c.bookedByMe ? <Txt variant="label" color={theme.colors.success}>Booked</Txt> : c.waitlistedByMe ? <Txt variant="label" color={theme.colors.brandText}>Waitlist</Txt> : null}
             </Row>
             <CapacityBar used={c.booked} total={c.capacity} />
             <Row style={{ justifyContent: 'space-between' }}>
@@ -115,7 +115,7 @@ export const NutritionMacros = () => {
                   {/* A figure with a unit is data, not a caps label: units keep their case and never wrap away. */}
                   <Txt variant="caption" numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>{m.totals[k]}/{t[k]} g</Txt>
                 </Row>
-                <View style={{ height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
+                <View style={{ height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: theme.colors.surfaceSunken, overflow: 'hidden' }}>
                   <View style={{ width: `${Math.min(100, Math.round((m.totals[k] / t[k]) * 100))}%`, height: theme.ui.track.thick, backgroundColor: theme.series[i] }} />
                 </View>
               </View>
@@ -262,8 +262,8 @@ export const CoachInbox = () => {
         const mine = msg.from === 'me';
         return (
           <View key={msg.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', gap: theme.ui.space.hairline }}>
-            <View style={{ backgroundColor: mine ? theme.colors.accent : theme.colors.surface, borderRadius: theme.shape.surface, borderWidth: mine ? 0 : theme.borderWidth, borderColor: theme.colors.border, paddingVertical: theme.ui.space.stack, paddingHorizontal: theme.ui.space.inset }}>
-              <Txt color={mine ? theme.colors.onAccent : undefined}>{msg.body}</Txt>
+            <View style={{ backgroundColor: mine ? theme.colors.brand : theme.colors.surface, borderRadius: theme.shape.surface, borderWidth: mine ? 0 : theme.borderWidth, borderColor: theme.colors.outline, paddingVertical: theme.ui.space.stack, paddingHorizontal: theme.ui.space.inset }}>
+              <Txt color={mine ? theme.colors.onBrand : undefined}>{msg.body}</Txt>
             </View>
             <Txt variant="label" style={{ alignSelf: mine ? 'flex-end' : 'flex-start', fontSize: theme.type.micro.fontSize, lineHeight: theme.type.micro.lineHeight }}>{shortDate(msg.at)} {timeOf(msg.at)}</Txt>
           </View>

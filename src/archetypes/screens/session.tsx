@@ -100,7 +100,7 @@ const Stepper = ({ label, value, step, onChange, suffix }: { label: string; valu
       accessibilityRole="button"
       accessibilityLabel={`${delta > 0 ? 'Increase' : 'Decrease'} ${label}`}
       onPress={() => onChange(Math.max(0, value + delta))}
-      style={{ width: theme.system.size.button, height: theme.system.size.button, borderRadius: theme.shape.button, backgroundColor: theme.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: theme.system.size.button, height: theme.system.size.button, borderRadius: theme.shape.button, backgroundColor: theme.colors.surfaceSunken, alignItems: 'center', justifyContent: 'center' }}
     >
       <Txt variant="title">{text}</Txt>
     </Pressable>

@@ -84,7 +84,7 @@ export const CheckoutScreen = () => {
         <Card style={{ gap: theme.ui.space.inset }}>
           <Field ask="pick" label="Delivery speed" options={DELIVERY_OPTIONS} value={delivery} onChange={setDelivery} />
           <Row gap="inline">
-            <Icon name="truck" size="sm" color={theme.colors.textMuted} />
+            <Icon name="truck" size="sm" color={theme.colors.onSurfaceMuted} />
             <Txt variant="caption" style={{ flex: 1 }}>
               {totals.shipping === 0 ? 'Standard delivery is free on this order.' : `Delivery costs ${moneyExact(totals.shipping)}.`}
             </Txt>
@@ -129,9 +129,9 @@ export const CheckoutScreen = () => {
           <View style={{ gap: theme.ui.space.stack }}>
             <SectionHeader title="Delivery and payment" />
             <Card list>
-              <ListRow leading={<Icon name="parcel" color={theme.colors.accentText} />} title={address.name} subtitle={oneLine(address)} onPress={() => setStep(0)} />
-              <ListRow leading={<Icon name="truck" color={theme.colors.accentText} />} title={DELIVERY[delivery].label} subtitle={DELIVERY[delivery].eta} onPress={() => setStep(1)} />
-              <ListRow leading={<Icon name="card" color={theme.colors.accentText} />} title={PAYMENT[payment]} onPress={() => setStep(2)} last />
+              <ListRow leading={<Icon name="parcel" color={theme.colors.brandText} />} title={address.name} subtitle={oneLine(address)} onPress={() => setStep(0)} />
+              <ListRow leading={<Icon name="truck" color={theme.colors.brandText} />} title={DELIVERY[delivery].label} subtitle={DELIVERY[delivery].eta} onPress={() => setStep(1)} />
+              <ListRow leading={<Icon name="card" color={theme.colors.brandText} />} title={PAYMENT[payment]} onPress={() => setStep(2)} last />
             </Card>
           </View>
           <Card>

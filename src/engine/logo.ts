@@ -331,8 +331,8 @@ export const logoTones = (primary: Hex, second?: Hex): Readonly<Record<LogoTone,
  * (lines, marks, pulses) use it so the page and the mark agree; it is lifted to
  * 3:1 on `bg` (WCAG 1.4.11, non-text contrast).
  */
-export const logoSecond = (colors: { accent: string; secondary: string; bg: string }): Hex =>
-  ensureContrast(logoTones(colors.accent as Hex, colors.secondary !== colors.accent ? (colors.secondary as Hex) : undefined).second, colors.bg as Hex, 3);
+export const logoSecond = (colors: { brand: string; accent: string; bg: string }): Hex =>
+  ensureContrast(logoTones(colors.brand as Hex, colors.accent !== colors.brand ? (colors.accent as Hex) : undefined).second, colors.bg as Hex, 3);
 
 /* ------------------------------- checks ------------------------------- */
 

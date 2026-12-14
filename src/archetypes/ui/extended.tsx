@@ -48,7 +48,7 @@ export const Fab = ({ icon, label, onPress }: { icon: IconSource; label: string;
         height: inline ? theme.system.size.button : theme.ui.fab,
         paddingHorizontal: extended ? theme.ui.space.inset : 0,
         borderRadius: inline ? theme.shape.button : theme.shape.fab,
-        backgroundColor: theme.colors.accent,
+        backgroundColor: theme.colors.brand,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -58,8 +58,8 @@ export const Fab = ({ icon, label, onPress }: { icon: IconSource; label: string;
         ...(pressed ? pressedStyle(theme) : null),
       })}
     >
-      <Icon name={icon} size="md" color={theme.colors.onAccent} />
-      {extended ? <Txt variant="headline" color={theme.colors.onAccent}>{label}</Txt> : null}
+      <Icon name={icon} size="md" color={theme.colors.onBrand} />
+      {extended ? <Txt variant="headline" color={theme.colors.onBrand}>{label}</Txt> : null}
     </Pressable>
   );
 };
@@ -71,7 +71,7 @@ export const Link = ({ children, onPress }: { children: string; onPress: () => v
   return (
     <Pressable accessibilityRole="link" onPress={onPress} style={{ minHeight: theme.ui.hit, minWidth: theme.ui.hit, justifyContent: 'center', alignSelf: 'flex-start' }}>
       {({ pressed }) => (
-        <Txt color={theme.colors.accentText} style={{ textDecorationLine: always || pressed ? 'underline' : 'none', opacity: pressed ? theme.ui.pressedOpacity : 1 }}>
+        <Txt color={theme.colors.brandText} style={{ textDecorationLine: always || pressed ? 'underline' : 'none', opacity: pressed ? theme.ui.pressedOpacity : 1 }}>
           {children}
         </Txt>
       )}
@@ -93,8 +93,8 @@ export const Rating = ({ value, max = 5, onChange, label }: { value: number; max
   const muted = theme.genes.rating?.empty === 'muted';
   const set = (v: number) => onChange?.(Math.max(1, Math.min(max, v)));
   const px = theme.ui.icon.md;
-  const on = theme.colors.accent;
-  const empty = muted ? <Icon name={glyph} px={px} color={theme.colors.surfaceAlt} fill={theme.colors.surfaceAlt} /> : <Icon name={glyph} px={px} color={theme.system.border.strong} />;
+  const on = theme.colors.brand;
+  const empty = muted ? <Icon name={glyph} px={px} color={theme.colors.surfaceSunken} fill={theme.colors.surfaceSunken} /> : <Icon name={glyph} px={px} color={theme.system.border.strong} />;
   const full = <Icon name={glyph} px={px} color={on} fill={on} />;
   return (
     <View
@@ -178,7 +178,7 @@ export const NumberStepper = ({
           width: size,
           height: size,
           borderRadius: inline ? Math.max(0, theme.shape.button - theme.ui.space.hairline) : theme.shape.button,
-          backgroundColor: outline ? 'transparent' : theme.colors.accentSoft,
+          backgroundColor: outline ? 'transparent' : theme.colors.brandContainer,
           borderWidth: outline ? theme.ui.track.line / 2 : 0,
           borderColor: theme.system.border.strong,
           alignItems: 'center',
@@ -186,7 +186,7 @@ export const NumberStepper = ({
           opacity: disabled ? theme.system.state.disabledContent : 1,
         }}
       >
-        <Icon name={icon} size="sm" color={outline ? theme.colors.text : theme.colors.accentText} />
+        <Icon name={icon} size="sm" color={outline ? theme.colors.onSurface : theme.colors.brandText} />
       </View>
     </Tap>
   );
@@ -210,7 +210,7 @@ export const NumberStepper = ({
           gap: theme.ui.space.inline,
           padding: inline ? theme.ui.space.hairline : 0,
           borderRadius: theme.shape.button,
-          backgroundColor: inline ? theme.colors.surfaceAlt : 'transparent',
+          backgroundColor: inline ? theme.colors.surfaceSunken : 'transparent',
         }}
       >
         {btn('minus', -step, value <= min)}
@@ -242,7 +242,7 @@ export const OtpInput = ({ value, onChange, label, length = 6, error }: { value:
       <Pressable accessible={false} importantForAccessibility="no" onPress={() => input.current?.focus()} style={{ flexDirection: 'row', gap: theme.ui.space.inline, alignSelf: 'flex-start' }}>
         {Array.from({ length }, (_, i) => {
           const active = focused && (i === value.length || (i === length - 1 && value.length === length));
-          const color = error ? theme.colors.danger : active ? theme.colors.accent : theme.system.border.strong;
+          const color = error ? theme.colors.danger : active ? theme.colors.brand : theme.system.border.strong;
           return (
             <View key={i} style={{ flexDirection: 'row', gap: theme.ui.space.inline }}>
               {split && i === length / 2 ? <View style={{ width: theme.ui.space.inline }} /> : null}
@@ -306,17 +306,17 @@ const OptionRows = <T extends string>({ value, options, onPick, label }: { value
               style={{
                 minHeight: theme.system.size.row,
                 borderBottomWidth: i === options.length - 1 ? 0 : StyleSheet.hairlineWidth,
-                borderColor: theme.colors.border,
+                borderColor: theme.colors.outline,
               }}
             >
               {o.swatch ? <Swatch color={o.swatch} /> : null}
-              <Txt style={{ flex: 1 }} color={on ? theme.colors.accentText : undefined}>{o.label}</Txt>
+              <Txt style={{ flex: 1 }} color={on ? theme.colors.brandText : undefined}>{o.label}</Txt>
               {radio ? (
-                <View style={{ width: box, height: box, borderRadius: box / 2, borderWidth: theme.ui.track.line, borderColor: on ? theme.colors.accent : theme.system.border.strong, alignItems: 'center', justifyContent: 'center' }}>
-                  {on ? <View style={{ width: box / 2, height: box / 2, borderRadius: box / 2, backgroundColor: theme.colors.accent }} /> : null}
+                <View style={{ width: box, height: box, borderRadius: box / 2, borderWidth: theme.ui.track.line, borderColor: on ? theme.colors.brand : theme.system.border.strong, alignItems: 'center', justifyContent: 'center' }}>
+                  {on ? <View style={{ width: box / 2, height: box / 2, borderRadius: box / 2, backgroundColor: theme.colors.brand }} /> : null}
                 </View>
               ) : on ? (
-                <Icon name="check" size="sm" color={theme.colors.accentText} />
+                <Icon name="check" size="sm" color={theme.colors.brandText} />
               ) : null}
             </Row>
           </Tap>
@@ -365,12 +365,12 @@ export const Select = <T extends string>({
         minHeight: theme.system.size.chip,
         paddingHorizontal: theme.ui.space.stack,
         borderRadius: theme.shape.chip,
-        backgroundColor: current ? theme.colors.accentSoft : theme.colors.surfaceAlt,
+        backgroundColor: current ? theme.colors.brandContainer : theme.colors.surfaceSunken,
       }}
     >
       {swatch}
-      <Txt variant="headline" color={current ? theme.colors.accentText : theme.colors.text}>{current ?? label}</Txt>
-      <Icon name="expand" size="sm" color={current ? theme.colors.accentText : theme.colors.textMuted} />
+      <Txt variant="headline" color={current ? theme.colors.brandText : theme.colors.onSurface}>{current ?? label}</Txt>
+      <Icon name="expand" size="sm" color={current ? theme.colors.brandText : theme.colors.onSurfaceMuted} />
     </View>
   ) : (
     <View style={{ gap: theme.ui.space.tight }}>
@@ -387,7 +387,7 @@ export const Select = <T extends string>({
       >
         {swatch}
         <Txt style={{ flex: 1 }} muted={!current} numberOfLines={1}>{current ?? placeholder}</Txt>
-        <Icon name="expand" size="sm" color={theme.colors.textMuted} />
+        <Icon name="expand" size="sm" color={theme.colors.onSurfaceMuted} />
       </Row>
     </View>
   );
@@ -466,14 +466,15 @@ export const ChipGroup = <T extends string>({
               minHeight: theme.system.size.chip,
               paddingHorizontal: theme.ui.space.stack,
               borderRadius: theme.shape.chip,
-              backgroundColor: on ? theme.colors.accentSoft : outline ? 'transparent' : theme.colors.surfaceAlt,
+              // A chosen chip is a selection: the accent container, so a second brand colour shows here.
+              backgroundColor: on ? theme.colors.accentContainer : outline ? 'transparent' : theme.colors.surfaceSunken,
               borderWidth: outline || (on && check) ? theme.ui.track.line / 2 : 0,
-              borderColor: on ? theme.colors.accent : theme.system.border.strong,
+              borderColor: on ? theme.colors.brand : theme.system.border.strong,
             }}
           >
-            {on && check ? <Icon name="check" size="xs" color={theme.colors.accentText} /> : null}
+            {on && check ? <Icon name="check" size="xs" color={theme.colors.onAccentContainer} /> : null}
             {o.swatch ? <Swatch color={o.swatch} /> : null}
-            <Txt variant="headline" color={on ? theme.colors.accentText : theme.colors.text}>{o.label}</Txt>
+            <Txt variant="headline" color={on ? theme.colors.onAccentContainer : theme.colors.onSurface}>{o.label}</Txt>
           </View>
         </Selectable>
       </Tap>
@@ -525,7 +526,7 @@ export const AvatarGroup = ({ names, max = 4, size = 'sm' }: { names: readonly s
             borderRadius: theme.shape.avatar(px + 2 * ring),
             borderWidth: ring,
             borderColor: theme.colors.surface,
-            backgroundColor: theme.colors.surfaceAlt,
+            backgroundColor: theme.colors.surfaceSunken,
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -641,7 +642,7 @@ export const Price = ({
       accessibilityLabel={was ? strings.was(now, was) : now}
       style={{ flexDirection: 'row', alignItems: 'baseline', gap: theme.ui.space.inline, flexWrap: 'wrap' }}
     >
-      <Txt variant={size === 'lg' ? 'title' : 'headline'} color={deal ? theme.colors.accentText : theme.colors.text} style={{ fontVariant: ['tabular-nums'] }}>
+      <Txt variant={size === 'lg' ? 'title' : 'headline'} color={deal ? theme.colors.brandText : theme.colors.onSurface} style={{ fontVariant: ['tabular-nums'] }}>
         {now}
       </Txt>
       {was ? (
@@ -650,7 +651,7 @@ export const Price = ({
         </Txt>
       ) : null}
       {was && saving && off > 0 ? (
-        <Txt variant="caption" color={theme.colors.accentText} style={{ fontWeight: theme.ui.weight.strong }}>
+        <Txt variant="caption" color={theme.colors.brandText} style={{ fontWeight: theme.ui.weight.strong }}>
           {strings.save(off)}
         </Txt>
       ) : null}
@@ -703,11 +704,11 @@ export const Calendar = ({ value, onChange, marks = [], month: start }: { value:
     <View style={{ gap: theme.ui.space.inline }} onLayout={onLayout}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Tap label={strings.previousMonth} onPress={() => shift(-1)}>
-          <Icon name="back" size="md" color={theme.colors.text} />
+          <Icon name="back" size="md" color={theme.colors.onSurface} />
         </Tap>
         <Txt variant="headline">{title}</Txt>
         <Tap label={strings.nextMonth} onPress={() => shift(1)}>
-          <Icon name="next" size="md" color={theme.colors.text} />
+          <Icon name="next" size="md" color={theme.colors.onSurface} />
         </Tap>
       </Row>
       {cell > 0 ? (
@@ -737,19 +738,19 @@ export const Calendar = ({ value, onChange, marks = [], month: start }: { value:
                   borderRadius: theme.shape.chip,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: on && !ring ? theme.colors.accent : 'transparent',
+                  backgroundColor: on && !ring ? theme.colors.brand : 'transparent',
                   borderWidth: on && ring ? theme.ui.track.line : 0,
-                  borderColor: theme.colors.accent,
+                  borderColor: theme.colors.brand,
                 }}
               >
                 <Txt
                   variant="headline"
-                  color={on && !ring ? theme.colors.onAccent : isToday ? theme.colors.accentText : theme.colors.text}
+                  color={on && !ring ? theme.colors.onBrand : isToday ? theme.colors.brandText : theme.colors.onSurface}
                   style={{ fontWeight: isToday || on ? theme.ui.weight.heavy : theme.ui.weight.regular }}
                 >
                   {day}
                 </Txt>
-                <View style={{ width: theme.ui.dot, height: theme.ui.dot, borderRadius: theme.ui.dot / 2, backgroundColor: marked ? (on && !ring ? theme.colors.onAccent : theme.colors.accent) : 'transparent' }} />
+                <View style={{ width: theme.ui.dot, height: theme.ui.dot, borderRadius: theme.ui.dot / 2, backgroundColor: marked ? (on && !ring ? theme.colors.onBrand : theme.colors.brand) : 'transparent' }} />
               </Pressable>
             );
           })}
@@ -795,7 +796,7 @@ export const ActionSheet = ({
         <Tap key={a.label} label={a.label} onPress={() => run(a)} style={{ width: `${100 / Math.min(4, actions.length)}%` }}>
           <View style={{ alignItems: 'center', gap: theme.ui.space.tight }}>
             <IconTile icon={a.icon} tone={a.destructive ? 'alt' : 'soft'} />
-            <Txt variant="caption" color={a.destructive ? theme.colors.danger : theme.colors.text} numberOfLines={1}>{a.label}</Txt>
+            <Txt variant="caption" color={a.destructive ? theme.colors.danger : theme.colors.onSurface} numberOfLines={1}>{a.label}</Txt>
           </View>
         </Tap>
       ))}
@@ -804,16 +805,16 @@ export const ActionSheet = ({
     <View>
       {actions.map((a, i) => (
         <Tap key={a.label} label={a.label} onPress={() => run(a)} align="stretch">
-          <Row style={{ minHeight: theme.system.size.row, borderBottomWidth: i === actions.length - 1 && separate ? 0 : StyleSheet.hairlineWidth, borderColor: theme.colors.border }}>
-            <Icon name={a.icon} size="md" color={a.destructive ? theme.colors.danger : theme.colors.text} />
-            <Txt color={a.destructive ? theme.colors.danger : theme.colors.text}>{a.label}</Txt>
+          <Row style={{ minHeight: theme.system.size.row, borderBottomWidth: i === actions.length - 1 && separate ? 0 : StyleSheet.hairlineWidth, borderColor: theme.colors.outline }}>
+            <Icon name={a.icon} size="md" color={a.destructive ? theme.colors.danger : theme.colors.onSurface} />
+            <Txt color={a.destructive ? theme.colors.danger : theme.colors.onSurface}>{a.label}</Txt>
           </Row>
         </Tap>
       ))}
       {separate ? null : (
         <Tap label={cancel} onPress={onClose} align="stretch">
           <Row style={{ minHeight: theme.system.size.row }}>
-            <Icon name="close" size="md" color={theme.colors.textMuted} />
+            <Icon name="close" size="md" color={theme.colors.onSurfaceMuted} />
             <Txt muted>{cancel}</Txt>
           </Row>
         </Tap>

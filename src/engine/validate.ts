@@ -1,4 +1,5 @@
 import { checkGenome, completeGenome } from './components';
+import { upgradeSpec } from './migrate';
 import { CONTRAST_RULES, contrastRatio } from './color';
 import { checkPatterns } from './patterns';
 import { checkReach, checkViability } from './plan';
@@ -68,7 +69,8 @@ export const reachableIntents = (spec: AppSpec, catalog: Catalog): Set<string> =
  * The chatbot's operations are rejected when they would add an error.
  */
 export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
-  const parsed = AppSpecSchema.safeParse(candidate);
+  // A stored spec from an older version is checked as it is read: upgraded first.
+  const parsed = AppSpecSchema.safeParse(upgradeSpec(candidate));
   if (!parsed.success) {
     return parsed.error.issues.map((i) => err('schema', i.path.join('.'), i.message));
   }

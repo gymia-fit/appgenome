@@ -297,7 +297,15 @@ may repeat per section).
    in a catalog yet, so there is no spec to rank them. They move over with
    the generated sitemap (item 5).
 2. **Colour roles v2** (L3): palettes → roles, renames, `specVersion: 2` and
-   its migration.
+   its migration. *Done:* 31 roles (`COLOR_ROLES` in `src/engine/color.ts`),
+   every pair in `CONTRAST_RULES`. `upgradeSpec` (`src/engine/migrate.ts`)
+   renames a version 1 palette, keeps every value it had (and the
+   fingerprint, so the logo stays), and derives only the new roles; the
+   validator, the generator's `previous` and both providers run it. The
+   brand container is the brand hue again; selection (the tab bar's pill, a
+   chosen chip) uses the accent container, so a second colour still shows
+   (Material 3 puts its navigation indicator and filter chips there too).
+   Medium danger buttons get the danger container instead of an outline.
 3. **Behaviour recipes** (L4b) for actions and states.
 4. **Split `generateSpec`** into the layer functions, with the independence
    tests.

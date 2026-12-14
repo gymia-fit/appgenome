@@ -1,4 +1,5 @@
 import { canaliseGenome, developGenome, sampleGenome } from './components';
+import { upgradeSpec } from './migrate';
 import { intentFrom, PROPORTION } from './design-rules';
 import { arrangeBlocks, arrangeDestinations } from './patterns';
 import { expectedSwitchTaps, promoteForReach } from './plan';
@@ -201,7 +202,9 @@ export const fingerprintOf = (spec: Omit<AppSpec, 'fingerprint'>): string => {
 
 export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: GenerateOptions = {}): AppSpec => {
   const input = BrandInputSchema.parse(draft);
-  const { others = [], previous } = options;
+  const { others = [] } = options;
+  // A previous spec stored before the current version is upgraded before its locks are read.
+  const previous = options.previous ? (upgradeSpec(options.previous) as AppSpec) : undefined;
   const weight = options.diversityWeight ?? DEFAULT_DIVERSITY;
   const locks = new Set<Lock>(previous?.locks ?? []);
   const isLocked = (lock: Lock) => previous !== undefined && locks.has(lock);
@@ -229,7 +232,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
   const access = { ...(contrast ? { contrast } : {}), ...(minText ? { minText } : {}), ...(direction ? { direction } : {}) } as const;
   const colors = isLocked('colors') && previous
     ? previous.tokens.colors
-    : derivePalette(input.primary, scheme, v.warmth, { elevation: intent.elevation, ...(input.secondary ? { secondary: input.secondary } : {}), ...(contrast ? { contrast } : {}) });
+    : derivePalette(input.primary, scheme, v.warmth, { elevation: intent.elevation, ...(input.secondary ? { accent: input.secondary } : {}), ...(contrast ? { contrast } : {}) });
 
   const eligibleIntents = catalog.intents.filter((i) => featureOn(features, i.requiresFeature));
 
@@ -391,7 +394,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
   if (!font || !tone) throw new Error('catalog needs at least one font pairing and one tone');
 
   const withoutFingerprint: Omit<AppSpec, 'fingerprint'> = {
-    specVersion: 1,
+    specVersion: 2,
     brand: { ...input, features, seed, scheme },
     tokens: { colors, font, ...intent, proportion, ...access },
     navigation: { archetype: nav.id, destinations, primaryAction },

@@ -13,6 +13,6 @@ export const brandPalette = (
 ): ColorTokens =>
   derivePalette(change.primary ?? spec.brand.primary, change.scheme ?? spec.brand.scheme, change.warmth ?? spec.brand.vector.warmth, {
     elevation: change.elevation ?? spec.tokens.elevation,
-    ...(spec.brand.secondary ? { secondary: spec.brand.secondary } : {}),
+    ...(spec.brand.secondary ? { accent: spec.brand.secondary } : {}),
     ...(spec.tokens.contrast ? { contrast: spec.tokens.contrast } : {}),
   });
