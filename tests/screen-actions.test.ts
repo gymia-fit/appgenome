@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '../examples/minimal/catalog.generated';
 import type { ScreenArchetypeDef } from '../src/engine/catalog';
 import { generateSpec, rankActions } from '../src/engine/generate';
-import { validateSpec } from '../src/engine/validate';
+import { checkActions, validateSpec } from '../src/engine/validate';
+import { fitnessCatalog } from '../src/domain/fitness';
 import { vec } from '../src/engine/vector';
 import { PageSchema, BlockSchema } from '../src/app-dir/schema';
 
@@ -42,6 +43,60 @@ describe('rankActions: the engine keeps every screen to its emphasis budget', ()
   it('blocks not shown bring no actions; nothing offered = undefined', () => {
     const s = screen({ blocks: [{ id: 'a', label: 'A', vector: vec({}), actions: [{ id: 'x', rank: 'high' }] }] });
     expect(rankActions(s, [])).toBeUndefined();
+  });
+});
+
+describe('states: actions that never share the screen are budgeted apart', () => {
+  const session = screen({
+    actions: [
+      { id: 'log-set', rank: 'high', state: 'set' },
+      { id: 'skip-rest', rank: 'medium', state: 'rest' },
+      { id: 'finish', rank: 'high', state: 'done' },
+    ],
+  });
+
+  it('one high per state: log set and finish both stay high', () => {
+    expect(rankActions(session, [])!.map((a) => `${a.id}:${a.rank}`)).toEqual(['log-set:high', 'skip-rest:medium', 'finish:high']);
+  });
+
+  it('an action without a state shows in every state, so it takes the high slot from all of them', () => {
+    const s = screen({ actions: [{ id: 'help', rank: 'high' }, ...session.actions!] });
+    expect(rankActions(s, [])!.map((a) => `${a.id}:${a.rank}`)).toEqual(['help:high', 'log-set:medium', 'skip-rest:medium', 'finish:medium']);
+  });
+
+  it('a stateless high after a stated one drops: it would be the second high in that state', () => {
+    const s = screen({ actions: [...session.actions!, { id: 'help', rank: 'high' }] });
+    expect(rankActions(s, [])!.find((a) => a.id === 'help')!.rank).toBe('medium');
+  });
+
+  it('validation counts each state apart', () => {
+    const ok = [{ id: 'a', rank: 'high' as const, tone: 'brand' as const, state: 'one' }, { id: 'b', rank: 'high' as const, tone: 'brand' as const, state: 'two' }];
+    expect(checkActions(ok, 'p')).toEqual([]);
+    const bad = [...ok, { id: 'c', rank: 'high' as const, tone: 'brand' as const }];
+    expect(checkActions(bad, 'p').map((i) => i.message)).toEqual([
+      expect.stringContaining('in state "one"'),
+      expect.stringContaining('in state "two"'),
+    ]);
+  });
+});
+
+describe('the built-in fitness screens rank their actions', () => {
+  const spec = generateSpec({ id: 'gym', name: 'Gym', primary: '#336699', vector: vec({ energy: 0.8, density: 0.8 }), features: { classes: true, community: true, shop: true, nutrition: true, body: true, coach: true } }, fitnessCatalog);
+
+  it('the spec validates and every detail page has one high action', () => {
+    expect(validateSpec(spec, fitnessCatalog).filter((i) => i.level === 'error')).toEqual([]);
+    for (const intent of ['workout', 'program', 'class']) {
+      expect(spec.screens[intent]?.actions?.filter((a) => a.rank === 'high')).toHaveLength(1);
+    }
+  });
+
+  it('the session keeps one high per state', () => {
+    const ranks = Object.fromEntries((spec.screens.session?.actions ?? []).map((a) => [a.id, a.rank]));
+    expect(ranks).toMatchObject({ 'log-set': 'high', 'skip-rest': 'medium', 'finish-workout': 'high' });
+  });
+
+  it('deleting the account is quiet and red', () => {
+    expect(spec.screens.profile?.actions).toEqual([{ id: 'delete-account', rank: 'low', tone: 'danger' }]);
   });
 });
 

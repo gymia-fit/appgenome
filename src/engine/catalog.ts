@@ -61,6 +61,12 @@ export type ActionDef = {
   rank: 'high' | 'medium' | 'low';
   /** Absent = brand. */
   tone?: 'brand' | 'neutral' | 'danger';
+  /**
+   * The screen state the action shows in (a session's 'set', 'rest', 'done').
+   * Actions of different states never share the screen, so each state gets its
+   * own budget; an action without a state shows in every state.
+   */
+  state?: string;
 };
 
 export type BlockDef = {

@@ -14,7 +14,7 @@ export { LIBRARY_STRINGS, useStrings, type LibraryStrings } from './runtime/stri
 export type { BlockDef, BodyPlan, Catalog, FontPairingDef, IntentDef, NavArchetypeDef, ProfileDef, ScreenArchetypeDef, ToneDef } from './engine/catalog';
 export type { Frame } from './archetypes/ui/overlay';
 export { AppgenomeProvider } from './runtime/AppgenomeProvider';
-export { useAction } from './runtime/app-context';
+export { useAction, useActions } from './runtime/app-context';
 export { PLATFORM_LABEL, PLATFORMS, platformOf, type DesignPlatform } from './engine/platform';
 export { auditDom, DESIGN_RULES, type AuditOptions, type DesignFinding, type DesignRule, type DesignRuleId } from './runtime/design-audit';
 export type { DesignCheckOption } from './runtime/design-check-host';

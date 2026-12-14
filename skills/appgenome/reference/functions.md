@@ -118,6 +118,12 @@ The Button props for one of a screen's actions, from the spec: the engine ranked
 
 Source: `src/runtime/app-context.tsx`
 
+## useActions (hook)
+
+All of a screen's actions at once: one hook call at the top of the screen, then a lookup per button, so a button shown only in one state stays legal:    const act = useActions('session');   ...   {done ? <Button label="Finish" {...act('finish-workout')} onPress={finish} /> : null}
+
+Source: `src/runtime/app-context.tsx`
+
 ## platformOf (function)
 
 A platform from anything `Platform.OS` can be: macOS and Windows builds follow the web's desktop conventions.

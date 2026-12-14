@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { useCommunityModel } from '../../domain/fitness/models';
 
 import { useTheme } from '../../runtime/theme';
+import { useActions } from '../../runtime/app-context';
 import { Button, Card, Divider, List, Row, Tap, Txt } from '../ui/primitives';
 import { Avatar, TextField } from '../ui/controls';
 import { ScreenTitle } from '../ui/kit';
@@ -57,6 +58,7 @@ export const CommunityLeaderboard = () => {
 
 export const CommunityCircle = () => {
   const m = useCommunityModel();
+  const act = useActions('community');
   const theme = useTheme();
   const { copy } = useFitnessApp();
   const [text, setText] = useState('');
@@ -65,7 +67,7 @@ export const CommunityCircle = () => {
       <ScreenTitle title="The circle" />
       <Card tone="soft">
         <TextField label="Write a post" value={text} onChangeText={setText} placeholder={copy.composer} multiline />
-        <Button label="Share" kind="secondary" disabled={!text.trim()} onPress={() => { void m.createPost(text); setText(''); }} />
+        <Button label="Share" kind="secondary" {...act('share-post')} disabled={!text.trim()} onPress={() => { void m.createPost(text); setText(''); }} />
       </Card>
     </>
   );

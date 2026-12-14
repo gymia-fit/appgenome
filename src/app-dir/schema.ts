@@ -25,6 +25,7 @@ const ActionSchema = z
     id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
     rank: z.enum(['high', 'medium', 'low']).describe('how much it matters on the page: one high and two medium per screen, extras are demoted'),
     tone: z.enum(['brand', 'neutral', 'danger']).optional().describe('absent = brand; danger for destructive actions'),
+    state: z.string().regex(/^[a-z0-9][a-z0-9-]*$/).optional().describe('the screen state it shows in; each state has its own budget, absent = every state'),
   })
   .strict();
 const Actions = z.array(ActionSchema).optional().describe('actions offered here, ranked; the button that runs one carries its id (Button action)');

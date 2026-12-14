@@ -49,6 +49,12 @@ Every file is plain data checked against a schema. Unknown fields are errors.
 - In the component, never choose emphasis: spread the spec's ranking on the button,
   `<Button label="Place order" {...useAction('order', 'place-order')} onPress={...} />`.
   An action the page does not declare is drawn as low emphasis.
+- A page whose buttons change with its state (a session: log a set, skip the rest,
+  finish) gives each action its `state`: `{ id: 'finish', rank: 'high', state: 'done' }`.
+  Each state has its own budget; an action without a state counts in every state.
+  With several buttons, call `const act = useActions('<page>')` once at the top and
+  spread `{...act('finish')}` on each, so a button shown in one state only stays a
+  legal hook call.
 
 ## Writing a variant
 

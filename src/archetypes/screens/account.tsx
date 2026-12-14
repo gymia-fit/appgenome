@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { useProfileModel, useShopModel } from '../../domain/fitness/models';
 import type { NotifyTopic } from '../../domain/fitness/types';
-import { useApp } from '../../runtime/app-context';
+import { useApp, useActions } from '../../runtime/app-context';
 import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Divider, Page, Row, Tap, Txt } from '../ui/primitives';
@@ -14,6 +14,7 @@ import { Field } from '../ui/field';
 
 export const ShopGrid = () => {
   const m = useShopModel();
+  const act = useActions('shop');
   const theme = useTheme();
   const [paying, setPaying] = useState(false);
   return (
@@ -58,6 +59,7 @@ export const ShopGrid = () => {
       ) : m.count > 0 ? (
         <Button
           label={`Checkout · ${m.count} items · €${m.total}`}
+          {...act('checkout')}
           onPress={() => {
             setPaying(true);
             void m.checkout().finally(() => setPaying(false));
@@ -79,6 +81,7 @@ const NOTIFY: readonly { value: NotifyTopic; label: string }[] = [
 
 export const ProfileSettings = () => {
   const m = useProfileModel();
+  const act = useActions('profile');
   const theme = useTheme();
   const nav = useNavActions();
   const { spec, logo } = useApp();
@@ -170,7 +173,7 @@ export const ProfileSettings = () => {
         <ListRow leading={<IconTile icon="program" />} title="Goal and preferences" subtitle="Weekly goal, styles, reminders" onPress={() => nav.go('welcome')} />
         <ListRow leading={<IconTile icon="info" />} title="Privacy & terms" onPress={() => nav.go('legal')} last />
       </Card>
-      <Button label="Delete account" kind="ghost" onPress={() => setConfirming(true)} />
+      <Button label="Delete account" kind="ghost" {...act('delete-account')} onPress={() => setConfirming(true)} />
       {/* Irreversible: a dialog names the consequence, Cancel is the quiet default, the confirm says the verb. */}
       <Dialog
         visible={confirming}
