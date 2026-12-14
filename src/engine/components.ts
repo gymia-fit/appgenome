@@ -369,6 +369,12 @@ export const COMPONENTS: readonly ComponentDef[] = [
       rows: ['lines', 'striped', 'plain'],
       /** The column titles stay on screen while rows scroll, or scroll away. */
       header: ['sticky', 'plain'],
+      /**
+       * When the columns do not fit (a phone): each row becomes a small card of
+       * label and value pairs (stack, shadcn and most mobile admin UIs), or the
+       * table keeps its columns and scrolls sideways (scroll, dense data).
+       */
+      narrow: ['stack', 'scroll'],
     },
   },
   {
@@ -1114,7 +1120,7 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
   menu: { surface: byDensity('popover', 'popover', 'sheet'), icons: byDensity('none', 'leading', 'leading'), destructive: byElevation('red', 'grouped', 'grouped') },
   chat: { bubble: byShape('square', 'tail', 'rounded'), mine: byMotion('solid', 'tonal', 'tonal'), theirs: byDensity('plain', 'surface', 'surface'), sender: byDensity('name', 'avatar', 'avatar') },
   carousel: { layout: byShape('full', 'peek', 'peek'), pager: byDensity('steps', 'none', 'steps') },
-  table: { rows: byDensity('striped', 'lines', 'plain'), header: byDensity('sticky', 'sticky', 'plain') },
+  table: { rows: byDensity('striped', 'lines', 'plain'), header: byDensity('sticky', 'sticky', 'plain'), narrow: byDensity('scroll', 'stack', 'stack') },
   command: { place: byDensity('top', 'top', 'center'), groups: byDensity('headers', 'headers', 'none') },
   'nav-rail': { labels: byDensity('active', 'always', 'always'), action: byMotion('fab', 'none', 'none') },
   ...BEHAVIOUR_FIT,

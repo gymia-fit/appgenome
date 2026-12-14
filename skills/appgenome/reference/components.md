@@ -1794,6 +1794,7 @@ Accessibility: Table, row, column header and cell roles, so screen readers annou
 | label | `string` | yes |  |  |
 | rows | `readonly T[]` | yes |  |  |
 | maxHeight | `number` |  |  |  |
+| wrap | `boolean` |  |  |  |
 
 ## CommandPalette (command)
 
@@ -2170,6 +2171,7 @@ Accessibility: Brandmark reads the app name; trailing actions need labels.
 | children | `ReactNode` | yes |  |  |
 | gap | `Space` |  | `'stack'` |  |
 | style | `StyleProp<ViewStyle>` |  |  |  |
+| wrap | `boolean` |  |  |  |
 
 ### Tap
 

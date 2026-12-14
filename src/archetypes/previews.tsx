@@ -31,7 +31,7 @@ const RatingDemo = () => {
 const TickerDemo = () => {
   const [total, setTotal] = useState(1240);
   return (
-    <Row style={{ justifyContent: 'space-between' }}>
+    <Row wrap style={{ justifyContent: 'space-between' }}>
       <NumberTicker value={total} format={(v) => `${Math.round(v).toLocaleString('en')} kg`} />
       <Button label="Log a set" kind="secondary" onPress={() => setTotal((t) => t + 400)} />
     </Row>
@@ -41,7 +41,7 @@ const StepperDemo = () => {
   const [kg, setKg] = useState(60);
   const [reps, setReps] = useState(8);
   return (
-    <Row>
+    <Row wrap>
       <NumberStepper label="Weight" unit="kg" value={kg} step={2.5} onChange={setKg} />
       <NumberStepper label="Reps" value={reps} min={1} max={30} onChange={setReps} />
     </Row>
@@ -424,16 +424,12 @@ const PREVIEWS: Readonly<Record<string, () => ReactNode>> = {
   segmented: () => <SegmentedDemo />,
   search: () => <SearchDemo />,
   tabs: () => <TabsDemo />,
-  banner: () => (
-    <>
-      <Banner title="Check-ins move to Fridays" body="Body check-ins now run Friday mornings." action="Got it" onAction={noop} />
-      <Banner tone="success" title="Order placed" body="Pick it up at the front desk." />
-    </>
-  ),
+  // One banner at a time (rule stacked-banners): a second one waits until the first is dismissed.
+  banner: () => <Banner title="Check-ins move to Fridays" body="Body check-ins now run Friday mornings." action="Got it" onAction={noop} />,
   snackbar: () => <SnackbarDemo />,
   accordion: () => <Accordion items={[{ title: 'What we store', body: 'Workouts, posts and settings, only to run the app.' }, { title: 'Who can see it', body: 'Your coach, and members if you share.' }]} />,
   'stat-tile': () => (
-    <Row gap="inline">
+    <Row gap="inline" wrap>
       <StatTile label="Sessions" value={42} delta={3} series={[2, 3, 2, 4, 3, 5]} />
       <StatTile label="Weight" value={81.4} unit="kg" delta={-0.6} better="down" series={[83, 82.6, 82.1, 81.4]} />
     </Row>

@@ -23,6 +23,7 @@
     "usage": "tsx scripts/usage.ts",
     "logos": "tsx scripts/example-logos.ts",
     "design-check": "tsx scripts/design-check.ts",
+    "runtime-scan": "tsx scripts/runtime-scan.ts",
     "design-lint": "tsx scripts/design-lint.ts",
     "platform-matrix": "tsx scripts/platform-matrix.ts"
   },

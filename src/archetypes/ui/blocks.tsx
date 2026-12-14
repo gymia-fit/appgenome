@@ -53,8 +53,17 @@ export const StatTile = memo(({
   const trend = g.trend ?? 'arrow';
   const good = delta === undefined || delta === 0 ? null : (delta > 0) === (better === 'up');
   const deltaColor = good === null ? theme.colors.onSurfaceMuted : good ? theme.colors.success : theme.colors.danger;
-  const number = (
-    <Txt variant={statFits(theme, `${value}${unit ? ` ${unit}` : ''}`, width) ? 'stat' : 'title'} numberOfLines={1}>
+  // The figure keeps its size while it fits; then a smaller size; then the unit goes under it, never cut off.
+  const figure = `${value}${unit ? ` ${unit}` : ''}`;
+  const size = statFits(theme, figure, width) ? 'stat' : 'title';
+  const unitBelow = Boolean(unit) && size === 'title' && !statFits(theme, figure, width, 'title');
+  const number = unitBelow ? (
+    <View>
+      <Txt variant="title" numberOfLines={1}>{value}</Txt>
+      <Txt variant="caption">{unit}</Txt>
+    </View>
+  ) : (
+    <Txt variant={size} numberOfLines={1}>
       {value}
       {unit ? <Txt variant="caption">{` ${unit}`}</Txt> : null}
     </Txt>
@@ -309,8 +318,8 @@ const CLOCK_CHARS = 5;
 /** Average figure width as a share of font size (tabular digits sit near 0.6). */
 const FIGURE_WIDTH = 0.6;
 /** A long value steps down one type role instead of being cut off ("2400" in a three-across tile). */
-const statFits = (theme: ReturnType<typeof useTheme>, text: string, width: number): boolean =>
-  width === 0 || text.length * theme.ui.type.stat.size * FIGURE_WIDTH <= width - 2 * theme.system.inset;
+const statFits = (theme: ReturnType<typeof useTheme>, text: string, width: number, at: 'stat' | 'title' = 'stat'): boolean =>
+  width === 0 || text.length * (at === 'stat' ? theme.ui.type.stat.size : theme.system.type.title.size) * FIGURE_WIDTH <= width - 2 * theme.system.inset;
 
 /** Events in time order joined by a rail. Genes: rail (line or dots) and time (in a leading column, or above). */
 export const Timeline = ({ items }: { items: { key: string; time: string; title: string; detail?: string; done?: boolean; onPress?: () => void }[] }) => {

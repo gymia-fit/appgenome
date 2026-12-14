@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Dimensions, Modal, PanResponder, Pressable, RefreshControl, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle } from 'react-native';
 import { useTheme, type Theme } from '../../runtime/theme';
 import { useStrings } from '../../runtime/strings';
+import { MONO_FAMILY } from '../../runtime/fonts';
 import { StepIndicator } from './blocks';
 import { Avatar, Sheet, TextField } from './controls';
 import { Fab } from './extended';
@@ -825,25 +826,68 @@ export const CommandPalette = ({ visible, onClose, commands, label }: { visible:
 
 /* ------------------------------ Data table ------------------------------ */
 
-export type TableColumn<T> = { key: string; label: string; numeric?: boolean; value: (row: T) => string };
+export type TableColumn<T> = {
+  key: string;
+  label: string;
+  numeric?: boolean;
+  value: (row: T) => string;
+  /** Share of the width against the other columns (default 1). */
+  weight?: number;
+  /** Shown in a monospaced face (code, ids). */
+  mono?: boolean;
+};
 
 /**
  * Data table (members, payments, attendance). Genes: rows (divided by lines,
- * striped, or plain space) and header (sticky inside `maxHeight`, or plain).
- * Numbers line up at the end in tabular figures. On a phone, prefer list rows.
+ * striped, or plain space), header (sticky inside `maxHeight`, or plain) and
+ * narrow: when the columns do not fit the space it was given (a phone), each
+ * row becomes a small card of label and value pairs (stack), or the table keeps
+ * its columns and scrolls sideways (scroll). Numbers line up at the end in
+ * tabular figures. `wrap` lets long cells take more lines instead of being cut.
  */
-export const DataTable = <T,>({ columns, rows, keyOf, label, maxHeight }: { columns: readonly TableColumn<T>[]; rows: readonly T[]; keyOf: (row: T) => string; label: string; maxHeight?: number }) => {
+export const DataTable = <T,>({ columns, rows, keyOf, label, maxHeight, wrap }: { columns: readonly TableColumn<T>[]; rows: readonly T[]; keyOf: (row: T) => string; label: string; maxHeight?: number; wrap?: boolean }) => {
   const theme = useTheme();
   const g = theme.genes.table ?? {};
   const sp = theme.ui.space;
-  const cell = (text: string, numeric: boolean | undefined, head: boolean, key: string) => (
-    <View key={key} role={head ? 'columnheader' : 'cell'} style={{ flex: 1, paddingHorizontal: sp.inline, paddingVertical: g.rows === 'plain' ? sp.stack : sp.inline }}>
-      <Txt variant={head ? 'label' : 'body'} numberOfLines={1} style={{ textAlign: numeric ? 'right' : 'left', fontVariant: numeric ? ['tabular-nums'] : undefined }}>{text}</Txt>
+  const [width, onLayout] = useMeasuredWidth();
+  const min = theme.ui.layout.column;
+  const needed = columns.reduce((sum, c) => sum + min * Math.max(1, c.weight ?? 1), 0);
+  const tight = width > 0 && width < needed;
+  const lines = wrap ? undefined : 1;
+  const frame = [{ borderRadius: theme.shape.surface, overflow: 'hidden' as const }, theme.surface(1)];
+
+  if (tight && g.narrow !== 'scroll') {
+    // Stacked: the first column titles each card, the rest are label and value pairs.
+    const [first, ...rest] = columns;
+    return (
+      <View role="list" aria-label={label} onLayout={onLayout} style={{ gap: sp.inline }}>
+        {rows.map((r) => (
+          <View key={keyOf(r)} role="listitem" style={[frame, { paddingHorizontal: sp.inset, paddingVertical: sp.inline, gap: sp.tight }]}>
+            {first ? <Txt variant="label" style={first.mono ? { fontFamily: MONO_FAMILY } : undefined}>{first.value(r)}</Txt> : null}
+            {rest.map((c) => {
+              const v = c.value(r);
+              if (!v) return null;
+              return (
+                <View key={c.key} style={{ flexDirection: 'row', gap: sp.inline, alignItems: 'baseline' }}>
+                  <Txt variant="caption" muted style={{ width: min, flexShrink: 0 }}>{c.label}</Txt>
+                  <Txt variant="body" style={[{ flex: 1, minWidth: 0, textAlign: c.numeric ? 'right' : 'left', fontVariant: c.numeric ? ['tabular-nums'] : undefined }, c.mono ? { fontFamily: MONO_FAMILY } : null]}>{v}</Txt>
+                </View>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+    );
+  }
+
+  const cell = (c: TableColumn<T>, text: string, head: boolean) => (
+    <View key={c.key} role={head ? 'columnheader' : 'cell'} style={{ flex: c.weight ?? 1, minWidth: tight ? min * (c.weight ?? 1) : 0, paddingHorizontal: sp.inline, paddingVertical: g.rows === 'plain' ? sp.stack : sp.inline }}>
+      <Txt variant={head ? 'label' : 'body'} numberOfLines={head ? 1 : lines} style={[{ textAlign: c.numeric ? 'right' : 'left', fontVariant: c.numeric ? ['tabular-nums'] : undefined }, !head && c.mono ? { fontFamily: MONO_FAMILY } : null]}>{text}</Txt>
     </View>
   );
   const head = (
     <View role="row" style={{ flexDirection: 'row', backgroundColor: theme.colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.system.border.strong }}>
-      {columns.map((c) => cell(c.label, c.numeric, true, c.key))}
+      {columns.map((c) => cell(c, c.label, true))}
     </View>
   );
   const body = rows.map((r, i) => (
@@ -857,23 +901,30 @@ export const DataTable = <T,>({ columns, rows, keyOf, label, maxHeight }: { colu
         borderColor: theme.colors.outline,
       }}
     >
-      {columns.map((c) => cell(c.value(r), c.numeric, false, c.key))}
+      {columns.map((c) => cell(c, c.value(r), false))}
     </View>
   ));
-  const frame = [{ borderRadius: theme.shape.surface, overflow: 'hidden' as const }, theme.surface(1)];
-  if (g.header !== 'plain' && maxHeight !== undefined)
-    return (
-      <View role="table" aria-label={label} style={frame}>
-        <ScrollView style={{ maxHeight }} stickyHeaderIndices={[0]}>
-          {head}
-          {body}
-        </ScrollView>
-      </View>
-    );
-  return (
-    <View role="table" aria-label={label} style={frame}>
+  const table = g.header !== 'plain' && maxHeight !== undefined ? (
+    <ScrollView style={{ maxHeight }} stickyHeaderIndices={[0]}>
       {head}
       {body}
+    </ScrollView>
+  ) : (
+    <>
+      {head}
+      {body}
+    </>
+  );
+  return (
+    <View role="table" aria-label={label} onLayout={onLayout} style={frame}>
+      {tight ? (
+        // Scroll: the columns keep their readable width and the table moves sideways.
+        <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ minWidth: needed, flexDirection: 'column' }}>
+          {table}
+        </ScrollView>
+      ) : (
+        table
+      )}
     </View>
   );
 };

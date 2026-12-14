@@ -199,7 +199,9 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     // Held to one line: no wrapping, or an ellipsis with no multi-line clamp (a two-line clamp wraps first).
     const oneLine = cs.whiteSpace === 'nowrap' || (cs.textOverflow === 'ellipsis' && (!cs.webkitLineClamp || cs.webkitLineClamp === 'none' || cs.webkitLineClamp === '1'));
     const wide = Math.max(el.scrollWidth, oneLine && el.childElementCount === 0 ? needs(el, cs) : 0);
-    if (wide > el.clientWidth + 1 && (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden' || cs.whiteSpace === 'nowrap')) {
+    // An inline run ("81.4 <span>kg</span>") has no width of its own (clientWidth 0): the block that
+    // holds it decides whether it is cut, and that block is checked with its children counted.
+    if (cs.display !== 'inline' && wide > el.clientWidth + 1 && (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden' || cs.whiteSpace === 'nowrap')) {
       add('truncated', el, `${q(label(el))} is cut off`, label(el));
     } else if (cs.webkitLineClamp && cs.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + Math.max(2, (parseFloat(cs.lineHeight) || 0) / 2)) {
       // A hidden line adds a whole line height. A tall face (DM Serif, Anton) only pokes its
@@ -346,7 +348,8 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
         if (d < step || d > length - step) continue;
         const q0 = path.getPointAtLength(d).matrixTransform(ctm.local);
         const p = { x: ctm.left + q0.x * ctm.k, y: ctm.top + q0.y * ctm.k };
-        if (p.x < box.left || p.y < box.top || p.x >= box.right || p.y >= box.bottom || p.x >= vw || p.y >= vh) continue;
+        // A pixel inside the clip: on its edge, elementFromPoint rounds onto whatever is next to the scroller.
+        if (p.x < box.left + 1 || p.y < box.top + 1 || p.x >= box.right - 1 || p.y >= box.bottom - 1 || p.x >= vw || p.y >= vh) continue;
         const top = document.elementFromPoint(p.x, p.y);
         if (!top || svg.contains(top) || top.contains(svg) || outside(top) || floating(top)) continue;
         // Something drawn over the line: hidden if it, or a box it sits in above the drawing, is opaque.

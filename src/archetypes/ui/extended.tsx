@@ -509,7 +509,8 @@ export const AvatarGroup = ({ names, max = 4, size = 'sm' }: { names: readonly s
   const shown = names.slice(0, max);
   const rest = names.length - shown.length;
   const ring = stack ? theme.ui.track.line : 0;
-  const shift = stack ? -theme.ui.space.stack : theme.ui.space.tight;
+  // Stacked avatars overlap by at most a quarter of their size: the initials (half the width, centred) never touch.
+  const shift = stack ? -Math.min(theme.ui.space.stack, Math.floor(px / 4)) : theme.ui.space.tight;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={`${names.length} people: ${names.join(', ')}`} style={{ flexDirection: 'row', alignItems: 'center' }}>
       {shown.map((n, i) => (
@@ -678,8 +679,11 @@ export const Calendar = ({ value, onChange, marks = [], month: start }: { value:
   });
   const strings = useStrings();
   const [width, onLayout] = useMeasuredWidth();
-  const gap = theme.ui.calendar.gap;
   const cols = 7;
+  // The days keep the touch size first and give up the space between them: the gap shrinks
+  // (down to none) before a day gets smaller than a finger. hitSlop does not reach the web.
+  const roomy = Math.floor((width - theme.ui.calendar.gap * (cols - 1)) / cols);
+  const gap = roomy >= theme.ui.hit ? theme.ui.calendar.gap : Math.max(0, Math.floor((width - theme.ui.hit * cols) / (cols - 1)));
   const cell = width > 0 ? Math.floor((width - gap * (cols - 1)) / cols) : 0;
   const lead = (month.getDay() + cols - 1) % cols;
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
@@ -706,7 +710,7 @@ export const Calendar = ({ value, onChange, marks = [], month: start }: { value:
         <Tap label={strings.previousMonth} onPress={() => shift(-1)}>
           <Icon name="back" size="md" color={theme.colors.onSurface} />
         </Tap>
-        <Txt variant="headline">{title}</Txt>
+        <Txt variant="headline" numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>{title}</Txt>
         <Tap label={strings.nextMonth} onPress={() => shift(1)}>
           <Icon name="next" size="md" color={theme.colors.onSurface} />
         </Tap>
