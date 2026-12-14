@@ -289,8 +289,13 @@ may repeat per section).
    done:* pages and blocks declare ranked `actions` (catalog and app
    folders), the generator merges them per screen and demotes extras
    (`rankActions`), the validator rejects undeclared ones (`action.unknown`),
-   and screens read the ranking with `useAction(intent, id)`. Still to do:
-   the built-in archetype screens and the example apps using `useAction`.
+   and screens read the ranking with `useAction(intent, id)`. *Third part
+   done:* actions may name the screen `state` they show in (a session's
+   `set`, `rest`, `done`), and each state gets its own budget; the built-in
+   fitness screens declare their actions and read them with `useActions`.
+   The todo and shop examples stay on explicit `kind`: their screens are not
+   in a catalog yet, so there is no spec to rank them. They move over with
+   the generated sitemap (item 5).
 2. **Colour roles v2** (L3): palettes → roles, renames, `specVersion: 2` and
    its migration.
 3. **Behaviour recipes** (L4b) for actions and states.

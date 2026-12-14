@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useWelcomeModel } from '../../domain/fitness/models';
 import type { Settings, Workout } from '../../domain/fitness/types';
-import { useApp } from '../../runtime/app-context';
+import { useApp, useActions } from '../../runtime/app-context';
 import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Page, Row, Tap, Txt } from '../ui/primitives';
@@ -103,6 +103,7 @@ const Close = ({ onPress }: { onPress: () => void }) => (
 
 export const WelcomeSteps = () => {
   const { m, a, set } = useAnswers();
+  const act = useActions('welcome');
   const nav = useNavActions();
   const theme = useTheme();
   const { spec } = useApp();
@@ -127,7 +128,7 @@ export const WelcomeSteps = () => {
       </View>
       <Question id={step} a={a} set={set} />
       <View style={{ gap: theme.ui.space.inline }}>
-        <Button label={last ? 'Start training' : 'Continue'} onPress={() => (last ? done() : setStep(step + 1))} />
+        <Button label={last ? 'Start training' : 'Continue'} {...act('continue')} onPress={() => (last ? done() : setStep(step + 1))} />
         {step > 0 ? (
           <Tap label="Back" onPress={() => setStep(step - 1)} style={{ alignSelf: 'center' }}>
             <Txt variant="headline" color={theme.colors.accentText}>Back</Txt>
@@ -142,6 +143,7 @@ export const WelcomeSteps = () => {
 
 export const WelcomeSingle = () => {
   const { m, a, set } = useAnswers();
+  const act = useActions('welcome');
   const nav = useNavActions();
   const theme = useTheme();
   const { spec } = useApp();
@@ -163,6 +165,7 @@ export const WelcomeSingle = () => {
       {QUESTIONS.map((_, i) => section(i, <Question id={i} a={a} set={set} />))}
       <Button
         label="Start training"
+        {...act('start-training')}
         onPress={() => {
           haptic(theme);
           void m.finish(a);

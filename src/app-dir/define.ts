@@ -31,7 +31,7 @@ export type Style = Partial<StyleVector>;
  * medium actions and decides how each is drawn per platform. Give the button
  * that runs it the same id: <Button action="<id>" ... />.
  */
-export type ActionConfig = { id: string; rank: 'high' | 'medium' | 'low'; tone?: 'brand' | 'neutral' | 'danger' };
+export type ActionConfig = { id: string; rank: 'high' | 'medium' | 'low'; tone?: 'brand' | 'neutral' | 'danger'; state?: string };
 
 /** Tap budget for a page, checked at build and repaired by promotion when it can be. */
 export type Reach = {

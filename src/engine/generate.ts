@@ -16,7 +16,7 @@ import {
   type Catalog,
   type ScreenArchetypeDef,
 } from './catalog';
-import { AppSpecSchema, BrandInputSchema, EMPHASIS_BUDGET, type AppSpec, type BrandInputDraft, type Lock, type ScreenAction } from './spec';
+import { AppSpecSchema, BrandInputSchema, fitsBudget, type AppSpec, type BrandInputDraft, type Lock, type ScreenAction } from './spec';
 import { affinity, hashString, seededRandom, similarity, type StyleVector } from './vector';
 
 /**
@@ -170,16 +170,18 @@ export const rankActions = (archetype: ScreenArchetypeDef, blocks: readonly stri
   const merged = new Map<string, ScreenAction>();
   for (const a of offered) {
     const had = merged.get(a.id);
-    if (!had) merged.set(a.id, { id: a.id, rank: a.rank, tone: a.tone ?? 'brand' });
+    if (!had) merged.set(a.id, { id: a.id, rank: a.rank, tone: a.tone ?? 'brand', ...(a.state ? { state: a.state } : {}) });
     else if (RANK_ORDER[a.rank] < RANK_ORDER[had.rank]) merged.set(a.id, { ...had, rank: a.rank });
   }
   if (merged.size === 0) return undefined;
-  const used = { high: 0, medium: 0 };
+  // Each state is budgeted apart; seed every state so a stateless action is checked against all of them.
+  const used = { high: new Map<string, number>(), medium: new Map<string, number>() };
+  for (const a of merged.values()) for (const m of Object.values(used)) m.set(a.state ?? '', 0);
   return [...merged.values()].map((a) => {
     let rank = a.rank;
-    if (rank === 'high' && used.high >= EMPHASIS_BUDGET.high) rank = 'medium';
-    if (rank === 'medium' && used.medium >= EMPHASIS_BUDGET.medium) rank = 'low';
-    if (rank !== 'low') used[rank] += 1;
+    if (rank === 'high' && !fitsBudget(used.high, 'high', a.state)) rank = 'medium';
+    if (rank === 'medium' && !fitsBudget(used.medium, 'medium', a.state)) rank = 'low';
+    if (rank !== 'low') used[rank].set(a.state ?? '', (used[rank].get(a.state ?? '') ?? 0) + 1);
     return rank === a.rank ? a : { ...a, rank };
   });
 };

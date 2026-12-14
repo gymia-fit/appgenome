@@ -30,11 +30,16 @@ export const checkActions = (actions: readonly ScreenAction[], path: string): Is
     if (seen.has(action.id)) issues.push(err('action.duplicate', `${path}.${index}`, `action "${action.id}" appears twice`));
     seen.add(action.id);
   });
+  // Each state is checked apart: its own actions plus the ones shown in every state.
+  const states = [...new Set(actions.map((a) => a.state).filter((s): s is string => s !== undefined))];
   for (const rank of ['high', 'medium'] as const) {
-    const ids = actions.filter((a) => a.rank === rank).map((a) => a.id);
-    if (ids.length > EMPHASIS_BUDGET[rank]) {
-      const most = EMPHASIS_BUDGET[rank];
-      issues.push(err(`action.${rank}`, path, `${ids.length} ${rank}-emphasis actions (${ids.join(', ')}); a screen holds at most ${most}`));
+    for (const state of states.length > 0 ? states : [undefined]) {
+      const ids = actions.filter((a) => a.rank === rank && (a.state === undefined || a.state === state)).map((a) => a.id);
+      if (ids.length > EMPHASIS_BUDGET[rank]) {
+        const most = EMPHASIS_BUDGET[rank];
+        const where = state ? ` in state "${state}"` : '';
+        issues.push(err(`action.${rank}`, path, `${ids.length} ${rank}-emphasis actions${where} (${ids.join(', ')}); a screen holds at most ${most}`));
+      }
     }
   }
   return issues;

@@ -375,6 +375,11 @@
                   "neutral",
                   "danger"
                 ]
+              },
+              "state": {
+                "description": "the screen state it shows in; each state has its own budget, absent = every state",
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
               }
             },
             "required": [
@@ -542,6 +547,11 @@
                   "neutral",
                   "danger"
                 ]
+              },
+              "state": {
+                "description": "the screen state it shows in; each state has its own budget, absent = every state",
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
               }
             },
             "required": [
@@ -709,6 +719,11 @@
                   "neutral",
                   "danger"
                 ]
+              },
+              "state": {
+                "description": "the screen state it shows in; each state has its own budget, absent = every state",
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
               }
             },
             "required": [

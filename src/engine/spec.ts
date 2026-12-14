@@ -89,11 +89,25 @@ export type ActionTone = z.infer<typeof ActionToneSchema>;
 /** Most actions of each emphasis one screen, sheet or dialog may hold (rules one-primary and medium-budget). */
 export const EMPHASIS_BUDGET: Readonly<Record<'high' | 'medium', number>> = { high: 1, medium: 2 };
 
+/**
+ * Whether one more action of this rank fits a state's budget. `counts` holds
+ * the actions already kept per state ('' = shown in every state); an action
+ * without a state must fit every state the screen has.
+ */
+export const fitsBudget = (counts: ReadonlyMap<string, number>, rank: 'high' | 'medium', state: string | undefined): boolean => {
+  const everywhere = counts.get('') ?? 0;
+  const states = state === undefined ? [...counts.keys()].filter((k) => k !== '') : [state];
+  const most = Math.max(0, ...states.map((s) => counts.get(s) ?? 0));
+  return everywhere + most < EMPHASIS_BUDGET[rank];
+};
+
 /** One action a screen offers: its id, its rank, and its tone. How it is drawn is the engine's choice. */
 export const ScreenActionSchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
   rank: EmphasisSchema,
   tone: ActionToneSchema.default('brand'),
+  /** The screen state it shows in; each state has its own budget. Absent = every state. */
+  state: z.string().regex(/^[a-z0-9][a-z0-9-]*$/).optional(),
 });
 export type ScreenAction = z.infer<typeof ScreenActionSchema>;
 

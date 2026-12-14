@@ -8,6 +8,7 @@ import { StatTile, haptic } from '../ui/blocks';
 
 import { useNav, useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
+import { useActions } from '../../runtime/app-context';
 import { Button, Card, Page, ProgressLine, Row, Tap, Txt } from '../ui/primitives';
 import { Badge, Banner, Dialog, TextField } from '../ui/controls';
 import { Field } from '../ui/field';
@@ -42,6 +43,7 @@ const Chooser = ({ styles }: { styles: string[] }) => {
 
 const Finish = ({ withNote }: { withNote: boolean }) => {
   const s = useSessionModel();
+  const act = useActions('session');
   const units = useProfileModel().settings?.units ?? 'kg';
   const nav = useNavActions();
   const { copy } = useFitnessApp();
@@ -65,7 +67,7 @@ const Finish = ({ withNote }: { withNote: boolean }) => {
         <Field ask="amount" label="How hard was it?" value={effort} min={1} max={10} onChange={setEffort} format={(v) => `${v} · ${EFFORT_WORDS[v] ?? ''}`} />
       </Card>
       {withNote ? <TextField label="Note" value={note} onChangeText={setNote} placeholder="How did it feel?" multiline /> : null}
-      <Button label={copy.finish} onPress={() => { void s.finish(note, effort); nav.switchTo('home'); }} />
+      <Button label={copy.finish} {...act('finish-workout')} onPress={() => { void s.finish(note, effort); nav.switchTo('home'); }} />
     </Page>
   );
 };
@@ -119,6 +121,7 @@ const Stepper = ({ label, value, step, onChange, suffix }: { label: string; valu
 
 export const SessionHud = () => {
   const s = useSessionModel();
+  const act = useActions('session');
   const theme = useTheme();
   const { copy } = useFitnessApp();
   const units = useProfileModel().settings?.units ?? 'kg';
@@ -152,7 +155,7 @@ export const SessionHud = () => {
       {s.session.phase === 'rest' ? (
         <Card tone="alt" style={{ alignItems: 'center', paddingVertical: theme.ui.space.section }}>
           <Ring value={e.restSeconds > 0 ? s.restLeft / e.restSeconds : 0} size={theme.ui.ring.lg} label={String(s.restLeft)} sub={copy.rest} />
-          <Button label={copy.skip} kind="secondary" onPress={s.skipRest} />
+          <Button label={copy.skip} kind="secondary" {...act('skip-rest')} onPress={s.skipRest} />
         </Card>
       ) : (
         <>
@@ -171,7 +174,7 @@ export const SessionHud = () => {
             {e.timed ? null : <Stepper label="Load" value={load} step={units === 'lb' ? 5 : 2.5} onChange={setLoad} suffix={units} />}
             <Stepper label={e.timed ? 'Seconds' : 'Reps'} value={reps} step={1} onChange={setReps} suffix="" />
           </Row>
-          <Button label={copy.logSet} onPress={() => { haptic(theme); s.completeSet(reps, e.timed ? null : toKg(load)); }} />
+          <Button label={copy.logSet} {...act('log-set')} onPress={() => { haptic(theme); s.completeSet(reps, e.timed ? null : toKg(load)); }} />
         </>
       )}
       {s.nextExercise ? <Txt muted>Next: {s.nextExercise.name}</Txt> : null}
@@ -186,6 +189,7 @@ export const SessionHud = () => {
 
 export const SessionFlow = () => {
   const s = useSessionModel();
+  const act = useActions('session');
   const theme = useTheme();
   const nav = useNavActions();
   const { copy } = useFitnessApp();
@@ -236,13 +240,13 @@ export const SessionFlow = () => {
         <Txt muted>Round {s.session.setIndex + 1} of {e?.sets}</Txt>
       </View>
       {s.session.phase === 'rest' ? (
-        <Button label={copy.skip} kind="secondary" onPress={s.skipRest} />
+        <Button label={copy.skip} kind="secondary" {...act('skip-rest')} onPress={s.skipRest} />
       ) : e?.timed && !running ? (
-        <Button label={held > 0 ? 'Resume' : copy.start} onPress={() => setRunning(true)} />
+        <Button label={held > 0 ? 'Resume' : copy.start} {...act('start-hold')} onPress={() => setRunning(true)} />
       ) : e?.timed ? (
-        <Button label="Pause" kind="secondary" onPress={() => setRunning(false)} />
+        <Button label="Pause" kind="secondary" {...act('pause-hold')} onPress={() => setRunning(false)} />
       ) : (
-        <Button label={copy.logSet} onPress={() => e && s.completeSet(e.target, null)} />
+        <Button label={copy.logSet} {...act('log-set')} onPress={() => e && s.completeSet(e.target, null)} />
       )}
       <ProgressLine value={s.progress} />
     </Page>

@@ -199,6 +199,12 @@
     "description": "The Button props for one of a screen's actions, from the spec: the engine\nranked it (generate.ts rankActions), so the screen never picks emphasis\nitself. Spread it on the button that runs the action:\n\n  <Button label=\"Place order\" {...useAction('order', 'place-order')} onPress={place} />\n\nA screen that declares actions but not this one shows it as low emphasis;\na screen that declares none (an older spec) leaves the button's own choice.",
     "source": "src/runtime/app-context.tsx"
   },
+  "useActions": {
+    "kind": "hook",
+    "props": [],
+    "description": "All of a screen's actions at once: one hook call at the top of the screen,\nthen a lookup per button, so a button shown only in one state stays legal:\n\n  const act = useActions('session');\n  ...\n  {done ? <Button label=\"Finish\" {...act('finish-workout')} onPress={finish} /> : null}",
+    "source": "src/runtime/app-context.tsx"
+  },
   "platformOf": {
     "kind": "function",
     "props": [],
