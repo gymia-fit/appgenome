@@ -1,4 +1,5 @@
 import { defineDomain, featuresOf, profilesOf } from '../../engine/domain';
+import { fitnessModel } from './model';
 import type { AppSpec } from '../../engine/spec';
 import { appBrandPrompt, appBrandSchema, appFromJson, parseAppBrandJson, skeletonAppFor, skeletonJsonFor, type BrandJson, type BrandJsonResult } from '../../library/brand-json';
 import { fitnessCatalog } from './catalog';
@@ -9,7 +10,7 @@ import { fitnessCatalog } from './catalog';
  * functions), the way any other domain would be. Nothing in the library core
  * imports from here.
  */
-export const fitnessDomain = defineDomain({ id: 'fitness', label: 'Fitness', catalog: fitnessCatalog });
+export const fitnessDomain = defineDomain({ id: 'fitness', label: 'Fitness', catalog: fitnessCatalog, model: fitnessModel });
 
 /** Feature switches the fitness business logic knows. Anything else in the JSON is refused. */
 export const BRAND_FEATURES: readonly string[] = featuresOf(fitnessCatalog);

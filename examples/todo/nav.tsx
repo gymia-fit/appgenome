@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { IconName } from '../../src/ui';
+import { TODO_SECTIONS } from './domain';
 
 /**
  * A small state navigator: five tabs, each with its own stack of detail
@@ -10,13 +11,9 @@ import type { IconName } from '../../src/ui';
 export type Tab = 'today' | 'upcoming' | 'lists' | 'stats' | 'settings';
 export type Route = { name: 'task'; id: string } | { name: 'list'; id: string } | { name: 'brand' };
 
-export const TABS: readonly { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'today', label: 'Today', icon: 'home' },
-  { id: 'upcoming', label: 'Upcoming', icon: 'classes' },
-  { id: 'lists', label: 'Lists', icon: 'list' },
-  { id: 'stats', label: 'Stats', icon: 'progress' },
-  { id: 'settings', label: 'You', icon: 'profile' },
-];
+/** The engine designed the sections (domain.ts); the app picks each one's icon. */
+const ICONS: Readonly<Record<Tab, IconName>> = { today: 'home', upcoming: 'classes', lists: 'list', stats: 'progress', settings: 'profile' };
+export const TABS: readonly { id: Tab; label: string; icon: IconName }[] = TODO_SECTIONS.map((p) => ({ id: p.id as Tab, label: p.label, icon: ICONS[p.id as Tab] }));
 
 export type Nav = {
   tab: Tab;

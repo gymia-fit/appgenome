@@ -20,6 +20,13 @@ export type ObjectDef = {
   label: string;
   /** Collection label, e.g. "Classes". Absent = label + "s". */
   plural?: string;
+  /**
+   * The id of the page that lists it, when the domain names its sections in its
+   * own words (workouts live in "train"). Absent = the plural id ("classs" for
+   * "class" is avoided by giving `plural`; the id is `<id>s`). Several objects
+   * may share one section.
+   */
+  collection?: string;
   fields?: readonly { id: string; kind: FieldKind; label?: string }[];
   /** The object it belongs to (a booking belongs to a class): it lives under that object's page. */
   belongsTo?: string;
@@ -57,6 +64,10 @@ export type TaskDef = {
 export type DomainModel = {
   objects: readonly ObjectDef[];
   tasks: readonly TaskDef[];
+  /** The first page (the app opens on it). Absent = `home`, "Home". */
+  home?: { id: string; label: string };
+  /** The page manage tasks live under. Absent = `account`, "Account". */
+  account?: { id: string; label: string };
 };
 
 /** One page of the generated sitemap. */
@@ -95,7 +106,7 @@ const isCore = (t: TaskDef) => t.importance === 'critical' || (t.importance === 
 
 const pluralOf = (o: ObjectDef) => o.plural ?? `${o.label}s`;
 /** Page ids: a collection by its object's plural id, one item by the object id, a flow or setting by its task id. */
-const collectionId = (o: ObjectDef) => `${o.id}s`;
+const collectionId = (o: ObjectDef) => o.collection ?? `${o.id}s`;
 
 export const checkModel = (model: DomainModel): string[] => {
   const problems: string[] = [];
@@ -111,7 +122,10 @@ export const checkModel = (model: DomainModel): string[] => {
     if (tasks.has(t.id)) problems.push(`task "${t.id}" is defined twice`);
     tasks.add(t.id);
     if (!objects.has(t.object)) problems.push(`task "${t.id}" works on unknown object "${t.object}"`);
+    if (objects.has(t.id) && t.verb !== 'view') problems.push(`task "${t.id}" has the id of an object: its page would replace the object's`);
   }
+  // A section named after an object would put the list and one item on the same page.
+  for (const o of model.objects) if (o.collection && objects.has(o.collection)) problems.push(`object "${o.id}" is listed on "${o.collection}", which is an object's own page`);
   // A loop of belongsTo would put a page under itself.
   for (const o of model.objects) {
     const seen = new Set([o.id]);
@@ -138,22 +152,23 @@ export const sitemapOf = (model: DomainModel): Sitemap => {
   const problems = checkModel(model);
   if (problems.length) throw new Error(`domain model: ${problems.join('; ')}`);
   const objects = new Map(model.objects.map((o) => [o.id, o]));
+  const home = model.home ?? { id: HOME, label: 'Home' };
   const pages = new Map<string, SitemapPage>();
   const add = (page: SitemapPage) => {
     const had = pages.get(page.id);
     pages.set(page.id, had ? { ...had, priority: Math.max(had.priority, page.priority), tasks: [...had.tasks, ...page.tasks], required: had.required || page.required } : page);
   };
-  add({ id: HOME, label: 'Home', kind: 'destination', parent: null, priority: 10, tasks: [], required: true });
+  add({ id: home.id, label: home.label, kind: 'destination', parent: null, priority: 10, tasks: [], required: true });
   const browsed = new Set(model.tasks.filter((t) => t.verb === 'browse').map((t) => t.object));
   const viewed = new Set(model.tasks.filter((t) => t.verb === 'view').map((t) => t.object));
   /** Where one item of an object opens: under its collection, else under the item it belongs to, else home. */
   const itemParent = (o: ObjectDef): string =>
-    browsed.has(o.id) ? collectionId(o) : o.belongsTo && viewed.has(o.belongsTo) ? o.belongsTo : o.belongsTo && browsed.has(o.belongsTo) ? collectionId(objects.get(o.belongsTo)!) : HOME;
+    browsed.has(o.id) ? collectionId(o) : o.belongsTo && viewed.has(o.belongsTo) ? o.belongsTo : o.belongsTo && browsed.has(o.belongsTo) ? collectionId(objects.get(o.belongsTo)!) : home.id;
   /** Where running a task on an object starts: the item, else its collection, else home. */
-  const runParent = (o: ObjectDef): string => (viewed.has(o.id) ? o.id : browsed.has(o.id) ? collectionId(o) : HOME);
+  const runParent = (o: ObjectDef): string => (viewed.has(o.id) ? o.id : browsed.has(o.id) ? collectionId(o) : home.id);
   /** Where creating one starts: its collection (a new item has no page yet), else the item it belongs to, else home. */
   const createParent = (o: ObjectDef): string =>
-    browsed.has(o.id) ? collectionId(o) : o.belongsTo && viewed.has(o.belongsTo) ? o.belongsTo : HOME;
+    browsed.has(o.id) ? collectionId(o) : o.belongsTo && viewed.has(o.belongsTo) ? o.belongsTo : home.id;
 
   // Sorted by priority so pages of the same weight keep the model's order.
   const ordered = [...model.tasks].sort((a, b) => taskPriority(b) - taskPriority(a));
@@ -166,8 +181,9 @@ export const sitemapOf = (model: DomainModel): Sitemap => {
     else if (t.verb === 'create') add({ id: t.id, label: t.label, kind: 'flow', parent: createParent(o), ...base });
     else if (t.verb === 'run') add({ id: t.id, label: t.label, kind: 'flow', parent: runParent(o), ...base });
     else {
-      add({ id: ACCOUNT, label: 'Account', kind: 'destination', parent: null, priority: 2, tasks: [] });
-      add({ id: t.id, label: t.label, kind: 'detail', parent: ACCOUNT, ...base });
+      const account = model.account ?? { id: ACCOUNT, label: 'Account' };
+      add({ id: account.id, label: account.label, kind: 'destination', parent: null, priority: 2, tasks: [] });
+      add({ id: t.id, label: t.label, kind: 'detail', parent: account.id, ...base });
     }
   }
 
@@ -177,14 +193,14 @@ export const sitemapOf = (model: DomainModel): Sitemap => {
   const journeys = ordered.filter(isCore).map((t) => {
     const o = objects.get(t.object)!;
     const to = t.verb === 'view' ? (browsed.has(o.id) ? collectionId(o) : itemParent(o)) : t.verb === 'browse' ? collectionId(o) : t.id;
-    return { id: t.id, from: HOME, to, maxTaps: t.frequency === 'daily' ? 1 : 2, why: `${t.label}: ${t.frequency}, ${t.importance}` };
+    return { id: t.id, from: home.id, to, maxTaps: t.frequency === 'daily' ? 1 : 2, why: `${t.label}: ${t.frequency}, ${t.importance}` };
   });
   const list = [...pages.values()];
   return {
-    homeIntent: HOME,
+    homeIntent: home.id,
     pages: list,
     primaryActionIntent: primary?.id ?? null,
-    plan: { organs: list.filter((p) => p.required).map((p) => p.id), journeys: journeys.filter((j) => j.to !== HOME) },
+    plan: { organs: list.filter((p) => p.required).map((p) => p.id), journeys: journeys.filter((j) => j.to !== home.id) },
   };
 };
 
