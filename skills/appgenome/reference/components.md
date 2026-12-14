@@ -2087,6 +2087,14 @@ Accessibility: Brandmark reads the app name; trailing actions need labels.
 
 ## Other components
 
+### MarketingPage
+
+| Prop | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| facts | `MarketingFacts` | yes |  |  |
+| onAction | `(id: string) => unknown` | yes |  |  |
+| page | `MarketingSpec` | yes |  |  |
+
 ### AppgenomeProvider
 
 | Prop | Type | Required | Default | Notes |

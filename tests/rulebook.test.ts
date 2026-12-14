@@ -7,6 +7,7 @@ import { MOTION_RULES } from '../src/engine/motion';
 import { FEEDBACK_RULES } from '../src/engine/feedback';
 import { TRANSITION_RULES } from '../src/engine/transitions';
 import { GESTURE_RULES } from '../src/engine/gesture';
+import { MARKETING_RULES } from '../src/engine/marketing';
 import { RUNTIME_RULES } from '../src/rules/catalogue';
 import { CONFIG_RULE_IDS, defineRules, fieldTuning, legacyDesignCheck, levelOf, paramOf, resolveRules, scopeMayLoosen } from '../src/rules/config';
 import { FIELD_PARAMS, RULEBOOK } from '../src/rules/registry';
@@ -16,7 +17,7 @@ import { TREE_RULE_IDS } from '../src/runtime/design-registry';
 
 describe('the rulebook', () => {
   it('holds every rule of every family, once, with its id unchanged', () => {
-    const families = [...RULES, ...MOTION_RULES, ...FEEDBACK_RULES, ...TRANSITION_RULES, ...GESTURE_RULES, ...PROPORTIONS, ...GENOME_RULES, ...FIELD_RULES].map((r) => r.id);
+    const families = [...RULES, ...MOTION_RULES, ...FEEDBACK_RULES, ...TRANSITION_RULES, ...GESTURE_RULES, ...MARKETING_RULES, ...PROPORTIONS, ...GENOME_RULES, ...FIELD_RULES].map((r) => r.id);
     for (const id of families) expect(RULEBOOK[id], id).toBeDefined();
     const all = [...families, ...Object.keys(RUNTIME_RULES)];
     expect(new Set(all).size).toBe(all.length - (GENOME_RULES.length - new Set(GENOME_RULES.map((r) => r.id)).size));
@@ -29,7 +30,7 @@ describe('the rulebook', () => {
       dom: new Set([...DOM_RULE_IDS, 'focus-visible']),
       tree: new Set(TREE_RULE_IDS),
       static: new Set<string>([...STATIC_RULE_IDS, ...CONFIG_RULE_IDS]),
-      genome: new Set([...RULES, ...MOTION_RULES, ...FEEDBACK_RULES, ...TRANSITION_RULES, ...GESTURE_RULES, ...PROPORTIONS, ...GENOME_RULES, ...FIELD_RULES].map((r) => r.id)),
+      genome: new Set([...RULES, ...MOTION_RULES, ...FEEDBACK_RULES, ...TRANSITION_RULES, ...GESTURE_RULES, ...MARKETING_RULES, ...PROPORTIONS, ...GENOME_RULES, ...FIELD_RULES].map((r) => r.id)),
     };
     for (const [id, meta] of Object.entries(RULEBOOK)) for (const w of meta.where) expect(implemented[w]!.has(id), `${id} at ${w}`).toBe(true);
     for (const [where, ids] of Object.entries(implemented)) for (const id of ids) expect(RULEBOOK[id]?.where, `${id} implemented at ${where}`).toContain(where);

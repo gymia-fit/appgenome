@@ -47,7 +47,7 @@ export type Param = {
 };
 
 /** The legacy family a generation-time rule comes from (the array that checks it). */
-export type Stage = 'tokens' | 'motion' | 'proportion' | 'genome' | 'behaviour' | 'field';
+export type Stage = 'tokens' | 'motion' | 'proportion' | 'genome' | 'behaviour' | 'field' | 'marketing';
 
 export type RuleMeta = {
   category: Category;
