@@ -148,7 +148,7 @@ Source: `src/runtime/app-context.tsx`
 
 ## useActions (hook)
 
-All of a screen's actions at once: one hook call at the top of the screen, then a lookup per button, so a button shown only in one state stays legal:    const act = useActions('session');   ...   {done ? <Button label="Finish" {...act('finish-workout')} onPress={finish} /> : null}
+All of a screen's actions at once: one hook call at the top of the screen, then a lookup per button, so a button shown only in one state stays legal:    const act = useActions('session'); ... {done ? <Button label="Finish" {...act('finish-workout')} onPress={finish} /> : null}
 
 Source: `src/runtime/app-context.tsx`
 

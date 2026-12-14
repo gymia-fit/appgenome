@@ -149,7 +149,8 @@ const SiteBody = ({ page, seed, os, go, push, scroller }: { page: string; seed: 
           </View>
         )}
       </View>
-      <PageIn key={docs ?? 'home'}>{docs !== null ? <Docs page={docs} go={go} seed={seed} /> : <Landing go={go} seed={seed} />}</PageIn>
+      {/* Keyed by area, not by page: moving between docs pages keeps the index and its scroll; Docs fades the page itself. */}
+      <PageIn key={docs !== null ? 'docs' : 'home'}>{docs !== null ? <Docs page={docs} go={go} seed={seed} /> : <Landing go={go} seed={seed} />}</PageIn>
       <View style={{ borderTopWidth: line, borderTopColor: C.border, marginTop: theme.ui.space.section }}>
         <View style={bar}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.ui.space.inset, flexShrink: 1, minWidth: 0 }}>

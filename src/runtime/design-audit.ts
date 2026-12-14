@@ -459,6 +459,10 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     };
     for (const el of Array.from(root.querySelectorAll('div'))) {
       if (outside(el) || !scrolls(el) || !visible(el)) continue;
+      // A side column that stays in view (sticky or fixed: a docs index) is not inside the
+      // content's scroll: the page never moves under it, so the two do not fight.
+      const pos = getComputedStyle(el).position;
+      if (pos === 'sticky' || pos === 'fixed') continue;
       for (let n = el.parentElement; n; n = n.parentElement) {
         if (n.matches('[data-design-scope],[aria-modal="true"],[role=dialog]')) break;
         if (scrolls(n)) {
@@ -876,7 +880,9 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     for (const lab of Array.from(root.querySelectorAll('[data-ag-text="label"]'))) {
       if (outside(lab) || !visible(lab) || silenced(lab, 'label-proximity') || lab.closest('[data-ag-zoom]') || lab.closest(CONTROL) || lab.closest('[role=button],a[href]') || !uncovered(lab)) continue;
       const r = lab.getBoundingClientRect();
-      const mine = list.filter((c) => together(c.el, lab) && across(c.r, r) > 0);
+      // A bar that stays on screen (sticky, fixed) is not the label's neighbour: content scrolls under it.
+      const pinned = floating(lab);
+      const mine = list.filter((c) => together(c.el, lab) && across(c.r, r) > 0 && floating(c.el) === pinned);
       const below = mine.filter((c) => c.r.top >= r.bottom - 1).sort((x, y) => x.r.top - y.r.top)[0];
       const above = mine.filter((c) => c.r.bottom <= r.top + 1).sort((x, y) => y.r.bottom - x.r.bottom)[0];
       if (!below || !above) continue;

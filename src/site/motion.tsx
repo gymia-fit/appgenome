@@ -210,7 +210,7 @@ export const ScrollShade = ({ y, shadow }: { y: SharedValue<number>; shadow: Vie
 const PAGE_MS = 260;
 
 /** A page fades and settles in when the reader moves to it (key it by page). Plain for reduced motion. */
-export const PageIn = ({ children }: { children: ReactNode }) => {
+export const PageIn = ({ children, gap }: { children: ReactNode; gap?: number }) => {
   const still = useReduceMotion();
-  return <Animated.View entering={still ? undefined : FadeIn.duration(PAGE_MS)}>{children}</Animated.View>;
+  return <Animated.View entering={still ? undefined : FadeIn.duration(PAGE_MS)} style={gap === undefined ? undefined : { gap }}>{children}</Animated.View>;
 };

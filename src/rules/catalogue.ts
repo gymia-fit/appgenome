@@ -117,7 +117,7 @@ export const RUNTIME_RULES = {
   'nested-scroll': {
     category: 'layout',
     title: 'A scrolling area inside another that scrolls the same way',
-    why: 'Two vertical scrollers fight for the same swipe; the inner one traps the finger.',
+    why: 'Two vertical scrollers fight for the same swipe; the inner one traps the finger. A side column that stays in view (sticky, like a docs index) is not inside the scrolling content and is not counted.',
     fix: 'Let the inner list grow with its content (no ScrollView), or make it scroll the other way (a shelf).',
     severity: 'warn',
     where: ['dom'],

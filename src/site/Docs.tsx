@@ -16,6 +16,7 @@ import { RULEBOOK } from '../rules/registry';
 import { CATEGORY_LABEL, CATEGORY_ORDER } from '../rules/types';
 import { usePageSpec } from './chrome';
 import { SectionsContext } from './chrome';
+import { PageIn } from './motion';
 import { Block, Bullets, Code, Eyebrow, Link, openUrl, PageTitle, Panel, Pill, PlatformRail, Steps, T, usePageWidth, usePreviewPlatform, useSiteSheet, type SiteColors } from './chrome';
 import type { Theme } from '../runtime/theme';
 import { EXAMPLES, exampleSpec } from './examples';
@@ -43,7 +44,7 @@ const LEVEL_LABEL = { atom: 'Basic components', molecule: 'Combined components',
 const SOURCE = 'https://github.com/gymia-fit/appgenome/blob/main/';
 
 export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => void; seed: number }) => {
-  const { s } = useSiteSheet(sheet);
+  const { s, theme } = useSiteSheet(sheet);
   const order = [...GUIDES.map((g) => g.id as string), ...COMPONENTS.map((c) => c.id)];
   const i = Math.max(0, order.indexOf(page));
   const prev = order[i - 1];
@@ -79,6 +80,8 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
           {...(prev ? { prev: { id: prev, label: title(prev) } } : {})}
           {...(next ? { next: { id: next, label: title(next) } } : {})}
         >
+          {/* Only the page changes when the index does: it fades in, the columns beside it stay. */}
+          <PageIn key={page} gap={theme.ui.space.section}>
           {page === 'introduction' ? <Introduction /> : null}
           {page === 'installation' ? <Installation /> : null}
           {page === 'generate' ? <Generate go={go} /> : null}
@@ -88,6 +91,7 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
           {page === 'rules' ? <Rules /> : null}
           {page === 'ai-test' ? <AiTest /> : null}
           {COMPONENT_DOCS[page] ? <ComponentPage id={page} seed={seed} /> : null}
+          </PageIn>
         </PageIndex>
       </SectionsContext.Provider>
     </View>
@@ -415,9 +419,16 @@ const PlatformsGuide = () => {
   );
 };
 
+/** A caption line's share of the body line's width, so both run about the same number of characters. */
+const CAPTION_MEASURE = 0.85;
+
 const PropsTable = ({ name }: { name: string }) => {
   const { C, theme, s } = useSiteSheet(sheet);
   const sp = theme.ui.space;
+  // The readable measure is set in body ems; a caption is smaller, so its line is narrower in px,
+  // and a little more again since small text sets more characters to the em (about 65, not 76).
+  const { measure } = usePageWidth();
+  const captionMeasure = measure * ((theme.type.caption.fontSize ?? 1) / (theme.type.body.fontSize ?? 1)) * CAPTION_MEASURE;
   const doc = API[name];
   if (!doc) return null;
   return (
@@ -426,7 +437,7 @@ const PropsTable = ({ name }: { name: string }) => {
         <T role="headline" bold mono>{name}</T>
         <Link role="micro" label="Source" onPress={() => openUrl(`${SOURCE}${doc.source}`)} />
       </View>
-      {doc.description ? <T role="caption" muted>{doc.description}</T> : null}
+      {doc.description ? <T role="caption" muted style={{ maxWidth: captionMeasure }}>{doc.description}</T> : null}
       {doc.props.length === 0 ? (
         <T role="caption" faint>{doc.kind === 'component' ? 'No props.' : 'See the usage above.'}</T>
       ) : (

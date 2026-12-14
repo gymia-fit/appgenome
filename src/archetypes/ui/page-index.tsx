@@ -135,7 +135,8 @@ export const PageIndex = ({
     ) : null;
 
   const page = (
-    <View style={{ flex: 1, minWidth: 0, maxWidth: readable, gap: sp.section }}>
+    // Beside the columns it takes the room left (flex 1); stacked on a phone it is as tall as its content.
+    <View style={[hasSide ? { flex: 1 } : null, { minWidth: 0, maxWidth: readable, gap: sp.section }]}>
       {tocTop}
       {children}
       {pager}
@@ -146,7 +147,8 @@ export const PageIndex = ({
     return (
       <View onLayout={onLayout} style={{ flexDirection: 'row', gap: sp.section, alignItems: 'flex-start' }}>
         {/* A long index scrolls on its own, a screen tall, beside the page. */}
-        <ScrollView style={[STICKY, { width: side, flexShrink: 0, maxHeight: screenH }]} showsVerticalScrollIndicator={false}>
+        {/* flexGrow 0: a ScrollView grows by default and would take the room the page leaves. */}
+        <ScrollView style={[STICKY, { width: side, flexGrow: 0, flexShrink: 0, maxHeight: screenH }]} showsVerticalScrollIndicator={false}>
           {index}
         </ScrollView>
         {page}

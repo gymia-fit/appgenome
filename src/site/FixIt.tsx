@@ -39,16 +39,23 @@ const FIXES: readonly Fix[] = [
   { id: 'nested-radius', title: 'Corners that do not match', tokens: ['shape'], parts: ['Card', 'Chip', 'Button'], before: '0, 3, 14, 22', after: (t) => { const r = [...new Set([t.shape.surface, t.shape.chip, t.shape.button].map(px))]; return r.length === 1 ? `${r[0]} everywhere` : r.join(', '); } },
 ];
 
-const TOKENS = [...new Set(FIXES.flatMap((f) => f.tokens))];
-const PARTS = [...new Set(FIXES.flatMap((f) => f.parts))];
+/** Order a column by the mean row of what links into it (barycentre): far fewer crossing links. */
+const byBarycentre = (ids: readonly string[], linksOf: (id: string) => readonly number[]) =>
+  [...ids].sort((a, b) => mean(linksOf(a)) - mean(linksOf(b)));
+const mean = (xs: readonly number[]) => xs.reduce((s, x) => s + x, 0) / Math.max(1, xs.length);
+
+const TOKENS = byBarycentre([...new Set(FIXES.flatMap((f) => f.tokens))], (tk) => FIXES.flatMap((f, i) => (f.tokens.includes(tk) ? [i] : [])));
+/** Token to component links, each drawn once whatever number of rules share it. */
+const LINKS = [...new Map(FIXES.flatMap((f) => f.tokens.flatMap((tk) => f.parts.map((p) => [`${tk}>${p}`, { tk, p }] as const)))).values()];
+const PARTS = byBarycentre([...new Set(FIXES.flatMap((f) => f.parts))], (p) => LINKS.filter((l) => l.p === p).map((l) => TOKENS.indexOf(l.tk)));
 /** Links per fix: the rule lights, then its tokens, then its components, then the screen is redrawn. */
 const STAGES = 4;
 const STEP_MS = 240;
 const DONE = FIXES.length * STAGES;
-/** The narrowest the network gets, and when it sits beside the phone, in body-text lines. */
-const ROW_EMS = 52;
-/** The network's narrowest, in body-text ems: wide enough that no label is cut; a phone shows it fitted and zoomable. */
-const NET_EMS = 38;
+/** The room the links between two columns need, in body-text ems, so they read as lines and not a knot. */
+const LINK_EMS = 6;
+/** The average width of a character of a node's label, in ems of its own size (mono is 0.6). */
+const CHAR_EM = 0.62;
 
 /** The theme the page's own brand generates, for an app (not the web page). */
 const useAppTheme = (given: AppSpec): Theme => {
@@ -88,7 +95,8 @@ export const FixIt = ({ spec }: { spec: AppSpec }) => {
     else setTick(reduceMotion ? DONE : 0);
   };
 
-  const wide = width >= em * ROW_EMS;
+  // Beside the phone only when the network still gets all the room it needs; otherwise under it.
+  const wide = width >= em * PREVIEW_EMS + sp.section + netMinWidth(site);
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[{ gap: sp.section }, wide && { flexDirection: 'row', alignItems: 'flex-start' }]}>
       <View style={{ alignItems: 'center', gap: sp.stack }}>
@@ -114,47 +122,63 @@ const COLS = [
   { title: 'Components', ids: PARTS },
 ] as const;
 
+/** Each column's node width: its longest label plus the node's padding and mark. */
+const nodeWidths = (theme: Theme) => {
+  const size = theme.type.micro.fontSize ?? 0;
+  const pad = theme.ui.space.inline * 2 + theme.system.border.width * 4;
+  return COLS.map((c) => Math.ceil(Math.max(...c.ids.map((id) => (id.length + 2) * size * CHAR_EM)) + pad));
+};
+/** The narrowest the network draws without shrinking: the three columns plus room for both sets of links. */
+const netMinWidth = (theme: Theme) => nodeWidths(theme).reduce((s, w) => s + w, 0) + 2 * (theme.type.body.fontSize ?? 0) * LINK_EMS + theme.ui.space.inline * 2;
+
 const Net = ({ current, stage, fixed }: { current: number; stage: number; fixed: ReadonlySet<FixId> }) => {
   const { theme, C } = useSite();
-  const em = theme.type.body.fontSize ?? 0;
   const sp = theme.ui.space;
   const [w, setW] = useState(0);
-  const width = Math.max(w, em * NET_EMS);
+  const widths = nodeWidths(theme);
+  const width = Math.max(w, netMinWidth(theme));
+  const inner = width - sp.inline * 2;
   const nodeH = theme.ui.hit * 0.7;
-  const row = nodeH + sp.tight;
-  const gap = sp.section * 1.5;
-  // Inside the frame's padding on both sides, so the outer columns never touch its edge.
-  const colW = (width - sp.inline * 2 - gap * 2) / 3;
+  const row = nodeH + sp.stack;
+  // Columns sit at the left, the middle and the right; everything between them is room for the links.
+  const xs = [0, (inner - widths[1]!) / 2, inner - widths[2]!] as const;
   const tallest = Math.max(...COLS.map((c) => c.ids.length));
-  const height = tallest * row;
-  // The column titles' line, so the zoomed drawing knows its whole height.
+  const height = tallest * row - sp.stack;
   const titleH = (theme.type.micro.lineHeight ?? theme.type.micro.fontSize ?? 0) + sp.inline;
   const at = (col: 0 | 1 | 2, id: string) => {
     const ids: readonly string[] = COLS[col].ids;
-    return { x: col * (colW + gap), y: ((tallest - ids.length) * row) / 2 + ids.indexOf(id) * row };
+    return { x: xs[col], y: ((tallest - ids.length) * row) / 2 + ids.indexOf(id) * row };
   };
 
   const active = current >= 0 ? FIXES[current] : null;
   const touched = (id: string, col: 1 | 2) => FIXES.some((f) => fixed.has(f.id) && (col === 1 ? f.tokens : f.parts).includes(id));
   const lit = (id: string, col: 1 | 2) => !!active && stage >= col && (col === 1 ? active.tokens : active.parts).includes(id);
+  const uses = (f: Fix, tk: string, p: string) => f.tokens.includes(tk) && f.parts.includes(p);
 
-  const edges = FIXES.flatMap((f, fi) => [
-    ...f.tokens.map((tk) => ({ key: `${f.id}>${tk}`, a: at(0, f.id), b: at(1, tk), on: fi === current && stage >= 1, done: fixed.has(f.id) })),
-    ...f.tokens.flatMap((tk) => f.parts.map((p) => ({ key: `${f.id}:${tk}>${p}`, a: at(1, tk), b: at(2, p), on: fi === current && stage >= 2, done: fixed.has(f.id) }))),
-  ]);
+  const edges = [
+    ...FIXES.flatMap((f, fi) => f.tokens.map((tk) => ({ key: `${f.id}>${tk}`, a: at(0, f.id), aw: widths[0]!, b: at(1, tk), on: fi === current && stage >= 1, done: fixed.has(f.id) }))),
+    ...LINKS.map(({ tk, p }) => ({
+      key: `${tk}>${p}`, a: at(1, tk), aw: widths[1]!, b: at(2, p),
+      on: !!active && stage >= 2 && uses(active, tk, p),
+      done: FIXES.some((f) => fixed.has(f.id) && uses(f, tk, p)),
+    })),
+  ];
 
   return (
-    // Fitted to the screen and zoomable, never cut off or scrolled sideways (rule pan-zoom).
+    // Drawn at the width it needs; only a screen narrower than that fits it and lets it zoom (rule pan-zoom).
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
     <ZoomView width={width} height={titleH + height} label="the rules network">
       <View style={{ width, height: titleH + height, gap: sp.inline, paddingHorizontal: sp.inline }}>
-        <View style={{ flexDirection: 'row', gap }}>
-          {COLS.map((c) => <T key={c.title} role="micro" faint bold style={{ width: colW, textTransform: 'uppercase' }}>{c.title}</T>)}
+        <View style={{ height: titleH - sp.inline }}>
+          {COLS.map((c, i) => (
+            <T key={c.title} role="micro" faint bold style={{ position: 'absolute', left: xs[i], width: widths[i], textTransform: 'uppercase' }}>{c.title}</T>
+          ))}
         </View>
         <View style={{ height }}>
-          <Svg width={width} height={height} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
-            {edges.map((e) => {
-              const x1 = e.a.x + colW;
+          <Svg width={inner} height={height} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+            {/* Quiet links first, lit ones last so they are drawn on top. */}
+            {[...edges].sort((x, y) => Number(x.on) - Number(y.on)).map((e) => {
+              const x1 = e.a.x + e.aw;
               const y1 = e.a.y + nodeH / 2;
               const x2 = e.b.x;
               const y2 = e.b.y + nodeH / 2;
@@ -163,8 +187,8 @@ const Net = ({ current, stage, fixed }: { current: number; stage: number; fixed:
                 <Path
                   key={e.key}
                   d={`M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`}
-                  stroke={e.on ? C.second : e.done ? C.ok : C.border}
-                  strokeOpacity={e.on ? 1 : e.done ? 0.5 : 0.35}
+                  stroke={e.on ? C.second : e.done ? C.ok : C.muted}
+                  strokeOpacity={e.on ? 1 : e.done ? 0.6 : 0.4}
                   strokeWidth={e.on ? 2 : 1}
                   fill="none"
                 />
@@ -172,15 +196,15 @@ const Net = ({ current, stage, fixed }: { current: number; stage: number; fixed:
             })}
           </Svg>
           {FIXES.map((f, i) => (
-            <Node key={f.id} x={at(0, f.id).x} y={at(0, f.id).y} w={colW} h={nodeH} tone={i === current ? 'on' : fixed.has(f.id) ? 'ok' : 'bad'}>
+            <Node key={f.id} x={at(0, f.id).x} y={at(0, f.id).y} w={widths[0]!} h={nodeH} tone={i === current ? 'on' : fixed.has(f.id) ? 'ok' : 'bad'}>
               {`${fixed.has(f.id) ? '✓' : '✕'} ${f.id}`}
             </Node>
           ))}
           {TOKENS.map((id) => (
-            <Node key={id} x={at(1, id).x} y={at(1, id).y} w={colW} h={nodeH} tone={lit(id, 1) ? 'on' : touched(id, 1) ? 'ok' : 'idle'} mono>{id}</Node>
+            <Node key={id} x={at(1, id).x} y={at(1, id).y} w={widths[1]!} h={nodeH} tone={lit(id, 1) ? 'on' : touched(id, 1) ? 'ok' : 'idle'} mono>{id}</Node>
           ))}
           {PARTS.map((id) => (
-            <Node key={id} x={at(2, id).x} y={at(2, id).y} w={colW} h={nodeH} tone={lit(id, 2) ? 'on' : touched(id, 2) ? 'ok' : 'idle'}>{id}</Node>
+            <Node key={id} x={at(2, id).x} y={at(2, id).y} w={widths[2]!} h={nodeH} tone={lit(id, 2) ? 'on' : touched(id, 2) ? 'ok' : 'idle'}>{id}</Node>
           ))}
         </View>
       </View>
