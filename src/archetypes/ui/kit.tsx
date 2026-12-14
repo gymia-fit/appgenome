@@ -678,7 +678,8 @@ export const PhotoHero = ({
         aspectRatio: g.aspect === 'tall' ? theme.ui.heroAspect.tall : theme.ui.heroAspect.wide,
         borderRadius: theme.shape.surface,
         overflow: 'hidden',
-        backgroundColor: theme.colors.surfaceSunken,
+        // The hero's words are light: before the photo loads (or if it never does) they sit on the scrim's dark, never on a light page.
+        backgroundColor: m.scrim,
       }}
     >
       <View {...HERO_DATA} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />

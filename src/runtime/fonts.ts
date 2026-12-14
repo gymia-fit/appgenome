@@ -110,3 +110,6 @@ export const fontStyle = (style: StyleProp<TextStyle>): StyleProp<TextStyle> => 
   const flat = StyleSheet.flatten(style) ?? {};
   return flat.fontFamily?.startsWith(PREFIX) ? resolveText(flat) : style;
 };
+
+/** The platform's monospaced face, for code and ids (not a brand choice: every brand shows code the same way). */
+export const MONO_FAMILY = Platform.select({ web: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', ios: 'Menlo', default: 'monospace' });

@@ -26,14 +26,17 @@ import {
 
 const MONO = Platform.select({ web: 'ui-monospace, Menlo, Consolas, monospace', default: 'monospace' });
 const INK = '#000';
-const GREY = '#777';
+/** Plain, but still readable: 5.7:1 on white (#777 was 4.48, under the 4.5 floor). */
+const GREY = '#666';
 const LINE = '#ccc';
+/** No design, but every control is still big enough for a finger (44 x 44) and no text is under 12 px. */
+const HIT = 44;
 
 const Screens = ['home', 'train', 'session', 'progress', 'classes', 'nutrition', 'body', 'coach', 'community', 'shop', 'profile'] as const;
 type Screen = (typeof Screens)[number];
 
 const T = ({ children, muted, mono, bold }: { children: ReactNode; muted?: boolean; mono?: boolean; bold?: boolean }) => (
-  <Text style={{ color: muted ? GREY : INK, fontFamily: mono ? MONO : undefined, fontWeight: bold ? '700' : '400', fontSize: mono ? 11 : 14, lineHeight: mono ? 16 : 20 }}>{children}</Text>
+  <Text style={{ color: muted ? GREY : INK, fontFamily: mono ? MONO : undefined, fontWeight: bold ? '700' : '400', fontSize: mono ? 12 : 14, lineHeight: mono ? 16 : 20 }}>{children}</Text>
 );
 
 const Btn = ({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) => (
@@ -41,7 +44,7 @@ const Btn = ({ label, onPress, disabled }: { label: string; onPress: () => void;
     accessibilityRole="button"
     disabled={disabled}
     onPress={onPress}
-    style={{ borderWidth: 1, borderColor: disabled ? LINE : INK, paddingHorizontal: 10, minHeight: 32, justifyContent: 'center', alignSelf: 'flex-start', opacity: disabled ? 0.5 : 1 }}
+    style={{ borderWidth: 1, borderColor: disabled ? LINE : INK, paddingHorizontal: 10, minHeight: HIT, minWidth: HIT, justifyContent: 'center', alignSelf: 'flex-start', opacity: disabled ? 0.5 : 1 }}
   >
     <Text style={{ color: INK, fontSize: 13 }}>{label}</Text>
   </Pressable>
@@ -66,7 +69,7 @@ const Field = ({ value, onChange, label, numeric }: { value: string; onChange: (
     placeholder={label}
     placeholderTextColor={GREY}
     keyboardType={numeric ? 'numeric' : 'default'}
-    style={{ borderWidth: 1, borderColor: INK, minHeight: 32, paddingHorizontal: 8, color: INK, minWidth: 70, flexGrow: numeric ? 0 : 1 }}
+    style={{ borderWidth: 1, borderColor: INK, minHeight: HIT, paddingHorizontal: 8, color: INK, minWidth: 70, flexGrow: numeric ? 0 : 1 }}
   />
 );
 
@@ -300,16 +303,11 @@ export const Skeleton = () => {
       <View style={{ flex: 1, backgroundColor: '#fff' }}>
         <View style={{ borderBottomWidth: 1, borderColor: INK, padding: 10, gap: 6 }}>
           <T bold>Skeleton: business logic only</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 }}>
             {Screens.map((name) => (
-              <Text
-                key={name}
-                accessibilityRole="link"
-                onPress={() => setScreen(name)}
-                style={{ color: INK, fontSize: 13, textDecorationLine: name === screen ? 'none' : 'underline', fontWeight: name === screen ? '700' : '400' }}
-              >
-                {name}
-              </Text>
+              <Pressable key={name} accessibilityRole="link" accessibilityLabel={name} onPress={() => setScreen(name)} style={{ minHeight: HIT, minWidth: HIT, justifyContent: 'center' }}>
+                <Text style={{ color: INK, fontSize: 13, textDecorationLine: name === screen ? 'none' : 'underline', fontWeight: name === screen ? '700' : '400' }}>{name}</Text>
+              </Pressable>
             ))}
           </View>
         </View>

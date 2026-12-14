@@ -979,6 +979,8 @@ export const PLATFORM_OPEN: Readonly<Record<string, string>> = {
   'chat.sender': CONTENT,
   'carousel.pager': 'Whether a pager shows follows the carousel layout (rule carousel-full-needs-pager), not the platform',
   'table.header': CONTENT,
+  // Neither platform has data tables; on a narrow screen, cards (stack) or a sideways scroll both read.
+  'table.narrow': 'iOS and Android have no data table; a narrow one becomes cards or scrolls sideways, as the brand decides',
   'command.groups': CONTENT,
   'nav-rail.labels': 'M3 rails show labels always or only for the chosen place; iOS has no rail',
   'top-bar.brand': 'Brand identity, not platform convention',

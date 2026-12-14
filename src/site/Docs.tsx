@@ -11,6 +11,7 @@ import deps from '../docs/deps.json';
 import { DESIGN_BRAND_PROMPT, SKELETON_DESIGN } from '../library/brand-json';
 import { Themed } from './Themed';
 import { SideNav } from '../archetypes/ui/sidenav';
+import { DataTable, type TableColumn } from '../archetypes/ui/extras';
 import { RULEBOOK } from '../rules/registry';
 import { CATEGORY_LABEL, CATEGORY_ORDER } from '../rules/types';
 import { usePageSpec } from './chrome';
@@ -420,19 +421,14 @@ const PropsTable = ({ name }: { name: string }) => {
       {doc.props.length === 0 ? (
         <T role="caption" faint>{doc.kind === 'component' ? 'No props.' : 'See the usage above.'}</T>
       ) : (
-        <View style={s.table}>
-          <View style={[s.tr, { backgroundColor: C.panelAlt, borderTopWidth: 0 }]}>
-            {['Prop', 'Type', 'Default', 'Description'].map((h, i) => <T key={h} role="micro" faint bold style={COLS[i]}>{h}</T>)}
-          </View>
-          {doc.props.map((p) => (
-            <View key={p.name} style={s.tr}>
-              <T role="caption" mono style={COLS[0]}>{`${p.name}${p.required ? '' : '?'}`}</T>
-              <T role="micro" mono color={C.accent} style={COLS[1]}>{p.type}</T>
-              <T role="micro" mono faint style={COLS[2]}>{p.default ?? '–'}</T>
-              <T role="caption" muted style={COLS[3]}>{p.description ?? (p.required ? 'Required.' : '')}</T>
-            </View>
-          ))}
-        </View>
+        // The library's own table: on a phone each prop becomes a small card (its `narrow` gene).
+        <DataTable
+          label={`${name} props`}
+          wrap
+          rows={doc.props}
+          keyOf={(p) => p.name}
+          columns={PROP_COLUMNS}
+        />
       )}
     </View>
   );
@@ -443,10 +439,16 @@ const WIDE_EMS = 56;
 const PAGE_EMS = 74;
 const SIDE_EMS = 14;
 const MEASURE_EMS = 54;
-const PREVIEW_EMS = 24;
-const BRAND_EMS = 19;
+/** Previews are a phone's width: a calendar's seven touch-sized days (7 x 44) fit inside any brand's frame and card insets. */
+const PREVIEW_EMS = 26;
+const BRAND_EMS = PREVIEW_EMS;
 
-const COLS = [{ flex: 1.1 }, { flex: 1.8 }, { flex: 0.8 }, { flex: 2 }] as const;
+const PROP_COLUMNS: readonly TableColumn<PropDoc>[] = [
+  { key: 'name', label: 'Prop', mono: true, value: (p) => `${p.name}${p.required ? '' : '?'}` },
+  { key: 'type', label: 'Type', mono: true, weight: 1.6, value: (p) => p.type },
+  { key: 'default', label: 'Default', mono: true, value: (p) => p.default ?? '–' },
+  { key: 'description', label: 'Description', weight: 2.4, value: (p) => p.description ?? (p.required ? 'Required.' : '') },
+];
 
 /**
  * One component: what it is, what it looks like, its parts (variants), how to
@@ -459,6 +461,8 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
   const def = COMPONENTS.find((c) => c.id === id)!;
   const doc = COMPONENT_DOCS[id]!;
   const [tab, setTab] = useState<'preview' | 'code'>('preview');
+  const { width } = useWindowDimensions();
+  const roomy = width >= em * WIDE_EMS;
   const [replay, setReplay] = useState(0);
   // The preview shows the site's own design: the same seed and sky as the page around it.
   const brand = usePageSpec(seed);
@@ -474,10 +478,14 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
           {tab === 'preview' ? <Pill label="Replay motion" onPress={() => setReplay((r) => r + 1)} /> : null}
         </View>
         {tab === 'preview' ? (
-          <Panel style={{ flexDirection: 'row', alignItems: 'flex-start', gap: sp.stack }}>
-            <PlatformRail />
-            <View style={{ flex: 1, alignItems: 'center', paddingVertical: sp.section, minWidth: 0 }}>
-            <Themed spec={brand} width={em * PREVIEW_EMS}>
+          // On a phone the platform switch sits above the preview, so the component gets the whole width.
+          // and the preview bleeds to the screen's edges: a phone screen inside a phone page gets a real phone's width.
+          <Panel style={[{ flexDirection: roomy ? 'row' : 'column', alignItems: roomy ? 'flex-start' : 'stretch', gap: sp.stack }, roomy ? null : { marginHorizontal: -sp.gutter, paddingHorizontal: 0, borderRadius: 0, borderLeftWidth: 0, borderRightWidth: 0 }]}>
+            <View style={roomy ? null : { paddingHorizontal: sp.gutter }}>
+              <PlatformRail row={!roomy} />
+            </View>
+            <View style={{ flex: roomy ? 1 : undefined, alignItems: 'center', paddingVertical: roomy ? sp.section : 0, minWidth: 0 }}>
+            <Themed spec={brand} width={roomy ? em * PREVIEW_EMS : width}>
               <View key={replay} style={{ gap: sp.stack }}>
                 <ComponentPreview id={id} />
               </View>

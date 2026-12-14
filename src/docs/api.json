@@ -636,8 +636,14 @@
         "name": "style",
         "type": "StyleProp<ViewStyle>",
         "required": false
+      },
+      {
+        "name": "wrap",
+        "type": "boolean",
+        "required": false
       }
     ],
+    "description": "Children side by side; `wrap` moves the ones that no longer fit onto the next line instead of past the edge.",
     "source": "src/archetypes/ui/primitives.tsx"
   },
   "Tap": {
@@ -3608,9 +3614,14 @@
         "name": "maxHeight",
         "type": "number",
         "required": false
+      },
+      {
+        "name": "wrap",
+        "type": "boolean",
+        "required": false
       }
     ],
-    "description": "Data table (members, payments, attendance). Genes: rows (divided by lines,\nstriped, or plain space) and header (sticky inside `maxHeight`, or plain).\nNumbers line up at the end in tabular figures. On a phone, prefer list rows.",
+    "description": "Data table (members, payments, attendance). Genes: rows (divided by lines,\nstriped, or plain space), header (sticky inside `maxHeight`, or plain) and\nnarrow: when the columns do not fit the space it was given (a phone), each\nrow becomes a small card of label and value pairs (stack), or the table keeps\nits columns and scrolls sideways (scroll). Numbers line up at the end in\ntabular figures. `wrap` lets long cells take more lines instead of being cut.",
     "source": "src/archetypes/ui/extras.tsx"
   },
   "FabMenu": {

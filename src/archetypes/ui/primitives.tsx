@@ -16,7 +16,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { buttonTreatment, kindOf, resolveEmphasis, type ActionTone, type ButtonKind, type Emphasis } from './emphasis';
-import { useTheme } from '../../runtime/theme';
+import { useTheme, type Theme } from '../../runtime/theme';
 import { weightFix } from '../../runtime/fonts';
 import type { UiTokens } from '../../engine/design-rules';
 import { useMeasuredWidth } from './measure';
@@ -51,6 +51,18 @@ const NO_CAPS: TextStyle = { textTransform: 'none', letterSpacing: 0 };
 const plainText = (children: ReactNode): string =>
   typeof children === 'string' || typeof children === 'number' ? String(children) : Array.isArray(children) ? children.map(plainText).join('') : '';
 
+/** The roles that run as sentences, and so keep to a readable line. */
+const RUNNING: ReadonlySet<TxtVariant> = new Set<TxtVariant>(['body', 'caption', 'micro']);
+
+const measureStyle = (theme: Theme, variant: TxtVariant, style: StyleProp<TextStyle>): TextStyle => {
+  const size = theme.type[variant].fontSize ?? theme.type.body.fontSize ?? 0;
+  const body = theme.type.body.fontSize ?? size;
+  const maxWidth = body > 0 ? (theme.ui.layout.readable * size) / body : undefined;
+  // Centred text stays centred once its box is narrower than its parent.
+  const centred = StyleSheet.flatten(style)?.textAlign === 'center';
+  return { maxWidth, ...(centred ? { alignSelf: 'center' } : null) };
+};
+
 export const Txt = memo(({
   variant = 'body',
   muted,
@@ -78,6 +90,9 @@ export const Txt = memo(({
   const own = color && ink && page.includes(color) ? (color === theme.colors.onSurfaceMuted ? ink.muted : ink.text) : color;
   // Capitals are for short labels (rule caps-length): longer text keeps its own case.
   const longCaps = theme.type[variant].textTransform === 'uppercase' && plainText(children).length > capsMax;
+  // Running text never runs wider than a readable line (rule line-length): the readable measure,
+  // scaled to this role's size, so a caption's line holds as many characters as a body line.
+  const measure = numberOfLines === 1 || !RUNNING.has(variant) ? null : measureStyle(theme, variant, style);
   return (
     <Text
       // Labels are marked for the design check (label-proximity): a label sits nearer its own control.
@@ -85,7 +100,7 @@ export const Txt = memo(({
       numberOfLines={numberOfLines}
       // Dynamic Type: follow the system text size; big display text caps earlier so lines still fit.
       maxFontSizeMultiplier={variant === 'display' || variant === 'number' ? theme.ui.textScale.display : theme.ui.textScale.body}
-      style={[theme.type[variant], longCaps ? NO_CAPS : null, muted && !ink ? colorStyle(theme.colors.onSurfaceMuted) : null, inked, own ? colorStyle(own) : null, style, weightFix(theme.type[variant], style)]}
+      style={[theme.type[variant], measure, longCaps ? NO_CAPS : null, muted && !ink ? colorStyle(theme.colors.onSurfaceMuted) : null, inked, own ? colorStyle(own) : null, style, weightFix(theme.type[variant], style)]}
     >
       {children}
     </Text>
@@ -523,9 +538,10 @@ export const Chip = ({ label, active, onPress }: { label: string; active?: boole
   );
 };
 
-export const Row = ({ children, gap = 'stack', style }: { children: ReactNode; gap?: Space; style?: StyleProp<ViewStyle> }) => {
+/** Children side by side; `wrap` moves the ones that no longer fit onto the next line instead of past the edge. */
+export const Row = ({ children, gap = 'stack', wrap, style }: { children: ReactNode; gap?: Space; wrap?: boolean; style?: StyleProp<ViewStyle> }) => {
   const theme = useTheme();
-  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space[gap] }, style]}>{children}</View>;
+  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space[gap] }, wrap ? { flexWrap: 'wrap' } : null, style]}>{children}</View>;
 };
 
 /** Simple bar chart from numbers, no chart library. */

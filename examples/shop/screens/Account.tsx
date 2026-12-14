@@ -74,7 +74,8 @@ export const AccountScreen = () => {
               title={a.id === 'home' ? 'Home' : a.id === 'work' ? 'Work' : a.name}
               // A row subtitle is one line: street and city fit; the full address is on the order.
               subtitle={`${a.street}, ${a.city}`}
-              trailing={i === 0 ? <Badge value="Default" tone="neutral" /> : undefined}
+              // A word, not a count: a trailing value (like a settings row), not a badge (rule badge-count).
+              trailing={i === 0 ? <Txt variant="caption" muted>Default</Txt> : undefined}
               last={i === shop.addresses.length - 1}
             />
           ))}

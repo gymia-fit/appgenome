@@ -98,7 +98,8 @@ export type UiTokens = {
    * (the longest comfortable line of body text), `maxContent` (the widest a page
    * gets on a big screen), and `sheet` (the share of the frame a sheet may fill).
    */
-  layout: { phone: number; readable: number; maxContent: number; sheet: number; direction: 'ltr' | 'rtl' };
+  /** `column`: the narrowest a table column may be and still read (DataTable stacks or scrolls below it). */
+  layout: { phone: number; readable: number; maxContent: number; sheet: number; column: number; direction: 'ltr' | 'rtl' };
   /** Letter spacing for a code shown to staff (pass ids). */
   codeTracking: number;
   dot: number;
