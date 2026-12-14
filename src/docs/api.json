@@ -63,6 +63,24 @@
     "description": "Kinds of business a domain's catalog has patterns for.",
     "source": "src/engine/domain.ts"
   },
+  "catalogFromModel": {
+    "kind": "function",
+    "props": [],
+    "description": "A catalog whose structure the engine designed from the model. The domain\nbrings what it draws (screen layouts, navigation models, fonts, tones); a\npage with no layout of its own gets a plain one, so every generated page can\nbe drawn and checked from day one.",
+    "source": "src/engine/model.ts"
+  },
+  "sitemapOf": {
+    "kind": "function",
+    "props": [],
+    "description": "The engine's sitemap for a model. Home is always there. A browsed object is\na top-level section; one item opens under its collection (or under the item\nit belongs to); create and run tasks are flows under where they start;\nmanage tasks are pages under the account. Priorities come from the tasks,\nthe primary action is the most important daily flow, and every core task\ngets a journey with a tap budget (engine/plan.ts checks it on each app).",
+    "source": "src/engine/model.ts"
+  },
+  "taskPriority": {
+    "kind": "function",
+    "props": [],
+    "description": "daily + critical = 10, rare + occasional = 3: the same 0..10 scale as a hand-written page's priority.",
+    "source": "src/engine/model.ts"
+  },
   "vec": {
     "kind": "function",
     "props": [],

@@ -6,6 +6,20 @@ export { createBrand, type BrandOptions } from './library/brand';
 export { appBrandPrompt, appBrandSchema, appFromJson, parseAppBrandJson, SKELETON_DESIGN, skeletonAppFor, skeletonDesign, skeletonJsonFor, type BrandJson, type BrandJsonResult } from './library/brand-json';
 // Domains: the library knows none. An app defines its own (fitness in src/domain/fitness is one example).
 export { defineDomain, featuresOf, profilesOf, type Domain } from './engine/domain';
+export {
+  catalogFromModel,
+  sitemapOf,
+  taskPriority,
+  type DomainModel,
+  type FieldKind as ModelFieldKind,
+  type Frequency,
+  type Importance,
+  type ObjectDef,
+  type Sitemap,
+  type SitemapPage,
+  type TaskDef,
+  type TaskVerb,
+} from './engine/model';
 export { DESIGN_FONTS, DESIGN_TONES } from './engine/design-catalog';
 export { STYLE_DIMS, vec, type StyleVector } from './engine/vector';
 export { DESIGN_BRAND_PROMPT, DESIGN_CATALOG, DesignBrandSchema, designFromJson, parseDesignBrandJson, type DesignBrand, type DesignBrandResult } from './library/brand-json';

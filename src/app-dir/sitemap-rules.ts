@@ -1,5 +1,10 @@
 import { findIntent } from '../engine/catalog';
-import type { CompileIssue, Compiled } from './compile';
+import type { Catalog } from '../engine/catalog';
+import type { Sitemap } from '../engine/model';
+import type { CompileIssue, Compiled, PageNode } from './compile';
+
+/** What the sitemap rules read: the pages and the catalog, from an app folder or from the engine's own sitemap. */
+export type SitemapSubject = Pick<Compiled, 'catalog' | 'pages'>;
 
 /**
  * Sitemap rules: what the published research says about how pages and their
@@ -14,7 +19,7 @@ export type SitemapRule = {
   title: string;
   source: string;
   url: string;
-  check: (c: Compiled) => CompileIssue[];
+  check: (c: SitemapSubject) => CompileIssue[];
 };
 
 /** Deeper than this many levels under a top-level page, members lose their place. */
@@ -26,7 +31,7 @@ const CORE_PRIORITY = 5;
 /** Labels that say nothing about what is behind them. */
 export const VAGUE_LABELS = ['more', 'misc', 'miscellaneous', 'other', 'others', 'stuff', 'things', 'general', 'info', 'resources', 'learn more', 'extras', 'tools'];
 
-const depthOf = (c: Compiled, id: string): number => {
+const depthOf = (c: SitemapSubject, id: string): number => {
   let depth = 0;
   let at = c.pages.find((p) => p.id === id);
   while (at?.parent) {
@@ -127,4 +132,19 @@ export const RULES_IN_ENGINE: readonly { rule: string; where: string; source: st
   { rule: 'Rare blocks wait until they are useful', where: 'plastic.ts matureAfter', source: 'NN/g, Progressive Disclosure' },
 ];
 
-export const checkSitemap = (c: Compiled, rules: readonly SitemapRule[] = SITEMAP_RULES): CompileIssue[] => rules.flatMap((r) => r.check(c));
+export const checkSitemap = (c: SitemapSubject, rules: readonly SitemapRule[] = SITEMAP_RULES): CompileIssue[] => rules.flatMap((r) => r.check(c));
+
+/**
+ * The same rules on the sitemap the engine designed from a domain model
+ * (engine/model.ts): its own output is checked like a hand-made app folder.
+ * The home-shortcut rule waits for the screens (they decide what home links to).
+ */
+export const checkGeneratedSitemap = (sitemap: Sitemap, catalog: Catalog, rules: readonly SitemapRule[] = SITEMAP_RULES.filter((r) => r.id !== 'sitemap.home-shortcut')): CompileIssue[] => {
+  const byId = new Map(sitemap.pages.map((p) => [p.id, p]));
+  const pathOf = (id: string): string => {
+    const parent = byId.get(id)?.parent;
+    return parent ? `${pathOf(parent)}/${id}` : id;
+  };
+  const pages: PageNode[] = sitemap.pages.map((p) => ({ id: p.id, path: pathOf(p.id), kind: p.kind, parent: p.parent, label: p.label, priority: p.priority }));
+  return checkSitemap({ catalog, pages }, rules);
+};
