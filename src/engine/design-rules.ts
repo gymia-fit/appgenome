@@ -1,6 +1,8 @@
 import { PROPORTIONS } from './anatomy';
 import { MOTION_RULES, motionSystem, type MotionSystem } from './motion';
 import { actionFeedback, FEEDBACK_RULES, type ActionFeedback } from './feedback';
+import { TRANSITION_RULES } from './transitions';
+import { gestures, GESTURE_RULES, type Gestures } from './gesture';
 import { apcaContrast, contrastRatio, ensureContrast, hexToOklch, MIN_STATUS_DISTANCE, oklabDistance, oklchToHex, textContrastFor, TONE_STEP, type ColorTokens, type Hex } from './color';
 import type { StyleVector } from './vector';
 import type { DesignPlatform } from './platform';
@@ -193,6 +195,8 @@ export type UiTokens = {
   motion: MotionSystem;
   /** How an action looks and feels while it runs, when it is done and when it fails (engine/feedback.ts). */
   feedback: ActionFeedback;
+  /** How touch is read on this platform: drag slop, swipe commit, long press, how a dismissed item leaves. */
+  gesture: Gestures;
 };
 
 /** Concentric corners: a child inside padding keeps the parent's curve (outer radius minus the gap). */
@@ -352,6 +356,7 @@ const uiTokens = (
     transition: { push: motion.roles.push.duration, fade: motion.roles.fade.duration, distance: motion.roles.push.distance },
     motion,
     haptic: !pf.haptics || intent.motion === 'still' ? 'none' : intent.motion === 'gentle' ? 'light' : 'medium',
+    gesture: gestures(intent.platform, motion),
     feedback: actionFeedback(intent.platform, motion, pf.haptics && intent.motion !== 'still'),
   };
 };
@@ -747,6 +752,14 @@ export const checkDesignRules = (system: DesignSystem, scheme: 'dark' | 'light')
     return message ? [{ rule: rule.id, message: `${rule.title}: ${message}`, level: rule.level ?? 'error' }] : [];
   }),
   ...MOTION_RULES.flatMap((r) => {
+    const message = r.check(system.ui.motion);
+    return message ? [{ rule: r.id, message: `${r.title}: ${message}`, level: 'error' as const }] : [];
+  }),
+  ...GESTURE_RULES.flatMap((r) => {
+    const message = r.check(system.ui.gesture);
+    return message ? [{ rule: r.id, message: `${r.title}: ${message}`, level: 'error' as const }] : [];
+  }),
+  ...TRANSITION_RULES.flatMap((r) => {
     const message = r.check(system.ui.motion);
     return message ? [{ rule: r.id, message: `${r.title}: ${message}`, level: 'error' as const }] : [];
   }),

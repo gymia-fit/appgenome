@@ -9,8 +9,13 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 
 export type Route = { intent: string; params?: Record<string, string> };
 
+/** How the current route was reached: deeper, back out, or across to another section. */
+export type NavMove = 'push' | 'back' | 'switch';
+
 export type Nav = {
   route: Route;
+  /** The move that led here (the engine picks the transition from it); 'switch' on first open. */
+  move: NavMove;
   /** Stack depth (1 = a top-level destination); transitions push deeper and fade across. */
   depth: number;
   canGoBack: boolean;
@@ -40,15 +45,16 @@ export const NavProvider = ({
   roots?: readonly string[];
   children: ReactNode;
 }) => {
-  const [stack, setStack] = useState<Route[]>(() =>
-    !open || open === initial ? [{ intent: initial }] : roots.includes(open) ? [{ intent: open }] : [{ intent: initial }, { intent: open, params: openParams }],
-  );
-  const go = useCallback((intent: string, params?: Record<string, string>) => setStack((s) => [...s, { intent, params }]), []);
-  const switchTo = useCallback((intent: string) => setStack([{ intent }]), []);
-  const back = useCallback(() => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)), []);
+  const [{ stack, move }, setState] = useState<{ stack: Route[]; move: NavMove }>(() => ({
+    stack: !open || open === initial ? [{ intent: initial }] : roots.includes(open) ? [{ intent: open }] : [{ intent: initial }, { intent: open, params: openParams }],
+    move: 'switch',
+  }));
+  const go = useCallback((intent: string, params?: Record<string, string>) => setState((s) => ({ stack: [...s.stack, { intent, params }], move: 'push' })), []);
+  const switchTo = useCallback((intent: string) => setState({ stack: [{ intent }], move: 'switch' }), []);
+  const back = useCallback(() => setState((s) => (s.stack.length > 1 ? { stack: s.stack.slice(0, -1), move: 'back' } : s)), []);
   const value = useMemo<Nav>(
-    () => ({ route: stack[stack.length - 1]!, depth: stack.length, canGoBack: stack.length > 1, go, switchTo, back }),
-    [stack, go, switchTo, back],
+    () => ({ route: stack[stack.length - 1]!, move, depth: stack.length, canGoBack: stack.length > 1, go, switchTo, back }),
+    [stack, move, go, switchTo, back],
   );
   const actions = useMemo<NavActions>(() => ({ go, switchTo, back }), [go, switchTo, back]);
   return (

@@ -325,12 +325,21 @@ export const SwipeRow = ({ actions, children }: { actions: readonly SwipeAction[
   };
   const toRef = useRef(to);
   toRef.current = to;
+  // The platform's touch (engine/gesture.ts): when a move becomes a drag, and a flick that opens or closes however short.
+  const slopRef = useRef(theme.ui.gesture.slop);
+  slopRef.current = theme.ui.gesture.slop;
+  const flingRef = useRef(theme.ui.gesture.fling);
+  flingRef.current = theme.ui.gesture.fling;
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, s) => Math.abs(s.dx) > Math.abs(s.dy) && Math.abs(s.dx) > theme.ui.space.tight,
+        onMoveShouldSetPanResponder: (_, s) => Math.abs(s.dx) > Math.abs(s.dy) && Math.abs(s.dx) > slopRef.current,
         onPanResponderMove: (_, s) => x.setValue(Math.min(0, Math.max(-total, at.current + s.dx))),
-        onPanResponderRelease: (_, s) => toRef.current(at.current + s.dx < -total / 2 ? -total : 0),
+        onPanResponderRelease: (_, s) => {
+          // A flick decides by its direction; a slow drag by whether it passed half the actions.
+          const open = s.vx < -flingRef.current ? true : s.vx > flingRef.current ? false : at.current + s.dx < -total / 2;
+          toRef.current(open ? -total : 0);
+        },
         onPanResponderTerminate: () => toRef.current(at.current),
       }),
     [total, theme.ui.space.tight, x],
@@ -510,6 +519,7 @@ export const Tooltip = ({ label, children }: { label: string; children: ReactNod
         onFocus={() => setShown(true)}
         onBlur={() => setShown(false)}
         onLongPress={() => setShown(true)}
+        delayLongPress={theme.ui.gesture.longPress}
         onPressOut={() => setShown(false)}
       >
         {children}
