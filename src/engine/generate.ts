@@ -200,31 +200,68 @@ export const fingerprintOf = (spec: Omit<AppSpec, 'fingerprint'>): string => {
   return hashString(structure).toString(16).padStart(8, '0');
 };
 
-export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: GenerateOptions = {}): AppSpec => {
+/**
+ * What every layer reads: the parsed brand, the catalog, the previous spec and
+ * its locks, and the seeded randomness. The layers draw from `random` and
+ * `noise` in a fixed order (structure, screens, voice), so a split never
+ * changes an app that was issued before it.
+ */
+type Generation = {
+  input: ReturnType<typeof BrandInputSchema.parse>;
+  catalog: Catalog;
+  v: StyleVector;
+  previous: AppSpec | undefined;
+  isLocked: (lock: Lock) => boolean;
+  others: readonly AppSpec[];
+  weight: number;
+  random: () => number;
+  noise: () => number;
+  jitter: number;
+  seed: number;
+  profile: ReturnType<typeof findProfile>;
+  features: Record<string, boolean>;
+  patterns: ReturnType<typeof patternsFor>;
+};
+
+const generationOf = (draft: BrandInputDraft, catalog: Catalog, options: GenerateOptions): Generation => {
   const input = BrandInputSchema.parse(draft);
-  const { others = [] } = options;
   // A previous spec stored before the current version is upgraded before its locks are read.
   const previous = options.previous ? (upgradeSpec(options.previous) as AppSpec) : undefined;
-  const weight = options.diversityWeight ?? DEFAULT_DIVERSITY;
   const locks = new Set<Lock>(previous?.locks ?? []);
-  const isLocked = (lock: Lock) => previous !== undefined && locks.has(lock);
   const seed = input.seed ?? hashString(input.id);
-  const random = seededRandom(seed);
-  const noise = seededRandom((seed ^ NOISE_SALT) >>> 0);
-  const jitter = options.explore ?? JITTER;
-  const v = input.vector;
   const profile = findProfile(catalog, input.profile);
   if (input.profile && !profile) throw new Error(`unknown profile "${input.profile}"`);
-  // The business's own feature settings win over the profile's defaults.
-  const features = { ...(profile?.features ?? {}), ...input.features };
-  const patterns = patternsFor(catalog, input.profile);
+  return {
+    input,
+    catalog,
+    v: input.vector,
+    previous,
+    isLocked: (lock) => previous !== undefined && locks.has(lock),
+    others: options.others ?? [],
+    weight: options.diversityWeight ?? DEFAULT_DIVERSITY,
+    random: seededRandom(seed),
+    noise: seededRandom((seed ^ NOISE_SALT) >>> 0),
+    jitter: options.explore ?? JITTER,
+    seed,
+    profile,
+    // The business's own feature settings win over the profile's defaults.
+    features: { ...(profile?.features ?? {}), ...input.features },
+    patterns: patternsFor(catalog, input.profile),
+  };
+};
 
+/**
+ * L3 visual language: scheme, design intent, access facts and colours. Reads
+ * the brand only (colour, vector, access, locale), never the domain, so a new
+ * section or feature cannot change how the app looks.
+ */
+export const designLayer = (g: Pick<Generation, 'input' | 'v' | 'previous' | 'isLocked'>) => {
+  const { input, v, previous, isLocked } = g;
   const scheme: Scheme = isLocked('scheme') && previous ? previous.brand.scheme : input.scheme ?? chooseScheme(v);
-  const derived = intentFrom(v);
   const prev = previous?.tokens;
   const intent = isLocked('design') && prev
     ? { density: prev.density, shape: prev.shape, elevation: prev.elevation, typeRatio: prev.typeRatio, motion: prev.motion }
-    : derived;
+    : intentFrom(v);
   // Brand facts beyond the look (brand.json): each set only when the brand gives it, so older brands draw as before.
   const contrast = isLocked('design') && prev ? prev.contrast : input.access?.contrast === 'AAA' ? 'AAA' : undefined;
   const minText = isLocked('design') && prev ? prev.minText : input.access?.minText !== undefined && input.access.minText > 12 ? input.access.minText : undefined;
@@ -233,10 +270,20 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
   const colors = isLocked('colors') && previous
     ? previous.tokens.colors
     : derivePalette(input.primary, scheme, v.warmth, { elevation: intent.elevation, ...(input.secondary ? { accent: input.secondary } : {}), ...(contrast ? { contrast } : {}) });
+  return { scheme, intent, access, colors };
+};
 
+/** A destination's weight for this business: the catalog's priority plus the profile's push. */
+const priorityOf = (g: Generation, i: { id: string; priority: number }) => i.priority + (g.profile?.intents?.[i.id] ?? 0);
+
+/**
+ * L1 structure: which navigation model, which destinations in which order, and
+ * the primary action. Reads the domain (catalog, features, profile) and the
+ * brand's vector, never its colours.
+ */
+export const structureLayer = (g: Generation): AppSpec['navigation'] => {
+  const { catalog, v, previous, isLocked, profile, features, patterns } = g;
   const eligibleIntents = catalog.intents.filter((i) => featureOn(features, i.requiresFeature));
-
-  // Navigation archetype.
   // A navigation model is only eligible if this app has enough destinations to fill it.
   // Only destinations that need a slot count against a nav's capacity: core
   // ones and the profile's tabs. Low-priority ones (a shop at a CrossFit box)
@@ -247,7 +294,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
       i.kind === 'destination' &&
       ((i.required === true && (i.reachableVia?.length ?? 0) === 0) ||
         (profile?.tabs?.includes(i.id) ?? false) ||
-        (i.reachableVia?.length ?? 0) === 0 && i.priority + (profile?.intents?.[i.id] ?? 0) >= NEEDS_SLOT),
+        (i.reachableVia?.length ?? 0) === 0 && priorityOf(g, i) >= NEEDS_SLOT),
   ).length;
   // Every section the gym switched on must be reachable: a navigation that cannot
   // hold all destinations without another way in is not a candidate.
@@ -265,9 +312,9 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
         (n.hiddenCost ?? 0) -
         // Each extra tap to switch section, weighed against the brand's fit (engine/plan.ts).
         REACH_WEIGHT * (expectedSwitchTaps(n, Math.min(n.maxDestinations, Math.max(destinationCount, mustReach))) - 1) -
-        diversityPenalty(v, others, (o) => o.navigation.archetype === n.id, weight),
-      random,
-      jitter,
+        diversityPenalty(v, g.others, (o) => o.navigation.archetype === n.id, g.weight),
+      g.random,
+      g.jitter,
     );
   if (!nav) throw new Error('catalog has no navigation archetypes');
 
@@ -281,7 +328,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
       // Intents already reachable from another screen need a nav slot less.
       .map((i) => ({
         id: i.id,
-        score: i.priority + (profile?.intents?.[i.id] ?? 0) + affinity(v, i.vector) * 4 - ((i.reachableVia?.length ?? 0) > 0 ? 2 : 0),
+        score: priorityOf(g, i) + affinity(v, i.vector) * 4 - ((i.reachableVia?.length ?? 0) > 0 ? 2 : 0),
         // The profile's core tabs always hold a slot, whatever their score.
         // Any destination with no other way in needs one too, or members could never open it;
         // the navigation was already chosen to have room for all of them.
@@ -309,14 +356,23 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
     nav.supportsPrimaryAction && catalog.primaryActionIntent && findIntent(catalog, catalog.primaryActionIntent)
       ? catalog.primaryActionIntent
       : null;
+  return { archetype: nav.id, destinations, primaryAction };
+};
 
+/**
+ * L2 screens: one layout per intent, its blocks in order (with shortcuts to
+ * far sections and promotions for journeys over budget), each block's variant,
+ * and the ranked actions. Reads the structure, the domain and the vector.
+ */
+export const screensLayer = (g: Generation, navigation: AppSpec['navigation']): AppSpec['screens'] => {
+  const { catalog, v, previous, isLocked, profile, features, patterns } = g;
+  const eligibleIntents = catalog.intents.filter((i) => featureOn(features, i.requiresFeature));
+  const nav = findNav(catalog, navigation.archetype)!;
   // Shortcuts: a block that links to an important section the navigation leaves two taps
   // away (behind More, or not a destination at all) earns its place on screens higher.
-  const visible = new Set(nav.visibleSlots === undefined ? destinations : destinations.slice(0, nav.visibleSlots));
+  const visible = new Set(nav.visibleSlots === undefined ? navigation.destinations : navigation.destinations.slice(0, nav.visibleSlots));
   const far = new Map(
-    eligibleIntents
-      .filter((i) => i.kind === 'destination' && !visible.has(i.id))
-      .map((i) => [i.id, i.priority + (profile?.intents?.[i.id] ?? 0)] as const),
+    eligibleIntents.filter((i) => i.kind === 'destination' && !visible.has(i.id)).map((i) => [i.id, priorityOf(g, i)] as const),
   );
   const shortcutBonus = (archetype: ScreenArchetypeDef): Record<string, number> =>
     Object.fromEntries(
@@ -338,9 +394,9 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
         (s) =>
           affinity(v, s.vector) +
           (profile?.screens?.[s.id] ?? 0) -
-          diversityPenalty(v, others, (o) => o.screens[intent.id]?.archetype === s.id, weight),
-        random,
-        jitter,
+          diversityPenalty(v, g.others, (o) => o.screens[intent.id]?.archetype === s.id, g.weight),
+        g.random,
+        g.jitter,
       );
     if (!archetype) continue;
     const blocks =
@@ -348,7 +404,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
         ? prevScreen.blocks
         : arrangeBlocks(
             intent.id,
-            orderBlocks(archetype, v, features, shortcutBonus(archetype), noise),
+            orderBlocks(archetype, v, features, shortcutBonus(archetype), g.noise),
             patterns,
             (archetype.blocks ?? []).filter((b) => b.pinned).map((b) => b.id),
           );
@@ -357,7 +413,7 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
 
   // Promotion: a journey over its tap budget first tries a shortcut block on the
   // screen it starts from, the way a designer adds a link before moving a tab.
-  const promoted = promoteForReach(catalog, { navigation: { archetype: nav.id, destinations, primaryAction }, screens }, features, patterns, (id) => isLocked(`blocks:${id}`));
+  const promoted = promoteForReach(catalog, { navigation, screens }, features, patterns, (id) => isLocked(`blocks:${id}`));
   for (const [id, screen] of Object.entries(promoted)) screens[id] = screen;
 
   // Variants: each shown block is drawn the way closest to the brand's style.
@@ -378,36 +434,56 @@ export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: 
     const actions = archetype ? rankActions(archetype, screen.blocks) : undefined;
     if (actions) screens[id] = { ...screen, actions };
   }
+  return screens;
+};
 
-  // The brand's own pick (brand.json font / voice) wins over the vector's, when the catalog has it.
+/** L3 type and voice: the font pairing, the copy tone and the proportion. The brand's own pick wins when the catalog has it. */
+export const voiceLayer = (g: Generation) => {
+  const { input, catalog, v, previous, isLocked } = g;
   const chosenFont = input.font && catalog.fonts.some((f) => f.id === input.font) ? input.font : undefined;
   const chosenTone = input.voice && catalog.tones.some((t) => t.id === input.voice) ? input.voice : undefined;
   if (input.font && !chosenFont) throw new Error(`unknown font pairing "${input.font}"`);
   if (input.voice && !chosenTone) throw new Error(`unknown voice "${input.voice}"`);
   const font = isLocked('font') && previous
     ? previous.tokens.font
-    : chosenFont ?? pickBest(catalog.fonts, (f) => affinity(v, f.vector) - diversityPenalty(v, others, (o) => o.tokens.font === f.id, weight), random)?.id;
+    : chosenFont ?? pickBest(catalog.fonts, (f) => affinity(v, f.vector) - diversityPenalty(v, g.others, (o) => o.tokens.font === f.id, g.weight), g.random)?.id;
   const tone = isLocked('tone') && previous
     ? previous.copy.tone
-    : chosenTone ?? pickBest(catalog.tones, (t) => affinity(v, t.vector) - diversityPenalty(v, others, (o) => o.copy.tone === t.id, weight), random)?.id;
-  const proportion = isLocked('design') && previous?.tokens.proportion !== undefined ? previous.tokens.proportion : proportionFor(v.density, noise);
+    : chosenTone ?? pickBest(catalog.tones, (t) => affinity(v, t.vector) - diversityPenalty(v, g.others, (o) => o.copy.tone === t.id, g.weight), g.random)?.id;
+  const proportion = isLocked('design') && previous?.tokens.proportion !== undefined ? previous.tokens.proportion : proportionFor(v.density, g.noise);
   if (!font || !tone) throw new Error('catalog needs at least one font pairing and one tone');
+  return { font, tone, proportion };
+};
 
+/**
+ * Brand -> AppSpec, layer by layer (docs/architecture/engine-layers.md):
+ * design (L3 colour and intent), structure (L1), screens (L2), voice (L3 type
+ * and tone), then the component genome (L4). Each layer reads only what it
+ * needs; tests/layers.test.ts checks that a brand change leaves L1-L2 alone and
+ * a domain change leaves L3 alone.
+ */
+export const generateSpec = (draft: BrandInputDraft, catalog: Catalog, options: GenerateOptions = {}): AppSpec => {
+  const g = generationOf(draft, catalog, options);
+  const design = designLayer(g);
+  const navigation = structureLayer(g);
+  const screens = screensLayer(g, navigation);
+  const { font, tone, proportion } = voiceLayer(g);
+  const { previous, random, seed } = g;
   const withoutFingerprint: Omit<AppSpec, 'fingerprint'> = {
     specVersion: 2,
-    brand: { ...input, features, seed, scheme },
-    tokens: { colors, font, ...intent, proportion, ...access },
-    navigation: { archetype: nav.id, destinations, primaryAction },
+    brand: { ...g.input, features: g.features, seed, scheme: design.scheme },
+    tokens: { colors: design.colors, font, ...design.intent, proportion, ...design.access },
+    navigation,
     screens,
     copy: { tone },
-    locks: [...locks],
+    locks: [...new Set<Lock>(previous?.locks ?? [])],
     // A shuffle samples a new genome; an existing app keeps its own; a new one develops one from its seed.
     // A redesign (new intents) regrows only the genes that no longer fit.
     components: options.explore
-      ? sampleGenome(intent, random)
+      ? sampleGenome(design.intent, random)
       : previous?.components
-        ? canaliseGenome(previous.components, intent)
-        : developGenome(intent, seededRandom((seed ^ GENOME_SALT) >>> 0)),
+        ? canaliseGenome(previous.components, design.intent)
+        : developGenome(design.intent, seededRandom((seed ^ GENOME_SALT) >>> 0)),
   };
   return AppSpecSchema.parse({ ...withoutFingerprint, fingerprint: fingerprintOf(withoutFingerprint) });
 };
