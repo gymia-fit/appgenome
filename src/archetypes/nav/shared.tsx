@@ -176,6 +176,7 @@ export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactN
   const indicator = theme.genes['tab-bar']?.indicator ?? 'pill';
   const labels = theme.genes['tab-bar']?.labels ?? 'always';
   const filledIcon = theme.genes['tab-bar']?.icon === 'fill-active';
+  const floating = theme.genes['tab-bar']?.place === 'floating';
   // iOS: no shape at all, the tab is marked by its colour and its filled icon.
   const tint = indicator === 'tint';
   const feedback = usePressFeedback();
@@ -240,7 +241,12 @@ export const TabBar = ({ items, center }: { items: TabBarItem[]; center?: ReactN
     <View
       // The web marks the tab bar (data-kind) so the design check can count its tabs (rule tab-count).
       {...TAB_BAR_DATA}
-      style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.outline, paddingHorizontal: theme.ui.space.tight, paddingBottom: theme.ui.space.inline, paddingTop: theme.ui.space.tight }}>
+      style={
+        floating
+          ? // Floating: the bar is a raised, rounded surface inset from the screen's edges; the page shows around it.
+            [theme.lift(2), { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.surface, borderRadius: theme.shape.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.outline, marginHorizontal: theme.ui.space.gutter, marginBottom: theme.ui.space.inline, paddingHorizontal: theme.ui.space.tight, paddingVertical: theme.ui.space.tight }]
+          : { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.outline, paddingHorizontal: theme.ui.space.tight, paddingBottom: theme.ui.space.inline, paddingTop: theme.ui.space.tight }
+      }>
       {items.slice(0, half).map(tab)}
       {center}
       {items.slice(half).map(tab)}

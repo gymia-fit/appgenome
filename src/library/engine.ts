@@ -225,6 +225,7 @@ export const COMPONENT_TOKENS: Readonly<Record<string, readonly string[]>> = {
   timeline: ['ui.layout.direction', 'ui.track.line', 'ui.dot', 'ui.column.narrow', 'type.caption', 'ui.motion.roles.enter'],
   'empty-state': ['ui.avatar.lg', 'ui.icon.hero', 'type.title', 'ui.space.section', 'ui.motion.roles.enter'],
   'photo-hero': ['ui.heroAspect', 'ui.media', 'type.display', 'radius.xl', 'ui.motion.roles.press'],
+  'page-index': ['ui.hit', 'ui.layout', 'ui.space', 'type.label', 'type.caption', 'colors.brandText', 'colors.onSurfaceMuted', 'radius'],
   'side-nav': ['ui.hit', 'ui.track', 'type.label', 'type.body', 'radius', 'colors.brand', 'colors.brandContainer', 'colors.brandText', 'colors.outline', 'ui.motion.roles.select'],
   'tab-bar': ['ui.layout.direction', 'size.tabBar', 'ui.icon.lg', 'ui.tabIndicator', 'colors.accentContainer', 'colors.onAccentContainer', 'ui.fab', 'ui.fabLift', 'ui.motion.roles.fade'],
   'top-bar': ['ui.layout.direction', 'ui.topBar', 'ui.brandmark', 'type.title', 'ui.motion.roles.push'],

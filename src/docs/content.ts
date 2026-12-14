@@ -687,6 +687,34 @@ export const Example = () => {
 };`,
     a11y: 'A navigation landmark named by `label`; each entry is a link and the current one is announced as selected. Every entry is a full touch target.',
   },
+  'page-index': {
+    exports: ['PageIndex'],
+    summary: 'Docs, handbooks and settings areas: the pages down the side, "On this page" beside or above the page, and a pager. On a phone the index moves into a sheet behind a menu button, a row of chips, or after the page, as the brand decides.',
+    usage: `import { useState } from 'react';
+import { PageIndex, Txt } from 'appgenome';
+
+export const Example = () => {
+  const [page, setPage] = useState('install');
+  return (
+    <PageIndex
+      label="Docs"
+      value={page}
+      onChange={setPage}
+      groups={[
+        { title: 'Start here', items: [{ id: 'intro', label: 'Introduction' }, { id: 'install', label: 'Installation' }] },
+        { title: 'Components', items: [{ id: 'button', label: 'Button' }] },
+      ]}
+      sections={[{ id: 'steps', label: 'Steps' }, { id: 'packages', label: 'Packages' }]}
+      onSection={(id) => undefined /* scroll to the section with this id */}
+      prev={{ id: 'intro', label: 'Introduction' }}
+      next={{ id: 'button', label: 'Button' }}
+    >
+      <Txt variant="title">Installation</Txt>
+    </PageIndex>
+  );
+};`,
+    a11y: 'The index is a navigation landmark named by `label`; on a phone the menu button says what it opens and the sheet has a title. "On this page" folds as an expandable control. Pager links say which way they go ("Next: Button").',
+  },
   'menu': {
     exports: ['Menu'],
     summary: 'What you can do with one thing, behind a "…" button: a popover under it or a bottom sheet, icons before or after the labels, and destructive items set apart.',

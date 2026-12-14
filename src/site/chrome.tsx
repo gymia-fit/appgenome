@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, ScrollView, useWindowDimensions, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Button, Card, Chip, Tap, Txt } from '../archetypes/ui/primitives';
 import { Icon } from '../archetypes/ui/kit';
@@ -418,11 +418,20 @@ export const PageTitle = ({ trail, title, summary }: { trail: string; title: str
 };
 
 /** A titled block on a docs page. */
+/** A page's sections, as its Blocks report them ("On this page" in the docs index). */
+export const SectionsContext = createContext<((section: { id: string; label: string }) => void) | null>(null);
+
+/** The id a section is reached by (its anchor on the web). */
+export const sectionId = (title: string): string => `s-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+
 export const Block = ({ title, intro, children }: { title: string; intro?: string; children?: ReactNode }) => {
   const { theme } = useSite();
   const { measure } = usePageWidth();
+  const report = useContext(SectionsContext);
+  const id = sectionId(title);
+  useEffect(() => report?.({ id, label: title }), [report, id, title]);
   return (
-    <View style={{ gap: theme.ui.space.stack }}>
+    <View nativeID={id} style={{ gap: theme.ui.space.stack }}>
       <H level={2}>{title}</H>
       {intro ? <T role="body" muted style={{ maxWidth: measure }}>{intro}</T> : null}
       {children}
