@@ -325,6 +325,10 @@ may repeat per section).
    animated (`FirstPaint`). Later: shared element from a list item to its
    detail, drag to dismiss sheets.
 4. **Split `generateSpec`** into the layer functions, with the independence
-   tests.
+   tests. *Done:* `designLayer` (L3 colour and intent), `structureLayer` (L1),
+   `screensLayer` (L2), `voiceLayer` (type and tone), called in a fixed order so
+   every issued spec stays byte-identical; `tests/layers.test.ts` checks that a
+   brand change leaves L1-L2 alone, a domain change leaves L3 alone, and a
+   platform change leaves L1-L3 alone.
 5. **Domain object model + generated sitemap** (L1).
 6. **Marketing surface.**
