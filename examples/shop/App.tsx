@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { AppgenomeProvider, AppNav, type IconName } from '../../src/ui';
 import { storeSpec } from './brands';
+import { SHOP_SECTIONS } from './model';
 import { isFlow, NavProvider, useShopNav, type Route, type Tab } from './nav';
 import { AccountScreen, WishlistScreen } from './screens/Account';
 import { BagScreen } from './screens/Bag';
@@ -21,12 +22,9 @@ import { PlatformChoiceProvider, usePlatformChoice } from '../platform';
  * your place.
  */
 
-const TABS: readonly { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'home', label: 'Home', icon: 'home' },
-  { id: 'search', label: 'Search', icon: 'search' },
-  { id: 'bag', label: 'Bag', icon: 'bag' },
-  { id: 'account', label: 'Account', icon: 'profile' },
-];
+/** The engine designed the sections (model.ts); the shop picks each one's icon. */
+const ICONS: Readonly<Record<Tab, IconName>> = { home: 'home', search: 'search', bag: 'bag', account: 'profile' };
+const TABS: readonly { id: Tab; label: string; icon: IconName }[] = SHOP_SECTIONS.map((p) => ({ id: p.id as Tab, label: p.label, icon: ICONS[p.id as Tab] }));
 
 const rootScreen = (tab: Tab): ReactNode => {
   if (tab === 'search') return <SearchScreen />;
