@@ -1568,6 +1568,53 @@ Accessibility: A navigation landmark named by `label`; each entry is a link and 
 | showTabs | `boolean` |  | `true` | False in a full-screen flow (checkout, onboarding): no tabs, no side menu. |
 | title | `string` |  |  | The side menu's heading. Absent = the brand's name. |
 
+## PageIndex (page-index)
+
+Docs, handbooks and settings areas: the pages down the side, "On this page" beside or above the page, and a pager. On a phone the index moves into a sheet behind a menu button, a row of chips, or after the page, as the brand decides.
+
+```tsx
+import { useState } from 'react';
+import { PageIndex, Txt } from 'appgenome';
+
+export const Example = () => {
+  const [page, setPage] = useState('install');
+  return (
+    <PageIndex
+      label="Docs"
+      value={page}
+      onChange={setPage}
+      groups={[
+        { title: 'Start here', items: [{ id: 'intro', label: 'Introduction' }, { id: 'install', label: 'Installation' }] },
+        { title: 'Components', items: [{ id: 'button', label: 'Button' }] },
+      ]}
+      sections={[{ id: 'steps', label: 'Steps' }, { id: 'packages', label: 'Packages' }]}
+      onSection={(id) => undefined /* scroll to the section with this id */}
+      prev={{ id: 'intro', label: 'Introduction' }}
+      next={{ id: 'button', label: 'Button' }}
+    >
+      <Txt variant="title">Installation</Txt>
+    </PageIndex>
+  );
+};
+```
+
+Accessibility: The index is a navigation landmark named by `label`; on a phone the menu button says what it opens and the sheet has a title. "On this page" folds as an expandable control. Pager links say which way they go ("Next: Button").
+
+### PageIndex
+
+| Prop | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| children | `ReactNode` | yes |  |  |
+| groups | `readonly SideNavGroup[]` | yes |  |  |
+| label | `string` | yes |  | What the index is ("Documentation"): names the menu and its landmark. |
+| onChange | `(id: string) => void` | yes |  |  |
+| value | `string` | yes |  |  |
+| next | `PageLink` |  |  |  |
+| onSection | `(id: string) => void` |  |  |  |
+| prev | `PageLink` |  |  |  |
+| sections | `readonly PageSection[]` |  | `[]` | The open page's sections, for "On this page". |
+| title | `string` |  |  | The open page's title, shown in the narrow menu bar. Defaults to the open item's label. |
+
 ## Menu (menu)
 
 What you can do with one thing, behind a "…" button: a popover under it or a bottom sheet, icons before or after the labels, and destructive items set apart.

@@ -1329,6 +1329,67 @@
     "description": "A side menu of grouped links, the kind docs sites and dashboards have. Genes:\nindicator (how the current page stands out: a filled or tinted pill, a bar on\nits left edge, a dot before it, a short bar under it, or bold text alone),\nheader (group titles in small capitals, as titles, or quiet) and rail (a\nhairline between the menu and the page, or none). Rules keep it in the same\nselection language as the tabs and its titles like the section labels.",
     "source": "src/archetypes/ui/sidenav.tsx"
   },
+  "PageIndex": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "groups",
+        "type": "readonly SideNavGroup[]",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true,
+        "description": "What the index is (\"Documentation\"): names the menu and its landmark."
+      },
+      {
+        "name": "onChange",
+        "type": "(id: string) => void",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "next",
+        "type": "PageLink",
+        "required": false
+      },
+      {
+        "name": "onSection",
+        "type": "(id: string) => void",
+        "required": false
+      },
+      {
+        "name": "prev",
+        "type": "PageLink",
+        "required": false
+      },
+      {
+        "name": "sections",
+        "type": "readonly PageSection[]",
+        "required": false,
+        "default": "[]",
+        "description": "The open page's sections, for \"On this page\"."
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "required": false,
+        "description": "The open page's title, shown in the narrow menu bar. Defaults to the open item's label."
+      }
+    ],
+    "description": "An index page: the pages of a documentation, a handbook or a settings area,\none of them open, with the sections of the open page and a way on to the\nnext one (shadcn's docs, Apple's and Android's developer sites). Wide: the\nindex runs down the side and, with room, \"On this page\" down the other side.\nNarrow, by gene: a menu button over the page that opens the index in a sheet\n(drawer), the open page's group as a row of chips with the whole index one\ntap away (chips), or the index after the page (stacked). Genes also pick how\n\"On this page\" shows (a column on the side, folded at the top, or not at all)\nand how the pager looks (cards or links). The index itself is SideNav, so it\nkeeps the side menu's look.",
+    "source": "src/archetypes/ui/page-index.tsx"
+  },
   "ScrollArea": {
     "kind": "component",
     "props": [

@@ -293,6 +293,8 @@ export const COMPONENTS: readonly ComponentDef[] = [
       labels: ['always', 'active'],
       /** The active icon stays a line drawing, or is filled in (SF Symbols style). */
       icon: ['outline', 'fill-active'],
+      /** Docked to the screen's bottom edge, or floating: an inset, rounded, raised bar over the page (iOS 26). */
+      place: ['docked', 'floating'],
     },
   },
   {
@@ -420,6 +422,25 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'shelf', code: 'SV', label: 'Shelf', level: 'organism', uses: ['card', 'section-header'], genes: { peek: ['edge', 'inset'], card: ['wide', 'tall'] } },
   { id: 'sheet', code: 'BS', label: 'Bottom sheet', level: 'organism', uses: ['surface', 'button', 'text'], genes: { handle: ['bar', 'none'], header: ['title', 'title-close'] } },
   { id: 'dialog', code: 'DG', label: 'Dialog', level: 'organism', uses: ['surface', 'button', 'text'], genes: { actions: ['inline', 'stacked'], align: ['start', 'center'] } },
+  {
+    id: 'page-index',
+    code: 'PX',
+    label: 'Index page',
+    level: 'organism',
+    uses: ['side-nav', 'sheet', 'chip', 'card', 'text'],
+    genes: {
+      /**
+       * On a phone: a menu button over the page opens the index in a sheet
+       * (drawer, shadcn), the open page's group as chips with the index one tap
+       * away (chips), or the index after the page (stacked).
+       */
+      narrow: ['drawer', 'chips', 'stacked'],
+      /** "On this page": a column beside the page when there is room, folded at the top of the page, or none. */
+      toc: ['aside', 'top', 'none'],
+      /** On to the next page: two cards (previous, next), or plain links. */
+      pager: ['cards', 'links'],
+    },
+  },
 ];
 
 /** Components plus the behaviour genes (field controls, motion styles): everything a genome holds. */
@@ -1105,6 +1126,8 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
     indicator: (i) => (i.motion === 'snappy' ? 'pill' : i.motion === 'gentle' ? 'underline' : i.shape === 'sharp' ? 'topline' : 'dot'),
     labels: byDensity('active', 'always', 'always'),
     icon: (i) => (i.motion === 'gentle' && i.shape !== 'sharp' ? 'fill-active' : 'outline'),
+    // A raised, rounded brand floats its bar; a flat or square one keeps it docked.
+    place: (i) => (i.elevation === 'shadow' && i.shape !== 'sharp' ? 'floating' : 'docked'),
   },
   'photo-hero': { align: byShape('bottom', 'bottom', 'center'), scrim: byShape('gradient', 'gradient', 'band'), aspect: byDensity('wide', 'wide', 'tall') },
   tooltip: { tone: byElevation('surface', 'inverse', 'surface') },
@@ -1122,6 +1145,7 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
   carousel: { layout: byShape('full', 'peek', 'peek'), pager: byDensity('steps', 'none', 'steps') },
   table: { rows: byDensity('striped', 'lines', 'plain'), header: byDensity('sticky', 'sticky', 'plain'), narrow: byDensity('scroll', 'stack', 'stack') },
   command: { place: byDensity('top', 'top', 'center'), groups: byDensity('headers', 'headers', 'none') },
+  'page-index': { narrow: byDensity('chips', 'drawer', 'drawer'), toc: byDensity('aside', 'aside', 'top'), pager: byElevation('links', 'cards', 'cards') },
   'nav-rail': { labels: byDensity('active', 'always', 'always'), action: byMotion('fab', 'none', 'none') },
   ...BEHAVIOUR_FIT,
 };

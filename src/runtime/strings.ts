@@ -45,6 +45,12 @@ export type LibraryStrings = {
   zoomOut: (label: string) => string;
   fullScreen: (label: string) => string;
   exitFullScreen: (label: string) => string;
+  /** PageIndex: the list of this page's sections, the button that opens the menu, and the pager. */
+  onThisPage: string;
+  openMenu: (label: string) => string;
+  previous: string;
+  next: string;
+  allPages: string;
 };
 
 export const LIBRARY_STRINGS: LibraryStrings = {
@@ -78,6 +84,11 @@ export const LIBRARY_STRINGS: LibraryStrings = {
   zoomOut: (label) => `Zoom out, ${label}`,
   fullScreen: (label) => `Full screen, ${label}`,
   exitFullScreen: (label) => `Exit full screen, ${label}`,
+  onThisPage: 'On this page',
+  openMenu: (label) => `Open ${label} menu`,
+  previous: 'Previous',
+  next: 'Next',
+  allPages: 'All pages',
 };
 
 export const StringsContext = createContext<LibraryStrings>(LIBRARY_STRINGS);

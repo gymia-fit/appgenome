@@ -202,6 +202,7 @@ export const COMPONENT_MOTION: Readonly<Record<string, readonly MotionRole[]>> =
   'photo-hero': ['press', 'enter'],
   'tab-bar': ['select', 'fade'],
   'side-nav': ['press', 'select'],
+  'page-index': ['press', 'select', 'overlayIn', 'overlayOut'],
   'top-bar': ['push'],
   shelf: ['press', 'enter'],
   sheet: ['overlayIn', 'overlayOut'],

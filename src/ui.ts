@@ -62,6 +62,7 @@ export { Avatar, Badge, Checkbox, RadioGroup, Slider, Spinner, Switch, TextField
 export { BarContext, barTone, Icon, IconButton, IconTile, Pressy, Skeleton, Swatch, type IconButtonTone, type IconName, type IconSource } from './archetypes/ui/kit';
 export { haptic, StepIndicator } from './archetypes/ui/blocks';
 export { SideNav, type SideNavGroup, type SideNavItem } from './archetypes/ui/sidenav';
+export { PageIndex, type PageLink, type PageSection } from './archetypes/ui/page-index';
 export { ScrollArea, scrollbarCss, scrollbarLook, type ScrollbarLook } from './archetypes/ui/scrollbar';
 // Molecules
 export { Accordion, Banner, EmptyState, SearchField, Segmented, Snackbar, Tabs, useSnackbar, type SnackbarTone } from './archetypes/ui/controls';

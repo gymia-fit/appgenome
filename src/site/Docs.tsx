@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ComponentPreview } from '../archetypes/previews';
 import { COMPONENTS, GENE_GROUPS } from '../engine/components';
@@ -10,11 +10,12 @@ import api from '../docs/api.json';
 import deps from '../docs/deps.json';
 import { DESIGN_BRAND_PROMPT, SKELETON_DESIGN } from '../library/brand-json';
 import { Themed } from './Themed';
-import { SideNav } from '../archetypes/ui/sidenav';
+import { PageIndex, type PageSection } from '../archetypes/ui/page-index';
 import { DataTable, type TableColumn } from '../archetypes/ui/extras';
 import { RULEBOOK } from '../rules/registry';
 import { CATEGORY_LABEL, CATEGORY_ORDER } from '../rules/types';
 import { usePageSpec } from './chrome';
+import { SectionsContext } from './chrome';
 import { Block, Bullets, Code, Eyebrow, Link, openUrl, PageTitle, Panel, Pill, PlatformRail, Steps, T, usePageWidth, usePreviewPlatform, useSiteSheet, type SiteColors } from './chrome';
 import type { Theme } from '../runtime/theme';
 import { EXAMPLES, exampleSpec } from './examples';
@@ -42,53 +43,61 @@ const LEVEL_LABEL = { atom: 'Basic components', molecule: 'Combined components',
 const SOURCE = 'https://github.com/gymia-fit/appgenome/blob/main/';
 
 export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => void; seed: number }) => {
-  const { theme, s } = useSiteSheet(sheet);
-  const sp = theme.ui.space;
-  const { width } = useWindowDimensions();
-  const em = theme.type.body.fontSize ?? 0;
-  const wide = width >= em * WIDE_EMS;
+  const { s } = useSiteSheet(sheet);
   const order = [...GUIDES.map((g) => g.id as string), ...COMPONENTS.map((c) => c.id)];
   const i = Math.max(0, order.indexOf(page));
   const prev = order[i - 1];
   const next = order[i + 1];
   const title = (id: string) => GUIDES.find((g) => g.id === id)?.label ?? COMPONENTS.find((c) => c.id === id)?.label ?? id;
 
-  // The menu is a library component, so the site's brand decides how it looks (Remix changes it).
-  const nav = (
-    <View style={wide ? { width: em * SIDE_EMS } : undefined}>
-      <SideNav
-        label="Documentation"
-        value={page}
-        onChange={(id) => go(`docs/${id}`)}
-        groups={[
-          ...(['start', 'design', 'proof'] as const).map((group) => ({ title: GROUP_LABEL[group], items: GUIDES.filter((g) => g.group === group).map((g) => ({ id: g.id, label: g.label })) })),
-          ...(['atom', 'molecule', 'organism'] as const).map((level) => ({ title: LEVEL_LABEL[level], items: COMPONENTS.filter((c) => c.level === level).map((c) => ({ id: c.id, label: c.label })) })),
-        ]}
-      />
-    </View>
+  // The pages, their sections and the pager are the library's PageIndex, so the site's brand decides
+  // how they look and how they fold on a phone (a menu sheet, chips or the index after the page).
+  const [sections, setSections] = useState<{ page: string; list: PageSection[] }>({ page, list: [] });
+  const report = useCallback(
+    (section: PageSection) =>
+      setSections((cur) => {
+        const list = cur.page === page ? cur.list : [];
+        return list.some((x) => x.id === section.id) ? (cur.page === page ? cur : { page, list }) : { page, list: [...list, section] };
+      }),
+    [page],
   );
+  const groups = [
+    ...(['start', 'design', 'proof'] as const).map((group) => ({ title: GROUP_LABEL[group], items: GUIDES.filter((g) => g.group === group).map((g) => ({ id: g.id, label: g.label })) })),
+    ...(['atom', 'molecule', 'organism'] as const).map((level) => ({ title: LEVEL_LABEL[level], items: COMPONENTS.filter((c) => c.level === level).map((c) => ({ id: c.id, label: c.label })) })),
+  ];
 
   return (
-    <View style={[s.wrap, wide && { flexDirection: 'row' }]}>
-      {wide ? <View style={{ width: em * SIDE_EMS, flexGrow: 0, flexShrink: 0 }}>{nav}</View> : null}
-      <View style={{ flex: 1, gap: sp.section, minWidth: 0, maxWidth: em * MEASURE_EMS }}>
-        {page === 'introduction' ? <Introduction /> : null}
-        {page === 'installation' ? <Installation /> : null}
-        {page === 'generate' ? <Generate go={go} /> : null}
-        {page === 'provider' ? <Provider /> : null}
-        {page === 'variants' ? <VariantsGuide seed={seed} /> : null}
-        {page === 'theming' ? <Theming /> : null}
-        {page === 'rules' ? <Rules /> : null}
-        {page === 'ai-test' ? <AiTest /> : null}
-        {COMPONENT_DOCS[page] ? <ComponentPage id={page} seed={seed} /> : null}
-        <View style={s.pager}>
-          {prev ? <Link label={`← ${title(prev)}`} onPress={() => go(`docs/${prev}`)} /> : <View />}
-          {next ? <Link label={`Next: ${title(next)} →`} onPress={() => go(`docs/${next}`)} /> : <View />}
-        </View>
-        {!wide ? nav : null}
-      </View>
+    <View style={s.wrap}>
+      <SectionsContext.Provider value={report}>
+        <PageIndex
+          label="Documentation"
+          value={page}
+          onChange={(id) => go(`docs/${id}`)}
+          groups={groups}
+          sections={sections.page === page ? sections.list : []}
+          onSection={jumpTo}
+          {...(prev ? { prev: { id: prev, label: title(prev) } } : {})}
+          {...(next ? { next: { id: next, label: title(next) } } : {})}
+        >
+          {page === 'introduction' ? <Introduction /> : null}
+          {page === 'installation' ? <Installation /> : null}
+          {page === 'generate' ? <Generate go={go} /> : null}
+          {page === 'provider' ? <Provider /> : null}
+          {page === 'variants' ? <VariantsGuide seed={seed} /> : null}
+          {page === 'theming' ? <Theming /> : null}
+          {page === 'rules' ? <Rules /> : null}
+          {page === 'ai-test' ? <AiTest /> : null}
+          {COMPONENT_DOCS[page] ? <ComponentPage id={page} seed={seed} /> : null}
+        </PageIndex>
+      </SectionsContext.Provider>
     </View>
   );
+};
+
+/** Scrolls the page to a section (its anchor on the web; native has no docs site). */
+const jumpTo = (id: string) => {
+  if (typeof document === 'undefined') return;
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
 /* ------------------------------ Start here ------------------------------ */

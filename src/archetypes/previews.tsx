@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useApp } from '../runtime/app-context';
 import { Brandmark, TabBar, TopBar } from './nav/shared';
 import { SideNav } from './ui/sidenav';
+import { PageIndex } from './ui/page-index';
 import { ScrollArea } from './ui/scrollbar';
 import { Breadcrumb, ButtonGroup, Carousel, ChatThread, Combobox, CommandPalette, DataTable, FabMenu, IconToggle, Menu, NavRail, Pagination, RefreshScroll, SwipeRow, TimePicker, Tooltip } from './ui/extras';
 import { Shelf, StatTile, StepIndicator, Timeline, WeekStrip } from './ui/blocks';
@@ -286,6 +287,31 @@ const SideNavDemo = () => {
   );
 };
 
+const PageIndexDemo = () => {
+  const [page, setPage] = useState('install');
+  const groups = [
+    { title: 'Start here', items: [{ id: 'intro', label: 'Introduction' }, { id: 'install', label: 'Installation' }] },
+    { title: 'Components', items: [{ id: 'button', label: 'Button' }, { id: 'tabs', label: 'Tabs' }] },
+  ];
+  const order = groups.flatMap((g) => g.items);
+  const i = order.findIndex((it) => it.id === page);
+  return (
+    <PageIndex
+      label="Docs"
+      value={page}
+      onChange={setPage}
+      groups={groups}
+      sections={[{ id: 'steps', label: 'Steps' }, { id: 'packages', label: 'Packages it uses' }]}
+      onSection={noop}
+      {...(order[i - 1] ? { prev: order[i - 1] } : {})}
+      {...(order[i + 1] ? { next: order[i + 1] } : {})}
+    >
+      <Txt variant="title">{order[i]?.label}</Txt>
+      <Txt muted>Copy the code into your project and wrap the app in the provider.</Txt>
+    </PageIndex>
+  );
+};
+
 const TabBarDemo = () => {
   const [active, setActive] = useState('home');
   const items = (
@@ -477,6 +503,7 @@ const PREVIEWS: Readonly<Record<string, () => ReactNode>> = {
   dialog: () => <DialogDemo />,
   'tab-bar': () => <TabBarDemo />,
   'side-nav': () => <SideNavDemo />,
+  'page-index': () => <PageIndexDemo />,
   menu: () => (
     <Row style={{ justifyContent: 'flex-end' }}>
       <Menu
