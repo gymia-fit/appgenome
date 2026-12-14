@@ -1,4 +1,4 @@
-import { Children, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, type StyleProp, type ViewStyle } from 'react-native';
 import { motionFrames, MOTION_STYLES, type Frames, type MotionPart } from '../../engine/behaviour';
 import { CURVES, type Curve, type MotionRole } from '../../engine/motion';
@@ -83,6 +83,13 @@ export const pressedStyle = (theme: Theme): ViewStyle => {
   return { ...(f.opacity ? { opacity: f.opacity[1] } : {}), ...(transform.length > 0 ? { transform } : {}) };
 };
 
+/**
+ * True while the app paints its first screen: content there is simply in place
+ * (rule: no motion on first paint; the app opening is not an event the member
+ * caused). Set by the screen host; everything mounted later arrives as designed.
+ */
+export const FirstPaint = createContext(false);
+
 /** One item arriving in the brand's style (enter, or expand for content opening in place), after its place in the stagger. */
 export const Enter = ({ index = 0, role = 'enter', children, style }: { index?: number; role?: MotionRole; children: ReactNode; style?: StyleProp<ViewStyle> }) => {
   const theme = useTheme();
@@ -90,11 +97,14 @@ export const Enter = ({ index = 0, role = 'enter', children, style }: { index?: 
   const m = ui.motion.roles[role];
   // The brand's arrival style (rise, drop, scale, fade, unfold), and whether a list cascades or arrives together.
   const together = theme.genes.motion?.stagger === 'together';
-  const v = useRef(new Animated.Value(m.duration === 0 ? 1 : 0)).current;
+  const firstPaint = useContext(FirstPaint);
+  // Decided once, at mount: an item never starts moving because the app moved on from its first screen.
+  const still = useRef(m.duration === 0 || firstPaint).current;
+  const v = useRef(new Animated.Value(still ? 1 : 0)).current;
   useEffect(() => {
-    if (m.duration === 0) return;
+    if (still) return;
     Animated.timing(v, { toValue: 1, duration: m.duration, delay: together ? 0 : Math.min(index, 7) * ui.motion.stagger, easing: easingOf(m.curve), useNativeDriver: native }).start();
-  }, [v, m, index, ui.motion.stagger, together]);
+  }, [v, m, index, ui.motion.stagger, together, still]);
   return (
     <Animated.View style={[style, framesStyle(v, framesOf(theme, role === 'expand' ? 'expand' : 'enter', Math.min(m.distance, ui.space.stack)))]}>
       {children}

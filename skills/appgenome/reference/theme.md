@@ -140,5 +140,7 @@ export type UiTokens = {
   motion: MotionSystem;
   /** How an action looks and feels while it runs, when it is done and when it fails (engine/feedback.ts). */
   feedback: ActionFeedback;
+  /** How touch is read on this platform: drag slop, swipe commit, long press, how a dismissed item leaves. */
+  gesture: Gestures;
 };
 ```

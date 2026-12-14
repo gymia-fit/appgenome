@@ -306,15 +306,24 @@ may repeat per section).
    chosen chip) uses the accent container, so a second colour still shows
    (Material 3 puts its navigation indicator and filter chips there too).
    Medium danger buttons get the danger container instead of an outline.
-3. **Behaviour recipes** (L4b) for actions and states. *First part done:*
+3. **Behaviour recipes** (L4b) for actions and states. *Done.*
    action feedback. `theme.ui.feedback` (`src/engine/feedback.ts`) holds the
    recipe per brand and platform: a spinner only past 300 ms and then for at
    least 500 ms, a check and a success haptic, a failure glyph, an error
    haptic and (iOS only) a shake; a still brand or reduce motion never moves
    or buzzes. `Button` runs it when `onPress` returns a promise (no double
    runs, size kept, read out to screen readers); rules `busy-delay` and
-   `shake-small`. Still to do: navigation transitions per depth, content
-   entering (stagger, skeleton), gestures.
+   `shake-small`. *Done too:* screen transitions
+   (`src/engine/transitions.ts`): the router records the move (push, back,
+   switch) and the engine picks push / back / tab / flow / flowClose in the
+   platform's idiom (iOS trailing-edge push and rising flows, Android
+   shared-axis, a short web slide), rules `back-quicker` and `tab-no-travel`;
+   gestures (`src/engine/gesture.ts`, `theme.ui.gesture`): platform touch slop,
+   swipe commit and flick speed, long-press time, how a dismissed item leaves,
+   used by the snackbar, swipe row and tooltip, rules `slop-under-commit` and
+   `long-press-time`; content on the screen the app opens with is in place, not
+   animated (`FirstPaint`). Later: shared element from a list item to its
+   detail, drag to dismiss sheets.
 4. **Split `generateSpec`** into the layer functions, with the independence
    tests.
 5. **Domain object model + generated sitemap** (L1).

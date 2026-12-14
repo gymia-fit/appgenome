@@ -668,12 +668,6 @@ export const Banner = ({ tone = 'info', title, body, action, onAction }: { tone?
   );
 };
 
-/** Swipe to hide: movement before it counts as a drag, distance or speed that sends it away, how far it travels out. */
-const SWIPE_SLOP = 6;
-const SWIPE_AWAY = 72;
-const SWIPE_FLING = 0.6;
-const SWIPE_OUT = 420;
-const SWIPE_OUT_MS = 160;
 
 /** Marks a banner for the design check (rule stacked-banners); react-native-web writes it as data-ag-block. */
 const BANNER_DATA = { dataSet: { agBlock: 'banner' } } as const;
@@ -738,20 +732,24 @@ export const Snackbar = ({
   dismissRef.current = onDismiss;
   const placeRef = useRef(place);
   placeRef.current = place;
+  // Swipe to hide reads the platform's touch (engine/gesture.ts): slop, commit distance, flick speed, how it leaves.
+  const gRef = useRef(theme.ui.gesture);
+  gRef.current = theme.ui.gesture;
   const swipe = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > SWIPE_SLOP || Math.abs(g.dy) > SWIPE_SLOP,
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > gRef.current.slop || Math.abs(g.dy) > gRef.current.slop,
       onPanResponderMove: (_, g) => {
         // Only towards its own edge vertically: a bottom message goes down, a top one up.
         const toEdge = placeRef.current === 'top' ? Math.min(0, g.dy) : Math.max(0, g.dy);
         drag.setValue({ x: Math.abs(g.dx) > Math.abs(g.dy) ? g.dx : 0, y: Math.abs(g.dy) >= Math.abs(g.dx) ? toEdge : 0 });
       },
       onPanResponderRelease: (_, g) => {
-        const sideways = Math.abs(g.dx) > SWIPE_AWAY || Math.abs(g.vx) > SWIPE_FLING;
-        const down = placeRef.current === 'top' ? g.dy < -SWIPE_AWAY / 2 || g.vy < -SWIPE_FLING : g.dy > SWIPE_AWAY / 2 || g.vy > SWIPE_FLING;
+        const { commit, fling, leave } = gRef.current;
+        const sideways = Math.abs(g.dx) > commit || Math.abs(g.vx) > fling;
+        const down = placeRef.current === 'top' ? g.dy < -commit / 2 || g.vy < -fling : g.dy > commit / 2 || g.vy > fling;
         if (sideways || down) {
-          const to = sideways ? { x: Math.sign(g.dx || g.vx) * SWIPE_OUT, y: 0 } : { x: 0, y: (placeRef.current === 'top' ? -1 : 1) * SWIPE_OUT / 2 };
-          Animated.timing(drag, { toValue: to, duration: SWIPE_OUT_MS, useNativeDriver: NATIVE_DRIVER }).start(() => {
+          const to = sideways ? { x: Math.sign(g.dx || g.vx) * leave.distance, y: 0 } : { x: 0, y: ((placeRef.current === 'top' ? -1 : 1) * leave.distance) / 2 };
+          Animated.timing(drag, { toValue: to, duration: leave.duration, useNativeDriver: NATIVE_DRIVER }).start(() => {
             dismissRef.current();
             drag.setValue({ x: 0, y: 0 });
           });
@@ -787,7 +785,7 @@ export const Snackbar = ({
     >
       <Animated.View
         {...(touch ? swipe.panHandlers : null)}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.stack, paddingLeft: theme.ui.space.inset, paddingRight: theme.ui.space.tight, transform: [{ translateX: drag.x }, { translateY: drag.y }], opacity: drag.x.interpolate({ inputRange: [-SWIPE_OUT, 0, SWIPE_OUT], outputRange: [0, 1, 0] }), minHeight: theme.ui.hit + theme.ui.space.inline, borderRadius: theme.shape.surface, backgroundColor: bg, ...theme.lift(3), borderWidth: inverse ? 0 : theme.system.border.width, borderColor: theme.colors.outline }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.stack, paddingLeft: theme.ui.space.inset, paddingRight: theme.ui.space.tight, transform: [{ translateX: drag.x }, { translateY: drag.y }], opacity: drag.x.interpolate({ inputRange: [-theme.ui.gesture.leave.distance, 0, theme.ui.gesture.leave.distance], outputRange: [0, 1, 0] }), minHeight: theme.ui.hit + theme.ui.space.inline, borderRadius: theme.shape.surface, backgroundColor: bg, ...theme.lift(3), borderWidth: inverse ? 0 : theme.system.border.width, borderColor: theme.colors.outline }}>
         {glyph ? <Icon name={glyph} size="md" color={glyphColor} /> : null}
         <Txt color={fg} style={{ flex: 1 }}>{text}</Txt>
         {action && onAction ? (
