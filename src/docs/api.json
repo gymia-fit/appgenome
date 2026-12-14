@@ -453,6 +453,12 @@
         "required": false
       },
       {
+        "name": "status",
+        "type": "'success' | 'warning' | 'danger'",
+        "required": false,
+        "description": "A state the whole card is in (over its limit: danger; nearly: warning; met: success). Drawn as an outline in the status colour on the card's own surface, so the content's colours and their contrast stay as they are."
+      },
+      {
         "name": "style",
         "type": "StyleProp<ViewStyle>",
         "required": false
@@ -2651,6 +2657,12 @@
         "description": "Which direction is good news (body weight: down)."
       },
       {
+        "name": "caption",
+        "type": "string",
+        "required": false,
+        "description": "One more fact under the number (\"of 2,000 budget\", \"3 accounts\")."
+      },
+      {
         "name": "delta",
         "type": "number",
         "required": false,
@@ -2667,6 +2679,12 @@
         "type": "number[]",
         "required": false,
         "description": "Recent values, oldest first, for the spark trend."
+      },
+      {
+        "name": "tone",
+        "type": "'success' | 'warning' | 'danger'",
+        "required": false,
+        "description": "A status for the number itself (spent more than earned: danger). The status colours read 4.5:1 on the tile."
       },
       {
         "name": "unit",
@@ -3527,6 +3545,125 @@
     ],
     "description": "A small line without dots (a trend in a stat tile). Decoration unless it has an `accessibilityLabel`.",
     "source": "src/archetypes/ui/charts.tsx"
+  },
+  "Breakdown": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "items",
+        "type": "readonly BreakdownItem[]",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "format",
+        "type": "(n: number) => string",
+        "required": false,
+        "default": "fmt"
+      }
+    ],
+    "description": "A whole split into parts: one bar of the shares, then a legend row per part with its colour, its amount and its share. The colours come from the brand (seriesColors: the brand first, then evenly spread hues, each 3:1 on the surface), so an app never types a colour per category. Largest part first.",
+    "source": "src/archetypes/ui/data.tsx"
+  },
+  "FilterBar": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true,
+        "description": "What is being filtered, the sheet's title (\"Category\")."
+      },
+      {
+        "name": "onChange",
+        "type": "(v: T) => void",
+        "required": true
+      },
+      {
+        "name": "options",
+        "type": "readonly { value: T; label: string }[]",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "T",
+        "required": true
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "required": false,
+        "default": "4",
+        "description": "How many chips show before the rest go behind More."
+      }
+    ],
+    "description": "One line of filter chips, never more: the first `max` options (the chosen one always among them), and a \"More (n)\" chip that opens the rest in a sheet. Thirteen categories do not take half a phone screen; the line scrolls if even these do not fit.",
+    "source": "src/archetypes/ui/data.tsx"
+  },
+  "Meter": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "caption",
+        "type": "string",
+        "required": false,
+        "description": "One more fact under the label (\"Groceries · this month\")."
+      },
+      {
+        "name": "format",
+        "type": "(n: number) => string",
+        "required": false,
+        "default": "fmt",
+        "description": "How an amount is written (\"€9.50\", \"3.2 GB\"). Defaults to the plain number."
+      },
+      {
+        "name": "leading",
+        "type": "ReactNode",
+        "required": false,
+        "description": "A leading visual (an IconTile)."
+      },
+      {
+        "name": "more",
+        "type": "'worse' | 'better'",
+        "required": false,
+        "default": "'worse'",
+        "description": "Whether going up is bad news (a budget, a quota) or the aim (a goal)."
+      },
+      {
+        "name": "near",
+        "type": "number",
+        "required": false,
+        "default": "NEAR",
+        "description": "The share of the limit from which a budget reads \"nearly\" (0 to 1)."
+      }
+    ],
+    "description": "A quantity against a limit: the label, \"value of max\", a bar, what is left or how far past it, and the share. When more is worse (a budget, a quota) it is warning from `near` and danger past the limit; when more is better (a goal) it is success once met. The bar stops at full; the words say how far over.",
+    "source": "src/archetypes/ui/data.tsx"
+  },
+  "seriesColors": {
+    "kind": "function",
+    "props": [],
+    "description": "Categorical colours for a breakdown, a legend or a chart's series, derived from the brand: the first is the brand itself, the rest walk round the hue circle at the brand's tone. Each reads at 3:1 on `bg`. Apps never type a hex for a category.",
+    "source": "src/engine/color.ts"
   },
   "Breadcrumb": {
     "kind": "component",

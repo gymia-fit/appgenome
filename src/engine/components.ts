@@ -273,6 +273,10 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'otp-input', code: 'OT', label: 'Code input', level: 'molecule', uses: ['text-field'], genes: { cell: ['box', 'underline'], group: ['none', 'split'] } },
   { id: 'select', code: 'SE', label: 'Select', level: 'molecule', uses: ['text-field', 'sheet', 'list-row'], genes: { trigger: ['field', 'chip'], mark: ['check', 'radio'] } },
   { id: 'chip-group', code: 'CG', label: 'Chip group', level: 'molecule', uses: ['chip'], genes: { layout: ['wrap', 'scroll'], selected: ['fill', 'check'] } },
+  // Data patterns: their state (over, nearly, met) and colours come from the theme, so they have no genes of their own.
+  { id: 'meter', code: 'MT', label: 'Meter', level: 'molecule', uses: ['progress', 'text'], genes: {} },
+  { id: 'breakdown', code: 'BD', label: 'Breakdown', level: 'molecule', uses: ['progress', 'text'], genes: {} },
+  { id: 'filter-bar', code: 'FB', label: 'Filter bar', level: 'molecule', uses: ['chip', 'sheet'], genes: {} },
   { id: 'avatar-group', code: 'AG', label: 'Avatar group', level: 'molecule', uses: ['avatar'], genes: { overlap: ['stack', 'spaced'], overflow: ['count', 'none'] } },
   // Organisms: whole regions of a screen.
   { id: 'calendar', code: 'CL', label: 'Calendar', level: 'organism', uses: ['date-tile', 'surface', 'button'], genes: { selected: ['fill', 'ring'], weekdays: ['letter', 'short'] } },

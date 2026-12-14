@@ -257,8 +257,15 @@ export const Card = ({
   accessibilityLabel,
   list,
   media,
+  status,
 }: {
   children: ReactNode;
+  /**
+   * A state the whole card is in (over its limit: danger; nearly: warning; met: success).
+   * Drawn as an outline in the status colour on the card's own surface, so the content's
+   * colours and their contrast stay as they are.
+   */
+  status?: 'success' | 'warning' | 'danger';
   /**
    * A picture across the top, edge to edge: no padding around it, clipped to the
    * card's corners (the top ones only; the content below keeps its inset).
@@ -290,6 +297,7 @@ export const Card = ({
     paddingHorizontal: sys.inset,
     paddingVertical: list ? theme.ui.space.tight : sys.inset,
     gap: list ? 0 : theme.ui.space.stack,
+    ...(status ? { borderWidth: theme.ui.track.line / 2, borderColor: theme.colors[status] } : null),
   };
   // With media the card's own padding moves inside, under the picture, and the card clips the picture's corners.
   const framed: ViewStyle = media ? { ...base, paddingHorizontal: 0, paddingTop: 0, overflow: 'hidden' } : base;

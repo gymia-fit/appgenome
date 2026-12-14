@@ -57,6 +57,7 @@ Accessibility: A plain container: not announced. Give it onPress and an accessib
 | list | `boolean` |  |  | A grouped list of rows (ListRow). Keeps the card's side inset so rows never touch its edges, trims the vertical inset to the tight step (each row has its own vertical padding) and drops the gap (rows bring their own dividers). |
 | media | `ReactNode` |  |  | A picture across the top, edge to edge: no padding around it, clipped to the card's corners (the top ones only; the content below keeps its inset). |
 | onPress | `() => void` |  |  |  |
+| status | `'success' \| 'warning' \| 'danger'` |  |  | A state the whole card is in (over its limit: danger; nearly: warning; met: success). Drawn as an outline in the status colour on the card's own surface, so the content's colours and their contrast stay as they are. |
 | style | `StyleProp<ViewStyle>` |  |  |  |
 | tone | `'surface' \| 'alt' \| 'accent' \| 'soft'` |  | `'surface'` |  |
 
@@ -684,6 +685,7 @@ Accessibility: With onPress the card is one button; give it an accessibilityLabe
 | list | `boolean` |  |  | A grouped list of rows (ListRow). Keeps the card's side inset so rows never touch its edges, trims the vertical inset to the tight step (each row has its own vertical padding) and drops the gap (rows bring their own dividers). |
 | media | `ReactNode` |  |  | A picture across the top, edge to edge: no padding around it, clipped to the card's corners (the top ones only; the content below keeps its inset). |
 | onPress | `() => void` |  |  |  |
+| status | `'success' \| 'warning' \| 'danger'` |  |  | A state the whole card is in (over its limit: danger; nearly: warning; met: success). Drawn as an outline in the status colour on the card's own surface, so the content's colours and their contrast stay as they are. |
 | style | `StyleProp<ViewStyle>` |  |  |  |
 | tone | `'surface' \| 'alt' \| 'accent' \| 'soft'` |  | `'surface'` |  |
 
@@ -1004,10 +1006,87 @@ Accessibility: Read as one sentence: label, value, unit and change.
 | label | `string` | yes |  |  |
 | value | `string \| number` | yes |  |  |
 | better | `'up' \| 'down'` |  | `'up'` | Which direction is good news (body weight: down). |
+| caption | `string` |  |  | One more fact under the number ("of 2,000 budget", "3 accounts"). |
 | delta | `number` |  |  | Change against the previous period, in the value's unit. |
 | flex | `boolean` |  | `true` |  |
 | series | `number[]` |  |  | Recent values, oldest first, for the spark trend. |
+| tone | `'success' \| 'warning' \| 'danger'` |  |  | A status for the number itself (spent more than earned: danger). The status colours read 4.5:1 on the tile. |
 | unit | `string` |  |  |  |
+
+## Meter (meter)
+
+A quantity against a limit: the amount, a bar, what is left or how far over, and the share. A budget or a quota warns when nearly full and turns danger past it; a goal turns success when met.
+
+```tsx
+import { Meter } from 'appgenome';
+
+export const Example = () => <Meter label="Guest passes" value={5} max={4} caption="Resets on the 1st" />;
+```
+
+Accessibility: Read as one sentence: label, amount of the limit, what is left or over, and the share.
+
+### Meter
+
+| Prop | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| label | `string` | yes |  |  |
+| max | `number` | yes |  |  |
+| value | `number` | yes |  |  |
+| caption | `string` |  |  | One more fact under the label ("Groceries · this month"). |
+| format | `(n: number) => string` |  | `fmt` | How an amount is written ("€9.50", "3.2 GB"). Defaults to the plain number. |
+| leading | `ReactNode` |  |  | A leading visual (an IconTile). |
+| more | `'worse' \| 'better'` |  | `'worse'` | Whether going up is bad news (a budget, a quota) or the aim (a goal). |
+| near | `number` |  | `NEAR` | The share of the limit from which a budget reads "nearly" (0 to 1). |
+
+## Breakdown, seriesColors (breakdown)
+
+A whole split into parts: one bar of the shares and a legend with each part’s colour, amount and share. The colours come from the brand, so no colour is typed per category.
+
+```tsx
+import { Breakdown } from 'appgenome';
+
+export const Example = () => (
+  <Breakdown label="Time by class type" format={(n) => `${n} h`} items={[{ label: 'Strength', value: 12 }, { label: 'Yoga', value: 6 }]} />
+);
+```
+
+Accessibility: The bar is hidden from screen readers; each legend row is read as label, amount and share.
+
+### Breakdown
+
+| Prop | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| items | `readonly BreakdownItem[]` | yes |  |  |
+| label | `string` | yes |  |  |
+| format | `(n: number) => string` |  | `fmt` |  |
+
+## FilterBar (filter-bar)
+
+Filter chips that stay on one line: the first few, the chosen one always among them, and a More chip that opens the rest in a sheet.
+
+```tsx
+import { useState } from 'react';
+import { FilterBar } from 'appgenome';
+
+const options = ['All', 'Strength', 'Cardio', 'Yoga', 'Mobility', 'HIIT'].map((l) => ({ value: l, label: l }));
+
+export const Example = () => {
+  const [v, setV] = useState('All');
+  return <FilterBar label="Class type" options={options} value={v} onChange={setV} />;
+};
+```
+
+Accessibility: Each chip is a button with its selected state; the sheet is a radio group named after the filter.
+
+### FilterBar
+
+| Prop | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| label | `string` | yes |  | What is being filtered, the sheet's title ("Category"). |
+| onChange | `(v: T) => void` | yes |  |  |
+| options | `readonly { value: T; label: string }[]` | yes |  |  |
+| value | `T` | yes |  |  |
+| max | `number` |  | `4` | How many chips show before the rest go behind More. |
 
 ## WeekStrip (week-strip)
 

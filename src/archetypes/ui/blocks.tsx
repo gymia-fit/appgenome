@@ -33,6 +33,8 @@ export const StatTile = memo(({
   series,
   better = 'up',
   flex = true,
+  tone,
+  caption,
 }: {
   label: string;
   value: string | number;
@@ -44,6 +46,10 @@ export const StatTile = memo(({
   /** Which direction is good news (body weight: down). */
   better?: 'up' | 'down';
   flex?: boolean;
+  /** A status for the number itself (spent more than earned: danger). The status colours read 4.5:1 on the tile. */
+  tone?: 'success' | 'warning' | 'danger';
+  /** One more fact under the number ("of 2,000 budget", "3 accounts"). */
+  caption?: string;
 }) => {
   const theme = useTheme();
   const g = theme.genes['stat-tile'] ?? {};
@@ -57,13 +63,14 @@ export const StatTile = memo(({
   const figure = `${value}${unit ? ` ${unit}` : ''}`;
   const size = statFits(theme, figure, width) ? 'stat' : 'title';
   const unitBelow = Boolean(unit) && size === 'title' && !statFits(theme, figure, width, 'title');
+  const ink = tone ? theme.colors[tone] : undefined;
   const number = unitBelow ? (
     <View>
-      <Txt variant="title" numberOfLines={1}>{value}</Txt>
+      <Txt variant="title" numberOfLines={1} color={ink}>{value}</Txt>
       <Txt variant="caption">{unit}</Txt>
     </View>
   ) : (
-    <Txt variant={size} numberOfLines={1}>
+    <Txt variant={size} numberOfLines={1} color={ink}>
       {value}
       {unit ? <Txt variant="caption">{` ${unit}`}</Txt> : null}
     </Txt>
@@ -81,7 +88,7 @@ export const StatTile = memo(({
     <View
       onLayout={onLayout}
       accessible
-      accessibilityLabel={`${label}: ${value}${unit ? ` ${unit}` : ''}${delta ? `, ${delta > 0 ? 'up' : 'down'} ${Math.abs(delta)}` : ''}`}
+      accessibilityLabel={`${label}: ${value}${unit ? ` ${unit}` : ''}${caption ? `, ${caption}` : ''}${delta ? `, ${delta > 0 ? 'up' : 'down'} ${Math.abs(delta)}` : ''}`}
       style={[
         theme.surface(1),
         { borderRadius: theme.shape.surface, padding: theme.ui.space.inset, gap: theme.ui.space.tight, minWidth: theme.ui.column.narrow },
@@ -99,6 +106,7 @@ export const StatTile = memo(({
           {number}
         </>
       )}
+      {caption ? <Txt variant="caption" numberOfLines={2}>{caption}</Txt> : null}
       {trendView}
     </View>
   );

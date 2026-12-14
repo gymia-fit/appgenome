@@ -464,3 +464,22 @@ export const derivePalette = (primary: Hex, scheme: Scheme, warmth = 0.3, option
     onDangerContainer: danger.onContainer,
   };
 };
+
+/** Hue steps between neighbouring series (the golden angle): any count stays evenly spread. */
+const SERIES_HUE_STEP = 137.508;
+/** A series colour is a graphic, not text: WCAG 1.4.11 asks 3:1 against what it sits on. */
+const SERIES_MIN_CONTRAST = 3;
+/** Lightness and chroma of a series colour: vivid enough to tell apart, never neon. */
+const SERIES_TONE = { l: 0.62, c: 0.14 };
+
+/**
+ * Categorical colours for a breakdown, a legend or a chart's series, derived from
+ * the brand: the first is the brand itself, the rest walk round the hue circle at
+ * the brand's tone. Each reads at 3:1 on `bg`. Apps never type a hex for a category.
+ */
+export const seriesColors = (brand: Hex, bg: Hex, count: number): Hex[] => {
+  const base = hexToOklch(brand);
+  return Array.from({ length: Math.max(0, count) }, (_, i) =>
+    ensureContrast(i === 0 ? brand : oklchToHex({ l: SERIES_TONE.l, c: Math.max(SERIES_TONE.c, base.c * 0.8), h: (base.h + i * SERIES_HUE_STEP) % 360 }), bg, SERIES_MIN_CONTRAST),
+  );
+};

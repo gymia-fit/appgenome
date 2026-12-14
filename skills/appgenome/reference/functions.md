@@ -272,6 +272,12 @@ A price as text, the way Price draws it: whole amounts without ".00" unless `exa
 
 Source: `src/archetypes/ui/extended.tsx`
 
+## seriesColors (function)
+
+Categorical colours for a breakdown, a legend or a chart's series, derived from the brand: the first is the brand itself, the rest walk round the hue circle at the brand's tone. Each reads at 3:1 on `bg`. Apps never type a hex for a category.
+
+Source: `src/engine/color.ts`
+
 ## useFieldControl (hook)
 
 Which control a field gets with the current brand, and why (for docs and studios).
