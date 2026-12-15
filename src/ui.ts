@@ -109,3 +109,6 @@ export { Field, useFieldControl, type FieldProps, type Option } from './archetyp
 export { BEHAVIOUR_RULES, controlFor, FIELD_CONTROLS, FIELD_RULES, GLYPH_SHAPE, GLYPH_STYLES, ICON_STYLES, iconStrokeOf, MOTION_STYLES, motionFrames, type ControlChoice, type FieldAsk, type FieldKind, type GlyphMeaning, type Frames, type MotionPart } from './engine/behaviour';
 
 export { ambientise, daylightAt, weatherFromCode, DAYLIGHTS, WEATHERS, type Ambient, type Daylight, type Weather } from './engine/ambient';
+// Tuning: changes made by eye in dev mode (Alt+T on the web) or by an AI through `npm run tune`
+export { EMPTY_TUNING, mergeTuning, parseTuning, TrendsSchema, TuneChangeSchema, TuningSchema, TUNE_SCOPES, type Trends, type TuneChange, type TuneScope, type Tuning } from './engine/tuning';
+export { applyTuneChanges, buildTrends, describeForAi, inspectComponent, shuffleComponent, TrendSourceSchema, type ComponentState, type TrendSource } from './library/tune';

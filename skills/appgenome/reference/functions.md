@@ -314,6 +314,48 @@ WMO weather code (as Open-Meteo reports it) to a kind of weather.
 
 Source: `src/engine/ambient.ts`
 
+## mergeTuning (function)
+
+Library defaults first, then the app's own changes (they win), then trends (the app's over the library's).
+
+Source: `src/engine/tuning.ts`
+
+## parseTuning (function)
+
+Reads a tuning file; throws with the first problem.
+
+Source: `src/engine/tuning.ts`
+
+## applyTuneChanges (function)
+
+Applies changes in order to a tuning, for one brand. Each is schema-checked and must keep every rule on every platform its scope covers; one that does not is rejected with the reason, and the rest still apply. An AI's change is stored `reviewed: false`.
+
+Source: `src/library/tune.ts`
+
+## buildTrends (function)
+
+Shares per gene from the references: all platforms together, and each platform on its own.
+
+Source: `src/library/tune.ts`
+
+## describeForAi (function)
+
+The whole brand as plain JSON for a model: per component its genes (with what each option breaks), tunable tokens and trend gaps.
+
+Source: `src/library/tune.ts`
+
+## inspectComponent (function)
+
+Everything the inspector shows for one component of one brand on one platform.
+
+Source: `src/library/tune.ts`
+
+## shuffleComponent (function)
+
+Shuffle one component: another combination of its genes that keeps every rule (neighbours may be redrawn), as setGene changes. Null when the component has no other valid look on this brand.
+
+Source: `src/library/tune.ts`
+
 ## createBrand options
 
 ```ts

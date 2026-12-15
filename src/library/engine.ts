@@ -5,6 +5,7 @@ import { typeFitFor } from '../engine/catalog';
 import { COMPONENTS, completeGenome, GENOME_RULES, sampleGenome, type Genome } from '../engine/components';
 import { RULES, systemFor, type DesignIntent, type DesignSystem } from '../engine/design-rules';
 import { generateSpec } from '../engine/generate';
+import { systemForSpec } from '../engine/platform-spec';
 import { COMPONENT_MOTION, MOTION_RULES } from '../engine/motion';
 import { phenotypeDistance } from '../engine/phenotype';
 import type { AppSpec } from '../engine/spec';
@@ -39,7 +40,7 @@ export const PROPORTION_STEPS = [0.9, 0.95, 1, 1.05, 1.12] as const;
 
 const PRIMARIES = ['#e4572e', '#2563eb', '#0f8b8d', '#7c3aed', '#c9a227', '#e11d48', '#16a34a', '#1c1c1c', '#db2777', '#0891b2', '#65a30d', '#9333ea'] as const;
 
-export const systemOf = (spec: AppSpec): DesignSystem => systemFor(spec.tokens, typeFitFor(DESIGN_CATALOG, spec.tokens.font), spec.platform);
+export const systemOf = (spec: AppSpec): DesignSystem => systemForSpec(spec, typeFitFor(DESIGN_CATALOG, spec.tokens.font));
 
 /**
  * Every rule this library breaks, as readable lines: design system, proportions,

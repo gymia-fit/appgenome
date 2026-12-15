@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { AppgenomeProvider, AppNav, type IconName } from '../../src/ui';
+import { AppgenomeProvider, AppNav, parseTuning, type IconName } from '../../src/ui';
+import tuningJson from './tuning.json';
 import { storeSpec } from './brands';
 import { SHOP_SECTIONS } from './model';
 import { isFlow, NavProvider, useShopNav, type Route, type Tab } from './nav';
@@ -23,6 +24,8 @@ import { PlatformChoiceProvider, usePlatformChoice } from '../platform';
  */
 
 /** The engine designed the sections (model.ts); the shop picks each one's icon. */
+const tuning = parseTuning(tuningJson);
+
 const ICONS: Readonly<Record<Tab, IconName>> = { home: 'home', search: 'search', bag: 'bag', account: 'profile' };
 const TABS: readonly { id: Tab; label: string; icon: IconName }[] = SHOP_SECTIONS.map((p) => ({ id: p.id as Tab, label: p.label, icon: ICONS[p.id as Tab] }));
 
@@ -83,7 +86,8 @@ const Branded = () => {
   const { platform } = usePlatformChoice();
   return (
     // Phone-first: on a wide browser window the app sits in a phone-width column, and its sheets open inside it.
-    <AppgenomeProvider brand={spec} platform={platform} frame="phone" rules={rules}>
+    // tuning.json: changes made by eye in dev mode (npm run tune -- serve --app shop=examples/shop/tuning.json).
+    <AppgenomeProvider brand={spec} platform={platform} frame="phone" rules={rules} tuning={tuning} tuningKey="shop">
       <Shell />
     </AppgenomeProvider>
   );
