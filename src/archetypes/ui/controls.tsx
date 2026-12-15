@@ -9,7 +9,7 @@ import { announce, useScreenReader } from '../../runtime/a11y';
 import { useStrings } from '../../runtime/strings';
 import { Overlay, SheetContext } from './overlay';
 import { useMeasuredWidth } from './measure';
-import { useDesignReport } from '../../runtime/design-registry';
+import { useDesignReport, useUsageReport } from '../../runtime/design-registry';
 import { useRules } from '../../runtime/rules-context';
 import { paramOf } from '../../rules/config';
 
@@ -38,6 +38,7 @@ const useAnimatedFlag = (on: boolean): Animated.Value => useMotion('toggle', on)
  * Off tracks keep a 3:1 outline so the control is visible without colour.
  */
 export const Switch = ({ value, onChange, label, hint }: { value: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) => {
+  useUsageReport('switch', { label });
   const theme = useTheme();
   const h = theme.ui.icon.xl;
   const w = h + theme.ui.icon.md;
@@ -100,6 +101,7 @@ export const Checkbox = ({
   /** The box alone (a task row's mark): the label is only read out, and the touch area is the box's. */
   labelHidden?: boolean;
 }) => {
+  useUsageReport('checkbox', { label });
   const theme = useTheme();
   const box = theme.ui.icon.md;
   const mark = theme.genes.checkbox?.mark ?? 'check';
@@ -270,6 +272,7 @@ export const Slider = ({
   labelHidden?: boolean;
   format?: (v: number) => string;
 }) => {
+  useUsageReport('slider', { label, min, max, step });
   const theme = useTheme();
   const [width, setWidth] = useState(0);
   const track = theme.genes.slider?.track === 'thin' ? theme.ui.track.thin : theme.ui.track.thick;
@@ -373,6 +376,7 @@ export const TextField = ({
   /** The value's unit ("kg", "min"): inside the box after the value, or after the box, as the brand's unit gene says. */
   unit?: string;
 } & TextFieldInputProps) => {
+  useUsageReport('text-field', { label, error: Array.isArray(error) ? error.join(' ') : ((error as string | undefined) ?? '') });
   const theme = useTheme();
   const [focus, setFocus] = useState(false);
   const errors = (typeof error === 'string' ? [error] : error ?? []).filter((e) => e.length > 0);
@@ -526,6 +530,7 @@ Badge.displayName = 'Badge';
 
 /** Avatar: a person's initials or a person icon on the brand tint, shaped by its gene (round by default, rule people-not-icons). */
 export const Avatar = memo(({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) => {
+  useUsageReport('avatar', { name });
   const theme = useTheme();
   const px = theme.ui.avatar[size];
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
@@ -549,6 +554,7 @@ Avatar.displayName = 'Avatar';
 
 /** Indeterminate progress: a turning ring, or three pulsing dots (rule calm-motion-indicators). */
 export const Spinner = ({ label: given }: { /** Read out while it turns. Defaults to the library's "Loading". */ label?: string }) => {
+  useUsageReport('spinner', { label: given ?? '' });
   const theme = useTheme();
   const strings = useStrings();
   const label = given ?? strings.loading;
@@ -604,6 +610,7 @@ export const Spinner = ({ label: given }: { /** Read out while it turns. Default
  * hairline baseline, or none).
  */
 export const Tabs = <T extends string>({ value, options, onChange, label }: { value: T; options: readonly { value: T; label: string; count?: number }[]; onChange: (v: T) => void; label: string }) => {
+  useUsageReport('tabs', { labels: options.map((o) => o.label).join('\n') });
   const theme = useTheme();
   const g = theme.genes.tabs ?? {};
   const indicator = g.indicator ?? 'underline';
@@ -659,6 +666,7 @@ export const Tabs = <T extends string>({ value, options, onChange, label }: { va
 
 /** Banner: an in-flow message that stays until dealt with. Tonal fill, a coloured edge bar, or an outline. */
 export const Banner = ({ tone = 'info', title, body, action, onAction }: { tone?: 'info' | 'success' | 'danger'; title: string; body?: string; action?: string; onAction?: () => void }) => {
+  useUsageReport('banner', { action: action ?? '', hasAction: onAction ? 1 : 0 });
   const theme = useTheme();
   const style = theme.genes.banner?.style ?? 'tonal';
   const color = tone === 'success' ? theme.colors.success : tone === 'danger' ? theme.colors.danger : theme.colors.brandText;
@@ -719,6 +727,7 @@ export const Snackbar = ({
   /** What it reports; shown as a glyph when the brand's status gene asks for one. */
   tone?: SnackbarTone;
 }) => {
+  useUsageReport('snackbar', { message: message ?? '' });
   const theme = useTheme();
   const stacked = useStackedFloat();
   const shown = useMotion('overlayIn', message !== null, 'overlayOut');
@@ -850,6 +859,7 @@ export const useSnackbar = () => {
  * time or many.
  */
 export const Accordion = ({ items }: { items: readonly { title: string; body: string }[] }) => {
+  useUsageReport('accordion', { count: items.length });
   const theme = useTheme();
   const [open, setOpen] = useState<readonly number[]>([]);
   const one = theme.genes.accordion?.open !== 'many';
@@ -884,6 +894,7 @@ export const Accordion = ({ items }: { items: readonly { title: string; body: st
 
 /** Empty state: what is missing, why, and the one next step. */
 export const EmptyState = ({ icon, title, body, action, onAction }: { icon: IconSource; title: string; body?: string; action?: string; onAction?: () => void }) => {
+  useUsageReport('empty-state', { action: action ?? '', hasAction: onAction ? 1 : 0 });
   const theme = useTheme();
   const center = theme.genes['empty-state']?.align !== 'start';
   return (
@@ -969,6 +980,7 @@ export const Dialog = ({
   onConfirm: () => void;
   onCancel: () => void;
 }) => {
+  useUsageReport('dialog', { title, confirm });
   const theme = useTheme();
   const strings = useStrings();
   const cancelLabel = cancel ?? strings.cancel;

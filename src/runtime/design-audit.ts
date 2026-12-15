@@ -1113,5 +1113,13 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
   }
 
   const seen = new Set<string>();
+  // Findings from the React tree (usage rules and other tree rules), published by the design check host.
+  const tree = (typeof window !== 'undefined' ? (window as { __APPGENOME_TREE__?: readonly { rule: string; message: string; fix: string; severity: Severity; suppressed?: string }[] }).__APPGENOME_TREE__ : undefined) ?? [];
+  if (root === document)
+    for (const t of tree) {
+      // The tree already applied the app's levels and scopes; only a rule this audit switched off is skipped.
+      if (resolved && !on(t.rule)) continue;
+      out.push({ rule: t.rule, message: t.message, fix: t.fix || (rules[t.rule]?.fix ?? ''), detail: t.message, severity: t.severity, ...(t.suppressed ? { suppressed: t.suppressed } : {}) });
+    }
   return out.filter((f) => (seen.has(f.rule + f.detail) ? false : (seen.add(f.rule + f.detail), true)));
 }

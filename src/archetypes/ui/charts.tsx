@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { useUsageReport } from '../../runtime/design-registry';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useTheme } from '../../runtime/theme';
@@ -36,6 +37,7 @@ const VIEW_WIDTH = 300;
 const RING_LABEL = 4.2;
 
 export const Ring = ({ value, size: px, stroke: sw, color, label, sub }: { value: number; size?: number; stroke?: number; color?: string; label?: string; sub?: string }) => {
+  useUsageReport('chart', { label: label ?? '' });
   const theme = useTheme();
   const size = px ?? theme.ui.ring.sm;
   const stroke = sw ?? theme.ui.track.thick;

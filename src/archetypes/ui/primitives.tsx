@@ -24,7 +24,7 @@ import { InkContext, useInk } from './ink';
 import { usePressFeedback } from './press';
 import { useActionRun } from './action-run';
 import { iconStrokeOf } from '../../engine/behaviour';
-import { DesignScope, useDesignKind } from '../../runtime/design-registry';
+import { DesignScope, useDesignKind, useUsageReport } from '../../runtime/design-registry';
 import { useRules } from '../../runtime/rules-context';
 import { paramOf } from '../../rules/config';
 
@@ -408,6 +408,7 @@ export const Button = ({
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }) => {
+  useUsageReport('button', { label });
   const theme = useTheme();
   const { emphasis, tone } = resolveEmphasis({ kind, emphasis: givenEmphasis, tone: givenTone });
   const id = action ?? label;
@@ -524,6 +525,7 @@ export const Tap = ({
 };
 
 export const Chip = ({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) => {
+  useUsageReport('chip', { label });
   const theme = useTheme();
   return (
     <Tap label={label} selected={!!active} onPress={onPress}>

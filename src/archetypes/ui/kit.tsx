@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useUsageReport } from '../../runtime/design-registry';
 import { createContext, memo, useContext, useEffect, useId, useRef } from 'react';
 import { useInk } from './ink';
 import { Animated, Image, Pressable, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
@@ -458,6 +459,7 @@ IconTile.displayName = 'IconTile';
  * caps label or title) and the action (link text + chevron, or a lone chevron).
  */
 export const SectionHeader = ({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) => {
+  useUsageReport('section-header', { title });
   const theme = useTheme();
   const caps = theme.genes.text?.label === 'caps';
   const chevronOnly = theme.genes['section-header']?.action === 'chevron';
@@ -668,6 +670,7 @@ export const PhotoHero = ({
   cta?: string;
   onPress?: () => void;
 }) => {
+  useUsageReport('photo-hero', { cta: cta ?? '', hasPress: onPress ? 1 : 0 });
   const theme = useTheme();
   const g = theme.genes['photo-hero'] ?? {};
   const centre = g.align === 'center';

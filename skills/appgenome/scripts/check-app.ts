@@ -5,7 +5,7 @@
  * library's own rules (auditDom) on what is drawn. Prints every finding with
  * its fix; exits 1 while any error is left.
  *
- *   npx expo export --platform web --output-dir dist
+ *   npx expo export --platform web --dev --output-dir dist   (a dev build: production carries no checks)
  *   npx tsx skills/appgenome/scripts/check-app.ts            # from the app's root
  *   npx tsx skills/appgenome/scripts/check-app.ts --dist web-build --json
  *
@@ -88,7 +88,7 @@ const tokensOf = (text: string): string[] =>
 const readJson = <T,>(file: string, fallback: T): T => (existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : fallback);
 
 const main = async () => {
-  if (!existsSync(join(DIST, 'index.html'))) throw new Error(`${DIST}/index.html not found: run npx expo export --platform web --output-dir dist first`);
+  if (!existsSync(join(DIST, 'index.html'))) throw new Error(`${DIST}/index.html not found: run npx expo export --platform web --dev --output-dir dist first`);
   const lib = libraryRoot();
   // Loaded from the library inside the app, so the check always matches the library's own rules.
   type AuditFn = (root: Document, options: { rules: unknown; resolved: unknown }) => Finding[];

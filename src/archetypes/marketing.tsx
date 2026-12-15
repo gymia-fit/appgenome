@@ -160,7 +160,17 @@ const Section = ({ section, facts, page, wide, onAction }: { section: MarketingS
     return (
       <View style={[column, { gap: space.section }]}>
         {heading('Questions')}
-        <Accordion items={(facts.faq ?? []).map((f) => ({ title: f.q, body: f.a }))} />
+        {/* One or two short answers read faster shown than folded (rule use-accordion-count). */}
+        {(facts.faq?.length ?? 0) >= 3 ? (
+          <Accordion items={(facts.faq ?? []).map((f) => ({ title: f.q, body: f.a }))} />
+        ) : (
+          (facts.faq ?? []).map((f) => (
+            <View key={f.q} style={{ gap: space.inline }}>
+              <Txt variant="title">{f.q}</Txt>
+              <Txt variant="body" muted>{f.a}</Txt>
+            </View>
+          ))
+        )}
       </View>
     );
   }
