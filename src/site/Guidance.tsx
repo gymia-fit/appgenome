@@ -16,6 +16,13 @@ const sourceName = (url: string): string => {
   return host;
 };
 
+/** Text with `code` bits drawn in the code font (the rules name props and values). */
+const Inline = ({ text }: { text: string }) => (
+  <T role="body">
+    {text.split('`').map((part, i) => (i % 2 ? <T key={i} role="body" mono>{part}</T> : part))}
+  </T>
+);
+
 /**
  * "How to use it": when to reach for the component, when not, and its rules,
  * each with its source and, when a check enforces it, the check's name.
@@ -31,11 +38,11 @@ export const GuidanceBlock = ({ id, onOpen }: { id: string; onOpen: (page: strin
       <View style={{ gap: sp.stack, maxWidth: measure }}>
         <View style={{ gap: sp.hairline }}>
           <T role="body" bold>Use it</T>
-          <T role="body">{g.use}</T>
+          <Inline text={g.use} />
         </View>
         <View style={{ gap: sp.hairline }}>
           <T role="body" bold>Not for</T>
-          <T role="body">{g.avoid}</T>
+          <Inline text={g.avoid} />
         </View>
         {g.instead.length > 0 ? (
           <View style={{ gap: sp.inline }}>
@@ -57,7 +64,7 @@ export const GuidanceBlock = ({ id, onOpen }: { id: string; onOpen: (page: strin
             <View key={r.text} accessibilityRole="none" style={{ flexDirection: 'row', gap: sp.inline, borderLeftWidth: theme.system.border.width * 3, borderLeftColor: r.kind === 'do' ? C.accent : C.bad, paddingLeft: sp.inline }}>
               <View style={{ flex: 1, gap: sp.hairline }}>
                 <T role="caption" bold color={r.kind === 'do' ? C.accent : C.bad}>{r.kind === 'do' ? 'Do' : "Don't"}</T>
-                <T role="body">{r.text}</T>
+                <Inline text={r.text} />
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.stack }}>
                   <Link label={sourceName(r.source)} onPress={() => openUrl(r.source)} />
                   {r.checkedBy ? <T role="caption" muted>{`Checked automatically: ${r.checkedBy}`}</T> : null}
