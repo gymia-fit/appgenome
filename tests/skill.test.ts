@@ -14,7 +14,8 @@ describe('the appgenome skill for AI agents', () => {
     // A cheaper model read ~110 KB of reference and source to learn the library; the briefing is the fix.
     const files = skillFiles();
     const bytes = ['SKILL.md', 'reference/cheatsheet.md', 'reference/recipes.md'].reduce((s, f) => s + Buffer.byteLength(files[`skills/appgenome/${f}`]!), 0);
-    expect(bytes).toBeLessThan(36_000);
+    // 38 KB since the promo recipe (store screenshots and social posts): still a third of what it replaced.
+    expect(bytes).toBeLessThan(38_000);
   });
 
   it('the cheat-sheet names every public component', () => {

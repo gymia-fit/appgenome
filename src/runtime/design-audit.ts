@@ -86,6 +86,8 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
   const vh = window.innerHeight;
   const outside = (el: Element): boolean => {
     if (el.closest('[data-design-check]')) return true;
+    // A screen inside a promo's phone mock-up is a picture of the app: the app's own check covers it.
+    if (el.closest('[data-ag-device]')) return true;
     for (const sel of resolved?.ignoreSelectors ?? []) if (el.closest(sel)) return true;
     return false;
   };
@@ -664,7 +666,7 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
       for (let j = 0; j < ROWS; j++) {
         const x = ((i + 0.5) / COLS) * vw, y = ((j + 0.5) / ROWS) * vh;
         const hit = document.elementFromPoint(x, y);
-        if (!hit || outside(hit) || drawing(hit) || silenced(hit, 'colour-share')) continue;
+        if (!hit || outside(hit) || drawing(hit) || hit.closest('[data-ag-promo]') || silenced(hit, 'colour-share')) continue;
         const bg = bgOf(hit);
         if (bg === 'media') continue;
         counted++;
@@ -681,6 +683,47 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
         add('colour-share', body, `${Math.round(strongShare * 100)}% of the screen is filled with strong brand colour; 60-30-10 keeps it near ${Math.round(maxStrong * 100)}%`, `${Math.round(strongShare * 100)}% strong colour`);
       else if (neutralShare < minNeutral)
         add('colour-share', body, `Neutrals cover ${Math.round(neutralShare * 100)}% of the screen; 60-30-10 gives them about 60%`, `${Math.round(neutralShare * 100)}% neutral`);
+    }
+  }
+
+  // Promo images (store screenshots, social posts): everything that speaks sits inside the platform's
+  // safe zone, and the headline is big and short enough to read while scrolling. The app screen in a
+  // phone mock-up (data-ag-device) is a picture and is left to the app's own rules.
+  const frames = on('promo-safe-zone') || on('promo-headline') ? Array.from(root.querySelectorAll('[data-ag-promo]')) : [];
+  for (const frame of frames) {
+    if (outside(frame) || !visible(frame)) continue;
+    const fr = frame.getBoundingClientRect();
+    const exportW = Number(frame.getAttribute('data-ag-promo-width')) || fr.width;
+    const k = fr.width / exportW;
+    const [t, r, b, l] = (frame.getAttribute('data-ag-promo-safe') ?? '0 0 0 0').split(' ').map(Number);
+    const safe = { left: fr.left + l! * k, top: fr.top + t! * k, right: fr.right - r! * k, bottom: fr.bottom - b! * k };
+    const name = frame.getAttribute('data-ag-promo') ?? 'promo';
+    const speaking = Array.from(frame.querySelectorAll('*')).filter(
+      (el) =>
+        !el.closest('[data-ag-device]') &&
+        visible(el) &&
+        ((el.childElementCount === 0 && (el.textContent ?? '').trim() !== '') || el.matches('[role=button],button,a[href],img,svg,[data-ag-logo]')) &&
+        !(el.parentElement?.closest('[role=button],button,a[href],svg') && !el.matches('[role=button],button,a[href]')),
+    );
+    if (on('promo-safe-zone'))
+      for (const el of speaking) {
+        if (silenced(el, 'promo-safe-zone')) continue;
+        const e = el.getBoundingClientRect();
+        if (e.left < safe.left - 1 || e.top < safe.top - 1 || e.right > safe.right + 1 || e.bottom > safe.bottom + 1)
+          add('promo-safe-zone', el, `${q(label(el) || el.tagName.toLowerCase())} in the ${name} image sits where the platform's own buttons or captions cover it`, `${name}: ${label(el)}`);
+      }
+    if (on('promo-headline')) {
+      const words = Array.from(frame.querySelectorAll('*')).filter((el) => !el.closest('[data-ag-device]') && el.childElementCount === 0 && (el.textContent ?? '').trim() !== '' && visible(el));
+      const head = words.sort((x, y) => parseFloat(getComputedStyle(y).fontSize) - parseFloat(getComputedStyle(x).fontSize))[0];
+      if (head && !silenced(head, 'promo-headline')) {
+        // Shown size in the exported image, as a share of its width (getBoundingClientRect includes the frame's scale).
+        const lineShare = (parseFloat(getComputedStyle(head).fontSize) * (head.getBoundingClientRect().height / Math.max(1, (head as HTMLElement).offsetHeight || head.getBoundingClientRect().height))) / fr.width;
+        const minShare = P('promo-headline', 'size', 0.06);
+        const maxWords = Number(frame.getAttribute('data-ag-promo-words')) || P('promo-headline', 'words', 8);
+        const count = (head.textContent ?? '').trim().split(/\s+/).length;
+        if (lineShare < minShare) add('promo-headline', head, `The ${name} headline ${q(label(head))} is ${Math.round(lineShare * 1000) / 10}% of the image width; under ${Math.round(minShare * 100)}% it is lost in a store or feed thumbnail`, `${name}: small headline`);
+        else if (count > maxWords) add('promo-headline', head, `The ${name} headline has ${count} words; ${maxWords} at most read at a glance`, `${name}: ${count} words`);
+      }
     }
   }
 

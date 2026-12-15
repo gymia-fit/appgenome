@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ComponentPreview } from '../archetypes/previews';
 import { COMPONENTS, GENE_GROUPS } from '../engine/components';
-import { AiTest } from './AiTest';
+import { AiTest, FernTest } from './AiTest';
 import { Concepts } from './Concepts';
 import { openReason, PLATFORM_CONVENTIONS, PLATFORM_LABEL, PLATFORM_OPEN, PLATFORM_RULES, PLATFORMS, platformOptions, platformRuleFor, type DesignPlatform } from '../engine/platform';
 import { genomeFor, specFor } from '../engine/platform-spec';
@@ -38,6 +38,7 @@ export const GUIDES = [
   { id: 'theming', label: 'Tokens', group: 'design' },
   { id: 'rules', label: 'Design rules', group: 'design' },
   { id: 'ai-test', label: 'AI test', group: 'proof' },
+  { id: 'ai-test-fern', label: 'AI test 2: platforms', group: 'proof' },
 ] as const;
 
 const GROUP_LABEL = { start: 'Start here', design: 'How the design works', proof: 'Proof' } as const;
@@ -93,6 +94,7 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
           {page === 'theming' ? <Theming /> : null}
           {page === 'rules' ? <Rules /> : null}
           {page === 'ai-test' ? <AiTest /> : null}
+          {page === 'ai-test-fern' ? <FernTest /> : null}
           {COMPONENT_DOCS[page] ? <ComponentPage id={page} seed={seed} /> : null}
           </PageIn>
         </PageIndex>

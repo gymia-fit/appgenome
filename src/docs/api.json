@@ -114,6 +114,82 @@
     "description": "A marketing page for the brand: pass the engine's `marketingSpec(spec, facts)` and the same facts.",
     "source": "src/archetypes/marketing.tsx"
   },
+  "PromoFrame": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "format",
+        "type": "PromoFormat",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true,
+        "description": "What the image says, for people who cannot see it (also its alt text where it is published)."
+      },
+      {
+        "name": "tone",
+        "type": "PromoTone",
+        "required": false,
+        "default": "'soft'",
+        "description": "soft: a pale brand fill (default); brand: the full brand colour, for one image in a set; plain: the page colour."
+      },
+      {
+        "name": "width",
+        "type": "number",
+        "required": false,
+        "description": "Shown width in px; leave out to draw it at its exported size."
+      }
+    ],
+    "source": "src/archetypes/promo.tsx"
+  },
+  "PromoTitle": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sub",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "description": "The one line a promo says, and an optional line under it. Short: it is read while scrolling.",
+    "source": "src/archetypes/promo.tsx"
+  },
+  "PromoDevice": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "share",
+        "type": "number",
+        "required": false,
+        "default": "PROMO_DEVICE.share"
+      }
+    ],
+    "description": "A phone around a real screen of the app: the screen is laid out at phone size and shrunk to fit, like a screenshot. `share` is how much of the frame's width the phone takes. The screen inside is a picture: the promo rules (safe zone, text size) do not apply to it, the app's own rules do.",
+    "source": "src/archetypes/promo.tsx"
+  },
+  "promoScale": {
+    "kind": "function",
+    "props": [],
+    "description": "The scale from a frame's logical layout to its exported (or shown) width.",
+    "source": "src/engine/promo.ts"
+  },
   "vec": {
     "kind": "function",
     "props": [],
@@ -3601,7 +3677,7 @@
         "description": "How many chips show before the rest go behind More."
       }
     ],
-    "description": "One line of filter chips, never more: the first `max` options (the chosen one always among them), and a \"More (n)\" chip that opens the rest in a sheet. Thirteen categories do not take half a phone screen; the line scrolls if even these do not fit.",
+    "description": "One line of filter chips, never more: the first `max` options (the chosen one always among them), and a \"More (n)\" chip that opens the rest in a sheet. Thirteen categories do not take half a phone screen. Only chips that fit whole are shown: one cut at the edge (\"Be\" for \"Bedroom\") reads as a broken word, so it goes behind More too.",
     "source": "src/archetypes/ui/data.tsx"
   },
   "Meter": {

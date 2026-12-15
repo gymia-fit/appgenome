@@ -2222,6 +2222,30 @@ Accessibility: Brandmark reads the app name; trailing actions need labels.
 | onAction | `(id: string) => unknown` | yes |  |  |
 | page | `MarketingSpec` | yes |  |  |
 
+### PromoFrame
+
+| Prop | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| children | `ReactNode` | yes |  |  |
+| format | `PromoFormat` | yes |  |  |
+| label | `string` | yes |  | What the image says, for people who cannot see it (also its alt text where it is published). |
+| tone | `PromoTone` |  | `'soft'` | soft: a pale brand fill (default); brand: the full brand colour, for one image in a set; plain: the page colour. |
+| width | `number` |  |  | Shown width in px; leave out to draw it at its exported size. |
+
+### PromoTitle
+
+| Prop | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| title | `string` | yes |  |  |
+| sub | `string` |  |  |  |
+
+### PromoDevice
+
+| Prop | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| children | `ReactNode` | yes |  |  |
+| share | `number` |  | `PROMO_DEVICE.share` |  |
+
 ### AppgenomeProvider
 
 | Prop | Type | Required | Default | Notes |

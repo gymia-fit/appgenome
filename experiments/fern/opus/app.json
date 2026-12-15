@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Fern",
+    "slug": "fern",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#f2f9f5"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.fern.plants"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#f2f9f5"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false,
+      "package": "app.fern.plants"
+    },
+    "web": {
+      "favicon": "./assets/brand/logo.png",
+      "name": "Fern",
+      "shortName": "Fern",
+      "themeColor": "#2f6f4f",
+      "backgroundColor": "#f2f9f5",
+      "lang": "en"
+    },
+    "plugins": [
+      "expo-font"
+    ]
+  }
+}

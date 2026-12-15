@@ -180,3 +180,35 @@ export default function App() {
   );
 }
 ```
+
+## Store screenshots and social posts
+
+Promo images in the brand: PromoFrame has the platform's exact size and safe zone, PromoTitle one short line, PromoDevice a real screen in a phone. Export with scripts/export-promo.ts.
+
+```tsx
+import { AppgenomeProvider, createBrand, Page, PromoDevice, PromoFrame, PromoTitle, Txt, type PromoFormat } from 'appgenome';
+
+const brand = createBrand({ name: 'Fern', primary: '#2f6f4f' });
+// Stands in for your app's real screen.
+const HomeScreen = () => <Page><Txt variant="title">Today</Txt></Page>;
+
+// One route (?promo) draws every image; the exporter saves each frame.
+const SHOTS: { format: PromoFormat; platform: 'ios' | 'android' }[] = [
+  { format: 'app-store', platform: 'ios' },
+  { format: 'play-store', platform: 'android' },
+  { format: 'tiktok', platform: 'ios' },
+];
+
+export const Promo = () => (
+  <>
+    {SHOTS.map(({ format, platform }) => (
+      <AppgenomeProvider key={format} brand={brand} platform={platform}>
+        <PromoFrame format={format} label="Your plants, watered on time">
+          <PromoTitle title="Never miss a watering" sub="Reminders for every plant" />
+          <PromoDevice><HomeScreen /></PromoDevice>
+        </PromoFrame>
+      </AppgenomeProvider>
+    ))}
+  </>
+);
+```

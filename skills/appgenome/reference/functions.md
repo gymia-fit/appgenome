@@ -92,6 +92,12 @@ The marketing page for an app: the same brand, its own story.
 
 Source: `src/engine/marketing.ts`
 
+## promoScale (function)
+
+The scale from a frame's logical layout to its exported (or shown) width.
+
+Source: `src/engine/promo.ts`
+
 ## vec (function)
 
 Builds a vector from a partial one; missing dimensions stay neutral.

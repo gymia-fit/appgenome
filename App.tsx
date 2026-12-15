@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { MarketingApp } from './examples/marketing/App';
+import { PromoApp } from './examples/promo/App';
 import { ShopApp } from './examples/shop/App';
 import { TodoApp } from './examples/todo/App';
 import { Skeleton } from './src/skeleton/Skeleton';
@@ -11,6 +12,7 @@ import { Site } from './src/site/Site';
  *         /?app=shop      -> example: a shop built on the public library API
  *         /?app=skeleton  -> the unstyled business-logic-only app
  *         /?app=marketing -> example: the marketing surface of a brand (same spec, its own story)
+ *         /?app=promo     -> example: store screenshots and social posts for the shop (PromoFrame)
  * Native: EXPO_PUBLIC_APP=<todo|shop|skeleton> picks the app a binary ships (todo by default).
  */
 const selectedApp = (): string | null => {
@@ -26,5 +28,6 @@ export const App = () => {
   if (id === 'todo') return <TodoApp />;
   if (id === 'shop') return <ShopApp />;
   if (id === 'marketing') return <MarketingApp />;
+  if (id === 'promo') return <PromoApp />;
   return <Site />;
 };
