@@ -76,6 +76,25 @@ const main = async () => {
       });
       await preparePage(page);
       const audit = async (at: string) => {
+        // Proportions no rule sees (nothing overflows or is cut): a side column must never
+        // be wider than the page it sits beside (a ScrollView that grew once took 536 px).
+        const sides = await page.evaluate(() => {
+          const out: string[] = [];
+          for (const nav of Array.from(document.querySelectorAll('[role=navigation]'))) {
+            const label = nav.getAttribute('aria-label') ?? '';
+            if (label !== 'Documentation' && label !== 'On this page') continue;
+            const heading = document.querySelector('[role=heading][aria-level="1"], h1');
+            if (!heading) continue;
+            const side = nav.getBoundingClientRect();
+            const pageCol = heading.parentElement!.getBoundingClientRect();
+            // Side by side only: on a phone the index sits in a sheet or after the page.
+            if (side.right <= pageCol.left + 1 || side.left >= pageCol.right - 1) {
+              if (side.width > pageCol.width) out.push(`${label} column ${Math.round(side.width)}px is wider than the page ${Math.round(pageCol.width)}px`);
+            }
+          }
+          return out;
+        });
+        for (const m of sides) add({ kind: 'layout.error', where: at, message: m });
         for (let n = 1; n <= SCREENS; n++) {
           for (const f of await auditScreen(page, rules))
             if (!f.suppressed) add({ kind: `design.${f.severity ?? 'error'}`, where: at, message: `[${f.rule}] ${f.detail ?? f.message}${f.selector ? ` at ${f.selector}` : ''}` });

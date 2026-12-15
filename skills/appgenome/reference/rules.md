@@ -64,7 +64,7 @@ Fix: Put the stacked buttons and fields in a container with gap (theme.ui.space.
 
 ## nested-scroll (warn)
 
-A scrolling area inside another that scrolls the same way. Two vertical scrollers fight for the same swipe; the inner one traps the finger.
+A scrolling area inside another that scrolls the same way. Two vertical scrollers fight for the same swipe; the inner one traps the finger. A side column that stays in view (sticky, like a docs index) is not inside the scrolling content and is not counted.
 
 Fix: Let the inner list grow with its content (no ScrollView), or make it scroll the other way (a shelf).
 

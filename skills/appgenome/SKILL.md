@@ -79,6 +79,11 @@ design around them.
    check again. Repeat until it reports 0 errors and 0 crashes. Do not silence
    a rule, lower its level or edit src/appgenome to make it pass; change the
    app. Fix warnings too when the fix is clear.
+   **Never fix a finding by removing information.** A cut-off subtitle gets a
+   shorter wording or a second line, not a dropped fact; a badge that fails
+   contrast gets another tone, not deleted. If the finding is inside a library
+   component and the app cannot fix it without losing information, keep the
+   information and name the finding in your report as a library problem.
 5. In your final report, give the last check's result (errors, warnings).
 
 ## Polish by eye: tuning (optional)

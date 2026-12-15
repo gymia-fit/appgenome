@@ -8,6 +8,7 @@ import { Button, Divider, Row, Tap, Txt, useStackedFloat } from './primitives';
 import { announce, useScreenReader } from '../../runtime/a11y';
 import { useStrings } from '../../runtime/strings';
 import { Overlay, SheetContext } from './overlay';
+import { useMeasuredWidth } from './measure';
 import { useDesignReport } from '../../runtime/design-registry';
 import { useRules } from '../../runtime/rules-context';
 import { paramOf } from '../../rules/config';
@@ -172,6 +173,9 @@ export const RadioGroup = <T extends string>({ value, options, onChange, label }
  * buttons, underline = text over an indicator, solid = an accent-filled
  * segment) and mark (a check or a dot before the selected label, or none).
  */
+/** The width of an average character of a label, in ems (a short word in Inter or a system face). */
+const LABEL_EM = 0.6;
+
 export const Segmented = <T extends string>({ value, options, onChange, label }: { value: T; options: readonly { value: T; label: string; swatch?: string }[]; onChange: (v: T) => void; label: string }) => {
   const theme = useTheme();
   const style = theme.genes.segmented?.style ?? 'sliding';
@@ -179,8 +183,18 @@ export const Segmented = <T extends string>({ value, options, onChange, label }:
   const outer = theme.shape.chip;
   const pad = style === 'sliding' || style === 'solid' ? theme.ui.space.hairline : 0;
   const tracked = style === 'sliding' || style === 'solid';
+  // Fit before cutting: when the longest label, the check and the padding do not fit a
+  // segment, the check goes first (the chosen segment is still filled), then the padding tightens.
+  const [width, onLayout] = useMeasuredWidth();
+  const segment = (width - 2 * pad) / Math.max(1, options.length);
+  const labelW = Math.max(0, ...options.map((o) => o.label.length)) * (theme.type.headline.fontSize ?? 0) * LABEL_EM;
+  const checkW = theme.ui.icon.sm + theme.ui.space.tight;
+  const fits = (inset: number, extra: number) => width === 0 || labelW + extra + 2 * inset <= segment;
+  const showCheck = mark === 'check' && fits(theme.ui.space.stack, checkW);
+  const inset = fits(theme.ui.space.stack, showCheck ? checkW : 0) ? theme.ui.space.stack : theme.ui.space.tight;
   return (
     <View
+      onLayout={onLayout}
       accessibilityRole="tablist"
       accessibilityLabel={label}
       style={{
@@ -206,7 +220,7 @@ export const Segmented = <T extends string>({ value, options, onChange, label }:
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: theme.ui.space.tight,
-                  paddingHorizontal: theme.ui.space.stack,
+                  paddingHorizontal: inset,
                   borderRadius: tracked ? Math.max(0, outer - pad) : 0,
                   backgroundColor: on ? (style === 'sliding' ? theme.colors.surface : style === 'solid' ? theme.colors.brand : style === 'outlined' ? theme.colors.brandContainer : 'transparent') : 'transparent',
                   borderLeftWidth: style === 'outlined' && i > 0 ? theme.ui.track.line / 2 : 0,
@@ -216,7 +230,7 @@ export const Segmented = <T extends string>({ value, options, onChange, label }:
                   ...(on && style === 'sliding' ? theme.lift(1) : {}),
                 }}
               >
-                {on && mark === 'check' ? <Icon name="check" size="sm" color={ink} /> : null}
+                {on && showCheck ? <Icon name="check" size="sm" color={ink} /> : null}
                 {mark === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: on ? theme.colors.brand : 'transparent' }} /> : null}
                 {o.swatch ? <Swatch color={o.swatch} /> : null}
                 <Txt variant="headline" numberOfLines={1} color={ink}>
@@ -478,13 +492,14 @@ export const SearchField = ({ value, onChangeText, label }: { value: string; onC
 
 /* ---------------------------- Communication ---------------------------- */
 
-export type BadgeTone = 'accent' | 'neutral' | 'success' | 'danger';
+export type BadgeTone = 'accent' | 'neutral' | 'success' | 'warning' | 'danger';
 
 /**
  * Badge: a count or a short status. Without content it is a dot. `fill: solid`
- * spends the accent budget. `success` and `danger` take the theme's status
- * colours (delivered, failed): solid when the gene is solid, else the colour
- * as text on the quiet surface, so it still reads on any brand.
+ * spends the accent budget. `success`, `warning` and `danger` take the theme's
+ * status colours (delivered, nearly over, failed): solid when the gene is solid,
+ * else the status container with its own text colour. Both pairs are generated
+ * to read at 4.5:1 on every brand, so a status badge never fails contrast.
  */
 export const Badge = memo(({ value: given, tone = 'accent' }: { value?: string | number; tone?: BadgeTone }) => {
   const theme = useTheme();
@@ -494,11 +509,12 @@ export const Badge = memo(({ value: given, tone = 'accent' }: { value?: string |
   useDesignReport('badge-count', { text: typeof given === 'string' ? given : '' });
   const solidGene = theme.genes.badge?.fill === 'solid';
   const solid = solidGene && tone === 'accent';
-  const status = tone === 'success' ? theme.colors.success : tone === 'danger' ? theme.colors.danger : null;
-  // Text on a solid status colour: whichever of surface and text reads better on it.
-  const onStatus = status && contrastRatio(theme.colors.surface, status) >= contrastRatio(theme.colors.onSurface, status) ? theme.colors.surface : theme.colors.onSurface;
-  const bg = status ? (solidGene ? status : theme.colors.surfaceSunken) : tone === 'neutral' ? theme.colors.surfaceSunken : solid ? theme.colors.brand : theme.colors.brandContainer;
-  const fg = status ? (solidGene ? onStatus : status) : tone === 'neutral' ? theme.colors.onSurface : solid ? theme.colors.onBrand : theme.colors.brandText;
+  const c = theme.colors;
+  // Each status as [solid, text on solid, container, text on container]: pairs the engine guarantees.
+  const pair = tone === 'success' ? [c.success, c.onSuccess, c.successContainer, c.onSuccessContainer] : tone === 'warning' ? [c.warning, c.onWarning, c.warningContainer, c.onWarningContainer] : tone === 'danger' ? [c.danger, c.onDanger, c.dangerContainer, c.onDangerContainer] : null;
+  const status = pair ? pair[0] : null;
+  const bg = pair ? (solidGene ? pair[0] : pair[2]) : tone === 'neutral' ? c.surfaceSunken : solid ? c.brand : c.brandContainer;
+  const fg = pair ? (solidGene ? pair[1] : pair[3]) : tone === 'neutral' ? c.onSurface : solid ? c.onBrand : c.brandText;
   if (value === undefined) return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: theme.ui.track.thick, height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: status ?? theme.colors.brand }} />;
   return (
     <View style={{ minWidth: theme.ui.icon.md, height: theme.ui.icon.md, paddingHorizontal: theme.ui.space.tight, borderRadius: theme.shape.badge, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>

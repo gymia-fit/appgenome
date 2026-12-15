@@ -1,3 +1,4 @@
+import { contrastRatio } from '../src/engine/color';
 // @vitest-environment happy-dom
 import { act, useRef, useState, type ReactElement } from 'react';
 import type { TextInput } from 'react-native';
@@ -223,21 +224,31 @@ describe('small props', () => {
     root.unmount();
   });
 
-  it('Badge tones take the status colours', async () => {
+  it('Badge tones take the status colours, as pairs that always read', async () => {
     const { el, root } = await mount(
       inBrand(
         <>
           <ThemeProbe />
           <Badge value="Delivered" tone="success" />
+          <Badge value="Nearly" tone="warning" />
           <Badge value="Failed" tone="danger" />
         </>,
       ),
     );
-    // react-native-web writes colours as rgba(r, g, b, 1.00); the status colour is on show (as fill or as text, by gene).
+    // react-native-web writes colours as rgba(r, g, b, 1.00).
     const rgba = (hex: string) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, 1.00)`;
     const html = el.innerHTML;
-    expect(html).toContain(rgba(theme!.colors.success));
-    expect(html).toContain(rgba(theme!.colors.danger));
+    const c = theme!.colors;
+    const solid = theme!.genes.badge?.fill === 'solid';
+    // Solid: the status colour with its own text colour; otherwise the status container with its own.
+    // Never the status colour as text on another surface (a red "Over" on the sunken surface read 4.16:1).
+    for (const [bg, fg] of solid
+      ? [[c.success, c.onSuccess], [c.warning, c.onWarning], [c.danger, c.onDanger]]
+      : [[c.successContainer, c.onSuccessContainer], [c.warningContainer, c.onWarningContainer], [c.dangerContainer, c.onDangerContainer]]) {
+      expect(html).toContain(rgba(bg!));
+      expect(html).toContain(rgba(fg!));
+      expect(contrastRatio(fg!, bg!)).toBeGreaterThanOrEqual(4.5);
+    }
     root.unmount();
   });
 

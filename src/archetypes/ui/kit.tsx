@@ -546,7 +546,9 @@ export const ListRow = ({
           <Txt variant="headline" numberOfLines={1} color={done ? theme.colors.onSurfaceMuted : undefined} style={done ? { textDecorationLine: 'line-through' } : undefined}>
             {title}
           </Txt>
-          {subtitle ? <Txt variant="caption" numberOfLines={1}>{subtitle}</Txt> : null}
+          {/* Two lines before it is cut: a row's second fact ("Groceries · Joint account") must not
+              have to be deleted to pass the truncation rule. */}
+          {subtitle ? <Txt variant="caption" numberOfLines={2}>{subtitle}</Txt> : null}
         </View>
         {trailing}
         {chevron ? <Icon name="next" size="md" color={theme.colors.onSurfaceMuted} /> : null}
