@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BackButton, Card, EmptyState, IconTile, ListGroup, ListRow, Page, Price, ScreenTitle, Txt, useTheme } from 'appgenome';
+import { BackButton, Card, EmptyState, IconTile, ListGroup, ListRow, Page, Price, ScreenTitle, Txt } from 'appgenome';
 import { ACCOUNTS } from '../domain/catalog';
 import { newestFirst, balanceOf } from '../domain/ledger';
 import type { Account, AccountId, Transaction } from '../domain/types';
@@ -7,7 +7,6 @@ import { useMoney, useStore } from '../store/StoreProvider';
 import { TransactionRow } from './TransactionRow';
 
 export const AccountsScreen = ({ onOpen }: { onOpen: (tx: Transaction) => void }) => {
-  const theme = useTheme();
   const { transactions, currency } = useStore();
   const money = useMoney();
   const [selected, setSelected] = useState<AccountId | null>(null);
@@ -36,7 +35,7 @@ export const AccountsScreen = ({ onOpen }: { onOpen: (tx: Transaction) => void }
         })}
       </ListGroup>
       <Card tone="soft">
-        <Txt variant="caption" muted color={theme.colors.textMuted}>
+        <Txt variant="caption" muted>
           Tap an account to see its transactions. A credit card balance below zero is what you owe.
         </Txt>
       </Card>
@@ -52,7 +51,7 @@ const AccountDetail = ({ account, onBack, onOpen }: { account: Account; onBack: 
     <Page>
       <BackButton label="Accounts" onPress={onBack} />
       <ScreenTitle title={account.name} overline={account.kindLabel} />
-      <Card tone="accent">
+      <Card tone="soft">
         <Txt variant="label">Current balance</Txt>
         <Price amount={balance} currency={currency} exact size="lg" />
         <Txt muted>{account.kind === 'credit' && balance < 0 ? 'Owed on this card' : 'Available'}</Txt>

@@ -168,6 +168,8 @@ Import everything from 'appgenome'. `?` marks an optional prop; `…` a long typ
 - `useLabelOf` (hook): An intent's label from the app's domain catalog (AppgenomeProvider `catalog`); the id itself when it has none
 - `actionPlacement` (function): Where this theme puts a main action (a wide web window puts it in its side menu)
 - `formatPrice` (function): A price as text, the way Price draws it
+- `definePalettes` (function): The brand's palettes
+- `traceRoles` (function): Where each role sits
 - `useFieldControl` (hook): Which control a field gets with the current brand, and why (for docs and studios)
 - `controlFor` (function): The control for one field
 - `iconStrokeOf` (function): The stroke an icon draws with

@@ -1,6 +1,7 @@
 import { checkGenome, completeGenome } from './components';
 import { upgradeSpec } from './migrate';
 import { CONTRAST_RULES, contrastRatio } from './color';
+import { definePalettes, traceRoles } from './palettes';
 import { checkPatterns } from './patterns';
 import { checkReach, checkViability } from './plan';
 import { checkDesignRules } from './design-rules';
@@ -169,6 +170,16 @@ export const validateSpec = (candidate: unknown, catalog: Catalog): Issue[] => {
     if (ratio < rule.min) {
       issues.push(err('contrast', `tokens.colors.${rule.fg}`, `${rule.fg} on ${rule.bg} is ${ratio.toFixed(2)}:1, needs ${rule.min}:1`));
     }
+  }
+
+  // Palette first: every role is a tone of one of the brand's palettes, never a colour of its own.
+  const palettes = definePalettes({ primary: spec.brand.primary, accent: spec.brand.accent ?? spec.brand.secondary, warmth: spec.brand.vector.warmth });
+  // Brand and accent are both the brand's colours: a role may take either (stored version 1 specs put the soft fill in the accent hue).
+  const brandSide = (p: string) => p === 'brand' || p === 'accent';
+  const swapped = (role: keyof typeof colors) =>
+    traceRoles(colors, { ...palettes, brand: palettes.accent, accent: palettes.brand }).find((x) => x.role === role)?.onPalette ?? false;
+  for (const t of traceRoles(colors, palettes)) {
+    if (!t.onPalette && !(brandSide(t.palette) && swapped(t.role))) issues.push(err('palette.off', `tokens.colors.${t.role}`, `${t.role} (${t.hex}) is not a tone of the ${t.palette} palette`));
   }
 
   for (const v of checkDesignRules(systemForSpec(spec, typeFitFor(catalog, spec.tokens.font)), spec.brand.scheme)) {

@@ -134,6 +134,18 @@ Text below WCAG AA contrast. Low-contrast text is hard to read in sunlight and f
 
 Fix: Use a theme text colour on its own surface (onSurface / onSurfaceMuted on bg or surface, onBrand on brand).
 
+## off-palette (error)
+
+A colour that is not in the palette. A designer fixes the palette first and then uses only its tones; one stray hue reads as a mistake or as a meaning nobody intended, and the screen stops looking like one brand.
+
+Fix: Use a theme role (theme.colors.*) or a chart series (seriesColors); never type a colour. `npm run palette` lists every tone the brand has.
+
+## colour-share (warn)
+
+Too much strong colour on one screen (60-30-10). About 60% dominant neutral, 30% secondary (text, panels, soft fills) and 10% accent keeps a screen calm and lets the accent point at what matters; flood it with the brand colour and nothing stands out.
+
+Fix: Keep pages and cards neutral; use brandContainer for large soft areas and save the full brand colour for the main action, selection and small marks.
+
 ## crowded-bar (warn)
 
 Too many controls in one bar. A header or toolbar is read in one glance; past a handful of things to press, nothing in it stands out and people stop reading it.

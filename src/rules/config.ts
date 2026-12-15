@@ -85,6 +85,14 @@ const normalise = (s: RuleSetting | BrandRules[string] | undefined): Normal => {
   return { level: o.level, params: o.params as Record<string, ParamValue> | undefined, reason: o.reason, lock: o.lock };
 };
 
+/** The theme's colour roles as plain JSON (role -> hex), when the theme has them. */
+const coloursOf = (theme: unknown): Record<string, string> | undefined => {
+  const c = (theme as { colors?: unknown } | undefined)?.colors;
+  if (!c || typeof c !== 'object') return undefined;
+  const out = Object.fromEntries(Object.entries(c as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string' && /^#[0-9a-f]{6}$/i.test(e[1])));
+  return Object.keys(out).length > 0 ? out : undefined;
+};
+
 /** The library's rules, before any configuration; params follow the theme's tokens when one is given. */
 export const libraryRules = (theme?: unknown): Record<string, ResolvedRule> =>
   Object.fromEntries(
@@ -182,7 +190,8 @@ export const resolveRules = (layers: { brand?: BrandRules; app?: RuleConfig } = 
   }
   if (app.lockAll) for (const r of Object.values(rules)) r.locked = true;
 
-  return { rules, ignoreSelectors: app.ignoreSelectors ?? [], deep: app.deep ?? false, problems };
+  const colours = coloursOf(theme);
+  return { rules, ignoreSelectors: app.ignoreSelectors ?? [], deep: app.deep ?? false, problems, ...(colours ? { colours } : {}) };
 };
 
 /**

@@ -96,7 +96,8 @@ export const Breakdown = memo(({ items, format = fmt, label }: { items: readonly
   const h = theme.ui.track.thick;
   return (
     <View accessibilityLabel={label} style={{ gap: theme.ui.space.stack }}>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', height: h, gap: theme.ui.space.hairline, borderRadius: h / 2, overflow: 'hidden' }}>
+      {/* Chart series walk the hue circle on purpose (seriesColors): marked so the off-palette rule knows. */}
+      <View {...({ dataSet: { agSeries: '1' } } as object)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', height: h, gap: theme.ui.space.hairline, borderRadius: h / 2, overflow: 'hidden' }}>
         {/* The share is read out first: Reanimated's Babel plugin warns on any \`x.value\` written inside a style. */}
         {parts.map(({ label: part, value: share }, i) => <View key={part} style={{ flex: share, backgroundColor: colors[i] }} />)}
       </View>

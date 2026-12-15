@@ -81,6 +81,8 @@ export { LineChart, Ring, Sparkline } from './archetypes/ui/charts';
 // Data patterns: a quantity against a limit, a whole in parts, a filter that stays on one line
 export { Breakdown, FilterBar, Meter, type BreakdownItem, type DataStatus } from './archetypes/ui/data';
 export { seriesColors } from './engine/color';
+export { definePalettes, traceRoles, PALETTE_TONES, PALETTE_FAMILIES, ROLE_PALETTE } from './engine/palettes';
+export type { Palettes, TonalPalette, PaletteFamily, Tone, RoleTrace } from './engine/palettes';
 // From the component-gaps survey (Flutter, Apple HIG, shadcn/ui)
 export {
   Breadcrumb,

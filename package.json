@@ -26,7 +26,8 @@
     "runtime-scan": "tsx scripts/runtime-scan.ts",
     "design-lint": "tsx scripts/design-lint.ts",
     "platform-matrix": "tsx scripts/platform-matrix.ts",
-    "tune": "tsx scripts/tune.ts"
+    "tune": "tsx scripts/tune.ts",
+    "palette": "tsx skills/appgenome/scripts/palette.ts"
   },
   "dependencies": {
     "@expo-google-fonts/anton": "0.4.2",

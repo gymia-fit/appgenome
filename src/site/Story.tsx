@@ -86,7 +86,7 @@ const Pulse = ({ a, b, phase, t, size, color }: { a: Point; b: Point; phase: num
     const p = (t.value + phase) % 1;
     return { transform: [{ translateX: a.x + (b.x - a.x) * p - size / 2 }, { translateY: a.y + (b.y - a.y) * p - size / 2 }] };
   });
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size / 2, backgroundColor: color }, ride]} />;
+  return <Animated.View {...({ dataSet: { agSeries: '1' } } as object)} pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size / 2, backgroundColor: color }, ride]} />;
 };
 
 const PULSE_EASING = Easing.inOut(Easing.quad);
@@ -134,7 +134,8 @@ const Fan = ({ colors }: { colors: readonly Hex[] }) => {
   const h = w * 1.7;
   const r = theme.shape.surface;
   return (
-    <View style={{ height: h + theme.ui.space.stack, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end' }} aria-hidden>
+    // Each card wears another example brand's colour: colour shown as content, so the off-palette rule passes it.
+    <View {...({ dataSet: { agSeries: '1' } } as object)} style={{ height: h + theme.ui.space.stack, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end' }} aria-hidden>
       {colors.map((c, i) => (
         <View key={c} style={{ width: w, height: h, marginLeft: i ? -w * 0.35 : 0, borderRadius: r, backgroundColor: C.panel, borderWidth: theme.system.border.width || 1, borderColor: C.border, transform: [{ rotate: `${(i - 1) * 8}deg` }, { translateY: i === 1 ? -theme.ui.space.stack : 0 }], padding: theme.ui.space.tight, gap: theme.ui.space.tight, ...theme.lift(1) }}>
           <View style={{ height: h * 0.28, borderRadius: r / 2, backgroundColor: c }} />

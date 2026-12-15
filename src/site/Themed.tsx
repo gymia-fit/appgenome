@@ -7,6 +7,7 @@ import { copyFor } from '../domain/fitness/copy';
 import { useFaces } from '../runtime/fonts';
 import { findFont } from '../engine/catalog';
 import { ThemeProvider, themeFrom, type Theme } from '../runtime/theme';
+import { PaletteMark } from '../runtime/palette-mark';
 import { personalise } from '../engine/personalise';
 import { useReduceMotion } from '../runtime/a11y';
 import { specFor } from '../engine/platform-spec';
@@ -46,7 +47,7 @@ export const Themed = ({ spec: given, children, width = PREVIEW_WIDTH, logo, pho
     <AppContext.Provider value={app}>
       <ThemeProvider theme={theme}>
         {/* A preview is its own small screen: the design check counts its main button apart from the page's. */}
-        <View {...PREVIEW_SCOPE} style={{ width, maxWidth: '100%', direction: theme.direction, backgroundColor: theme.colors.bg, padding: theme.ui.space.gutter, gap: theme.ui.space.stack, borderRadius: theme.shape.surface, overflow: 'hidden' }}>{children}</View>
+        <View {...PREVIEW_SCOPE} style={{ width, maxWidth: '100%', direction: theme.direction, backgroundColor: theme.colors.bg, padding: theme.ui.space.gutter, gap: theme.ui.space.stack, borderRadius: theme.shape.surface, overflow: 'hidden' }}><PaletteMark colors={theme.colors}>{children}</PaletteMark></View>
       </ThemeProvider>
     </AppContext.Provider>
   );
