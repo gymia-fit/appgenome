@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { actionPlacement, AppNav, useMainAction } from '../src/archetypes/nav/app-nav';
 import { PLATFORMS } from '../src/engine/platform';
 import { genomeFor, specFor } from '../src/engine/platform-spec';
@@ -28,8 +28,19 @@ const Screen = () => {
   );
 };
 
+/** Every tree this file mounts, unmounted after each test so no timer (useMeasuredWidth's grace) outlives the DOM. */
+const mounted: { unmount: () => void }[] = [];
+const mountHere: typeof mount = async (ui) => {
+  const out = await mount(ui);
+  mounted.push(out.root);
+  return out;
+};
+afterEach(() => {
+  for (const root of mounted.splice(0)) root.unmount();
+});
+
 const draw = async (platform: (typeof PLATFORMS)[number], brand = BRANDS[0]!) => {
-  const { el } = await mount(
+  const { el } = await mountHere(
     <AppgenomeProvider brand={brand} platform={platform} designCheck={false}>
       <AppNav tabs={TABS} current="today" onPick={() => undefined} action={{ icon: 'plus', label: 'New task', onPress: () => undefined }}>
         <Screen />
@@ -64,7 +75,7 @@ describe('AppNav: the platform shapes the frame', () => {
   });
 
   it('no action: nothing is placed anywhere', async () => {
-    const { el } = await mount(
+    const { el } = await mountHere(
       <AppgenomeProvider brand={BRANDS[0]!} platform="android" designCheck={false}>
         <AppNav tabs={TABS} current="today" onPick={() => undefined}>
           <Screen />
