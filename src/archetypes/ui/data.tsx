@@ -147,10 +147,13 @@ export const FilterBar = <T extends string>({
   const rest = options.length - shown.length;
   return (
     <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} contentContainerStyle={{ gap: theme.ui.space.inline }}>
-        {shown.map((o) => <Chip key={o.value} label={o.label} active={o.value === value} onPress={() => onChange(o.value)} />)}
+      {/* More sits outside the scroller, so it is never cut off at the edge. */}
+      <View accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inline }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: theme.ui.space.inline }}>
+          {shown.map((o) => <Chip key={o.value} label={o.label} active={o.value === value} onPress={() => onChange(o.value)} />)}
+        </ScrollView>
         {rest > 0 ? <Chip label={t.more(rest)} onPress={() => setOpen(true)} /> : null}
-      </ScrollView>
+      </View>
       <Sheet visible={open} title={label} onClose={() => setOpen(false)}>
         <RadioGroup
           label={label}
