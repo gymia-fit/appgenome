@@ -2,6 +2,7 @@ import { useContext, useMemo, type ReactNode } from 'react';
 import { upgradeSpec } from '../engine/migrate';
 import { ScrollbarScopeContext, ScrollbarStyle, scrollbarScope, useScrollbarScopeId } from '../archetypes/ui/scrollbar';
 import { Platform, type ImageSourcePropType } from 'react-native';
+import { PaletteMark } from './palette-mark';
 import { findFont, type Catalog } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
 import { personalise } from '../engine/personalise';
@@ -131,9 +132,11 @@ export const AppgenomeProvider = ({ brand: given, platform = platformOf(Platform
               {scrollScope !== undefined ? <ScrollbarStyle scope={scrollScope} /> : null}
               <DesignCheckHost option={designCheck} resolved={resolved}>
                 <TuneHost enabled={DEV_TUNE && !!given} tuneKey={key}>
-                  <DirectionRoot direction={theme.direction}>
-                    {frame === 'phone' ? <AppFrame scope={scrollScope ? scrollbarScope(scrollScope, theme.platform) : undefined}>{children}</AppFrame> : children}
-                  </DirectionRoot>
+                  <PaletteMark colors={theme.colors}>
+                    <DirectionRoot direction={theme.direction}>
+                      {frame === 'phone' ? <AppFrame scope={scrollScope ? scrollbarScope(scrollScope, theme.platform) : undefined}>{children}</AppFrame> : children}
+                    </DirectionRoot>
+                  </PaletteMark>
                 </TuneHost>
               </DesignCheckHost>
             </ScrollbarScopeContext.Provider>

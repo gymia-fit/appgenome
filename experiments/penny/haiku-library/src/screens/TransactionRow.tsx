@@ -18,7 +18,7 @@ export const TransactionRow = ({ tx, last = false, onPress }: { tx: Transaction;
       title={title}
       subtitle={`${category.label} · ${account.name}`}
       accessibilityLabel={`${title}, ${category.label}, ${account.name}, ${income ? 'income' : 'expense'} ${money(tx.amount)}`}
-      trailing={<Txt variant="headline" color={income ? theme.colors.success : theme.colors.text}>{amount}</Txt>}
+      trailing={<Txt variant="headline" color={income ? theme.colors.success : undefined}>{amount}</Txt>}
       onPress={() => onPress(tx)}
       last={last}
     />

@@ -62,7 +62,7 @@ export const TransactionSheet = ({ visible, editing, onClose }: { visible: boole
           <TextField label="Date" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" error={tried ? dateError : undefined} />
           <TextField label="Note" value={note} onChangeText={setNote} placeholder="Optional" error={tried ? noteError : undefined} />
           <Button label={editing ? 'Save changes' : 'Add transaction'} onPress={save} />
-          {editing ? <Button label="Delete transaction" kind="danger" onPress={() => setConfirming(true)} /> : null}
+          {editing ? <Button label="Delete transaction" emphasis="low" tone="danger" onPress={() => setConfirming(true)} /> : null}
           <Button label="Cancel" kind="ghost" onPress={onClose} />
         </ScrollArea>
       </Sheet>

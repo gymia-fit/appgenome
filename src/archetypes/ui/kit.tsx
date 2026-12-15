@@ -307,7 +307,8 @@ Icon.displayName = 'Icon';
 export const Swatch = memo(({ color }: { color: string }) => {
   const theme = useTheme();
   const size = theme.ui.icon.xs;
-  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.system.border.strong }} />;
+  // A swatch shows a colour as data (a series, a sample), so the off-palette rule passes it by.
+  return <View {...({ dataSet: { agSeries: '1' } } as object)} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.system.border.strong }} />;
 });
 Swatch.displayName = 'Swatch';
 

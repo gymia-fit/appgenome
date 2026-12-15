@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { derivePalette } from '../src/engine/color';
 import { resolveRules } from '../src/rules/config';
 import type { ResolvedRules } from '../src/rules/types';
 import { auditDom, DESIGN_RULES } from '../src/runtime/design-audit';
@@ -94,6 +95,34 @@ describe('auditDom with the app rules', () => {
       `<div><input aria-label="Amount" data-r="0 0 300 44"><div data-ag-text="label" data-r="0 ${labelY} 300 16">Category</div><div role="combobox" aria-label="Category" data-r="0 ${fieldY} 300 44">Dining out</div></div>`;
     expect(audit(form(52, 76), ALL, 'label-proximity')).toHaveLength(1);
     expect(audit(form(68, 88), ALL, 'label-proximity')).toEqual([]);
+  });
+
+  // The theme's roles reach the audit through the resolved rules: a blue brand.
+  const BLUE = resolveRules({}, { colors: derivePalette('#2563eb', 'light') });
+
+  it('off-palette: a painted colour none of the brand palettes has', () => {
+    expect(audit('<div style="background-color: rgb(37, 99, 235)">Save</div>', BLUE, 'off-palette')).toEqual([]);
+    expect(audit('<div style="color: rgb(80, 80, 80)">Grey text</div>', BLUE, 'off-palette')).toEqual([]);
+    expect(audit('<div style="background-color: rgb(192, 38, 211)">Sale</div>', BLUE, 'off-palette')).toHaveLength(1);
+    // Chart series walk the hue circle on purpose.
+    expect(audit('<div data-ag-series="1"><div style="background-color: rgb(192, 38, 211)">Food</div></div>', BLUE, 'off-palette')).toEqual([]);
+    // Without the theme's colours there is nothing to compare with.
+    expect(audit('<div style="background-color: rgb(192, 38, 211)">Sale</div>', ALL, 'off-palette')).toEqual([]);
+  });
+
+  it('colour-share (60-30-10): a screen flooded with the brand colour', () => {
+    const doc = document as Document & { elementsFromPoint: (x: number, y: number) => Element[]; elementFromPoint: (x: number, y: number) => Element | null };
+    const before = doc.elementFromPoint;
+    doc.elementFromPoint = (x, y) => doc.elementsFromPoint(x, y)[0] ?? null;
+    try {
+      const W = window.innerWidth, H = window.innerHeight;
+      const flooded = `<div style="background-color: rgb(37, 99, 235)" data-r="0 0 ${W} ${H}">Hero</div>`;
+      expect(audit(flooded, BLUE, 'colour-share')).toHaveLength(1);
+      const calm = `<div style="background-color: rgb(255, 255, 255)" data-r="0 0 ${W} ${H}"><div style="background-color: rgb(37, 99, 235)" data-r="0 0 ${W} ${Math.round(H * 0.08)}">Save</div></div>`;
+      expect(audit(calm, BLUE, 'colour-share')).toEqual([]);
+    } finally {
+      doc.elementFromPoint = before;
+    }
   });
 
   it('without rules it runs only the original layout rules, as before', () => {
