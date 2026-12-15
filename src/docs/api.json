@@ -250,7 +250,7 @@
         "name": "tuning",
         "type": "Tuning",
         "required": false,
-        "description": "Changes made by eye in dev mode (usually `tuning.json` next to the brand,\nwritten by `npm run tune -- serve`): gene pins and token steps, on top of\nthe library's own defaults. Defaults to the brand's `tuning`, if any."
+        "description": "Changes made by eye in dev mode (usually `tuning.json` next to the brand, written by `npm run tune -- serve`): gene pins and token steps, on top of the library's own defaults. Defaults to the brand's `tuning`, if any."
       },
       {
         "name": "tuningKey",
@@ -4108,7 +4108,7 @@
   "applyTuneChanges": {
     "kind": "function",
     "props": [],
-    "description": "Applies changes in order to a tuning, for one brand. Each is schema-checked\nand must keep every rule on every platform its scope covers; one that does\nnot is rejected with the reason, and the rest still apply. An AI's change\nis stored `reviewed: false`.",
+    "description": "Applies changes in order to a tuning, for one brand. Each is schema-checked and must keep every rule on every platform its scope covers; one that does not is rejected with the reason, and the rest still apply. An AI's change is stored `reviewed: false`.",
     "source": "src/library/tune.ts"
   },
   "buildTrends": {
@@ -4132,7 +4132,7 @@
   "shuffleComponent": {
     "kind": "function",
     "props": [],
-    "description": "Shuffle one component: another combination of its genes that keeps every\nrule (neighbours may be redrawn), as setGene changes. Null when the\ncomponent has no other valid look on this brand.",
+    "description": "Shuffle one component: another combination of its genes that keeps every rule (neighbours may be redrawn), as setGene changes. Null when the component has no other valid look on this brand.",
     "source": "src/library/tune.ts"
   }
 }
