@@ -4,6 +4,7 @@ import { ComponentPreview } from '../archetypes/previews';
 import { COMPONENTS, GENE_GROUPS } from '../engine/components';
 import { AiTest, FernTest } from './AiTest';
 import { Concepts } from './Concepts';
+import { GuidanceBlock } from './Guidance';
 import { openReason, PLATFORM_CONVENTIONS, PLATFORM_LABEL, PLATFORM_OPEN, PLATFORM_RULES, PLATFORMS, platformOptions, platformRuleFor, type DesignPlatform } from '../engine/platform';
 import { genomeFor, specFor } from '../engine/platform-spec';
 import { COMPONENT_DOCS, SETUP } from '../docs/content';
@@ -95,7 +96,7 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
           {page === 'rules' ? <Rules /> : null}
           {page === 'ai-test' ? <AiTest /> : null}
           {page === 'ai-test-fern' ? <FernTest /> : null}
-          {COMPONENT_DOCS[page] ? <ComponentPage id={page} seed={seed} /> : null}
+          {COMPONENT_DOCS[page] ? <ComponentPage id={page} seed={seed} go={go} /> : null}
           </PageIn>
         </PageIndex>
       </SectionsContext.Provider>
@@ -479,7 +480,7 @@ const PROP_COLUMNS: readonly TableColumn<PropDoc>[] = [
  * One component: what it is, what it looks like, its parts (variants), how to
  * use it, its props and how it reads to a screen reader. Same order on every page.
  */
-const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
+const ComponentPage = ({ id, seed, go }: { id: string; seed: number; go: (to: string) => void }) => {
   const { theme } = useSiteSheet(sheet);
   const sp = theme.ui.space;
   const em = theme.type.body.fontSize ?? 0;
@@ -540,6 +541,8 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
       <Block title="Use it">
         <Code title="Example.tsx" code={doc.usage} />
       </Block>
+
+      <GuidanceBlock id={id} onOpen={(page) => go(`docs/${page}`)} />
 
       <Block title="Props">{doc.exports.map((e) => <PropsTable key={e} name={e} />)}</Block>
 
