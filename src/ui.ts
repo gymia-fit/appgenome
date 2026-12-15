@@ -33,6 +33,8 @@ export {
   type SectionId,
 } from './engine/marketing';
 export { MarketingPage } from './archetypes/marketing';
+export { PromoFrame, PromoTitle, PromoDevice, type PromoTone } from './archetypes/promo';
+export { PROMO_FORMATS, PROMO_FORMAT_IDS, PROMO_BASE_WIDTH, promoScale, type PromoFormat, type PromoFormatSpec } from './engine/promo';
 export { DESIGN_FONTS, DESIGN_TONES } from './engine/design-catalog';
 export { STYLE_DIMS, vec, type StyleVector } from './engine/vector';
 export { DESIGN_BRAND_PROMPT, DESIGN_CATALOG, DesignBrandSchema, designFromJson, parseDesignBrandJson, type DesignBrand, type DesignBrandResult } from './library/brand-json';

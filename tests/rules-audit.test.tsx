@@ -125,6 +125,24 @@ describe('auditDom with the app rules', () => {
     }
   });
 
+  it('promo-safe-zone: text under TikTok\'s own buttons and captions', () => {
+    // A 1080 × 1920 TikTok frame drawn at its size; TikTok covers 220 / 140 / 480 / 60 px.
+    const frame = (inner: string) => `<div data-ag-promo="tiktok" data-ag-promo-width="1080" data-ag-promo-safe="220 140 480 60" data-ag-promo-words="8" data-r="0 0 1080 1920">${inner}</div>`;
+    const inside = frame('<div data-r="100 300 800 120" style="font-size: 96px">Three rooms, one bag</div>');
+    expect(audit(inside, ALL, 'promo-safe-zone')).toEqual([]);
+    const caption = frame('<div data-r="100 1600 800 60" style="font-size: 96px">Shop now</div>');
+    expect(audit(caption, ALL, 'promo-safe-zone')).toHaveLength(1);
+    // A screen in a phone mock-up is a picture: its own text is not held to the safe zone.
+    const device = frame('<div data-r="100 300 800 120" style="font-size: 96px">Title</div><div data-ag-device="ios"><div data-r="100 1700 800 40">Tab bar</div></div>');
+    expect(audit(device, ALL, 'promo-safe-zone')).toEqual([]);
+  });
+
+  it('promo-headline: a headline too long to read while scrolling', () => {
+    const frame = (text: string) => `<div data-ag-promo="tiktok" data-ag-promo-width="1080" data-ag-promo-safe="220 140 480 60" data-ag-promo-words="8" data-r="0 0 1080 1920"><div data-r="100 300 800 120" style="font-size: 96px">${text}</div></div>`;
+    expect(audit(frame('Three rooms, one bag'), ALL, 'promo-headline')).toEqual([]);
+    expect(audit(frame('Everything you need for every single room of your home in one bag'), ALL, 'promo-headline')).toHaveLength(1);
+  });
+
   it('without rules it runs only the original layout rules, as before', () => {
     expect(audit('<div role="button"></div>', null, 'a11y-name')).toEqual([]);
     expect(audit('<div role="button"></div>', ALL, 'a11y-name')).toHaveLength(1);

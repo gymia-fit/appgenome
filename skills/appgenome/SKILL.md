@@ -75,6 +75,10 @@ fail `off-palette`.
   `caption` for the fact that explains it ("of 1,600 planned").
 - **Icons by name** (reference/icons.md); money: `Price` / `formatPrice`;
   moving numbers: `NumberTicker`.
+- **Every platform:** `AppgenomeProvider platform="ios" | "android" | "web"`
+  draws the same app as each platform expects (a URL param can pick it on the web).
+- **Promo images** (store screenshots, TikTok, Instagram): recipe "Store
+  screenshots and social posts"; export with scripts/export-promo.ts.
 - **Accessibility:** every pressable has a label; touch areas come from
   `theme.ui.hit` (use `Tap` around custom pressables).
 
@@ -117,6 +121,7 @@ everything public is in these files. Do not read rules.md before the check
 runs: each finding already says how to fix it.
 
 - scripts/check-app.ts: the design check for an app (see above).
+- scripts/export-promo.ts: checks and saves the promo images as PNGs.
 - reference/tuning.md: tuning changes, what may move, scopes and review.
 
 - reference/cheatsheet.md: every export on one line, short types inlined; icon names.

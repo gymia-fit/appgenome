@@ -254,6 +254,26 @@ export const RUNTIME_RULES = {
     params: { accent: { default: 0.15, min: 0.05, max: 0.4 }, dominant: { default: 0.5, min: 0.3, max: 0.8 } },
   },
 
+  'promo-safe-zone': {
+    category: 'imagery',
+    title: 'Promo text or a logo under the platform\'s own buttons',
+    why: 'TikTok, Instagram stories and the profile grid draw their tabs, buttons and captions over the image; anything that speaks there is covered or cropped.',
+    fix: 'Put it inside PromoFrame (which pads to the format\'s safe zone) instead of positioning it yourself.',
+    source: 'https://www.revid.ai/tiktok-safe-zone',
+    severity: 'error',
+    where: ['dom'],
+  },
+  'promo-headline': {
+    category: 'imagery',
+    title: 'A promo headline too small or too long to read while scrolling',
+    why: 'Store screenshots and posts are first seen as small thumbnails between other content: one short, large line is read; a sentence in body size is not.',
+    fix: 'Use PromoTitle with one short line (the format\'s word limit) and move detail to the caption or the listing text.',
+    source: 'https://developer.apple.com/app-store/product-page/',
+    severity: 'warn',
+    where: ['dom'],
+    params: { size: { default: 0.06, min: 0.03, max: 0.12 }, words: { default: 8, min: 3, max: 15 } },
+  },
+
   /* ----------------------------- hierarchy ---------------------------- */
   'crowded-bar': {
     category: 'hierarchy',

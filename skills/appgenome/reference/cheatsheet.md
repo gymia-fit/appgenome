@@ -90,6 +90,9 @@ Import everything from 'appgenome'. `?` marks an optional prop; `…` a long typ
 - `TopBar` { leading?: ReactNode; title?: string; trailing?: ReactNode }: The bar at the top of a screen
 - `Brandmark` { name?: string }
 - `MarketingPage` { facts: MarketingFacts; onAction: (id: string) => unknown; page: MarketingSpec }: A marketing page for the brand
+- `PromoFrame` { format: PromoFormat; label: string; tone?: PromoTone; width?: number }
+- `PromoTitle` { title: string; sub?: string }: The one line a promo says, and an optional line under it
+- `PromoDevice` { share?: number }: A phone around a real screen of the app
 - `AppgenomeProvider` { ambient?: Ambient; brand?: AppSpec; catalog?: Catalog; designCheck?: DesignCheckOption; fallback?: ReactNode; frame?: Frame; logo?: ImageSourcePropType; photo?: ImageSourcePropType; platform?: DesignPlatform; +5 more }: Puts a brand's design under every appgenome component below it
 - `RuleScope` { reason?: string; rules?: Readonly<Record<string, 'off'>>; screen?: boolean }: Loosens design rules for one part of the screen, with a reason
 - `Bars` { values: number[]; labels?: string[]; size?: 'sm' | 'md' }: Simple bar chart from numbers, no chart library
@@ -139,6 +142,7 @@ Import everything from 'appgenome'. `?` marks an optional prop; `…` a long typ
 - `taskPriority` (function): daily + critical = 10, rare + occasional = 3
 - `checkMarketing` (function): see functions.md
 - `marketingSpec` (function): The marketing page for an app
+- `promoScale` (function): The scale from a frame's logical layout to its exported (or shown) width
 - `vec` (function): Builds a vector from a partial one; missing dimensions stay neutral
 - `designFromJson` (function): A design for any kind of app from a design brand
 - `parseDesignBrandJson` (function): parseBrandJson for a design brand

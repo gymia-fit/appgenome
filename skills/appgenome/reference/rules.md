@@ -146,6 +146,18 @@ Too much strong colour on one screen (60-30-10). About 60% dominant neutral, 30%
 
 Fix: Keep pages and cards neutral; use brandContainer for large soft areas and save the full brand colour for the main action, selection and small marks.
 
+## promo-safe-zone (error)
+
+Promo text or a logo under the platform's own buttons. TikTok, Instagram stories and the profile grid draw their tabs, buttons and captions over the image; anything that speaks there is covered or cropped.
+
+Fix: Put it inside PromoFrame (which pads to the format's safe zone) instead of positioning it yourself.
+
+## promo-headline (warn)
+
+A promo headline too small or too long to read while scrolling. Store screenshots and posts are first seen as small thumbnails between other content: one short, large line is read; a sentence in body size is not.
+
+Fix: Use PromoTitle with one short line (the format's word limit) and move detail to the caption or the listing text.
+
 ## crowded-bar (warn)
 
 Too many controls in one bar. A header or toolbar is read in one glance; past a handful of things to press, nothing in it stands out and people stop reading it.
