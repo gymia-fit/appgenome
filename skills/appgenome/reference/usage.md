@@ -40,7 +40,7 @@ Instead: `IconButton` when the action is a familiar icon in a bar or a row
 Instead: `Switch` when the control turns a setting on or off
 
 - Do: Use one `kind="primary"` button per screen, sheet or dialog, for the action most people will take. (checked: one-primary)
-- Do: Start `label` with a verb and name the outcome in a few words: "Save changes", "Delete plant", not "OK" or "Submit".
+- Do: Start `label` with a verb and name the outcome in a few words: "Save changes", "Delete plant", not "OK" or "Submit". (checked: use-button-label)
 - Don't: Do not make a destructive action the primary button; use `kind="danger"` after a confirm step and name what is lost.
 - Do: Show the preferred choice with `kind`, not size: give buttons in one row the same width and height.
 - Don't: Avoid `disabled` where you can; leave the button active and explain what is missing when it is pressed.
@@ -69,7 +69,7 @@ Instead: `Switch` when the choice is a setting that turns on or off
 Instead: `Segmented` when there are 2 to 5 options and exactly one is always chosen
 Instead: `Badge` when the label only shows a status and cannot be pressed
 
-- Do: Keep `label` to one or two words, under 20 characters, on one line; never let a chip wrap.
+- Do: Keep `label` to one or two words, under 20 characters, on one line; never let a chip wrap. (checked: use-chip-label)
 - Don't: Do not use a chip to open another page; a chip selects, filters or removes, and does one of those only.
 - Don't: Do not show more than 8 chips for one choice; past that use a list of Checkbox rows or a Select. (checked: chip-wall)
 - Don't: Do not use a Chip for a setting such as "Notifications"; a setting is a Switch or a Checkbox. (checked: settings-switch)
@@ -102,7 +102,7 @@ Instead: `Button` when pressing it starts an action instead of changing a state
 - Do: Apply the change as soon as the switch moves, with no Save button; if you cannot, use a Checkbox. (checked: toggle-acts-now)
 - Do: Write `label` as the thing that is on, keyword first: "Workout reminders", not "Do you want reminders?".
 - Do: Check `label` by reading it with "on" and "off" after it; if either sounds wrong, rewrite it.
-- Don't: Do not word `label` as a negative ("Disable sounds"); on must mean the feature is on.
+- Don't: Do not word `label` as a negative ("Disable sounds"); on must mean the feature is on. (checked: use-switch-label)
 - Do: Place switches in a list of settings, one per row; outside a list use an IconButton with `selected`.
 - Don't: Do not mix switches with fields that wait for Save in one form; people cannot tell which changes have applied.
 
@@ -115,7 +115,7 @@ Instead: `Switch` when it is a setting that takes effect immediately
 Instead: `ChipGroup` when the options are short filters shown side by side
 
 - Do: Use checkboxes only where any number, including none, may be chosen; if choices exclude each other use RadioGroup.
-- Do: Word `label` so that checked means yes: "Email me class changes", not "Do not email me".
+- Do: Word `label` so that checked means yes: "Email me class changes", not "Do not email me". (checked: use-checkbox-label)
 - Do: Stack checkboxes one per line under a visible question or heading that says what is being chosen.
 - Don't: Do not pre-check options, above all consent ones; people miss them and submit an answer they did not give.
 - Don't: Do not make a checkbox act the moment it is ticked; it waits for Save, and a Switch is the control that acts at once. (checked: toggle-acts-now)
@@ -146,7 +146,7 @@ Instead: `Rating` when the value is a score out of five
 
 - Do: Use a slider only when an approximate value is good enough; for an exact number use a TextField or NumberStepper.
 - Don't: Do not use a slider for fewer than 6 steps or for a count of things; step those with NumberStepper. (checked: small-counts-step)
-- Do: Choose `step` so that `min` to `max` holds no more values than a thumb can land on, roughly 20 or fewer on a phone.
+- Do: Choose `step` so that `min` to `max` holds no more values than a thumb can land on, roughly 20 or fewer on a phone. (checked: use-slider-steps)
 - Do: Pass `format` with the unit ("6/10", "45 min") so the value shown above the track and read out means something.
 - Do: Put the lowest value at the start of the track and the highest at the end, and start at a sensible default, not a random value.
 - Don't: Use `labelHidden` only when the row already names the value in visible text right beside the slider.
@@ -176,7 +176,7 @@ Instead: `Button` when the wait follows a button press; return a promise from it
 
 - Don't: Do not show a spinner for a wait under 1 second; a moving indicator that flashes by only distracts.
 - Do: Use a Spinner for waits of about 2 to 10 seconds; past 10 seconds switch to a ProgressLine with an estimate.
-- Do: Set `label` to what is happening ("Saving workout"), not the default "Loading", and show the same words beside it.
+- Do: Set `label` to what is happening ("Saving workout"), not the default "Loading", and show the same words beside it. (checked: use-spinner-label)
 - Don't: Do not show more than one spinner on a screen; use one for the area that is waiting, or Skeleton for many parts.
 - Don't: Do not use a spinner for content that fills the screen as it arrives; show Skeleton in the shape of the content.
 - Do: Keep the spinner in the place where the result will appear, and remove it the moment the work ends or fails.
@@ -192,7 +192,7 @@ Instead: `OtpInput` when the answer is a short one-time code
 - Do: Give every field a short visible `label` in sentence case with no colon: "Email address". (checked: field-label)
 - Don't: Do not use `placeholder` for the label or for instructions; it vanishes on typing. Use it only for an example.
 - Do: Write `error` as what went wrong and how to fix it, in the label's words: "Enter an email address with an @".
-- Don't: Do not write "Invalid", "Required", "Please" or "Oops" in `error`, and never clear what the person typed.
+- Don't: Do not write "Invalid", "Required", "Please" or "Oops" in `error`, and never clear what the person typed. (checked: use-field-error)
 - Do: Set `keyboardType`, `autoComplete` and `secureTextEntry` to match the answer: number pad, email, password.
 - Do: Show the measure with `unit` ("kg", "min") and also name it in `label` ("Weight in kg"); accept it if typed.
 
@@ -219,7 +219,7 @@ Instead: `AvatarGroup` when several people are shown together
 Instead: `IconTile` when the picture stands for a thing or a category, not a person
 Instead: `IconButton` when the picture is a control that opens the account or profile
 
-- Do: Pass the person's full display name as `name`; it gives the initials and is what screen readers say.
+- Do: Pass the person's full display name as `name`; it gives the initials and is what screen readers say. (checked: use-avatar-name)
 - Do: Show the name as text next to the avatar wherever space allows; two initials do not identify a person.
 - Do: Use one `size` for all avatars in a list: `sm` in dense rows, `md` in lists, `lg` only on a profile header.
 - Don't: Do not make a bare Avatar the only way to open a profile; wrap the row in a control with its own label.
@@ -262,7 +262,7 @@ Instead: `Tabs` when people may open the parts in any order
 Instead: `Pagination` when people move through pages of results
 
 - Do: Use StepIndicator only for a flow of three or more steps in a fixed order; a two-step flow does not need one.
-- Don't: Do not pass a `count` above 10; more marks than that cannot be counted at a glance.
+- Don't: Do not pass a `count` above 10; more marks than that cannot be counted at a glance. (checked: use-steps-count)
 - Don't: Do not change `count` during a flow; if answers add or remove steps, leave the indicator out.
 - Do: Show the StepIndicator on every screen of the flow, in the same place, so people always know how many steps remain.
 - Do: Pair it with a button that names the next step ("Add payment"), not a bare "Next".
@@ -320,7 +320,7 @@ Instead: `ListGroup` when the title belongs to one group of rows; pass it as `ti
 Instead: `Divider` when groups need separating but no name
 
 - Do: Make `title` say what the section holds in one to three words ("Upcoming classes"), not a generic word like "More".
-- Do: Write `title` as a noun or short noun phrase with no full stop at the end.
+- Do: Write `title` as a noun or short noun phrase with no full stop at the end. (checked: use-section-title)
 - Do: Keep more space above a SectionHeader than between it and its content, so it reads as the title of what follows.
 - Don't: Do not use `action` for commands such as "Add" or "Edit"; it is announced as a link, so it must go somewhere.
 
@@ -362,7 +362,7 @@ Instead: `Segmented` when the options change how one view is shown, not which co
 Instead: `TabBar` when the options are the top-level sections of the app
 Instead: `Accordion` when there are many sections or the labels are long
 
-- Do: Keep each option `label` to one or two plain words ("All", "Mine"), in one capitalisation style, never all capitals.
+- Do: Keep each option `label` to one or two plain words ("All", "Mine"), in one capitalisation style, never all capitals. (checked: use-tab-labels)
 - Do: Use as few tabs as fit one row without scrolling; if they do not fit, use another pattern.
 - Do: Put the most used panel first and make it the starting `value`.
 - Don't: Do not hide content behind Tabs that people need to see side by side; show it on one screen instead.
@@ -379,7 +379,7 @@ Instead: `EmptyState` when the message explains why the screen has no content
 
 - Do: Show at most one Banner per screen; merge messages or keep the most important one. (checked: stacked-banners)
 - Do: Keep `title` short with no full stop, and `body` to one or two short sentences that do not repeat the title.
-- Do: Give a Banner at most one `action`, named for what it does ("Update payment"), not "OK".
+- Do: Give a Banner at most one `action`, named for what it does ("Update payment"), not "OK". (checked: use-banner-action)
 - Don't: Do not use `tone="danger"` for form validation errors; show those on the fields themselves.
 - Do: Place the Banner at the top of the content, above the screen title or first section, at the content width.
 - Do: Remove a `tone="success"` Banner when the person leaves the screen, and state the result in the `title`, not by colour.
@@ -392,7 +392,7 @@ Instead: `Banner` when the message must stay until it is handled
 Instead: `Dialog` when the person must choose before continuing
 Instead: `Tooltip` when the text explains a control, not an event
 
-- Do: Keep the message to two lines at most, and say what happened ("Booked Vinyasa 60, 18:30"), not "Success".
+- Do: Keep the message to two lines at most, and say what happened ("Booked Vinyasa 60, 18:30"), not "Success". (checked: use-snackbar-message)
 - Don't: Do not put the only copy of important information in a Snackbar; it leaves on its own, so the result must also show on the screen.
 - Do: Offer at most one action, and only one that can also be done elsewhere after the message has gone.
 - Do: Use `tone="danger"` only for failures that matter right now; it interrupts screen readers, the other tones wait their turn.
@@ -426,7 +426,7 @@ Instead: `DataTable` when people need to read exact values
 - Do: Give LineChart an `accessibilityLabel` that names the measure and its values ("Sessions per week, up from 3 to 7").
 - Don't: Do not write "rising fast" or "almost there" in a chart label; give the numbers and let people judge.
 - Don't: Do not pass a `color` to Ring as the only sign of a state; add a `label` or `sub` that says it ("Over by 2").
-- Do: Give Ring a `label` with the value ("70%"); without it the ring has no text for anyone who cannot see the arc.
+- Do: Give Ring a `label` with the value ("70%"); without it the ring has no text for anyone who cannot see the arc. (checked: use-ring-label)
 - Do: Use Sparkline only beside the figure it explains; the line fits its own highest and lowest value, so on its own it shows no scale.
 
 ## Accordion
@@ -440,7 +440,7 @@ Instead: `StepIndicator` when the sections are steps to complete in order
 - Don't: Do not put content that every user needs inside an Accordion; keep it visible on the screen.
 - Do: Write each `title` in sentence case, short, and so that it says what the panel holds ("Who can see my data").
 - Do: Keep each `body` to simple, short text; if it needs its own headings or controls, give it a screen.
-- Don't: Do not use an Accordion when there are only one or two short items; show the text openly.
+- Don't: Do not use an Accordion when there are only one or two short items; show the text openly. (checked: use-accordion-count)
 - Don't: Do not split a series of questions or a form across Accordion items; use one screen per step.
 - Do: Prefer the brand setting that keeps several items open when people may compare answers; closing one on opening another hides it.
 
@@ -456,7 +456,7 @@ Instead: `ListRow` when the value is a detail in a list, not a headline figure
 - Do: Set `label` to a short noun that names the measure ("Sessions"); it is cut off after one line.
 - Do: Keep `value` short and put the unit in `unit` ("81.4" and "kg"), so the figure stays on one line. (checked: split-figure)
 - Do: Set `better="down"` when a falling number is good news, so the change is not coloured as bad.
-- Don't: Do not rely on `tone` alone to say a number is bad; add a `caption` that says why ("over budget").
+- Don't: Do not rely on `tone` alone to say a number is bad; add a `caption` that says why ("over budget"). (checked: use-stat-tone)
 - Do: Use the same period for `delta` on every tile in a row and name it nearby ("vs last week").
 
 ## Meter
@@ -472,7 +472,7 @@ Instead: `Breakdown` when you are showing how a total splits into parts
 - Do: Set `more="better"` for a goal and leave the default for a budget or quota, so the colour means the right thing.
 - Don't: Do not hide or restyle the "left" and "over" text; it tells the status to people who cannot see the colour.
 - Do: Stack several meters in one column with the same `format`, so their bars can be compared by length.
-- Don't: Do not pass a `max` of zero or an unknown limit; show the plain number in a StatTile instead.
+- Don't: Do not pass a `max` of zero or an unknown limit; show the plain number in a StatTile instead. (checked: use-meter-max)
 
 ## Breakdown, seriesColors
 
@@ -513,7 +513,7 @@ Instead: `Field` when a date is being entered in a form
 Instead: `Bars` when the amount per day matters more than picking a day
 
 - Do: Use it to filter content by day, such as sessions or tasks; use a picker for entering a date in a form.
-- Do: Pass exactly seven consecutive days in `days`, starting on the weekday the user's locale starts with.
+- Do: Pass exactly seven consecutive days in `days`, starting on the weekday the user's locale starts with. (checked: use-week-days)
 - Do: Set `today: true` on the current date and track the picked day in `selected`, since they are different states.
 - Do: Say near the strip what the dot or count stands for ("sessions"), since a mark with no legend has no meaning.
 - Do: Pass `onSelect` only when picking a day changes the content below; leave it out for a read-only summary.
@@ -544,7 +544,7 @@ Instead: `Banner` when something went wrong and the user needs to know about the
 - Don't: Do not leave the area blank: say that nothing is there, so people do not think it is loading or broken.
 - Don't: Do not show the empty state while data is still loading; show progress and switch only when the result is empty.
 - Do: Use `body` to say how the area gets filled ("Star a class to see it here"), in one sentence.
-- Do: Pass `action` and `onAction` with the one next step ("Show all", "Log a workout") so the screen is not a dead end.
+- Do: Pass `action` and `onAction` with the one next step ("Show all", "Log a workout") so the screen is not a dead end. (checked: use-empty-action)
 - Do: Keep `title` short and phrase it positively where you can: "Start by logging a workout", not "You have no workouts".
 - Don't: Do not joke or use internal terms in `title` or `body`; use plain, direct words.
 
@@ -560,7 +560,7 @@ Instead: `Shelf` when you are listing several items with pictures
 - Do: Test with the lightest, busiest photo you expect; hero text must still reach 4.5:1, or 3:1 when large. (checked: on-media-contrast)
 - Don't: Do not pick photos with the subject or with detail where the text sits; the scrim darkens that area.
 - Don't: Do not use a photo that contains words or facts people need; the photo is hidden from screen readers.
-- Do: Set `cta` to a verb for what the tap does ("Start"), and always pass `onPress` with it.
+- Do: Set `cta` to a verb for what the tap does ("Start"), and always pass `onPress` with it. (checked: use-hero-cta)
 - Do: Use `meta` for one short fact ("45 min"); it is cut off after one line.
 
 ## Shelf
@@ -571,7 +571,7 @@ Instead: `List` when there are many items or people need to scan and compare the
 Instead: `Grid` when all the cards should be visible at once
 Instead: `Carousel` when one full-width card shows at a time with a pager
 
-- Do: Keep the shelf short enough to reach the last card in 3 to 4 swipes; show longer sets as a list.
+- Do: Keep the shelf short enough to reach the last card in 3 to 4 swipes; show longer sets as a list. (checked: use-shelf-length)
 - Do: Put the most interesting card first, since the first card sets what people expect from the rest.
 - Do: Keep all cards in one shelf of the same kind, so people can predict what is off screen.
 - Do: Let the cut-off next card show that the row scrolls; do not rely on dots, which people often miss. (checked: shelf-shows-more)
@@ -603,7 +603,7 @@ Instead: `ActionSheet` when the user must pick between more than two ways to go 
 
 - Do: Confirm only uncommon actions that cannot be undone; frequent dialogs teach people to tap through without reading.
 - Don't: Do not show a dialog just to give information; put it in the page where it applies.
-- Do: Make `title` restate the specific action ("End this workout?"), never "Are you sure?" or "Error".
+- Do: Make `title` restate the specific action ("End this workout?"), never "Are you sure?" or "Error". (checked: use-dialog-wording)
 - Do: Set `confirm` to a one or two word verb for the outcome ("Delete plan"), never "OK" or "Yes".
 - Do: Use `body` only to state what will be lost, in one short sentence, and keep `title` to two lines at most.
 - Do: Set `destructive` when confirming loses data, and keep the Cancel button so there is always a safe way out.
@@ -676,7 +676,7 @@ Instead: `TextField` when people know the exact number and typing it is quicker 
 
 - Do: Start `value` at the most common answer (1 guest, 2 diners), so most people tap once or not at all.
 - Don't: Do not use a stepper when reaching a likely value takes many taps; use a slider or a typed field. (checked: wide-range-slides)
-- Do: Set `min` and `max` to the real limits, so minus and plus grey out when a limit is reached.
+- Do: Set `min` and `max` to the real limits, so minus and plus grey out when a limit is reached. (checked: use-stepper-limits)
 - Do: Keep `step` at 1 unless the task needs another (2.5 kg plates), and name the unit in `unit`.
 - Do: Write `label` as the thing counted ("Guests", "Weight"), since each button reads it out as its name.
 - Don't: Do not set `labelHidden` unless the row beside the stepper already names what it counts. (checked: field-label)
@@ -729,7 +729,7 @@ Not for: Do not use it when people need to read every name, pick a person, or se
 Instead: `Avatar` when there is one person
 Instead: `List` when every person must be named, tapped or shown with a status
 
-- Do: Keep `max` at 5 or fewer faces; the rest are counted, not drawn.
+- Do: Keep `max` at 5 or fewer faces; the rest are counted, not drawn. (checked: use-avatars-max)
 - Do: Pass every person in `names`, not only the ones shown, so the count and the spoken list are exact.
 - Do: Use full names ("Alex Moreno"); they make the initials and are read out as the group's description.
 - Do: Put the same people in a List one tap away when the group is long; nobody can read names off initials.
@@ -758,7 +758,7 @@ Instead: `Menu` when the person opens the list of actions themselves from a "mor
 Instead: `Dialog` when you only need a yes or no before a risky action, or must report a problem
 Instead: `Sheet` when the content is a form or more than a list of actions
 
-- Do: Keep `actions` few enough that the sheet never scrolls; move the rest to the item's own screen.
+- Do: Keep `actions` few enough that the sheet never scrolls; move the rest to the item's own screen. (checked: use-action-sheet)
 - Do: Mark an action that deletes or discards with `destructive` and list it first, where it is noticed.
 - Do: Keep `title` to one line that names the thing acted on ("Leg day"), not a question or a sentence.
 - Do: Label each action with a verb that says the outcome ("Delete draft", "Save draft"), never "OK" or "Yes".
@@ -805,7 +805,7 @@ Instead: `ActionSheet` when the choices follow from an action the person just to
 
 - Do: Start each item `label` with a verb that says what it does: "Share", "Add to calendar", "Cancel booking".
 - Do: List the most used items first; people read a menu from the top and stop when they find theirs.
-- Do: Give every item an `icon` or give none; do not mix items with and without icons in one menu.
+- Do: Give every item an `icon` or give none; do not mix items with and without icons in one menu. (checked: use-menu-icons)
 - Don't: Do not add an `icon` that does not clearly show the action; a wrong icon is worse than no icon.
 - Do: Keep the menu short enough to read at a glance; split a long one or move items onto the screen.
 - Do: Write the trigger `label` as what the menu is about ("Class options"), not "More" or "Menu". (checked: a11y-name)
@@ -817,7 +817,7 @@ Not for: Do not use it for a single action, for unrelated actions, or for destru
 Instead: `Fab` when the screen has one main action
 Instead: `Menu` when the actions are secondary or apply to one item, not the whole screen
 
-- Do: Give `actions` two to six entries; with one, use a Fab, and with more, move some to a Menu.
+- Do: Give `actions` two to six entries; with one, use a Fab, and with more, move some to a Menu. (checked: use-fab-menu-count)
 - Do: Keep every action a variant of the one thing `label` names (Log: Workout, Meal, Check-in).
 - Don't: Do not stack several small floating buttons or a speed dial beside it; the FAB menu replaces them.
 - Don't: Do not pair a FAB menu with an extended (labelled) main button.
@@ -831,7 +831,7 @@ Instead: `NumberStepper` when you are asking how long, in minutes or rounds, not
 Instead: `Select` when the times on offer are a long fixed list with labels
 
 - Do: Pass `slots` when only certain times can be booked, so people choose from what exists.
-- Do: Keep `slots` in clock order and to about ten; split a longer day into morning, afternoon and evening.
+- Do: Keep `slots` in clock order and to about ten; split a longer day into morning, afternoon and evening. (checked: use-time-slots)
 - Do: Offer minutes in steps that divide an hour (5, 15, 30) when the exact minute does not matter.
 - Do: Show the picker in the page or right under its field, not on a separate screen. (checked: typed-time-inline)
 - Do: Write `label` as what the time is for ("Reminder time", "Class starts"), not "Time". (checked: field-label)
@@ -884,7 +884,7 @@ Instead: `Shelf` when the cards are a browsable row that scrolls freely instead 
 Instead: `PhotoHero` when there is one image or message that matters most
 Instead: `List` when people need to compare or scan all the items
 
-- Do: Pass at most 5 `items`; people rarely go past the first few and longer sets are hard to revisit.
+- Do: Pass at most 5 `items`; people rarely go past the first few and longer sets are hard to revisit. (checked: use-carousel-count)
 - Don't: Do not make the carousel advance by itself; this component only moves when swiped, so do not add a timer around it.
 - Do: Repeat anything important from a later page elsewhere on the screen, so it is not lost to people who never swipe.
 - Do: Keep each page to one image and a short line of text; do not pack dense content into a page.
@@ -918,7 +918,7 @@ Instead: `Menu` when there are only a few actions and they belong to one thing o
 - Do: Show a visible way to open the palette, such as a search button, since a keyboard shortcut is hidden and absent on touch.
 - Do: Write each command `label` as a clear name people would type: the page name ("Members") or verb and object ("New class").
 - Do: Set `group` on related commands so they sit under one title ("Pages", "Actions"), and reuse the same few group names.
-- Don't: Do not put emoji in command labels; use the `icon` prop for a visual cue.
+- Don't: Do not put emoji in command labels; use the `icon` prop for a visual cue. (checked: use-command-emoji)
 - Don't: Do not bind the open shortcut to a key the platform already uses, such as copy, paste or find.
 
 ## NavRail
@@ -929,7 +929,7 @@ Instead: `TabBar` when the window is phone width
 Instead: `SideNav` when there are more than 7 destinations or they need groups
 Instead: `AppNav` when you want the library to pick tab bar, rail or side menu for the platform and width
 
-- Do: Pass 3 to 7 `items`; with fewer than 3 use tabs, with more than 7 use a side menu.
+- Do: Pass 3 to 7 `items`; with fewer than 3 use tabs, with more than 7 use a side menu. (checked: use-rail-count)
 - Do: Use the rail only on medium and wider windows; on a compact phone window use the tab bar.
 - Do: Give every item both an `icon` and a short `label` of one or two words; do not rely on the icon alone.
 - Do: Keep the rail in the same place with the same items on every top-level screen.
@@ -945,7 +945,7 @@ Instead: `Banner` when the message is important and must stay visible
 Instead: `Sheet` when the explanation is long or contains links or actions
 
 - Don't: Do not put instructions, field requirements or errors in `label`; a tooltip disappears, so task-critical text stays on screen.
-- Do: Keep `label` to a few words on one line; it is cut after one line.
+- Do: Keep `label` to a few words on one line; it is cut after one line. (checked: use-tooltip-length)
 - Don't: Do not repeat the visible text of the control in `label`; if there is nothing useful to add, leave the tooltip out.
 - Do: Wrap a focusable control (IconButton, Button), not plain text, so keyboard users get the hint on focus as well as hover.
 - Do: Use tooltips the same way across the app, for example on every icon-only button in a toolbar, not on a few.
@@ -973,7 +973,7 @@ Instead: `StepIndicator` when the trail would show steps in a linear flow
 Instead: `SideNav` when people need to move between sections, not up the hierarchy
 
 - Do: List the page's place in the site structure, from the top level down; never the pages the person happened to visit.
-- Do: Put the current page last and give it no `onPress`; every earlier item gets an `onPress` that opens a real page.
+- Do: Put the current page last and give it no `onPress`; every earlier item gets an `onPress` that opens a real page. (checked: use-breadcrumb-trail)
 - Don't: Do not include category names that have no page of their own.
 - Do: Start the trail at the top level (Home or the section root) and use each page's own title as its `label`.
 - Do: On a phone pass only the last one or two levels, so the trail stays on one line.
@@ -987,7 +987,7 @@ Instead: `StepIndicator` when the pages are steps of one task
 Instead: `Button` when a linear journey needs Continue and Back
 Instead: `Carousel` when people swipe through a few cards
 
-- Don't: Do not render Pagination when `count` is 1.
+- Don't: Do not render Pagination when `count` is 1. (checked: use-pagination)
 - Don't: Do not use it to move through a form or other linear journey; use a Continue button and a back link.
 - Do: Split into pages only when it makes the list faster or easier to use, and most people need only the first page or two.
 - Do: Say the page in the screen title too ("Members, page 2 of 9"), so people know the content changed.
@@ -1001,7 +1001,7 @@ Instead: `Segmented` when the buttons select one option and it stays selected
 Instead: `Menu` when there are more than three actions
 Instead: `Button` when one action is the main one and needs `kind="primary"`
 
-- Do: Pass 2 or 3 `buttons`; move further actions into a Menu.
+- Do: Pass 2 or 3 `buttons`; move further actions into a Menu. (checked: use-button-group)
 - Do: Write each button `label` as a verb or verb and noun ("Pause", "Skip set"), in sentence case.
 - Do: Keep labels short and of similar length so the buttons look like one set.
 - Don't: Do not put the screen's main action in the group; every button here is secondary, so the main one stands outside as a primary Button.
@@ -1015,7 +1015,7 @@ Instead: `Select` when there are roughly 6 to 15 options and no need to type
 Instead: `SearchField` when any text is allowed and nothing is picked from a set list
 
 - Don't: Do not use a combobox for 5 or fewer options; show them all as radios or checkboxes. (checked: few-options-visible)
-- Do: Use it when the list is long (more than about 15) and people know the name of what they want.
+- Do: Use it when the list is long (more than about 15) and people know the name of what they want. (checked: use-combobox-few)
 - Do: Use it only when the value must come from `options`; for free text use a text field.
 - Do: Give it a visible `label` naming what is chosen ("Exercise"), not an instruction ("Type here").
 - Do: Set `multiple` only when several values really apply; for a single choice leave it off so picking closes the list.
@@ -1043,7 +1043,7 @@ Instead: `TabBar` when the controls switch between top-level sections
 Instead: `ScreenTitle` when the screen needs a heading in the content and no bar actions
 Instead: `Menu` when extra actions do not fit; put them behind one More button in `trailing`
 
-- Do: Keep `title` under 15 characters: a word or short phrase naming this screen.
+- Do: Keep `title` under 15 characters: a word or short phrase naming this screen. (checked: use-top-title)
 - Don't: Do not use the app name as `title`; it says nothing about where the person is. Show the Brandmark in `leading` on the home screen.
 - Do: Put back or the brandmark in `leading` and all actions in `trailing`. (checked: bar-actions-trailing)
 - Do: Keep `trailing` to the few actions people use most on this screen and move the rest into a More menu. (checked: crowded-bar)

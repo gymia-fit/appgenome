@@ -1,4 +1,5 @@
 import { memo, type ReactNode } from 'react';
+import { useUsageReport } from '../../runtime/design-registry';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme, type Theme } from '../../runtime/theme';
@@ -51,6 +52,7 @@ export const StatTile = memo(({
   /** One more fact under the number ("of 2,000 budget", "3 accounts"). */
   caption?: string;
 }) => {
+  useUsageReport('stat-tile', { label, tone: tone ?? '', caption: caption ?? '' });
   const theme = useTheme();
   const g = theme.genes['stat-tile'] ?? {};
   const [width, onLayout] = useMeasuredWidth();
@@ -134,6 +136,7 @@ export const Shelf = <T,>({
   /** Renders one card at the width and height the genome chose. */
   render: (item: T, size: { width: number; height: number }) => ReactNode;
 }) => {
+  useUsageReport('shelf', { count: items.length, title: title ?? '' });
   const theme = useTheme();
   const g = theme.genes.shelf ?? {};
   const [width, onLayout] = useMeasuredWidth();
@@ -177,6 +180,7 @@ export const Shelf = <T,>({
  * - caption: a "2/4" count beside the marks.
  */
 export const StepIndicator = ({ step, count }: { step: number; count: number }) => {
+  useUsageReport('step-indicator', { count });
   const theme = useTheme();
   const g = theme.genes['step-indicator'] ?? {};
   const style = g.style ?? 'dots';
@@ -274,6 +278,7 @@ export const WeekStrip = ({
   selected?: string;
   onSelect?: (key: string) => void;
 }) => {
+  useUsageReport('week-strip', { count: days.length });
   const theme = useTheme();
   const g = theme.genes['week-strip'] ?? {};
   const fill = g.today !== 'ring';

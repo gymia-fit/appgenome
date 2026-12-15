@@ -28,10 +28,24 @@ const Active = createContext(false);
  */
 export const DesignCheckHost = ({ option = true, resolved, children }: { option?: DesignCheckOption; resolved: ResolvedRules; children: ReactNode }) => {
   const nested = useContext(Active);
+  // Development builds only: a production bundle carries no check at all (__DEV__ folds it away).
   const on = __DEV__ && option !== false && !nested;
   const [tree, setTree] = useState<readonly TreeFinding[]>([]);
   const registry = useMemo(
-    () => (on ? createDesignRegistry({ resolved, web: Platform.OS === 'web', onFindings: Platform.OS === 'web' ? (f) => setTree((was) => (JSON.stringify(was) === JSON.stringify(f) ? was : f)) : undefined }) : null),
+    () =>
+      on
+        ? createDesignRegistry({
+            resolved,
+            web: Platform.OS === 'web',
+            onFindings:
+              Platform.OS === 'web'
+                ? (f) => {
+                    (window as { __APPGENOME_TREE__?: readonly TreeFinding[] }).__APPGENOME_TREE__ = f;
+                    setTree((was) => (JSON.stringify(was) === JSON.stringify(f) ? was : f));
+                  }
+                : undefined,
+          })
+        : null,
     [on, resolved],
   );
   // The screen scripts (npm run design-check) read the app's own rules from the page.

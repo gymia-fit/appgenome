@@ -307,11 +307,11 @@ fail \`off-palette\`.
 ## Check your work (required: you are not done until it passes)
 
 1. \`npx tsc --noEmit\` passes.
-2. \`npx expo export --platform web --output-dir dist\` succeeds.
+2. \`npx expo export --platform web --dev --output-dir dist\` succeeds.
 3. \`npx tsx skills/appgenome/scripts/check-app.ts\` opens the build in Chrome at
    phone and desktop size, visits every tab, scrolls each screen, opens its
-   sheets and dialogs and runs the library's design rules on everything drawn. Every finding says what is wrong,
-   where, and how to fix it. It finds Chrome or Edge itself (else set CHROME).
+   sheets and dialogs and runs the library's design rules on everything drawn. Each finding says what is wrong,
+   where, and how to fix it. It finds Chrome or Edge (else set CHROME).
 4. **Fix every error yourself in the app's code**, rebuild (step 2) and run the
    check again. Repeat until it reports 0 errors and 0 crashes. Do not silence
    a rule, lower its level or edit src/appgenome to make it pass; change the

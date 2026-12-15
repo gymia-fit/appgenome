@@ -152,7 +152,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Start `label` with a verb and name the outcome in a few words: \"Save changes\", \"Delete plant\", not \"OK\" or \"Submit\".",
-        "source": "https://developer.apple.com/design/human-interface-guidelines/buttons"
+        "source": "https://developer.apple.com/design/human-interface-guidelines/buttons",
+        "checkedBy": "use-button-label"
       },
       {
         "kind": "dont",
@@ -247,7 +248,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Keep `label` to one or two words, under 20 characters, on one line; never let a chip wrap.",
-        "source": "https://carbondesignsystem.com/components/tag/usage/"
+        "source": "https://carbondesignsystem.com/components/tag/usage/",
+        "checkedBy": "use-chip-label"
       },
       {
         "kind": "dont",
@@ -368,7 +370,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "dont",
         "text": "Do not word `label` as a negative (\"Disable sounds\"); on must mean the feature is on.",
-        "source": "https://www.nngroup.com/articles/checkboxes-vs-radio-buttons/"
+        "source": "https://www.nngroup.com/articles/checkboxes-vs-radio-buttons/",
+        "checkedBy": "use-switch-label"
       },
       {
         "kind": "do",
@@ -408,7 +411,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Word `label` so that checked means yes: \"Email me class changes\", not \"Do not email me\".",
-        "source": "https://www.nngroup.com/articles/checkboxes-vs-radio-buttons/"
+        "source": "https://www.nngroup.com/articles/checkboxes-vs-radio-buttons/",
+        "checkedBy": "use-checkbox-label"
       },
       {
         "kind": "do",
@@ -517,7 +521,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Choose `step` so that `min` to `max` holds no more values than a thumb can land on, roughly 20 or fewer on a phone.",
-        "source": "https://www.nngroup.com/articles/gui-slider-controls/"
+        "source": "https://www.nngroup.com/articles/gui-slider-controls/",
+        "checkedBy": "use-slider-steps"
       },
       {
         "kind": "do",
@@ -617,7 +622,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Set `label` to what is happening (\"Saving workout\"), not the default \"Loading\", and show the same words beside it.",
-        "source": "https://developer.apple.com/design/human-interface-guidelines/progress-indicators"
+        "source": "https://developer.apple.com/design/human-interface-guidelines/progress-indicators",
+        "checkedBy": "use-spinner-label"
       },
       {
         "kind": "dont",
@@ -673,7 +679,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "dont",
         "text": "Do not write \"Invalid\", \"Required\", \"Please\" or \"Oops\" in `error`, and never clear what the person typed.",
-        "source": "https://design-system.service.gov.uk/components/error-message/"
+        "source": "https://design-system.service.gov.uk/components/error-message/",
+        "checkedBy": "use-field-error"
       },
       {
         "kind": "do",
@@ -759,7 +766,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Pass the person's full display name as `name`; it gives the initials and is what screen readers say.",
-        "source": "https://developer.apple.com/design/human-interface-guidelines/icons"
+        "source": "https://developer.apple.com/design/human-interface-guidelines/icons",
+        "checkedBy": "use-avatar-name"
       },
       {
         "kind": "do",
@@ -901,7 +909,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "dont",
         "text": "Do not pass a `count` above 10; more marks than that cannot be counted at a glance.",
-        "source": "https://developer.apple.com/design/human-interface-guidelines/page-controls"
+        "source": "https://developer.apple.com/design/human-interface-guidelines/page-controls",
+        "checkedBy": "use-steps-count"
       },
       {
         "kind": "dont",
@@ -1094,7 +1103,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Write `title` as a noun or short noun phrase with no full stop at the end.",
-        "source": "https://developer.apple.com/design/human-interface-guidelines/lists-and-tables"
+        "source": "https://developer.apple.com/design/human-interface-guidelines/lists-and-tables",
+        "checkedBy": "use-section-title"
       },
       {
         "kind": "do",
@@ -1232,7 +1242,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Keep each option `label` to one or two plain words (\"All\", \"Mine\"), in one capitalisation style, never all capitals.",
-        "source": "https://www.nngroup.com/articles/tabs-used-right/"
+        "source": "https://www.nngroup.com/articles/tabs-used-right/",
+        "checkedBy": "use-tab-labels"
       },
       {
         "kind": "do",
@@ -1293,7 +1304,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Give a Banner at most one `action`, named for what it does (\"Update payment\"), not \"OK\".",
-        "source": "https://carbondesignsystem.com/components/notification/usage/"
+        "source": "https://carbondesignsystem.com/components/notification/usage/",
+        "checkedBy": "use-banner-action"
       },
       {
         "kind": "dont",
@@ -1333,7 +1345,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Keep the message to two lines at most, and say what happened (\"Booked Vinyasa 60, 18:30\"), not \"Success\".",
-        "source": "https://carbondesignsystem.com/components/notification/usage/"
+        "source": "https://carbondesignsystem.com/components/notification/usage/",
+        "checkedBy": "use-snackbar-message"
       },
       {
         "kind": "dont",
@@ -1453,7 +1466,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Give Ring a `label` with the value (\"70%\"); without it the ring has no text for anyone who cannot see the arc.",
-        "source": "https://developer.apple.com/design/human-interface-guidelines/charts"
+        "source": "https://developer.apple.com/design/human-interface-guidelines/charts",
+        "checkedBy": "use-ring-label"
       },
       {
         "kind": "do",
@@ -1498,7 +1512,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "dont",
         "text": "Do not use an Accordion when there are only one or two short items; show the text openly.",
-        "source": "https://www.nngroup.com/articles/accordions-on-desktop/"
+        "source": "https://www.nngroup.com/articles/accordions-on-desktop/",
+        "checkedBy": "use-accordion-count"
       },
       {
         "kind": "dont",
@@ -1554,7 +1569,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "dont",
         "text": "Do not rely on `tone` alone to say a number is bad; add a `caption` that says why (\"over budget\").",
-        "source": "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html"
+        "source": "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html",
+        "checkedBy": "use-stat-tone"
       },
       {
         "kind": "do",
@@ -1609,7 +1625,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "dont",
         "text": "Do not pass a `max` of zero or an unknown limit; show the plain number in a StatTile instead.",
-        "source": "https://developer.apple.com/design/human-interface-guidelines/gauges"
+        "source": "https://developer.apple.com/design/human-interface-guidelines/gauges",
+        "checkedBy": "use-meter-max"
       }
     ]
   },
@@ -1739,7 +1756,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Pass exactly seven consecutive days in `days`, starting on the weekday the user's locale starts with.",
-        "source": "https://www.sap.com/design-system/fiori-design-android/v25-8/components/calendar/usage"
+        "source": "https://www.sap.com/design-system/fiori-design-android/v25-8/components/calendar/usage",
+        "checkedBy": "use-week-days"
       },
       {
         "kind": "do",
@@ -1846,7 +1864,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Pass `action` and `onAction` with the one next step (\"Show all\", \"Log a workout\") so the screen is not a dead end.",
-        "source": "https://carbondesignsystem.com/patterns/empty-states-pattern/"
+        "source": "https://carbondesignsystem.com/patterns/empty-states-pattern/",
+        "checkedBy": "use-empty-action"
       },
       {
         "kind": "do",
@@ -1902,7 +1921,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Set `cta` to a verb for what the tap does (\"Start\"), and always pass `onPress` with it.",
-        "source": "https://www.nngroup.com/articles/better-link-labels/"
+        "source": "https://www.nngroup.com/articles/better-link-labels/",
+        "checkedBy": "use-hero-cta"
       },
       {
         "kind": "do",
@@ -1932,7 +1952,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Keep the shelf short enough to reach the last card in 3 to 4 swipes; show longer sets as a list.",
-        "source": "https://www.nngroup.com/articles/mobile-carousels/"
+        "source": "https://www.nngroup.com/articles/mobile-carousels/",
+        "checkedBy": "use-shelf-length"
       },
       {
         "kind": "do",
@@ -2043,7 +2064,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Make `title` restate the specific action (\"End this workout?\"), never \"Are you sure?\" or \"Error\".",
-        "source": "https://www.nngroup.com/articles/confirmation-dialog/"
+        "source": "https://www.nngroup.com/articles/confirmation-dialog/",
+        "checkedBy": "use-dialog-wording"
       },
       {
         "kind": "do",
@@ -2286,7 +2308,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Set `min` and `max` to the real limits, so minus and plus grey out when a limit is reached.",
-        "source": "https://www.nngroup.com/articles/input-steppers/"
+        "source": "https://www.nngroup.com/articles/input-steppers/",
+        "checkedBy": "use-stepper-limits"
       },
       {
         "kind": "do",
@@ -2459,7 +2482,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Keep `max` at 5 or fewer faces; the rest are counted, not drawn.",
-        "source": "https://fluent2.microsoft.design/components/web/react/core/avatargroup/usage"
+        "source": "https://fluent2.microsoft.design/components/web/react/core/avatargroup/usage",
+        "checkedBy": "use-avatars-max"
       },
       {
         "kind": "do",
@@ -2554,7 +2578,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Keep `actions` few enough that the sheet never scrolls; move the rest to the item's own screen.",
-        "source": "https://developer.apple.com/design/human-interface-guidelines/action-sheets"
+        "source": "https://developer.apple.com/design/human-interface-guidelines/action-sheets",
+        "checkedBy": "use-action-sheet"
       },
       {
         "kind": "do",
@@ -2716,7 +2741,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Give every item an `icon` or give none; do not mix items with and without icons in one menu.",
-        "source": "https://developer.apple.com/design/human-interface-guidelines/menus"
+        "source": "https://developer.apple.com/design/human-interface-guidelines/menus",
+        "checkedBy": "use-menu-icons"
       },
       {
         "kind": "dont",
@@ -2753,7 +2779,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Give `actions` two to six entries; with one, use a Fab, and with more, move some to a Menu.",
-        "source": "https://developer.android.com/develop/ui/compose/components/fab-menu"
+        "source": "https://developer.android.com/develop/ui/compose/components/fab-menu",
+        "checkedBy": "use-fab-menu-count"
       },
       {
         "kind": "do",
@@ -2799,7 +2826,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Keep `slots` in clock order and to about ten; split a longer day into morning, afternoon and evening.",
-        "source": "https://www.nngroup.com/articles/date-input/"
+        "source": "https://www.nngroup.com/articles/date-input/",
+        "checkedBy": "use-time-slots"
       },
       {
         "kind": "do",
@@ -2970,7 +2998,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Pass at most 5 `items`; people rarely go past the first few and longer sets are hard to revisit.",
-        "source": "https://www.nngroup.com/articles/designing-effective-carousels/"
+        "source": "https://www.nngroup.com/articles/designing-effective-carousels/",
+        "checkedBy": "use-carousel-count"
       },
       {
         "kind": "dont",
@@ -3090,7 +3119,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "dont",
         "text": "Do not put emoji in command labels; use the `icon` prop for a visual cue.",
-        "source": "https://code.visualstudio.com/api/ux-guidelines/command-palette"
+        "source": "https://code.visualstudio.com/api/ux-guidelines/command-palette",
+        "checkedBy": "use-command-emoji"
       },
       {
         "kind": "dont",
@@ -3120,7 +3150,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Pass 3 to 7 `items`; with fewer than 3 use tabs, with more than 7 use a side menu.",
-        "source": "https://m3.material.io/components/navigation-rail/guidelines"
+        "source": "https://m3.material.io/components/navigation-rail/guidelines",
+        "checkedBy": "use-rail-count"
       },
       {
         "kind": "do",
@@ -3175,7 +3206,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Keep `label` to a few words on one line; it is cut after one line.",
-        "source": "https://www.nngroup.com/articles/tooltip-guidelines/"
+        "source": "https://www.nngroup.com/articles/tooltip-guidelines/",
+        "checkedBy": "use-tooltip-length"
       },
       {
         "kind": "dont",
@@ -3265,7 +3297,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Put the current page last and give it no `onPress`; every earlier item gets an `onPress` that opens a real page.",
-        "source": "https://www.nngroup.com/articles/breadcrumbs/"
+        "source": "https://www.nngroup.com/articles/breadcrumbs/",
+        "checkedBy": "use-breadcrumb-trail"
       },
       {
         "kind": "dont",
@@ -3310,7 +3343,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "dont",
         "text": "Do not render Pagination when `count` is 1.",
-        "source": "https://design-system.service.gov.uk/components/pagination/"
+        "source": "https://design-system.service.gov.uk/components/pagination/",
+        "checkedBy": "use-pagination"
       },
       {
         "kind": "dont",
@@ -3355,7 +3389,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Pass 2 or 3 `buttons`; move further actions into a Menu.",
-        "source": "https://carbondesignsystem.com/components/button/usage/"
+        "source": "https://carbondesignsystem.com/components/button/usage/",
+        "checkedBy": "use-button-group"
       },
       {
         "kind": "do",
@@ -3401,7 +3436,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Use it when the list is long (more than about 15) and people know the name of what they want.",
-        "source": "https://www.nngroup.com/articles/listbox-dropdown/"
+        "source": "https://www.nngroup.com/articles/listbox-dropdown/",
+        "checkedBy": "use-combobox-few"
       },
       {
         "kind": "do",
@@ -3492,7 +3528,8 @@ export const COMPONENT_GUIDANCE: Readonly<Record<string, ComponentGuidance>> = {
       {
         "kind": "do",
         "text": "Keep `title` under 15 characters: a word or short phrase naming this screen.",
-        "source": "https://developer.apple.com/design/human-interface-guidelines/toolbars"
+        "source": "https://developer.apple.com/design/human-interface-guidelines/toolbars",
+        "checkedBy": "use-top-title"
       },
       {
         "kind": "dont",
