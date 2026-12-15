@@ -1,6 +1,257 @@
 {
-  "about": "Reference fitness apps and which option of each component gene their screens use. Add one entry per app and platform you looked at (a model reading screenshots writes by: ai, reviewed: false; a person approves it). Rebuild trends.json with: npm run tune -- trends src/domain/fitness/trends.source.json --out src/domain/fitness/trends.json",
+  "about": "Reference fitness apps and which option of each component gene their screens use. Add one entry per app and platform you looked at (a model reading screenshots writes by: ai, reviewed: false; a person approves it). Rebuild trends.json with: npm run tune -- trends src/domain/fitness/trends.source.json --out src/domain/fitness/trends.json The first references (2026-12-15) were read by an AI from App Store screenshots: they count only once a person approves them (npm run tune -- trends ... --unreviewed previews them).",
   "domain": "fitness",
   "strength": 0.5,
-  "references": []
+  "references": [
+    {
+      "app": "Hevy",
+      "platform": "ios",
+      "source": "App Store listing screenshots (US), https://apps.apple.com/us/app/id1458862350",
+      "seen": "2026-12-15",
+      "genes": {
+        "tab-bar": {
+          "indicator": "tint",
+          "icon": "outline",
+          "place": "docked"
+        },
+        "button": {
+          "shape": "rounded"
+        },
+        "chip": {
+          "shape": "pill",
+          "fill": "tonal"
+        },
+        "tabs": {
+          "indicator": "underline",
+          "track": "line"
+        },
+        "chart": {
+          "line": "straight",
+          "fill": "none",
+          "grid": "lines",
+          "dots": "all"
+        },
+        "top-bar": {
+          "title": "center",
+          "back": "icon"
+        },
+        "avatar": {
+          "shape": "circle"
+        },
+        "surface": {
+          "fill": "outlined"
+        },
+        "stat-tile": {
+          "layout": "stacked"
+        }
+      },
+      "by": "ai",
+      "reviewed": false,
+      "note": "Read by an AI from marketing screenshots; check against the real app before approving."
+    },
+    {
+      "app": "Strong",
+      "platform": "ios",
+      "source": "App Store listing screenshots (US), https://apps.apple.com/us/app/id464254577",
+      "seen": "2026-12-15",
+      "genes": {
+        "button": {
+          "shape": "rounded"
+        },
+        "segmented": {
+          "style": "outlined"
+        },
+        "sheet": {
+          "handle": "bar"
+        },
+        "top-bar": {
+          "title": "large"
+        },
+        "banner": {
+          "style": "tonal"
+        },
+        "badge": {
+          "fill": "soft"
+        },
+        "chart": {
+          "line": "straight",
+          "fill": "none",
+          "grid": "none",
+          "dots": "all"
+        },
+        "avatar": {
+          "shape": "circle"
+        },
+        "surface": {
+          "fill": "outlined"
+        },
+        "dialog": {
+          "actions": "inline"
+        }
+      },
+      "by": "ai",
+      "reviewed": false,
+      "note": "Read by an AI from marketing screenshots; check against the real app before approving."
+    },
+    {
+      "app": "Strava",
+      "platform": "ios",
+      "source": "App Store listing screenshots (US), https://apps.apple.com/us/app/id426826309",
+      "seen": "2026-12-15",
+      "genes": {
+        "tab-bar": {
+          "indicator": "tint",
+          "labels": "always",
+          "icon": "fill-active",
+          "place": "docked"
+        },
+        "button": {
+          "shape": "pill"
+        },
+        "chip": {
+          "shape": "pill"
+        },
+        "search": {
+          "shape": "pill"
+        },
+        "top-bar": {
+          "title": "center",
+          "back": "label"
+        },
+        "icon-tile": {
+          "shape": "circle"
+        }
+      },
+      "by": "ai",
+      "reviewed": false,
+      "note": "Read by an AI from marketing screenshots; check against the real app before approving."
+    },
+    {
+      "app": "Fitbod",
+      "platform": "ios",
+      "source": "App Store listing screenshots (US), https://apps.apple.com/us/app/id1041517543",
+      "seen": "2026-12-15",
+      "genes": {
+        "tab-bar": {
+          "indicator": "pill",
+          "labels": "always",
+          "place": "floating"
+        },
+        "segmented": {
+          "style": "sliding"
+        },
+        "chip": {
+          "shape": "rounded",
+          "fill": "outline"
+        },
+        "stat-tile": {
+          "layout": "stacked"
+        }
+      },
+      "by": "ai",
+      "reviewed": false,
+      "note": "Read by an AI from marketing screenshots; check against the real app before approving."
+    },
+    {
+      "app": "MyFitnessPal",
+      "platform": "ios",
+      "source": "App Store listing screenshots (US), https://apps.apple.com/us/app/id341232718",
+      "seen": "2026-12-15",
+      "genes": {
+        "tab-bar": {
+          "indicator": "pill",
+          "labels": "always",
+          "place": "floating"
+        },
+        "button": {
+          "shape": "pill"
+        },
+        "fab": {
+          "shape": "circle"
+        },
+        "top-bar": {
+          "title": "center",
+          "back": "icon"
+        },
+        "progress": {
+          "track": "thin",
+          "ends": "round"
+        },
+        "text-field": {
+          "style": "outlined"
+        },
+        "surface": {
+          "fill": "raised"
+        }
+      },
+      "by": "ai",
+      "reviewed": false,
+      "note": "Read by an AI from marketing screenshots; check against the real app before approving."
+    },
+    {
+      "app": "Peloton",
+      "platform": "ios",
+      "source": "App Store listing screenshots (US), https://apps.apple.com/us/app/id792750948",
+      "seen": "2026-12-15",
+      "genes": {
+        "tab-bar": {
+          "indicator": "tint",
+          "icon": "fill-active",
+          "place": "docked"
+        },
+        "button": {
+          "shape": "pill"
+        },
+        "chip": {
+          "shape": "rounded",
+          "fill": "tonal"
+        },
+        "tabs": {
+          "indicator": "underline",
+          "track": "none"
+        },
+        "search": {
+          "shape": "field"
+        },
+        "stat-tile": {
+          "layout": "stacked"
+        },
+        "surface": {
+          "fill": "tonal"
+        }
+      },
+      "by": "ai",
+      "reviewed": false,
+      "note": "Read by an AI from marketing screenshots; check against the real app before approving."
+    },
+    {
+      "app": "LADDER",
+      "platform": "ios",
+      "source": "App Store listing screenshots (US), https://apps.apple.com/us/app/id1502936453",
+      "seen": "2026-12-15",
+      "genes": {
+        "tab-bar": {
+          "indicator": "pill",
+          "labels": "always",
+          "place": "floating"
+        },
+        "chip": {
+          "shape": "pill",
+          "fill": "outline"
+        },
+        "fab": {
+          "shape": "circle"
+        },
+        "week-strip": {
+          "today": "fill"
+        },
+        "avatar": {
+          "shape": "circle"
+        }
+      },
+      "by": "ai",
+      "reviewed": false,
+      "note": "Read by an AI from marketing screenshots; check against the real app before approving."
+    }
+  ]
 }
