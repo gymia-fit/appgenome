@@ -86,6 +86,8 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
   const vh = window.innerHeight;
   const outside = (el: Element): boolean => {
     if (el.closest('[data-design-check]')) return true;
+    // A screen inside a promo's phone mock-up is a picture of the app: the app's own check covers it.
+    if (el.closest('[data-ag-device]')) return true;
     for (const sel of resolved?.ignoreSelectors ?? []) if (el.closest(sel)) return true;
     return false;
   };

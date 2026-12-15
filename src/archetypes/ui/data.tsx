@@ -1,5 +1,5 @@
-import { memo, useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { memo, useRef, useState, type ReactNode } from 'react';
+import { View } from 'react-native';
 import { seriesColors } from '../../engine/color';
 import { useStrings } from '../../runtime/strings';
 import { useTheme } from '../../runtime/theme';
@@ -121,7 +121,8 @@ Breakdown.displayName = 'Breakdown';
 /**
  * One line of filter chips, never more: the first `max` options (the chosen one
  * always among them), and a "More (n)" chip that opens the rest in a sheet. Thirteen
- * categories do not take half a phone screen; the line scrolls if even these do not fit.
+ * categories do not take half a phone screen. Only chips that fit whole are shown:
+ * one cut at the edge ("Be" for "Bedroom") reads as a broken word, so it goes behind More too.
  */
 export const FilterBar = <T extends string>({
   options,
@@ -144,15 +145,40 @@ export const FilterBar = <T extends string>({
   const first = options.slice(0, max);
   const chosen = options.find((o) => o.value === value);
   // The chosen option is always on show: it takes the last place when it lives behind More.
-  const shown = chosen && !first.includes(chosen) ? [...first.slice(0, -1), chosen] : first;
+  const wanted = chosen && !first.includes(chosen) ? [...first.slice(0, -1), chosen] : first;
+  // Widths as laid out (kept once measured), and the room the line has beside More.
+  const widths = useRef(new Map<string, number>());
+  const [room, setRoom] = useState(0);
+  const [, remeasured] = useState(0);
+  const gap = theme.ui.space.inline;
+  const fits = (list: typeof wanted) => list.reduce((sum, o, i) => sum + (widths.current.get(o.value) ?? 0) + (i ? gap : 0), 0) <= room;
+  const measured = room > 0 && wanted.every((o) => widths.current.has(o.value));
+  // Drop from the end (never the chosen one) until what is left fits whole.
+  let shown = wanted;
+  while (measured && shown.length > 1 && !fits(shown)) {
+    const drop = [...shown].reverse().find((o) => o.value !== value) ?? shown[shown.length - 1]!;
+    shown = shown.filter((o) => o !== drop);
+  }
   const rest = options.length - shown.length;
   return (
     <>
-      {/* More sits outside the scroller, so it is never cut off at the edge. */}
-      <View accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inline }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: theme.ui.space.inline }}>
-          {shown.map((o) => <Chip key={o.value} label={o.label} active={o.value === value} onPress={() => onChange(o.value)} />)}
-        </ScrollView>
+      {/* More sits outside the line, so it is never cut off at the edge. */}
+      <View accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'center', gap }}>
+        <View onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ flex: 1, minWidth: 0, flexDirection: 'row', gap, overflow: 'hidden' }}>
+          {(measured ? shown : wanted).map((o) => (
+            <View
+              key={o.value}
+              onLayout={(e) => {
+                if (widths.current.get(o.value) === e.nativeEvent.layout.width) return;
+                widths.current.set(o.value, e.nativeEvent.layout.width);
+                remeasured((n) => n + 1);
+              }}
+              style={measured ? null : { flexShrink: 0 }}
+            >
+              <Chip label={o.label} active={o.value === value} onPress={() => onChange(o.value)} />
+            </View>
+          ))}
+        </View>
         {rest > 0 ? <Chip label={t.more(rest)} onPress={() => setOpen(true)} /> : null}
       </View>
       <Sheet visible={open} title={label} onClose={() => setOpen(false)}>

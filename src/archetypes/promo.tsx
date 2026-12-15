@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Platform, View } from 'react-native';
 import { PROMO_BASE_WIDTH, PROMO_DEVICE, PROMO_FORMATS, PROMO_STATUS_BAR, promoLogicalHeight, promoSafe, type PromoFormat } from '../engine/promo';
 import { useTheme } from '../runtime/theme';
 import { InkContext } from './ui/ink';
@@ -95,8 +95,14 @@ export const PromoDevice = ({ children, share = PROMO_DEVICE.share }: { children
   const k = screen / PROMO_DEVICE.screenWidth;
   const corner = outer * PROMO_DEVICE.corner;
   const island = screen * PROMO_DEVICE.island;
+  // A picture, not a live screen: nothing in it can be pressed or reached with Tab (web: inert), and screen
+  // readers skip it (the frame's label says what it shows).
+  const ref = useRef<View>(null);
+  useEffect(() => {
+    if (Platform.OS === 'web') (ref.current as unknown as HTMLElement | null)?.setAttribute('inert', '');
+  }, []);
   return (
-    <View {...data({ agDevice: theme.platform })} style={{ width: outer, padding: bezel, borderRadius: corner, backgroundColor: theme.colors.onSurface, ...theme.lift(3) }}>
+    <View ref={ref} {...data({ agDevice: theme.platform })} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: outer, padding: bezel, borderRadius: corner, backgroundColor: theme.colors.onSurface, ...theme.lift(3) }}>
       <View style={{ width: screen, height: PROMO_DEVICE.screenHeight * k, borderRadius: corner - bezel, overflow: 'hidden', backgroundColor: theme.colors.bg }}>
         <InkContext.Provider value={null}>
           {/* The app starts under the status bar, as on the phone, so the camera never covers it. */}

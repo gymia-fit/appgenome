@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { View } from 'react-native';
-import { AppgenomeProvider, PromoDevice, PromoFrame, PromoTitle, type PromoFormat } from '../../src/ui';
+import { useWindowDimensions, View } from 'react-native';
+import { AppgenomeProvider, PROMO_FORMATS, PromoDevice, PromoFrame, PromoTitle, type PromoFormat } from '../../src/ui';
 import { storeSpec } from '../shop/brands';
 import { NavProvider } from '../shop/nav';
 import { HomeScreen } from '../shop/screens/Home';
@@ -25,9 +25,12 @@ const SHOTS: readonly { format: PromoFormat; platform: 'ios' | 'android'; title:
 
 const Shot = ({ shot }: { shot: (typeof SHOTS)[number] }) => {
   const spec = useMemo(() => storeSpec('hearth'), []);
+  // Fitted to a narrow window to look at; drawn at its exported size when the window is wide enough (the exporter's is).
+  const { width: windowWidth } = useWindowDimensions();
+  const width = Math.min(PROMO_FORMATS[shot.format].width, windowWidth);
   return (
     <AppgenomeProvider brand={spec} platform={shot.platform} designCheck={false}>
-      <PromoFrame format={shot.format} label={`${shot.title}${shot.sub ? `. ${shot.sub}` : ''}`} tone={shot.tone ?? 'soft'}>
+      <PromoFrame format={shot.format} width={width} label={`${shot.title}${shot.sub ? `. ${shot.sub}` : ''}`} tone={shot.tone ?? 'soft'}>
         <PromoTitle title={shot.title} {...(shot.sub ? { sub: shot.sub } : {})} />
         {shot.device ? (
           <PromoDevice>

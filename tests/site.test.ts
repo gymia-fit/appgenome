@@ -55,7 +55,8 @@ describe('site logo', () => {
 
 describe('the AI test page', () => {
   it('shows the prompt the models were given, word for word', async () => {
-    const { PENNY } = await import('../src/site/ai-test');
+    const { FERN, PENNY } = await import('../src/site/ai-test');
     expect(PENNY.prompt).toBe(readFileSync(join(__dirname, '..', 'experiments', 'penny', 'PROMPT.md'), 'utf8').trimEnd());
+    expect(FERN.prompt).toBe(readFileSync(join(__dirname, '..', 'experiments', 'fern', 'PROMPT.md'), 'utf8').trimEnd());
   });
 });

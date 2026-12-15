@@ -3677,7 +3677,7 @@
         "description": "How many chips show before the rest go behind More."
       }
     ],
-    "description": "One line of filter chips, never more: the first `max` options (the chosen one always among them), and a \"More (n)\" chip that opens the rest in a sheet. Thirteen categories do not take half a phone screen; the line scrolls if even these do not fit.",
+    "description": "One line of filter chips, never more: the first `max` options (the chosen one always among them), and a \"More (n)\" chip that opens the rest in a sheet. Thirteen categories do not take half a phone screen. Only chips that fit whole are shown: one cut at the edge (\"Be\" for \"Bedroom\") reads as a broken word, so it goes behind More too.",
     "source": "src/archetypes/ui/data.tsx"
   },
   "Meter": {
