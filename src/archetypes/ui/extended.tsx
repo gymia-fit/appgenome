@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useUsageReport } from '../../runtime/design-registry';
 import { Animated, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useTheme } from '../../runtime/theme';
 import { haptic } from './blocks';
@@ -161,6 +162,7 @@ export const NumberStepper = ({
   step?: number;
   unit?: string;
 }) => {
+  useUsageReport('number-stepper', { label, hasMax: max < Number.MAX_SAFE_INTEGER ? 1 : 0 });
   const theme = useTheme();
   const inline = theme.genes['number-stepper']?.layout !== 'split';
   const outline = theme.genes['number-stepper']?.buttons === 'outline';
@@ -502,6 +504,7 @@ export const ChipGroup = <T extends string>({
  * the surface colour, or sit apart; past `max`, a count tile or nothing.
  */
 export const AvatarGroup = ({ names, max = 4, size = 'sm' }: { names: readonly string[]; max?: number; size?: 'sm' | 'md' | 'lg' }) => {
+  useUsageReport('avatar-group', { shown: Math.min(names.length, max) });
   const theme = useTheme();
   const stack = theme.genes['avatar-group']?.overlap !== 'spaced';
   const count = theme.genes['avatar-group']?.overflow !== 'none';
@@ -785,6 +788,7 @@ export const ActionSheet = ({
   /** Defaults to the library's "Cancel" (provider `strings`). */
   cancel?: string;
 }) => {
+  useUsageReport('action-sheet', { title, count: actions.length, destructiveAt: Math.max(0, actions.findIndex((a) => a.destructive)) });
   const theme = useTheme();
   const strings = useStrings();
   const cancel = given ?? strings.cancel;

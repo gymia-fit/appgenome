@@ -1,4 +1,5 @@
 import { memo, useRef, useState, type ReactNode } from 'react';
+import { useUsageReport } from '../../runtime/design-registry';
 import { View } from 'react-native';
 import { seriesColors } from '../../engine/color';
 import { useStrings } from '../../runtime/strings';
@@ -53,6 +54,7 @@ export const Meter = memo(({
   /** The share of the limit from which a budget reads "nearly" (0 to 1). */
   near?: number;
 }) => {
+  useUsageReport('meter', { label, max });
   const theme = useTheme();
   const t = useStrings();
   const share = max > 0 ? value / max : 0;

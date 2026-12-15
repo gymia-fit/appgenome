@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useId } from 'react';
 import { RUNTIME_RULES } from '../rules/catalogue';
+import { USAGE_RULES, USAGE_RULES_OF } from '../rules/usage';
 import { paramOf, scopeMayLoosen } from '../rules/config';
 import type { ResolvedRules, Severity } from '../rules/types';
 
@@ -73,8 +74,36 @@ export const TREE_CHECKS: Readonly<Record<string, Check>> = {
   },
 };
 
+/** The usage rules (how a component is meant to be used), checked from the facts each component reports. */
+const USAGE_CHECKS: Readonly<Record<string, Check>> = Object.fromEntries(Object.entries(USAGE_RULES).map(([id, r]) => [id, r.check as Check]));
+
+/** Every check the tree runs. */
+const ALL_CHECKS: Readonly<Record<string, Check>> = { ...TREE_CHECKS, ...USAGE_CHECKS };
+
 /** The rules the tree checks (the rulebook test checks the lists agree). */
-export const TREE_RULE_IDS = ['one-primary', 'medium-budget', ...Object.keys(TREE_CHECKS)];
+export const TREE_RULE_IDS = ['one-primary', 'medium-budget', ...Object.keys(ALL_CHECKS)];
+
+/**
+ * Used by library components: the facts their usage rules read (a carousel's page
+ * count, a button's label). One call per component; checked against every usage
+ * rule of that component. Free in production.
+ */
+export const useUsageReport = (component: string, facts: Readonly<Record<string, number | string>>): void => {
+  // Production: nothing at all. __DEV__ is a build constant, so the hooks below are either always or never called.
+  if (!__DEV__) return;
+  const registry = useContext(DesignRegistryContext);
+  const key = useId();
+  const loosened = useContext(RuleScopeContext);
+  const factsKey = JSON.stringify(facts);
+  const loosenedKey = JSON.stringify(loosened);
+  useEffect(() => {
+    if (!registry) return undefined;
+    const given = JSON.parse(factsKey) as Record<string, number | string>;
+    const scoped = JSON.parse(loosenedKey) as Record<string, string>;
+    const offs = (USAGE_RULES_OF[component] ?? []).map((rule) => registry.report(rule, key, given, scoped[rule] ?? scoped['*']));
+    return () => offs.forEach((off) => off());
+  }, [registry, component, key, factsKey, loosenedKey]);
+};
 
 const DOM_TOO = new Set(['one-primary', 'medium-budget', 'tab-count']);
 
@@ -135,7 +164,7 @@ export const createDesignRegistry = ({
     for (const [key, fact] of facts) {
       const level = levelOf(fact.rule);
       if (level === 'off' || (web && DOM_TOO.has(fact.rule))) continue;
-      const message = TREE_CHECKS[fact.rule]?.(fact.facts, resolved);
+      const message = ALL_CHECKS[fact.rule]?.(fact.facts, resolved);
       if (!message) continue;
       const f: TreeFinding = { rule: fact.rule, message, fix: fixOf(fact.rule), severity: level };
       if (fact.silencedBy !== undefined) {

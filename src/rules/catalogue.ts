@@ -1,4 +1,5 @@
 import type { RuleMeta } from './types';
+import { USAGE_RULES } from './usage';
 
 /**
  * The rules checked on the rendered screen (dom), in the React tree (tree) and
@@ -13,7 +14,7 @@ import type { RuleMeta } from './types';
 const WCAG = 'https://www.w3.org/WAI/WCAG22/Understanding';
 const HIG = 'https://developer.apple.com/design/human-interface-guidelines';
 
-export const RUNTIME_RULES = {
+const CORE_RULES = {
   /* ------------------------------ layout ------------------------------ */
   offscreen: {
     category: 'layout',
@@ -621,6 +622,9 @@ export const RUNTIME_RULES = {
     where: ['static'],
   },
 } as const satisfies Record<string, RuleMeta>;
+
+/** Every rule checked on the rendered screen, in the React tree or in the source; with the usage rules (usage.ts). */
+export const RUNTIME_RULES = { ...CORE_RULES, ...USAGE_RULES };
 
 export type RuntimeRuleId = keyof typeof RUNTIME_RULES;
 

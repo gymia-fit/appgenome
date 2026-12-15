@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useUsageReport } from '../../runtime/design-registry';
 import { Animated, Dimensions, Modal, PanResponder, Pressable, RefreshControl, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle } from 'react-native';
 import { useTheme, type Theme } from '../../runtime/theme';
 import { useStrings } from '../../runtime/strings';
@@ -31,6 +32,7 @@ export type MenuItem = { label: string; icon?: IconSource; destructive?: boolean
  * trigger is pressed again.
  */
 export const Menu = ({ label, icon = 'more', items }: { label: string; icon?: IconSource; items: readonly MenuItem[] }) => {
+  useUsageReport('menu', { label, count: items.length, withIcon: items.filter((i) => i.icon).length });
   const theme = useTheme();
   const strings = useStrings();
   const [open, setOpen] = useState(false);
@@ -103,6 +105,7 @@ export const Menu = ({ label, icon = 'more', items }: { label: string; icon?: Ic
 
 /** Floating action with a menu: the main action opens two to six related ones above it (M3 FAB menu). */
 export const FabMenu = ({ icon, label, actions }: { icon: IconSource; label: string; actions: readonly { label: string; icon: IconSource; onPress: () => void }[] }) => {
+  useUsageReport('fab-menu', { count: actions.length });
   const theme = useTheme();
   const strings = useStrings();
   const [open, setOpen] = useState(false);
@@ -219,6 +222,7 @@ const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
  * brand shows wheels.
  */
 export const TimePicker = ({ label, value, onChange, slots }: { label: string; value: string | null; onChange: (time: string) => void; slots?: readonly string[] }) => {
+  useUsageReport('time-picker', { label, count: slots?.length ?? 0, sorted: !slots || slots.every((t, i) => i === 0 || slots[i - 1]! <= t) ? 1 : 0 });
   const theme = useTheme();
   const strings = useStrings();
   const g = theme.genes['time-picker'] ?? {};
@@ -443,6 +447,7 @@ export const ChatThread = ({ messages, label }: { messages: readonly ChatMessage
  * (the step indicator under it, or none).
  */
 export const Carousel = <T,>({ items, keyOf, renderItem, label }: { items: readonly T[]; keyOf: (item: T) => string; renderItem: (item: T, index: number) => ReactNode; label: string }) => {
+  useUsageReport('carousel', { label, count: items.length });
   const theme = useTheme();
   const g = theme.genes.carousel ?? {};
   const [width, onLayout] = useMeasuredWidth();
@@ -508,6 +513,7 @@ export const IconToggle = ({ icon, label, value, onChange }: { icon: IconSource;
  * brand's floating messages (rule tooltip-tone-agrees).
  */
 export const Tooltip = ({ label, children }: { label: string; children: ReactNode }) => {
+  useUsageReport('tooltip', { label });
   const theme = useTheme();
   const [shown, setShown] = useState(false);
   const inverse = theme.genes.tooltip?.tone !== 'surface';
@@ -552,6 +558,7 @@ export const Tooltip = ({ label, children }: { label: string; children: ReactNod
 
 /** Where a page sits in the docs or a dashboard. The separator is a chevron, a slash or a dot, by the brand. */
 export const Breadcrumb = ({ items, label }: { items: readonly { label: string; onPress?: () => void }[]; label: string }) => {
+  useUsageReport('breadcrumb', { last: items[items.length - 1]?.label ?? '', lastPress: items[items.length - 1]?.onPress ? 1 : 0, missingPress: items.slice(0, -1).filter((i) => !i.onPress).length });
   const theme = useTheme();
   const sep = theme.genes.breadcrumb?.separator ?? 'chevron';
   return (
@@ -592,6 +599,7 @@ export const pageWindow = (page: number, count: number): (number | null)[] => {
  * way the tabs mark theirs: a pill, a line under it, or a dot.
  */
 export const Pagination = ({ page, count, onChange, label }: { page: number; count: number; onChange: (page: number) => void; label: string }) => {
+  useUsageReport('pagination', { label, page, count });
   const theme = useTheme();
   const strings = useStrings();
   const numbers = theme.genes.pagination?.style !== 'prev-next';
@@ -638,6 +646,7 @@ export const Pagination = ({ page, count, onChange, label }: { page: number; cou
  * groups; rule connected-group-fits-shape keeps pills out of it).
  */
 export const ButtonGroup = ({ buttons, label }: { buttons: readonly { label: string; onPress: () => void }[]; label: string }) => {
+  useUsageReport('button-group', { label, count: buttons.length, duplicates: new Set(buttons.map((b) => b.label)).size < buttons.length ? 1 : 0 });
   const theme = useTheme();
   if (theme.genes['button-group']?.join !== 'connected')
     return (
@@ -686,6 +695,7 @@ export const Combobox = <T extends string>({
   onChange: (value: T[]) => void;
   multiple?: boolean;
 }) => {
+  useUsageReport('combobox', { label, count: options.length });
   const theme = useTheme();
   const strings = useStrings();
   const g = theme.genes.combobox ?? {};
@@ -771,6 +781,7 @@ export type Command = { id: string; label: string; group?: string; icon?: IconSo
  * drawn like the side menu's, or one list). Enter runs the first match.
  */
 export const CommandPalette = ({ visible, onClose, commands, label }: { visible: boolean; onClose: () => void; commands: readonly Command[]; label: string }) => {
+  useUsageReport('command', { emoji: commands.filter((c) => /\p{Extended_Pictographic}/u.test(c.label)).length });
   const theme = useTheme();
   const strings = useStrings();
   const g = theme.genes.command ?? {};
@@ -940,6 +951,7 @@ export type NavRailItem = { id: string; label: string; icon: IconSource };
  * the top, and the tab bar's indicator around the current icon.
  */
 export const NavRail = ({ items, value, onChange, label, action }: { items: readonly NavRailItem[]; value: string; onChange: (id: string) => void; label: string; action?: ReactNode }) => {
+  useUsageReport('nav-rail', { label, count: items.length });
   const theme = useTheme();
   const g = theme.genes['nav-rail'] ?? {};
   const bar = theme.genes['tab-bar']?.indicator ?? 'pill';

@@ -11,7 +11,7 @@ import { Txt } from '../ui/primitives';
 import { BarContext, Icon, IconButton, type IconSource } from '../ui/kit';
 import { Badge } from '../ui/controls';
 import { useStrings } from '../../runtime/strings';
-import { useDesignReport } from '../../runtime/design-registry';
+import { useDesignReport, useUsageReport } from '../../runtime/design-registry';
 import { usePressFeedback } from '../ui/press';
 
 
@@ -110,6 +110,7 @@ export const RoutedBackButton = ({ label }: { label?: string }) => {
  * (M3 centre-aligned), or large under the bar (iOS large title).
  */
 export const TopBar = ({ leading, title, trailing }: { leading?: ReactNode; title?: string; trailing?: ReactNode }) => {
+  useUsageReport('top-bar', { title: title ?? '' });
   const theme = useTheme();
   const face = useTitleFace();
   const place = theme.genes['top-bar']?.title ?? 'inline';

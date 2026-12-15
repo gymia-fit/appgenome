@@ -4,7 +4,7 @@
  * design rules first (safe zones, headline, palette, contrast). Run from the
  * app's root after a web build:
  *
- *   npx expo export --platform web --output-dir dist
+ *   npx expo export --platform web --dev --output-dir dist   (a dev build: production carries no checks)
  *   npx tsx skills/appgenome/scripts/export-promo.ts [--route "/?promo"] [--out promo] [--dist dist]
  *
  * Writes <out>/<format>-<n>.png and <out>/promo.json (each file, its format,
@@ -36,7 +36,7 @@ const libraryRoot = (): string => {
 };
 
 const main = async () => {
-  if (!existsSync(join(DIST, 'index.html'))) throw new Error(`${DIST}/index.html not found: run npx expo export --platform web --output-dir dist first`);
+  if (!existsSync(join(DIST, 'index.html'))) throw new Error(`${DIST}/index.html not found: run npx expo export --platform web --dev --output-dir dist first`);
   const lib = libraryRoot();
   type AuditFn = (root: Document, options: { rules: unknown; resolved: unknown }) => Finding[];
   const { auditDom, DESIGN_RULES } = (await import(pathToFileURL(join(lib, 'runtime/design-audit.ts')).href)) as { auditDom: AuditFn; DESIGN_RULES: unknown };
