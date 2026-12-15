@@ -233,6 +233,27 @@ export const RUNTIME_RULES = {
     params: { normal: { default: 4.5, min: 3, max: 7 }, large: { default: 3, min: 3, max: 4.5 } },
   },
 
+  'off-palette': {
+    category: 'colour',
+    title: 'A colour that is not in the palette',
+    why: 'A designer fixes the palette first and then uses only its tones; one stray hue reads as a mistake or as a meaning nobody intended, and the screen stops looking like one brand.',
+    fix: 'Use a theme role (theme.colors.*) or a chart series (seriesColors); never type a colour. `npm run palette` lists every tone the brand has.',
+    source: 'https://m3.material.io/styles/color/system/how-the-system-works',
+    severity: 'error',
+    where: ['dom'],
+    params: { hue: { default: 20, min: 10, max: 45 } },
+  },
+  'colour-share': {
+    category: 'colour',
+    title: 'Too much strong colour on one screen (60-30-10)',
+    why: 'About 60% dominant neutral, 30% secondary (text, panels, soft fills) and 10% accent keeps a screen calm and lets the accent point at what matters; flood it with the brand colour and nothing stands out.',
+    fix: 'Keep pages and cards neutral; use brandContainer for large soft areas and save the full brand colour for the main action, selection and small marks.',
+    source: 'https://www.nngroup.com/articles/color-enhance-design/',
+    severity: 'warn',
+    where: ['dom'],
+    params: { accent: { default: 0.15, min: 0.05, max: 0.4 }, dominant: { default: 0.5, min: 0.3, max: 0.8 } },
+  },
+
   /* ----------------------------- hierarchy ---------------------------- */
   'crowded-bar': {
     category: 'hierarchy',

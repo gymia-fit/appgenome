@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { ComponentPreview } from '../archetypes/previews';
 import { COMPONENTS, GENE_GROUPS } from '../engine/components';
 import { AiTest } from './AiTest';
+import { Concepts } from './Concepts';
 import { openReason, PLATFORM_CONVENTIONS, PLATFORM_LABEL, PLATFORM_OPEN, PLATFORM_RULES, PLATFORMS, platformOptions, platformRuleFor, type DesignPlatform } from '../engine/platform';
 import { genomeFor, specFor } from '../engine/platform-spec';
 import { COMPONENT_DOCS, SETUP } from '../docs/content';
@@ -32,6 +33,7 @@ export const GUIDES = [
   { id: 'installation', label: 'Installation', group: 'start' },
   { id: 'generate', label: 'Your brand file', group: 'start' },
   { id: 'provider', label: 'Use it in your app', group: 'start' },
+  { id: 'concepts', label: 'Design concepts', group: 'design' },
   { id: 'variants', label: 'Variants', group: 'design' },
   { id: 'theming', label: 'Tokens', group: 'design' },
   { id: 'rules', label: 'Design rules', group: 'design' },
@@ -86,6 +88,7 @@ export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => voi
           {page === 'installation' ? <Installation /> : null}
           {page === 'generate' ? <Generate go={go} /> : null}
           {page === 'provider' ? <Provider /> : null}
+          {page === 'concepts' ? <Concepts seed={seed} /> : null}
           {page === 'variants' ? <VariantsGuide seed={seed} /> : null}
           {page === 'theming' ? <Theming /> : null}
           {page === 'rules' ? <Rules /> : null}

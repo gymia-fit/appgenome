@@ -32,7 +32,7 @@ export const OverviewScreen = ({ onOpen, onSeeAll }: { onOpen: (tx: Transaction)
         <ScreenTitle title="Overview" overline={monthTitle(today)} />
       </Row>
 
-      <Card tone="accent">
+      <Card tone="soft">
         <Txt variant="label">Total balance</Txt>
         <Price amount={totalBalance(transactions)} currency={currency} exact size="lg" />
         <Txt muted>Across checking, savings and your credit card</Txt>

@@ -278,6 +278,18 @@ Categorical colours for a breakdown, a legend or a chart's series, derived from 
 
 Source: `src/engine/color.ts`
 
+## definePalettes (function)
+
+The brand's palettes. `primary` is the brand colour, `accent` the logo's second colour (absent = the brand's own), `warmth` how much the greys lean toward the brand.
+
+Source: `src/engine/palettes.ts`
+
+## traceRoles (function)
+
+Where each role sits: its palette and the nearest tone. A role is on its palette when it is a grey of the neutrals, or carries its palette's hue.
+
+Source: `src/engine/palettes.ts`
+
 ## useFieldControl (hook)
 
 Which control a field gets with the current brand, and why (for docs and studios).

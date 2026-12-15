@@ -32,14 +32,22 @@ design around them.
    An app with its own structure (intents, screens, navigation) defines a
    domain with `defineDomain` and builds with `appFromJson(domain, json)`.
 
+## Step 1: the palette
+
+Colours come from the logo only (`primary`, second colour `accent`).
+`npx tsx skills/appgenome/scripts/palette.ts --primary "#…"` prints the
+palettes, roles and contrast. Screens are 60-30-10: 60% neutral (`bg`,
+`surface`), 30% text, soft fills; 10% `brand` (main action). Other hues
+fail `off-palette`.
+
 ## Rules that keep the design right
 
 - **Everything from the library.** Screens are built from its components:
   `Page`, `Txt`, `Card`, `Row`, `Button`, `ListGroup` / `ListRow`,
   `Field`, `StatTile`, `LineChart`, `Sheet`, `AppNav`... (reference/components.md).
   Reach for a plain `View` only for layout around library parts.
-- **No literal design values.** No hex colours, font sizes, paddings, radii,
-  shadows or durations in styles. Read them from `useTheme()`
+- **No literal design values** (colours, sizes, paddings, radii, shadows,
+  durations). Read them from `useTheme()`
   (`theme.colors.*`, `theme.ui.space.*`, `theme.shape.*`, `theme.type.*`;
   reference/theme.md). The build and the design check flag literals.
 - **Text is `Txt` with a variant** (display, title, headline, body, label,
@@ -47,8 +55,8 @@ design around them.
 - **One primary action per screen** (`Button` default kind). The rest are
   secondary or ghost.
 - **Ask questions with `Field`**, not a hand-picked control: `ask="toggle"`,
-  `"pick"`, `"multi"` or `"amount"`. The brand chooses switch or checkbox,
-  segments or chips, slider or stepper.
+  `"pick"`, `"multi"` or `"amount"`, with its `label` (text: `TextField`).
+  The brand picks the control and keeps each label by its field.
 - **Navigation is `AppNav`** with tabs and at most one main action; it becomes a
   tab bar, an M3 navigation bar or a side menu by platform. Tab labels are one
   short word (10 characters at most: "Activity", not "Transactions") so five
@@ -56,11 +64,8 @@ design around them.
 - **Filled surfaces:** inside `Card tone="accent"` text and icons take the
   accent's own ink by themselves; do not pass a `color` there.
 - **Long lists use `List`** (virtualised). Large drawings go in `ZoomView`.
-  Overlays are `Sheet`, `Dialog` or `ActionSheet`. A sheet already scrolls
-  and spaces what you put in it: put fields and buttons straight inside, never
-  in a `ScrollArea` or a `View` with a gap of your own.
-- **Forms:** use `TextField` / `Field` with their `label`; they keep each
-  label next to its own control and apart from the one above.
+  Overlays: `Sheet`, `Dialog`, `ActionSheet`. A sheet scrolls and spaces
+  its content: put fields straight in, never in a `ScrollArea`.
 - **Data has its own components; show the state, not just the number.**
   Something against a limit (a budget, a quota, a goal) is `Meter`: it says
   what is left or how far over, the share, and turns warning or danger by
@@ -69,8 +74,8 @@ design around them.
   is `FilterBar` (one line and a More sheet), never a wall of chips. A card in a
   state takes `Card status`; a number in a state `StatTile tone`, with
   `caption` for the fact that explains it ("of 1,600 planned").
-- **Icons by name** (reference/icons.md); money with `Price` / `formatPrice`
-  (locale-aware); numbers that move with `NumberTicker`.
+- **Icons by name** (reference/icons.md); money: `Price` / `formatPrice`;
+  moving numbers: `NumberTicker`.
 - **Accessibility:** every pressable has a label; touch areas come from
   `theme.ui.hit` (use `Tap` around custom pressables).
 
@@ -113,6 +118,7 @@ whole, and never read the library's source for its API: everything public is
 in these files.
 
 - scripts/check-app.ts: the design check for an app (see above).
+- scripts/palette.ts: the brand's palettes and colour roles (step 1).
 - reference/tuning.md: tuning changes, what may move, scopes and review.
 
 - reference/cheatsheet.md: every export on one line, short types inlined; icon names.

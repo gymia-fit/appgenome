@@ -3665,6 +3665,18 @@
     "description": "Categorical colours for a breakdown, a legend or a chart's series, derived from the brand: the first is the brand itself, the rest walk round the hue circle at the brand's tone. Each reads at 3:1 on `bg`. Apps never type a hex for a category.",
     "source": "src/engine/color.ts"
   },
+  "definePalettes": {
+    "kind": "function",
+    "props": [],
+    "description": "The brand's palettes. `primary` is the brand colour, `accent` the logo's second colour (absent = the brand's own), `warmth` how much the greys lean toward the brand.",
+    "source": "src/engine/palettes.ts"
+  },
+  "traceRoles": {
+    "kind": "function",
+    "props": [],
+    "description": "Where each role sits: its palette and the nearest tone. A role is on its palette when it is a grey of the neutrals, or carries its palette's hue.",
+    "source": "src/engine/palettes.ts"
+  },
   "Breadcrumb": {
     "kind": "component",
     "props": [

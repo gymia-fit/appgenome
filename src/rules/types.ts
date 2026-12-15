@@ -89,6 +89,8 @@ export type ResolvedRules = {
   deep: boolean;
   /** Problems with the configuration itself (unknown ids, refused loosening…), as findings. */
   problems: readonly { rule: string; message: string }[];
+  /** The theme's colour roles (role -> hex), for the colour rules (off-palette, colour-share). */
+  colours?: Readonly<Record<string, string>>;
 };
 
 /** Categories in the order the overlay and the docs list them: what hurts people most first. */

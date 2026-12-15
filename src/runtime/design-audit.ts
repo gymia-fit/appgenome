@@ -568,6 +568,122 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     if (ratio < min) add('contrast', el, `${q(label(el))} has ${ratio.toFixed(2)}:1 contrast, under ${min}:1`, `${label(el)} ${ratio.toFixed(2)}:1`);
   }
 
+  // Colour concepts. The theme's roles arrive as plain JSON (resolveRules reads them from the theme);
+  // without them these two rules have nothing to compare with and stay quiet.
+  const oklch = ([r, g, b]: number[]) => {
+    const f = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const [R, G, B] = [f(r!), f(g!), f(b!)];
+    const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+    const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+    const s2 = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+    const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s2;
+    const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s2;
+    const Bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s2;
+    return { l: L, c: Math.hypot(A, Bb), h: ((Math.atan2(Bb, A) * 180) / Math.PI + 360) % 360 };
+  };
+  const hexRgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const GREY_C = 0.03;
+  /** The hues a set of roles owns: brand, accent and the three status colours. */
+  const huesOf = (roles: Readonly<Record<string, string>> | undefined): number[] =>
+    Object.values(roles ?? {})
+      .filter((h) => /^#[0-9a-f]{6}$/i.test(h))
+      .map((h) => oklch(hexRgb(h)))
+      .filter((c) => c.c >= GREY_C)
+      .map((c) => c.h);
+  // Each provider leaves a hidden mark with its roles (data-ag-colours) beside its app: an element belongs to
+  // the mark of the nearest ancestor that holds one. The shallowest mark is the page's.
+  const marks = Array.from(document.querySelectorAll('[data-ag-colours]'));
+  const depth = (n: Element) => {
+    let d = 0;
+    for (let p = n.parentElement; p; p = p.parentElement) d++;
+    return d;
+  };
+  const pageMark = marks.sort((a, b) => depth(a) - depth(b))[0] ?? null;
+  const markOf = new Map<Element, Element | null>();
+  const nearestMark = (el: Element): Element | null => {
+    for (let n: Element | null = el; n; n = n.parentElement) {
+      if (!markOf.has(n)) markOf.set(n, Array.from(n.children).find((c) => c.hasAttribute('data-ag-colours')) ?? null);
+      const m = markOf.get(n);
+      if (m) return m;
+    }
+    return null;
+  };
+  const parseMark = (m: Element | null): Record<string, string> | undefined => {
+    try {
+      return m ? (JSON.parse(m.getAttribute('data-ag-colours') ?? '') as Record<string, string>) : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const pageHues = huesOf(resolved?.colours ?? parseMark(pageMark));
+  const huesByMark = new Map<Element, number[]>();
+  const huesAt = (el: Element): number[] => {
+    const m = nearestMark(el);
+    if (!m) return pageHues;
+    if (!huesByMark.has(m)) huesByMark.set(m, huesOf(parseMark(m)));
+    return huesByMark.get(m)!;
+  };
+  /** Whether any palette reached the audit (the resolved rules or a provider's mark). */
+  const havePalette = pageHues.length > 0 || pageMark !== null;
+  const hueGap = (x: number, y: number) => {
+    const d = Math.abs(x - y) % 360;
+    return d > 180 ? 360 - d : d;
+  };
+  const onPalette = (c: { c: number; h: number }, el: Element) => c.c < GREY_C || huesAt(el).some((h) => hueGap(h, c.h) <= P('off-palette', 'hue', 20));
+  const drawing = (el: Element) => !!el.closest('svg,img,canvas,video,picture,[data-ag-series],[data-ag-logo],[style*="background-image"]');
+
+  // off-palette: every colour painted on screen is a tone of the brand's palettes (consistency).
+  if (on('off-palette') && havePalette) {
+    const seen = new Set<string>();
+    for (const el of Array.from(root.querySelectorAll('*'))) {
+      if (outside(el) || drawing(el) || silenced(el, 'off-palette') || !visible(el) || !shown(el)) continue;
+      const cs = getComputedStyle(el);
+      const paints: [string, string][] = [['background', cs.backgroundColor]];
+      if ((el.textContent ?? '').trim() !== '' && Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? '').trim() !== '')) paints.push(['text', cs.color]);
+      for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
+        if (parseFloat(cs.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0) paints.push(['border', cs.getPropertyValue(`border-${side.toLowerCase()}-color`)]);
+      }
+      for (const [what, value] of paints) {
+        const c = rgb(value);
+        if (c.length < 3 || (c[3] !== undefined && c[3] < 0.9)) continue;
+        const col = oklch(c);
+        if (huesAt(el).length === 0 || onPalette(col, el)) continue;
+        const key = `${what}:${value}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        add('off-palette', el, `${q(label(el) || el.tagName.toLowerCase())} paints its ${what} ${value}, a hue none of the brand's palettes has`, `${what} ${value}`);
+      }
+    }
+  }
+
+  // colour-share (60-30-10): sample the screen; strong colour stays near a tenth, neutrals carry most of it.
+  if (on('colour-share') && pageHues.length > 0 && root === document && typeof document.elementFromPoint === 'function') {
+    const COLS = 16, ROWS = 28;
+    let counted = 0, strong = 0, neutral = 0;
+    for (let i = 0; i < COLS; i++)
+      for (let j = 0; j < ROWS; j++) {
+        const x = ((i + 0.5) / COLS) * vw, y = ((j + 0.5) / ROWS) * vh;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || outside(hit) || drawing(hit) || silenced(hit, 'colour-share')) continue;
+        const bg = bgOf(hit);
+        if (bg === 'media') continue;
+        counted++;
+        const col = oklch(bg ?? [255, 255, 255]);
+        // A fill in a palette hue at full strength (soft containers stay under 0.085 chroma).
+        if (col.c > 0.085 && col.l > 0.2 && col.l < 0.9) strong++;
+        else if (col.c < GREY_C * 2) neutral++;
+      }
+    if (counted > 40) {
+      const strongShare = strong / counted, neutralShare = neutral / counted;
+      const maxStrong = P('colour-share', 'accent', 0.15), minNeutral = P('colour-share', 'dominant', 0.5);
+      const body = document.body;
+      if (strongShare > maxStrong)
+        add('colour-share', body, `${Math.round(strongShare * 100)}% of the screen is filled with strong brand colour; 60-30-10 keeps it near ${Math.round(maxStrong * 100)}%`, `${Math.round(strongShare * 100)}% strong colour`);
+      else if (neutralShare < minNeutral)
+        add('colour-share', body, `Neutrals cover ${Math.round(neutralShare * 100)}% of the screen; 60-30-10 gives them about 60%`, `${Math.round(neutralShare * 100)}% neutral`);
+    }
+  }
+
   // Emphasis budget per screen (the page, the topmost overlay, or a nested screen, data-design-scope):
   // at most one high action (one-primary) and two medium ones (medium-budget). Distinct actions count,
   // not buttons: the same data-action shown twice (a call to action repeated per section) is one.
