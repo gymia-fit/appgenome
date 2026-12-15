@@ -54,7 +54,7 @@ export const HubHome = () => {
                 accessibilityRole="link"
                 accessibilityLabel={labelOf(intent)}
                 onPress={() => (i === 0 ? (setMenuOpen(false), nav.switchTo(intent)) : open(intent))}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inset, padding: theme.ui.space.stack, borderRadius: theme.system.radius.lg, backgroundColor: nav.route.intent === intent ? theme.colors.accentSoft : 'transparent' }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inset, padding: theme.ui.space.stack, borderRadius: theme.system.radius.lg, backgroundColor: nav.route.intent === intent ? theme.colors.brandContainer : 'transparent' }}
               >
                 <IconTile icon={namedIcon(intent)} tone={nav.route.intent === intent ? 'accent' : 'soft'} />
                 <Txt variant="title">{labelOf(intent)}</Txt>

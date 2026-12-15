@@ -51,6 +51,12 @@ export const useLoop = (ms: number, on: boolean, { delay = 0, easing = Easing.li
  * 0 -> 1 each time `key` changes after the first paint (a new brand, a new
  * sky); stays at 1 on mount and when `on` is false.
  */
+/**
+ * Ease-out cubic as a bezier: on the web Reanimated runs entering animations as CSS, which takes
+ * named or bezier curves only (Easing.out(Easing.cubic) falls back to linear with a console warning).
+ */
+const EASE_OUT_CUBIC = Easing.bezier(0.33, 1, 0.68, 1);
+
 export const usePop = (key: unknown, on: boolean, duration: number, easing: EasingFunction = Easing.out(Easing.back(1.6))): SharedValue<number> => {
   const v = useSharedValue(1);
   const shown = useRef(key);
@@ -118,7 +124,7 @@ const ENTER_STEP_MS = 90;
  */
 export const Enter = ({ children, step = 0, style }: { children: ReactNode; step?: number; style?: StyleProp<ViewStyle> }) => {
   const still = useReduceMotion();
-  const entering = still ? undefined : FadeInDown.duration(ENTER_MS).delay(step * ENTER_STEP_MS).easing(Easing.out(Easing.cubic));
+  const entering = still ? undefined : FadeInDown.duration(ENTER_MS).delay(step * ENTER_STEP_MS).easing(EASE_OUT_CUBIC);
   return (
     <Animated.View entering={entering} style={style}>
       {children}
@@ -204,7 +210,7 @@ export const ScrollShade = ({ y, shadow }: { y: SharedValue<number>; shadow: Vie
 const PAGE_MS = 260;
 
 /** A page fades and settles in when the reader moves to it (key it by page). Plain for reduced motion. */
-export const PageIn = ({ children }: { children: ReactNode }) => {
+export const PageIn = ({ children, gap }: { children: ReactNode; gap?: number }) => {
   const still = useReduceMotion();
-  return <Animated.View entering={still ? undefined : FadeIn.duration(PAGE_MS)}>{children}</Animated.View>;
+  return <Animated.View entering={still ? undefined : FadeIn.duration(PAGE_MS)} style={gap === undefined ? undefined : { gap }}>{children}</Animated.View>;
 };

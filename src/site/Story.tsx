@@ -167,7 +167,7 @@ export const HowBento = ({ components }: { components: number }) => {
   const words = (c: (typeof cards)[number]) => (
     // The measure is in body text; captions are smaller, so the same 45–75 characters take less width.
     <View style={{ gap: sp.stack, maxWidth: measure * ((theme.type.caption?.fontSize ?? em * 0.85) / em) }}>
-      <T role="caption" bold color={theme.colors.accentText}>{`Step ${c.n}`}</T>
+      <T role="caption" bold color={theme.colors.brandText}>{`Step ${c.n}`}</T>
       <H level={3}>{c.title}</H>
       <T role="caption" muted>{c.body}</T>
     </View>

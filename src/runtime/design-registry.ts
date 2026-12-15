@@ -9,7 +9,7 @@ import type { ResolvedRules, Severity } from '../rules/types';
  * button, a tab bar's tab count, a badge's number), and what breaks a rule is
  * reported once per key, console.error for errors, console.warn for warnings.
  * A screen is a Page or an open Sheet / Dialog (DesignScope); anything outside
- * one counts as one screen. On the web the DOM rules (one-primary, tab-count)
+ * one counts as one screen. On the web the DOM rules (one-primary, medium-budget, tab-count)
  * are left to the rendered layout (auditDom), which sees what is on screen.
  */
 
@@ -17,8 +17,12 @@ import type { ResolvedRules, Severity } from '../rules/types';
 export type TreeFinding = { rule: string; message: string; fix: string; severity: Severity; suppressed?: string };
 
 export type DesignRegistry = {
-  /** Registers a main button in a screen; returns the unregister. */
-  add: (scope: object | null, label: string) => () => void;
+  /**
+   * Registers an action button in a screen; returns the unregister. Only high
+   * and medium actions count (rules one-primary and medium-budget); the same
+   * action id twice counts once. Absent emphasis = high, absent id = the label.
+   */
+  add: (scope: object | null, label: string, emphasis?: 'high' | 'medium', action?: string) => () => void;
   /** Reports one fact for a tree rule; returns the unregister. */
   report: (rule: string, key: string, facts: Readonly<Record<string, number | string>>, silencedBy?: string) => () => void;
 };
@@ -32,11 +36,14 @@ export const DesignScope = createContext<object | null>(null);
 /** Rules a RuleScope loosened here, with their reasons (native has no data-design-ignore). */
 export const RuleScopeContext = createContext<Readonly<Record<string, string>>>({});
 
-/** Used by Button: reports a primary button to the registry, if there is one. */
-export const useDesignKind = (kind: string, label: string): void => {
+/** Used by Button: reports a high or medium action to the registry, if there is one. */
+export const useDesignKind = (emphasis: string, label: string, action: string = label): void => {
   const registry = useContext(DesignRegistryContext);
   const scope = useContext(DesignScope);
-  useEffect(() => (registry && kind === 'primary' ? registry.add(scope, label) : undefined), [registry, scope, kind, label]);
+  useEffect(
+    () => (registry && (emphasis === 'high' || emphasis === 'medium') ? registry.add(scope, label, emphasis, action) : undefined),
+    [registry, scope, emphasis, label, action],
+  );
 };
 
 /** Used by library components: one fact for a tree rule (a tab bar's tab count). Free in production. */
@@ -67,9 +74,9 @@ export const TREE_CHECKS: Readonly<Record<string, Check>> = {
 };
 
 /** The rules the tree checks (the rulebook test checks the lists agree). */
-export const TREE_RULE_IDS = ['one-primary', ...Object.keys(TREE_CHECKS)];
+export const TREE_RULE_IDS = ['one-primary', 'medium-budget', ...Object.keys(TREE_CHECKS)];
 
-const DOM_TOO = new Set(['one-primary', 'tab-count']);
+const DOM_TOO = new Set(['one-primary', 'medium-budget', 'tab-count']);
 
 export const createDesignRegistry = ({
   warn = (message: string) => console.warn(message),
@@ -89,7 +96,7 @@ export const createDesignRegistry = ({
   web?: boolean;
   onFindings?: (findings: TreeFinding[]) => void;
 } = {}): DesignRegistry => {
-  const screens = new Map<object | null, Map<symbol, string>>();
+  const screens = new Map<object | null, Map<symbol, { label: string; emphasis: 'high' | 'medium'; action: string }>>();
   const facts = new Map<string, { rule: string; facts: Readonly<Record<string, number | string>>; silencedBy?: string }>();
   const said = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -105,13 +112,24 @@ export const createDesignRegistry = ({
   const check = () => {
     timer = null;
     const found: { f: TreeFinding; key: string }[] = [];
-    const primary = levelOf('one-primary');
-    if (primary !== 'off' && !(web && DOM_TOO.has('one-primary'))) {
-      const max = paramOf<number>(resolved, 'one-primary', 'max');
+    // Emphasis budget: distinct actions per screen, by emphasis (one-primary: high, medium-budget: medium).
+    const budgets = [
+      { rule: 'one-primary', emphasis: 'high', noun: 'main buttons' },
+      { rule: 'medium-budget', emphasis: 'medium', noun: 'medium-emphasis actions' },
+    ] as const;
+    for (const budget of budgets) {
+      const level = levelOf(budget.rule);
+      if (level === 'off' || (web && DOM_TOO.has(budget.rule))) continue;
+      const max = paramOf<number>(resolved, budget.rule, 'max');
       for (const buttons of screens.values()) {
-        const labels = [...buttons.values()];
+        const byAction = new Map<string, string>();
+        for (const b of buttons.values()) if (b.emphasis === budget.emphasis && !byAction.has(b.action)) byAction.set(b.action, b.label);
+        const labels = [...byAction.values()];
         if (labels.length <= max) continue;
-        found.push({ f: { rule: 'one-primary', message: `${labels.length} main buttons on one screen: ${labels.map((l) => `'${l}'`).join(', ')}`, fix: fixOf('one-primary'), severity: primary }, key: `one-primary:${[...labels].sort().join('|')}` });
+        found.push({
+          f: { rule: budget.rule, message: `${labels.length} ${budget.noun} on one screen: ${labels.map((l) => `'${l}'`).join(', ')}`, fix: fixOf(budget.rule), severity: level },
+          key: `${budget.rule}:${[...labels].sort().join('|')}`,
+        });
       }
     }
     for (const [key, fact] of facts) {
@@ -134,11 +152,11 @@ export const createDesignRegistry = ({
     if (!timer) timer = setTimeout(check, delay);
   };
   return {
-    add: (scope, label) => {
+    add: (scope, label, emphasis = 'high', action = label) => {
       const token = Symbol(label);
-      const buttons = screens.get(scope) ?? new Map<symbol, string>();
+      const buttons = screens.get(scope) ?? new Map<symbol, { label: string; emphasis: 'high' | 'medium'; action: string }>();
       screens.set(scope, buttons);
-      buttons.set(token, label);
+      buttons.set(token, { label, emphasis, action });
       schedule();
       return () => {
         buttons.delete(token);

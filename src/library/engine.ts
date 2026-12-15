@@ -5,6 +5,7 @@ import { typeFitFor } from '../engine/catalog';
 import { COMPONENTS, completeGenome, GENOME_RULES, sampleGenome, type Genome } from '../engine/components';
 import { RULES, systemFor, type DesignIntent, type DesignSystem } from '../engine/design-rules';
 import { generateSpec } from '../engine/generate';
+import { systemForSpec } from '../engine/platform-spec';
 import { COMPONENT_MOTION, MOTION_RULES } from '../engine/motion';
 import { phenotypeDistance } from '../engine/phenotype';
 import type { AppSpec } from '../engine/spec';
@@ -18,11 +19,11 @@ import { hashString, seededRandom, STYLE_DIMS, type StyleVector } from '../engin
  */
 
 /** The inputs an owner can turn. Every token is derived from these. */
-export type Knob = 'platform' | 'primary' | 'secondary' | 'scheme' | 'contrast' | 'minText' | 'direction' | 'font' | 'density' | 'shape' | 'elevation' | 'typeRatio' | 'motion' | 'proportion';
+export type Knob = 'platform' | 'primary' | 'accent' | 'scheme' | 'contrast' | 'minText' | 'direction' | 'font' | 'density' | 'shape' | 'elevation' | 'typeRatio' | 'motion' | 'proportion';
 /** Platform first: it sets the ground every other input builds on (body size, touch, heights, tempo, depth). */
-export const KNOBS: readonly Knob[] = ['platform', 'primary', 'secondary', 'scheme', 'contrast', 'minText', 'direction', 'font', 'density', 'shape', 'elevation', 'typeRatio', 'motion', 'proportion'];
+export const KNOBS: readonly Knob[] = ['platform', 'primary', 'accent', 'scheme', 'contrast', 'minText', 'direction', 'font', 'density', 'shape', 'elevation', 'typeRatio', 'motion', 'proportion'];
 
-export const KNOB_OPTIONS: Readonly<Record<Exclude<Knob, 'primary' | 'secondary' | 'proportion' | 'font'>, readonly (string | number)[]>> = {
+export const KNOB_OPTIONS: Readonly<Record<Exclude<Knob, 'primary' | 'accent' | 'proportion' | 'font'>, readonly (string | number)[]>> = {
   platform: PLATFORMS,
   contrast: ['AA', 'AAA'],
   minText: [12, 13, 14],
@@ -39,7 +40,7 @@ export const PROPORTION_STEPS = [0.9, 0.95, 1, 1.05, 1.12] as const;
 
 const PRIMARIES = ['#e4572e', '#2563eb', '#0f8b8d', '#7c3aed', '#c9a227', '#e11d48', '#16a34a', '#1c1c1c', '#db2777', '#0891b2', '#65a30d', '#9333ea'] as const;
 
-export const systemOf = (spec: AppSpec): DesignSystem => systemFor(spec.tokens, typeFitFor(DESIGN_CATALOG, spec.tokens.font), spec.platform);
+export const systemOf = (spec: AppSpec): DesignSystem => systemForSpec(spec, typeFitFor(DESIGN_CATALOG, spec.tokens.font));
 
 /**
  * Every rule this library breaks, as readable lines: design system, proportions,
@@ -123,7 +124,7 @@ export const withKnobs = (spec: AppSpec, change: Partial<Record<Knob, string | n
   const brand = {
     ...spec.brand,
     ...(change.primary ? { primary: change.primary as `#${string}` } : {}),
-    ...(change.secondary ? { secondary: change.secondary as `#${string}` } : {}),
+    ...(change.accent ? { accent: change.accent as `#${string}`, secondary: undefined } : {}),
     ...(change.scheme ? { scheme: change.scheme as 'light' | 'dark' } : {}),
   };
   const tokens = {
@@ -175,72 +176,76 @@ export const flattenTokens = (system: DesignSystem): Record<string, TokenValue> 
 
 /** The tokens each component reads (prefixes of flattened paths). Checked against the real system by tests. */
 export const COMPONENT_TOKENS: Readonly<Record<string, readonly string[]>> = {
-  surface: ['radius', 'border', 'colors.surface', 'colors.surfaceAlt', 'ui.elevation'],
-  button: ['size.button', 'type.body', 'ui.space.gutter', 'radius', 'colors.accent', 'colors.onAccent', 'ui.glow', 'ui.motion.roles.press', 'ui.pressedScale'],
-  'icon-tile': ['ui.leading', 'ui.icon.md', 'ui.icon.hero', 'ui.avatar.lg', 'colors.accentSoft', 'colors.accentText', 'radius'],
-  chip: ['size.chip', 'type.label', 'ui.space.stack', 'radius', 'colors.accent', 'colors.onAccent', 'ui.motion.roles.select'],
-  text: ['type', 'colors.text', 'colors.textMuted', 'typeface', 'ui.textScale'],
-  switch: ['ui.leading', 'ui.icon.md', 'colors.accent', 'border.strong', 'ui.motion.roles.toggle'],
-  checkbox: ['ui.icon.md', 'ui.track.line', 'colors.accent', 'colors.onAccent', 'ui.motion.roles.toggle'],
-  radio: ['ui.icon.md', 'ui.track.line', 'colors.accent', 'ui.motion.roles.toggle'],
-  slider: ['ui.layout.direction', 'ui.track', 'ui.hit', 'colors.accent', 'colors.surfaceAlt', 'ui.motion.roles.press'],
-  progress: ['ui.layout.direction', 'ui.track', 'ui.ring', 'colors.accent', 'colors.surfaceAlt', 'ui.motion.roles.fill'],
-  'tooltip': ['radius.sm', 'ui.space.inline', 'colors.text', 'ui.z.overlay', 'ui.motion.roles.fade'],
-  'toggle': ['ui.hit', 'ui.icon.md', 'colors.accent', 'colors.accentSoft', 'ui.motion.roles.select'],
-  'breadcrumb': ['ui.layout.direction', 'type.caption', 'ui.space.tight', 'colors.accentText', 'colors.textMuted', 'ui.motion.roles.press'],
-  'refresh': ['colors.accent', 'colors.textMuted', 'ui.space.gutter', 'ui.motion.roles.pulse'],
+  surface: ['radius', 'border', 'colors.surface', 'colors.surfaceSunken', 'ui.elevation'],
+  button: ['size.button', 'type.body', 'ui.space.gutter', 'radius', 'colors.brand', 'colors.onBrand', 'ui.glow', 'ui.motion.roles.press', 'ui.pressedScale'],
+  'icon-tile': ['ui.leading', 'ui.icon.md', 'ui.icon.hero', 'ui.avatar.lg', 'colors.brandContainer', 'colors.brandText', 'radius'],
+  chip: ['size.chip', 'type.label', 'ui.space.stack', 'radius', 'colors.brand', 'colors.onBrand', 'ui.motion.roles.select'],
+  text: ['type', 'colors.onSurface', 'colors.onSurfaceMuted', 'typeface', 'ui.textScale'],
+  switch: ['ui.leading', 'ui.icon.md', 'colors.brand', 'border.strong', 'ui.motion.roles.toggle'],
+  checkbox: ['ui.icon.md', 'ui.track.line', 'colors.brand', 'colors.onBrand', 'ui.motion.roles.toggle'],
+  radio: ['ui.icon.md', 'ui.track.line', 'colors.brand', 'ui.motion.roles.toggle'],
+  slider: ['ui.layout.direction', 'ui.track', 'ui.hit', 'colors.brand', 'colors.surfaceSunken', 'ui.motion.roles.press'],
+  progress: ['ui.layout.direction', 'ui.track', 'ui.ring', 'colors.brand', 'colors.surfaceSunken', 'ui.motion.roles.fill'],
+  'tooltip': ['radius.sm', 'ui.space.inline', 'colors.onSurface', 'ui.z.overlay', 'ui.motion.roles.fade'],
+  'toggle': ['ui.hit', 'ui.icon.md', 'colors.brand', 'colors.brandContainer', 'ui.motion.roles.select'],
+  'breadcrumb': ['ui.layout.direction', 'type.caption', 'ui.space.tight', 'colors.brandText', 'colors.onSurfaceMuted', 'ui.motion.roles.press'],
+  'refresh': ['colors.brand', 'colors.onSurfaceMuted', 'ui.space.gutter', 'ui.motion.roles.pulse'],
   'button-group': ['ui.layout.direction', 'size.button', 'radius', 'border.strong', 'ui.space.inset', 'ui.motion.roles.press'],
-  'pagination': ['ui.layout.direction', 'ui.hit', 'ui.track.line', 'radius', 'colors.accent', 'colors.accentSoft', 'ui.motion.roles.select'],
-  'time-picker': ['size.row', 'size.input', 'radius', 'colors.surfaceAlt', 'type.title', 'ui.motion.roles.select'],
-  'swipe-row': ['ui.layout.direction', 'size.row', 'ui.space.inset', 'colors.danger', 'colors.accent', 'ui.spring'],
-  'combobox': ['size.row', 'size.input', 'radius', 'colors.surfaceAlt', 'colors.accentText', 'ui.motion.roles.press'],
-  'fab-menu': ['ui.fab', 'ui.hit', 'radius', 'colors.accentSoft', 'ui.motion.roles.press'],
+  'pagination': ['ui.layout.direction', 'ui.hit', 'ui.track.line', 'radius', 'colors.brand', 'colors.brandContainer', 'ui.motion.roles.select'],
+  'time-picker': ['size.row', 'size.input', 'radius', 'colors.surfaceSunken', 'type.title', 'ui.motion.roles.select'],
+  'swipe-row': ['ui.layout.direction', 'size.row', 'ui.space.inset', 'colors.danger', 'colors.brand', 'ui.spring'],
+  'combobox': ['size.row', 'size.input', 'radius', 'colors.surfaceSunken', 'colors.brandText', 'ui.motion.roles.press'],
+  'fab-menu': ['ui.fab', 'ui.hit', 'radius', 'colors.brandContainer', 'ui.motion.roles.press'],
   'menu': ['size.row', 'radius', 'ui.layout.phone', 'ui.elevation', 'ui.z.overlay', 'ui.motion.roles.overlayIn'],
-  'chat': ['radius.lg', 'radius.sm', 'ui.space.stack', 'colors.accent', 'colors.accentSoft', 'colors.surfaceAlt', 'ui.motion.roles.enter'],
+  'chat': ['radius.lg', 'radius.sm', 'ui.space.stack', 'colors.brand', 'colors.brandContainer', 'colors.surfaceSunken', 'ui.motion.roles.enter'],
   'carousel': ['ui.layout.direction', 'ui.space.section', 'ui.space.inline', 'ui.dot', 'ui.motion.roles.select'],
-  'table': ['ui.space.inline', 'ui.space.stack', 'border.strong', 'colors.surfaceAlt', 'radius', 'ui.motion.roles.enter'],
+  'table': ['ui.space.inline', 'ui.space.stack', 'border.strong', 'colors.surfaceSunken', 'radius', 'ui.motion.roles.enter'],
   'command': ['ui.layout.readable', 'ui.layout.phone', 'radius.xl', 'size.row', 'ui.motion.roles.overlayIn'],
-  'nav-rail': ['ui.icon.md', 'ui.space.stack', 'radius', 'colors.accentSoft', 'ui.motion.roles.select'],
-  skeleton: ['ui.skeleton', 'ui.space.gutter', 'radius.sm', 'colors.surfaceAlt'],
-  chart: ['ui.chart', 'ui.track', 'colors.accent', 'colors.secondary', 'colors.border', 'ui.ring', 'ui.motion.roles.fill'],
-  spinner: ['ui.icon.lg', 'ui.space.tight', 'colors.accent', 'ui.motion.roles.pulse'],
+  'nav-rail': ['ui.icon.md', 'ui.space.stack', 'radius', 'colors.brandContainer', 'ui.motion.roles.select'],
+  skeleton: ['ui.skeleton', 'ui.space.gutter', 'radius.sm', 'colors.surfaceSunken'],
+  chart: ['ui.chart', 'ui.track', 'colors.brand', 'colors.accent', 'colors.outline', 'ui.ring', 'ui.motion.roles.fill'],
+  spinner: ['ui.icon.lg', 'ui.space.tight', 'colors.brand', 'ui.motion.roles.pulse'],
   'text-field': ['ui.layout.direction', 'size.input', 'type.body', 'type.label', 'ui.space.inset', 'border', 'colors.danger', 'ui.motion.roles.select'],
-  badge: ['ui.icon.md', 'ui.type.micro', 'ui.dot', 'ui.space.tight', 'colors.accent', 'colors.onAccent'],
-  avatar: ['ui.avatar', 'ui.type.initials', 'type.body', 'colors.accentSoft', 'colors.accentText'],
-  divider: ['border', 'colors.border', 'ui.space'],
-  scrollbar: ['ui.space.inline', 'ui.space.stack', 'border', 'colors.textMuted', 'colors.text', 'colors.accent', 'colors.accentText', 'colors.surfaceAlt'],
-  'step-indicator': ['ui.layout.direction', 'ui.dot', 'ui.track', 'type.label', 'colors.accent', 'ui.motion.roles.select'],
+  badge: ['ui.icon.md', 'ui.type.micro', 'ui.dot', 'ui.space.tight', 'colors.brand', 'colors.onBrand'],
+  avatar: ['ui.avatar', 'ui.type.initials', 'type.body', 'colors.brandContainer', 'colors.brandText'],
+  divider: ['border', 'colors.outline', 'ui.space'],
+  scrollbar: ['ui.space.inline', 'ui.space.stack', 'border', 'colors.onSurfaceMuted', 'colors.onSurface', 'colors.brand', 'colors.brandText', 'colors.surfaceSunken'],
+  'step-indicator': ['ui.layout.direction', 'ui.dot', 'ui.track', 'type.label', 'colors.brand', 'ui.motion.roles.select'],
   card: ['inset', 'radius.lg', 'ui.space.stack', 'colors.surface', 'ui.elevation', 'ui.motion.roles.enter', 'ui.motion.roles.press'],
   'list-row': ['ui.layout.direction', 'size.row', 'size.row2', 'ui.leading', 'type.body', 'type.caption', 'ui.space.inset', 'ui.motion.roles.press'],
-  'date-tile': ['ui.leading', 'type.label', 'type.number', 'colors.accentSoft', 'radius'],
-  'section-header': ['type.label', 'ui.space.section', 'colors.textMuted'],
-  segmented: ['ui.layout.direction', 'size.chip', 'ui.space.hairline', 'type.body', 'colors.surfaceAlt', 'ui.motion.roles.select'],
-  search: ['ui.layout.direction', 'size.input', 'ui.icon.md', 'radius', 'colors.surfaceAlt'],
-  tabs: ['ui.layout.direction', 'ui.tabIndicator', 'type.body', 'ui.track.line', 'colors.accent', 'ui.motion.roles.select'],
-  banner: ['inset', 'radius.lg', 'colors.accentSoft', 'ui.motion.roles.enter', 'ui.motion.roles.exit'],
-  snackbar: ['ui.layout.direction', 'ui.space.section', 'ui.z.overlay', 'colors.text', 'ui.motion.roles.overlayIn', 'ui.motion.roles.overlayOut'],
+  'date-tile': ['ui.leading', 'type.label', 'type.number', 'colors.brandContainer', 'radius'],
+  'section-header': ['type.label', 'ui.space.section', 'colors.onSurfaceMuted'],
+  segmented: ['ui.layout.direction', 'size.chip', 'ui.space.hairline', 'type.body', 'colors.surfaceSunken', 'ui.motion.roles.select'],
+  search: ['ui.layout.direction', 'size.input', 'ui.icon.md', 'radius', 'colors.surfaceSunken'],
+  tabs: ['ui.layout.direction', 'ui.tabIndicator', 'type.body', 'ui.track.line', 'colors.brand', 'ui.motion.roles.select'],
+  banner: ['inset', 'radius.lg', 'colors.brandContainer', 'ui.motion.roles.enter', 'ui.motion.roles.exit'],
+  snackbar: ['ui.layout.direction', 'ui.space.section', 'ui.z.overlay', 'colors.onSurface', 'ui.motion.roles.overlayIn', 'ui.motion.roles.overlayOut'],
   accordion: ['ui.space.inline', 'ui.space.inset', 'type.body', 'ui.motion.roles.expand'],
   'stat-tile': ['ui.type.stat', 'type.label', 'inset', 'colors.success', 'colors.danger', 'ui.motion.roles.enter'],
-  'week-strip': ['ui.layout.direction', 'ui.leading', 'ui.dot', 'type.label', 'colors.accent', 'ui.motion.roles.select'],
+  'week-strip': ['ui.layout.direction', 'ui.leading', 'ui.dot', 'type.label', 'colors.brand', 'ui.motion.roles.select'],
   timeline: ['ui.layout.direction', 'ui.track.line', 'ui.dot', 'ui.column.narrow', 'type.caption', 'ui.motion.roles.enter'],
   'empty-state': ['ui.avatar.lg', 'ui.icon.hero', 'type.title', 'ui.space.section', 'ui.motion.roles.enter'],
   'photo-hero': ['ui.heroAspect', 'ui.media', 'type.display', 'radius.xl', 'ui.motion.roles.press'],
-  'side-nav': ['ui.hit', 'ui.track', 'type.label', 'type.body', 'radius', 'colors.accent', 'colors.accentSoft', 'colors.accentText', 'colors.border', 'ui.motion.roles.select'],
-  'tab-bar': ['ui.layout.direction', 'size.tabBar', 'ui.icon.lg', 'ui.tabIndicator', 'ui.fab', 'ui.fabLift', 'ui.motion.roles.fade'],
+  'page-index': ['ui.hit', 'ui.layout', 'ui.space', 'type.label', 'type.caption', 'colors.brandText', 'colors.onSurfaceMuted', 'radius'],
+  'side-nav': ['ui.hit', 'ui.track', 'type.label', 'type.body', 'radius', 'colors.brand', 'colors.brandContainer', 'colors.brandText', 'colors.outline', 'ui.motion.roles.select'],
+  'tab-bar': ['ui.layout.direction', 'size.tabBar', 'ui.icon.lg', 'ui.tabIndicator', 'colors.accentContainer', 'colors.onAccentContainer', 'ui.fab', 'ui.fabLift', 'ui.motion.roles.fade'],
   'top-bar': ['ui.layout.direction', 'ui.topBar', 'ui.brandmark', 'type.title', 'ui.motion.roles.push'],
   shelf: ['ui.layout.direction', 'ui.shelf', 'ui.space.gutter', 'radius.lg', 'ui.motion.roles.press'],
   sheet: ['radius.xl', 'ui.sheetHandle', 'ui.layout', 'ui.overlay', 'ui.motion.roles.overlayIn', 'ui.motion.roles.overlayOut'],
   dialog: ['radius.xl', 'inset', 'ui.overlay', 'ui.motion.roles.overlayIn', 'ui.motion.roles.overlayOut'],
-  fab: ['ui.fab', 'ui.icon.md', 'ui.glow', 'ui.space.inset', 'colors.accent', 'colors.onAccent', 'ui.pressedScale'],
-  link: ['ui.hit', 'type.body', 'colors.accentText', 'ui.pressedOpacity'],
-  rating: ['ui.icon.md', 'ui.hit', 'colors.accent', 'colors.surfaceAlt', 'border.strong'],
+  fab: ['ui.fab', 'ui.icon.md', 'ui.glow', 'ui.space.inset', 'colors.brand', 'colors.onBrand', 'ui.pressedScale'],
+  link: ['ui.hit', 'type.body', 'colors.brandText', 'ui.pressedOpacity'],
+  rating: ['ui.icon.md', 'ui.hit', 'colors.brand', 'colors.surfaceSunken', 'border.strong'],
   'number-ticker': ['type.number', 'type.title', 'type.display'],
-  'number-stepper': ['ui.layout.direction', 'size.button', 'ui.column.narrow', 'type.title', 'type.label', 'ui.space.hairline', 'colors.accentSoft', 'colors.surfaceAlt', 'radius'],
-  'otp-input': ['size.input', 'ui.track.line', 'type.title', 'border.strong', 'colors.accent', 'colors.danger'],
-  select: ['size.input', 'size.chip', 'size.row', 'type.body', 'type.label', 'border.strong', 'colors.accentSoft', 'radius'],
-  'chip-group': ['ui.layout.direction', 'size.chip', 'ui.space.stack', 'ui.space.inline', 'type.label', 'colors.accentSoft', 'colors.accent', 'radius'],
-  'avatar-group': ['ui.layout.direction', 'ui.avatar', 'ui.track.line', 'ui.space.stack', 'ui.type.micro', 'colors.surface', 'colors.surfaceAlt'],
-  calendar: ['ui.layout.direction', 'ui.calendar', 'ui.dot', 'type.body', 'type.label', 'colors.accent', 'colors.onAccent', 'colors.accentText', 'ui.track.line'],
+  'number-stepper': ['ui.layout.direction', 'size.button', 'ui.column.narrow', 'type.title', 'type.label', 'ui.space.hairline', 'colors.brandContainer', 'colors.surfaceSunken', 'radius'],
+  'otp-input': ['size.input', 'ui.track.line', 'type.title', 'border.strong', 'colors.brand', 'colors.danger'],
+  select: ['size.input', 'size.chip', 'size.row', 'type.body', 'type.label', 'border.strong', 'colors.brandContainer', 'radius'],
+  'chip-group': ['ui.layout.direction', 'size.chip', 'ui.space.stack', 'ui.space.inline', 'type.label', 'colors.accentContainer', 'colors.onAccentContainer', 'colors.brand', 'radius'],
+  meter: ['ui.track', 'type.body', 'type.caption', 'ui.space.inline', 'colors.brand', 'colors.warning', 'colors.danger', 'colors.success', 'ui.motion.roles.fill'],
+  breakdown: ['ui.track', 'ui.icon.xs', 'type.body', 'type.caption', 'ui.space.inline', 'colors.brand', 'colors.surface'],
+  'filter-bar': ['size.chip', 'ui.space.inline', 'type.label', 'colors.brand', 'colors.surfaceSunken', 'radius'],
+  'avatar-group': ['ui.layout.direction', 'ui.avatar', 'ui.track.line', 'ui.space.stack', 'ui.type.micro', 'colors.surface', 'colors.surfaceSunken'],
+  calendar: ['ui.layout.direction', 'ui.calendar', 'ui.dot', 'type.body', 'type.label', 'colors.brand', 'colors.onBrand', 'colors.brandText', 'ui.track.line'],
   'action-sheet': ['radius.xl', 'size.row', 'ui.icon.md', 'ui.leading', 'ui.overlay', 'colors.danger'],
 };
 
@@ -261,7 +266,7 @@ export const tokensOf = (component: string, flat: Record<string, TokenValue>): [
 export const knobValue = (spec: AppSpec, knob: Knob): string | number =>
   knob === 'platform' ? spec.platform ?? ''
   : knob === 'primary' ? spec.brand.primary
-  : knob === 'secondary' ? spec.brand.secondary ?? spec.brand.primary
+  : knob === 'accent' ? spec.brand.accent ?? spec.brand.secondary ?? spec.brand.primary
   : knob === 'scheme' ? spec.brand.scheme
   : knob === 'proportion' ? spec.tokens.proportion ?? 1
   : knob === 'contrast' ? spec.tokens.contrast ?? 'AA'
@@ -272,7 +277,7 @@ export const knobValue = (spec: AppSpec, knob: Knob): string | number =>
 const alternative = (spec: AppSpec, knob: Knob): string | number => {
   const current = knobValue(spec, knob);
   const options: readonly (string | number)[] =
-    knob === 'primary' || knob === 'secondary' ? PRIMARIES : knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : KNOB_OPTIONS[knob];
+    knob === 'primary' || knob === 'accent' ? PRIMARIES : knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : KNOB_OPTIONS[knob];
   const i = options.indexOf(current as never);
   return options[(i + 1) % options.length]!;
 };
@@ -295,7 +300,7 @@ export const knobReach = (spec: AppSpec): Record<Knob, string[]> => {
   for (const knob of KNOBS) {
     const moved = new Set<string>();
     const options: readonly (string | number)[] =
-      knob === 'primary' || knob === 'secondary' ? PRIMARIES.slice(0, 3) : knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : KNOB_OPTIONS[knob];
+      knob === 'primary' || knob === 'accent' ? PRIMARIES.slice(0, 3) : knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : KNOB_OPTIONS[knob];
     for (const o of options) for (const c of experiment(spec, knob, o).changes) moved.add(c.path);
     out[knob] = COMPONENTS.filter((def) => tokensOf(def.id, Object.fromEntries([...moved].map((p) => [p, 0]))).length > 0).map((d) => d.id);
   }

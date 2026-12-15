@@ -1,4 +1,6 @@
 import type { Catalog, ProfileDef } from './catalog';
+import { sitemapOf, type DomainModel } from './model';
+import type { Trends } from './tuning';
 
 /**
  * A domain: what one kind of app does, described for the engine. The library
@@ -15,6 +17,18 @@ export type Domain = {
   label: string;
   /** What the runtime can render for this domain: intents, screens, navigation, fonts, tones, rules. */
   catalog: Catalog;
+  /**
+   * What the domain is about (objects, tasks, relations; engine/model.ts). When
+   * given, the engine designs the sitemap from it (`catalogFromModel`), and the
+   * catalog must hold every page that sitemap has.
+   */
+  model?: DomainModel;
+  /**
+   * What the domain's apps commonly do, per component gene (engine/tuning.ts), built from
+   * reference apps by `npm run tune -- trends`. Pass it to AppgenomeProvider's `trends`:
+   * brands lean toward it while their colours, font, intents and every rule hold.
+   */
+  trends?: Trends;
 };
 
 /** Checks a domain once, where it is defined, so a broken catalog fails fast and not in the middle of a render. */
@@ -30,6 +44,9 @@ export const defineDomain = (domain: Domain): Domain => {
   if (catalog.navs.length === 0) problems.push('no navigation archetype');
   if (catalog.fonts.length === 0) problems.push('no font pairing (reuse DESIGN_FONTS)');
   if (catalog.tones.length === 0) problems.push('no copy tone (reuse DESIGN_TONES)');
+  if (domain.model) {
+    for (const page of sitemapOf(domain.model).pages) if (!intents.has(page.id)) problems.push(`the model's page "${page.id}" is not an intent (build the catalog with catalogFromModel)`);
+  }
   if (problems.length) throw new Error(`domain "${domain.id}": ${problems.join('; ')}`);
   return domain;
 };

@@ -13,8 +13,8 @@ describe('scrollbar (web)', () => {
   it('every value comes from the theme: palette colours, spacing-role thickness, border-width inset', () => {
     for (const t of themes) {
       const l = scrollbarLook(t);
-      expect([t.colors.accent, t.colors.textMuted]).toContain(l.thumb);
-      expect([t.colors.surfaceAlt, 'transparent']).toContain(l.track);
+      expect([t.colors.brand, t.colors.onSurfaceMuted]).toContain(l.thumb);
+      expect([t.colors.surfaceSunken, 'transparent']).toContain(l.track);
       expect([t.ui.space.inline, t.ui.space.stack]).toContain(l.size);
       expect(l.inset).toBe(t.system.border.width);
     }
@@ -24,8 +24,8 @@ describe('scrollbar (web)', () => {
     const t = themes[0]!;
     const base = { width: 'thin', thumb: 'muted', track: 'none', shape: 'round' };
     expect(scrollbarLook(withGenes(t, { ...base, width: 'auto' })).size).toBe(t.ui.space.stack);
-    expect(scrollbarLook(withGenes(t, { ...base, thumb: 'accent' })).thumb).toBe(t.colors.accent);
-    expect(scrollbarLook(withGenes(t, { ...base, track: 'tinted' })).track).toBe(t.colors.surfaceAlt);
+    expect(scrollbarLook(withGenes(t, { ...base, thumb: 'accent' })).thumb).toBe(t.colors.brand);
+    expect(scrollbarLook(withGenes(t, { ...base, track: 'tinted' })).track).toBe(t.colors.surfaceSunken);
     expect(scrollbarLook(withGenes(t, { ...base, shape: 'square' })).radius).toBe(0);
   });
 

@@ -19,7 +19,7 @@ export type MapNode = { id: string; column: Column; label: string };
 export type MapEdge = { from: string; to: string };
 export type TokenMap = { nodes: MapNode[]; edges: MapEdge[] };
 
-/** Group a flattened token path: `ui.motion.roles.enter.duration` -> `motion.enter`, `colors.accent` -> `color.accent`. */
+/** Group a flattened token path: `ui.motion.roles.enter.duration` -> `motion.enter`, `colors.brand` -> `color.accent`. */
 export const tokenGroup = (path: string): string => {
   const s = path.split('.');
   if (path.startsWith('ui.motion.roles.')) return `motion.${s[3]}`;
@@ -29,7 +29,7 @@ export const tokenGroup = (path: string): string => {
   return s[0]!;
 };
 
-/** A token group as the docs and code name it: its path on the theme (`ui.space`, `colors.accentText`, `ui.motion.roles.enter`). */
+/** A token group as the docs and code name it: its path on the theme (`ui.space`, `colors.brandText`, `ui.motion.roles.enter`). */
 export const tokenLabel = (path: string): string => {
   const s = path.split('.');
   if (path.startsWith('ui.motion.roles.')) return s.slice(0, 4).join('.');
@@ -39,7 +39,7 @@ export const tokenLabel = (path: string): string => {
 };
 
 const optionsOf = (knob: Knob, spec: AppSpec): readonly (string | number)[] =>
-  knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : knob === 'primary' ? [spec.brand.primary, '#2563eb', '#e4572e', '#16a34a'] : knob === 'secondary' ? ['#2563eb', '#e4572e', '#16a34a'] : KNOB_OPTIONS[knob];
+  knob === 'font' ? FONT_OPTIONS : knob === 'proportion' ? PROPORTION_STEPS : knob === 'primary' ? [spec.brand.primary, '#2563eb', '#e4572e', '#16a34a'] : knob === 'accent' ? ['#2563eb', '#e4572e', '#16a34a'] : KNOB_OPTIONS[knob];
 
 const nodeId = { input: (k: string) => `in:${k}`, token: (g: string) => `tk:${g}`, component: (c: string) => `c:${c}` };
 export const ids = nodeId;

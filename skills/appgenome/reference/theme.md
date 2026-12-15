@@ -98,7 +98,11 @@ export type UiTokens = {
    * (the longest comfortable line of body text), `maxContent` (the widest a page
    * gets on a big screen), and `sheet` (the share of the frame a sheet may fill).
    */
-  layout: { phone: number; readable: number; maxContent: number; sheet: number; direction: 'ltr' | 'rtl' };
+  /**
+   * `column`: the narrowest a table column may be and still read (DataTable stacks or scrolls below it).
+   * `sidebar`: a side column beside a page (PageIndex's index and "On this page").
+   */
+  layout: { phone: number; readable: number; maxContent: number; sheet: number; column: number; sidebar: number; direction: 'ltr' | 'rtl' };
   /** Letter spacing for a code shown to staff (pass ids). */
   codeTracking: number;
   dot: number;
@@ -138,5 +142,9 @@ export type UiTokens = {
   haptic: 'none' | 'light' | 'medium';
   /** Every animation, by role, derived from the sizes that move (engine/motion.ts). */
   motion: MotionSystem;
+  /** How an action looks and feels while it runs, when it is done and when it fails (engine/feedback.ts). */
+  feedback: ActionFeedback;
+  /** How touch is read on this platform: drag slop, swipe commit, long press, how a dismissed item leaves. */
+  gesture: Gestures;
 };
 ```

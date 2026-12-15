@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Modal, PanResponder, Platform, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { useStrings } from '../../runtime/strings';
 import { useTheme } from '../../runtime/theme';
@@ -100,6 +100,23 @@ export const ZoomView = ({
     },
     [anim, clamp, duration],
   );
+
+  // The content changed size (a parent measured itself after the first draw): fit and centre it again,
+  // unless the reader has zoomed in, whose zoom is kept (clamped to the new size).
+  const drawn = useRef({ width, height, fit });
+  useEffect(() => {
+    const before = drawn.current;
+    if (before.width === width && before.height === height) {
+      // Same content, new frame (onLayout refitted it): remember the fit it is drawn at now.
+      drawn.current = { ...before, fit };
+      return;
+    }
+    const wasFit = now.current.scale <= before.fit + AT_FIT;
+    drawn.current = { width, height, fit };
+    if (frame <= 0) return;
+    if (wasFit) set(fit, 0, 0, false);
+    else set(now.current.scale, now.current.x, now.current.y, false);
+  }, [width, height, frame, fit, set]);
 
   /** Zoom to `next` keeping the point (px, py) of the frame still. */
   const zoomAt = useCallback(
@@ -213,7 +230,7 @@ export const ZoomView = ({
         }}
         {...web}
         style={[
-          { height: frameH, overflow: 'hidden', borderRadius: theme.shape.surface, borderWidth: theme.system.border.width, borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
+          { height: frameH, overflow: 'hidden', borderRadius: theme.shape.surface, borderWidth: theme.system.border.width, borderColor: theme.colors.outline, backgroundColor: theme.colors.surface },
           Platform.OS === 'web' ? ({ touchAction } as object) : null,
         ]}
       >

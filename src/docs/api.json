@@ -2,13 +2,13 @@
   "createBrand": {
     "kind": "function",
     "props": [],
-    "description": "A brand's whole design from a colour (and, ideally, a measured style\nvector): tokens, component variants, motion, and the variants again for\neach platform (iOS, Android, web), so the brand looks native on each.\nDeterministic: the same options always give the same design. Pass the\nresult to AppgenomeProvider, which draws the one for the platform it runs on.",
+    "description": "A brand's whole design from a colour (and, ideally, a measured style vector): tokens, component variants, motion, and the variants again for each platform (iOS, Android, web), so the brand looks native on each. Deterministic: the same options always give the same design. Pass the result to AppgenomeProvider, which draws the one for the platform it runs on.",
     "source": "src/library/brand.ts"
   },
   "appBrandPrompt": {
     "kind": "function",
     "props": [],
-    "description": "The prompt that turns a logo and a photo into an app brand JSON for one\ndomain: the design prompt plus the kind of business and its features, both\nread from the domain's catalog.",
+    "description": "The prompt that turns a logo and a photo into an app brand JSON for one domain: the design prompt plus the kind of business and its features, both read from the domain's catalog.",
     "source": "src/library/brand-json.ts"
   },
   "appBrandSchema": {
@@ -20,7 +20,7 @@
   "appFromJson": {
     "kind": "function",
     "props": [],
-    "description": "The whole app design from a brand JSON, for one domain: navigation, screens,\ntokens, component genes, motion. Deterministic. Pass `others` (apps already\nissued in the same fleet) and the engine keeps this one apart from them.",
+    "description": "The whole app design from a brand JSON, for one domain: navigation, screens, tokens, component genes, motion. Deterministic. Pass `others` (apps already issued in the same fleet) and the engine keeps this one apart from them.",
     "source": "src/library/brand-json.ts"
   },
   "parseAppBrandJson": {
@@ -63,6 +63,57 @@
     "description": "Kinds of business a domain's catalog has patterns for.",
     "source": "src/engine/domain.ts"
   },
+  "catalogFromModel": {
+    "kind": "function",
+    "props": [],
+    "description": "A catalog whose structure the engine designed from the model. The domain brings what it draws (screen layouts, navigation models, fonts, tones); a page with no layout of its own gets a plain one, so every generated page can be drawn and checked from day one.",
+    "source": "src/engine/model.ts"
+  },
+  "sitemapOf": {
+    "kind": "function",
+    "props": [],
+    "description": "The engine's sitemap for a model. Home is always there. A browsed object is a top-level section; one item opens under its collection (or under the item it belongs to); create and run tasks are flows under where they start; manage tasks are pages under the account. Priorities come from the tasks, the primary action is the most important daily flow, and every core task gets a journey with a tap budget (engine/plan.ts checks it on each app).",
+    "source": "src/engine/model.ts"
+  },
+  "taskPriority": {
+    "kind": "function",
+    "props": [],
+    "description": "daily + critical = 10, rare + occasional = 3: the same 0..10 scale as a hand-written page's priority.",
+    "source": "src/engine/model.ts"
+  },
+  "checkMarketing": {
+    "kind": "function",
+    "props": [],
+    "source": "src/engine/marketing.ts"
+  },
+  "marketingSpec": {
+    "kind": "function",
+    "props": [],
+    "description": "The marketing page for an app: the same brand, its own story.",
+    "source": "src/engine/marketing.ts"
+  },
+  "MarketingPage": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "facts",
+        "type": "MarketingFacts",
+        "required": true
+      },
+      {
+        "name": "onAction",
+        "type": "(id: string) => unknown",
+        "required": true
+      },
+      {
+        "name": "page",
+        "type": "MarketingSpec",
+        "required": true
+      }
+    ],
+    "description": "A marketing page for the brand: pass the engine's `marketingSpec(spec, facts)` and the same facts.",
+    "source": "src/archetypes/marketing.tsx"
+  },
   "vec": {
     "kind": "function",
     "props": [],
@@ -72,37 +123,37 @@
   "designFromJson": {
     "kind": "function",
     "props": [],
-    "description": "A design for any kind of app from a design brand: tokens, component genes,\nmotion and type, derived the way appFromJson derives them, with no domain\nscreens, navigation or features in it. Pass it to AppgenomeProvider.\nDeterministic: the same JSON always gives the same design.",
+    "description": "A design for any kind of app from a design brand: tokens, component genes, motion and type, derived the way appFromJson derives them, with no domain screens, navigation or features in it. Pass it to AppgenomeProvider. Deterministic: the same JSON always gives the same design.",
     "source": "src/library/brand-json.ts"
   },
   "parseDesignBrandJson": {
     "kind": "function",
     "props": [],
-    "description": "parseBrandJson for a design brand: the same forgiving reading (code fences,\npath-based errors). An app brand JSON also passes: its `profile` and\n`features` are left out, since a design does not use them. Anything else\nunknown is refused, so a typo does not pass silently.",
+    "description": "parseBrandJson for a design brand: the same forgiving reading (code fences, path-based errors). An app brand JSON also passes: its `profile` and `features` are left out, since a design does not use them. Anything else unknown is refused, so a typo does not pass silently.",
     "source": "src/library/brand-json.ts"
   },
   "appNameFromFile": {
     "kind": "function",
     "props": [],
-    "description": "A readable app name from a logo's file name: no extension, no \"logo\",\n\"final\", \"v2\" or size suffixes, separators as spaces, each word capitalised\n(\"taskly-logo_v2.png\" gives \"Taskly\"). Kept to 30 characters. A name that is\nalready plain text passes through tidied.",
+    "description": "A readable app name from a logo's file name: no extension, no \"logo\", \"final\", \"v2\" or size suffixes, separators as spaces, each word capitalised (\"taskly-logo_v2.png\" gives \"Taskly\"). Kept to 30 characters. A name that is already plain text passes through tidied.",
     "source": "src/library/logo-colours.ts"
   },
   "brandFromLogoColours": {
     "kind": "function",
     "props": [],
-    "description": "A design brand from a logo's colours. The style numbers are a first guess\nfrom the primary: saturated colours read energetic and playful, muted ones\ncalm and premium, orange-reds warm and blues cool; a second colour makes the\nbrand a little less spare. `name` is kept to 30 characters.",
+    "description": "A design brand from a logo's colours. The style numbers are a first guess from the primary: saturated colours read energetic and playful, muted ones calm and premium, orange-reds warm and blues cool; a second colour makes the brand a little less spare. `name` is kept to 30 characters.",
     "source": "src/library/logo-colours.ts"
   },
   "paletteFromImageUrl": {
     "kind": "function",
     "props": [],
-    "description": "Web only: the palette of an image at a URL (an object URL from a dropped\nfile, or a same-origin image). It is drawn small on an offscreen canvas and\nread back. Rejects with a plain message when it cannot be read (not on the\nweb, a broken image, or another site's image the browser will not share).",
+    "description": "Web only: the palette of an image at a URL (an object URL from a dropped file, or a same-origin image). It is drawn small on an offscreen canvas and read back. Rejects with a plain message when it cannot be read (not on the web, a broken image, or another site's image the browser will not share).",
     "source": "src/library/logo-colours.ts"
   },
   "paletteFromPixels": {
     "kind": "function",
     "props": [],
-    "description": "The main colours of an image, from its RGBA pixels (as `getImageData` gives\nthem). Transparent, near-white and near-black pixels are left out (they are\nthe ground or the ink, not the brand colour) unless the logo has nothing\nelse; the rest are bucketed and ranked by how many pixels share a colour\ntimes how saturated it is. Throws a plain error when there is no colour at all.",
+    "description": "The main colours of an image, from its RGBA pixels (as `getImageData` gives them). Transparent, near-white and near-black pixels are left out (they are the ground or the ink, not the brand colour) unless the logo has nothing else; the rest are bucketed and ranked by how many pixels share a colour times how saturated it is. Throws a plain error when there is no colour at all.",
     "source": "src/library/logo-colours.ts"
   },
   "useStrings": {
@@ -136,14 +187,14 @@
         "type": "Catalog",
         "required": false,
         "default": "DESIGN_CATALOG",
-        "description": "The app's domain catalog (`domain.catalog`, see defineDomain): fonts are looked up in it and\nnavigation reads intent labels from it. Defaults to the design catalog, which has no domain."
+        "description": "The app's domain catalog (`domain.catalog`, see defineDomain): fonts are looked up in it and navigation reads intent labels from it. Defaults to the design catalog, which has no domain."
       },
       {
         "name": "designCheck",
         "type": "DesignCheckOption",
         "required": false,
         "default": "true",
-        "description": "Development only (never in a production build): checks the rendered screen against the\nlayout rules and shows a pill with what breaks them (web; console warnings on native).\n`false` switches it off; `{ ignore: ['font-sizes'] }` skips rules. Silence one part of\nthe screen with `data-design-ignore=\"rule\"` on it."
+        "description": "Development only (never in a production build): checks the rendered screen against the layout rules and shows a pill with what breaks them (web; console warnings on native). `false` switches it off; `{ ignore: ['font-sizes'] }` skips rules. Silence one part of the screen with `data-design-ignore=\"rule\"` on it."
       },
       {
         "name": "fallback",
@@ -157,7 +208,7 @@
         "type": "Frame",
         "required": false,
         "default": "'full'",
-        "description": "`full` (default): the app fills whatever holds it. `phone`: on a window wider\nthan `ui.layout.phone` it sits in a phone-width column, full height, and\nsheets and dialogs open inside that column (on the web) instead of over the\nwhole window. Use it on the outermost provider."
+        "description": "`full` (default): the app fills whatever holds it. `phone`: on a window wider than `ui.layout.phone` it sits in a phone-width column, full height, and sheets and dialogs open inside that column (on the web) instead of over the whole window. Use it on the outermost provider."
       },
       {
         "name": "logo",
@@ -175,23 +226,53 @@
         "type": "DesignPlatform",
         "required": false,
         "default": "platformOf(Platform.OS)",
-        "description": "Which platform's design to draw: `ios`, `android` or `web`. Defaults to the\none the app runs on (Platform.OS), so one brand looks native on each."
+        "description": "Which platform's design to draw: `ios`, `android` or `web`. Defaults to the one the app runs on (Platform.OS), so one brand looks native on each."
       },
       {
         "name": "rules",
         "type": "RuleConfig",
         "required": false,
-        "description": "The app's design rules (usually `appgenome.rules.ts`): the highest level, final.\nRaise or lower any rule, tune its params within bounds, lock it against scopes.\nLoosening an accessibility rule needs a `reason`. Read by the design check, the\ntree rules and the screen scripts. A nested provider uses its parent's rules."
+        "description": "The app's design rules (usually `appgenome.rules.ts`): the highest level, final. Raise or lower any rule, tune its params within bounds, lock it against scopes. Loosening an accessibility rule needs a `reason`. Read by the design check, the tree rules and the screen scripts. A nested provider uses its parent's rules."
       },
       {
         "name": "strings",
         "type": "Partial<LibraryStrings>",
         "required": false,
         "description": "The library's own words (Undo, Cancel, Close…), in your language or voice. Anything left out keeps its default; nested providers inherit."
+      },
+      {
+        "name": "trends",
+        "type": "Trends",
+        "required": false,
+        "description": "The domain's trends (engine/tuning.ts): the genome leans toward what its apps commonly do."
+      },
+      {
+        "name": "tuning",
+        "type": "Tuning",
+        "required": false,
+        "description": "Changes made by eye in dev mode (usually `tuning.json` next to the brand, written by `npm run tune -- serve`): gene pins and token steps, on top of the library's own defaults. Defaults to the brand's `tuning`, if any."
+      },
+      {
+        "name": "tuningKey",
+        "type": "string",
+        "required": false,
+        "description": "Which app the tuning belongs to, so nested providers of one app share it. Defaults to the brand's name."
       }
     ],
-    "description": "Puts a brand's design under every appgenome component below it: theme,\nfonts (loaded before first paint, with a timeout) and the logo and photo\nthe brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral\ngrey, so it is clear no design has been chosen yet.",
+    "description": "Puts a brand's design under every appgenome component below it: theme, fonts (loaded before first paint, with a timeout) and the logo and photo the brandmark and hero use. Follows the system's reduce-motion setting. Without a brand it shows the skeleton: neutral grey, so it is clear no design has been chosen yet.",
     "source": "src/runtime/AppgenomeProvider.tsx"
+  },
+  "useAction": {
+    "kind": "hook",
+    "props": [],
+    "description": "The Button props for one of a screen's actions, from the spec: the engine ranked it (generate.ts rankActions), so the screen never picks emphasis itself. Spread it on the button that runs the action:\n\n  <Button label=\"Place order\" {...useAction('order', 'place-order')} onPress={place} />\n\nA screen that declares actions but not this one shows it as low emphasis; a screen that declares none (an older spec) leaves the button's own choice.",
+    "source": "src/runtime/app-context.tsx"
+  },
+  "useActions": {
+    "kind": "hook",
+    "props": [],
+    "description": "All of a screen's actions at once: one hook call at the top of the screen, then a lookup per button, so a button shown only in one state stays legal:\n\n  const act = useActions('session'); ... {done ? <Button label=\"Finish\" {...act('finish-workout')} onPress={finish} /> : null}",
+    "source": "src/runtime/app-context.tsx"
   },
   "platformOf": {
     "kind": "function",
@@ -202,7 +283,7 @@
   "auditDom": {
     "kind": "function",
     "props": [],
-    "description": "Audits what is rendered under `root` against the layout rules and returns what\nbreaks them. Runs in a browser (or a DOM): it reads real layout, so in a DOM\nwithout layout (happy-dom, jsdom) only the rules you stub rects for can fire.\n\nSilence a rule for a part of the screen with `data-design-ignore=\"rule-a rule-b\"`\n(or `*`) on an ancestor, with `data-design-reason=\"…\"` for accessibility rules;\n`data-design-scope` marks a nested screen (a preview phone) that counts its own\nmain button and its own type budget (sizes, weights, faces). Nodes under `data-design-check` (the overlay itself) are never audited.",
+    "description": "Audits what is rendered under `root` against the layout rules and returns what breaks them. Runs in a browser (or a DOM): it reads real layout, so in a DOM without layout (happy-dom, jsdom) only the rules you stub rects for can fire.\n\nSilence a rule for a part of the screen with `data-design-ignore=\"rule-a rule-b\"` (or `*`) on an ancestor, with `data-design-reason=\"…\"` for accessibility rules; `data-design-scope` marks a nested screen (a preview phone) that counts its own main button and its own type budget (sizes, weights, faces). Nodes under `data-design-check` (the overlay itself) are never audited.",
     "source": "src/runtime/design-audit.ts"
   },
   "defineRules": {
@@ -214,13 +295,13 @@
   "resolveRules": {
     "kind": "function",
     "props": [],
-    "description": "Every rule after the brand and app layers. Plain JSON: the overlay, the native\nregistry and the screen scripts all read it, and `auditDom` takes it as it is.",
+    "description": "Every rule after the brand and app layers. Plain JSON: the overlay, the native registry and the screen scripts all read it, and `auditDom` takes it as it is.",
     "source": "src/rules/config.ts"
   },
   "scopeMayLoosen": {
     "kind": "function",
     "props": [],
-    "description": "May a scope (RuleScope, data-design-ignore) loosen this rule? Not when the app\nlocked it, and a protected rule only with a reason.",
+    "description": "May a scope (RuleScope, data-design-ignore) loosen this rule? Not when the app locked it, and a protected rule only with a reason.",
     "source": "src/rules/config.ts"
   },
   "RuleScope": {
@@ -247,7 +328,7 @@
         "required": false
       }
     ],
-    "description": "Loosens design rules for one part of the screen, with a reason: a comparison\nthat shows two main buttons on purpose, a dense admin table. It can only\nloosen what the app's rules leave unlocked, and an accessibility rule only\nwith a reason; anything refused is reported in the design check.\n\n`screen` marks the part as a screen of its own (a preview phone): it counts\nits own main button. On the web it renders the data attributes the DOM audit\nreads (data-design-ignore, data-design-reason, data-design-scope); on native\nthe tree rules read it from context.",
+    "description": "Loosens design rules for one part of the screen, with a reason: a comparison that shows two main buttons on purpose, a dense admin table. It can only loosen what the app's rules leave unlocked, and an accessibility rule only with a reason; anything refused is reported in the design check.\n\n`screen` marks the part as a screen of its own (a preview phone): it counts its own main button. On the web it renders the data attributes the DOM audit reads (data-design-ignore, data-design-reason, data-design-scope); on native the tree rules read it from context.",
     "source": "src/runtime/rule-scope.tsx"
   },
   "useRules": {
@@ -259,6 +340,12 @@
     "kind": "hook",
     "props": [],
     "source": "src/runtime/theme.tsx"
+  },
+  "upgradeSpec": {
+    "kind": "function",
+    "props": [],
+    "description": "Brings a stored spec up to the current version. A current spec (or anything that is not a spec) comes back unchanged; validate it afterwards as usual. Version 1 -> 2 renames the colour roles and adds the new ones.",
+    "source": "src/engine/migrate.ts"
   },
   "Bars": {
     "kind": "component",
@@ -293,8 +380,15 @@
       },
       {
         "name": "onPress",
-        "type": "() => void",
-        "required": true
+        "type": "() => unknown",
+        "required": true,
+        "description": "What the action does. Return a promise and the engine designs the rest (theme.ui.feedback): no double runs, a spinner only when it is slow, a check and a haptic when it is done, a failure glyph (and a shake on iOS) when it rejects. Show the reason for a failure yourself."
+      },
+      {
+        "name": "action",
+        "type": "string",
+        "required": false,
+        "description": "A stable id for the action. The same action shown twice (a call to action repeated per section) counts once. Absent = the label."
       },
       {
         "name": "disabled",
@@ -302,18 +396,30 @@
         "required": false
       },
       {
-        "name": "kind",
-        "type": "'primary' | 'secondary' | 'ghost' | 'danger'",
+        "name": "emphasis",
+        "type": "Emphasis",
         "required": false,
-        "default": "'primary'",
-        "description": "danger: a destructive confirm, filled with the danger colour and labelled with the verb."
+        "description": "How much the action matters here: at most one high and two medium actions per screen, sheet or dialog."
+      },
+      {
+        "name": "kind",
+        "type": "ButtonKind",
+        "required": false,
+        "description": "Shorthand for an emphasis and a tone. danger: a destructive confirm, filled with the danger colour and labelled with the verb."
       },
       {
         "name": "style",
         "type": "StyleProp<ViewStyle>",
         "required": false
+      },
+      {
+        "name": "tone",
+        "type": "ActionTone",
+        "required": false,
+        "description": "brand (the app's own action), neutral (quiet) or danger (destructive)."
       }
     ],
+    "description": "A button says what the action is (`action`), how much it matters on its screen (`emphasis`) and what kind of action it is (`tone`); the engine draws it the way the platform does (archetypes/ui/emphasis.ts). `kind` is the older shorthand: primary = high brand, secondary = medium neutral, ghost = low brand, danger = high danger.",
     "source": "src/archetypes/ui/primitives.tsx"
   },
   "Card": {
@@ -333,18 +439,24 @@
         "name": "list",
         "type": "boolean",
         "required": false,
-        "description": "A grouped list of rows (ListRow). Keeps the card's side inset so rows never touch\nits edges, trims the vertical inset to the tight step (each row has its own\nvertical padding) and drops the gap (rows bring their own dividers)."
+        "description": "A grouped list of rows (ListRow). Keeps the card's side inset so rows never touch its edges, trims the vertical inset to the tight step (each row has its own vertical padding) and drops the gap (rows bring their own dividers)."
       },
       {
         "name": "media",
         "type": "ReactNode",
         "required": false,
-        "description": "A picture across the top, edge to edge: no padding around it, clipped to the\ncard's corners (the top ones only; the content below keeps its inset)."
+        "description": "A picture across the top, edge to edge: no padding around it, clipped to the card's corners (the top ones only; the content below keeps its inset)."
       },
       {
         "name": "onPress",
         "type": "() => void",
         "required": false
+      },
+      {
+        "name": "status",
+        "type": "'success' | 'warning' | 'danger'",
+        "required": false,
+        "description": "A state the whole card is in (over its limit: danger; nearly: warning; met: success). Drawn as an outline in the status colour on the card's own surface, so the content's colours and their contrast stay as they are."
       },
       {
         "name": "style",
@@ -424,7 +536,7 @@
         "description": "The narrowest an item may get; the grid fits as many columns as it can."
       }
     ],
-    "description": "Items in columns: a fixed `columns` count, or as many as fit at `minItemWidth`\n(from a token: `theme.ui.column.wide`, `theme.ui.layout.phone / 2`…). Rows\nshare the width equally; a short last row keeps its items the same width.\nThe gap is the brand's gutter unless you name another spacing role.",
+    "description": "Items in columns: a fixed `columns` count, or as many as fit at `minItemWidth` (from a token: `theme.ui.column.wide`, `theme.ui.layout.phone / 2`…). Rows share the width equally; a short last row keeps its items the same width. The gap is the brand's gutter unless you name another spacing role.",
     "source": "src/archetypes/ui/primitives.tsx"
   },
   "List": {
@@ -469,7 +581,7 @@
         "default": "true"
       }
     ],
-    "description": "A long or growing list (a feed, chat, history): only the rows near the\nscreen are rendered (FlatList), unlike Page, which renders everything.\n`header` scrolls with the rows; spacing and background match Page.",
+    "description": "A long or growing list (a feed, chat, history): only the rows near the screen are rendered (FlatList), unlike Page, which renders everything. `header` scrolls with the rows; spacing and background match Page.",
     "source": "src/archetypes/ui/primitives.tsx"
   },
   "Page": {
@@ -510,7 +622,7 @@
         "description": "A Snackbar. Sits above the footer, under the fab."
       }
     ],
-    "description": "A screen's scrolling content. Optional slots, stacked bottom-up with no\noverlap: `footer` (a fixed bar under the content), then `snackbar`, then `fab`.\nThe content gets enough room at the end that its last item clears them.",
+    "description": "A screen's scrolling content. Optional slots, stacked bottom-up with no overlap: `footer` (a fixed bar under the content), then `snackbar`, then `fab`. The content gets enough room at the end that its last item clears them.",
     "source": "src/archetypes/ui/primitives.tsx"
   },
   "ProgressLine": {
@@ -548,8 +660,14 @@
         "name": "style",
         "type": "StyleProp<ViewStyle>",
         "required": false
+      },
+      {
+        "name": "wrap",
+        "type": "boolean",
+        "required": false
       }
     ],
+    "description": "Children side by side; `wrap` moves the ones that no longer fit onto the next line instead of past the edge.",
     "source": "src/archetypes/ui/primitives.tsx"
   },
   "Tap": {
@@ -628,7 +746,7 @@
         "required": false
       }
     ],
-    "description": "The touch area of a small control: at least `ui.hit` square, centred on what it\nshows (rule hit-area). The visual stays its own size inside; the extra is real\nlayout, so it works on the web too and never overlaps a neighbour like a slop.",
+    "description": "The touch area of a small control: at least `ui.hit` square, centred on what it shows (rule hit-area). The visual stays its own size inside; the extra is real layout, so it works on the web too and never overlaps a neighbour like a slop.",
     "source": "src/archetypes/ui/primitives.tsx"
   },
   "Txt": {
@@ -668,6 +786,24 @@
     ],
     "source": "src/archetypes/ui/primitives.tsx"
   },
+  "buttonTreatment": {
+    "kind": "function",
+    "props": [],
+    "description": "The colours of one button, from the brand's colour roles. Every text colour is one the palette already holds to its contrast target on that background (engine/color.ts CONTRAST_RULES), so no treatment can fail contrast.",
+    "source": "src/archetypes/ui/emphasis.ts"
+  },
+  "mediumStyleFor": {
+    "kind": "function",
+    "props": [],
+    "description": "How a medium action is drawn: a soft fill on iOS (tinted) and Android (tonal), an outline on the web.",
+    "source": "src/archetypes/ui/emphasis.ts"
+  },
+  "resolveEmphasis": {
+    "kind": "function",
+    "props": [],
+    "description": "Explicit emphasis and tone win; otherwise the kind decides; nothing at all is a high brand action.",
+    "source": "src/archetypes/ui/emphasis.ts"
+  },
   "Avatar": {
     "kind": "component",
     "props": [
@@ -701,7 +837,7 @@
         "required": false
       }
     ],
-    "description": "Badge: a count or a short status. Without content it is a dot. `fill: solid`\nspends the accent budget. `success` and `danger` take the theme's status\ncolours (delivered, failed): solid when the gene is solid, else the colour\nas text on the quiet surface, so it still reads on any brand.",
+    "description": "Badge: a count or a short status. Without content it is a dot. `fill: solid` spends the accent budget. `success`, `warning` and `danger` take the theme's status colours (delivered, nearly over, failed): solid when the gene is solid, else the status container with its own text colour. Both pairs are generated to read at 4.5:1 on every brand, so a status badge never fails contrast.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Checkbox": {
@@ -808,7 +944,7 @@
         "default": "1"
       }
     ],
-    "description": "Slider for a value on a short scale. Drag or tap the track; screen readers\nget an adjustable control with increment/decrement. Thumb `round` (classic)\nor `bar` (Material 3 expressive); the track weight follows the progress bar.",
+    "description": "Slider for a value on a short scale. Drag or tap the track; screen readers get an adjustable control with increment/decrement. Thumb `round` (classic) or `bar` (Material 3 expressive); the track weight follows the progress bar.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Spinner": {
@@ -847,7 +983,7 @@
         "required": false
       }
     ],
-    "description": "Switch. `thumb: plain` is the iOS look (light thumb on a filled track);\n`thumb: icon` the Material 3 look (thumb carries a check or a cross).\nOff tracks keep a 3:1 outline so the control is visible without colour.",
+    "description": "Switch. `thumb: plain` is the iOS look (light thumb on a filled track); `thumb: icon` the Material 3 look (thumb carries a check or a cross). Off tracks keep a 3:1 outline so the control is visible without colour.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "TextField": {
@@ -872,19 +1008,19 @@
         "name": "autoCapitalize",
         "type": "'none' | 'sentences' | 'words' | 'characters' | undefined",
         "required": false,
-        "description": "Can tell TextInput to automatically capitalize certain characters.\n     characters: all characters,\n     words: first letter of each word\n     sentences: first letter of each sentence (default)\n     none: don't auto capitalize anything\n\nhttps://reactnative.dev/docs/textinput#autocapitalize"
+        "description": "Can tell TextInput to automatically capitalize certain characters. characters: all characters, words: first letter of each word sentences: first letter of each sentence (default) none: don't auto capitalize anything\n\nhttps://reactnative.dev/docs/textinput#autocapitalize"
       },
       {
         "name": "autoComplete",
         "type": "| 'additional-name' | 'address-line1' | 'address-line2' | 'birthdate-day' | 'birthdate-…",
         "required": false,
-        "description": "Specifies autocomplete hints for the system, so it can provide autofill.\nOn Android, the system will always attempt to offer autofill by using heuristics to identify the type of content.\nTo disable autocomplete, set autoComplete to off.\n\nThe following values work across platforms:\n\n- `additional-name`\n- `address-line1`\n- `address-line2`\n- `cc-number`\n- `country`\n- `current-password`\n- `email`\n- `family-name`\n- `given-name`\n- `honorific-prefix`\n- `honorific-suffix`\n- `name`\n- `new-password`\n- `off`\n- `one-time-code`\n- `postal-code`\n- `street-address`\n- `tel`\n- `username`\n\nThe following values work on iOS only:\n\n- `nickname`\n- `organization`\n- `organization-title`\n- `url`\n\nThe following values work on Android only:\n\n- `birthdate-day`\n- `birthdate-full`\n- `birthdate-month`\n- `birthdate-year`\n- `cc-csc`\n- `cc-exp`\n- `cc-exp-day`\n- `cc-exp-month`\n- `cc-exp-year`\n- `gender`\n- `name-family`\n- `name-given`\n- `name-middle`\n- `name-middle-initial`\n- `name-prefix`\n- `name-suffix`\n- `password`\n- `password-new`\n- `postal-address`\n- `postal-address-country`\n- `postal-address-extended`\n- `postal-address-extended-postal-code`\n- `postal-address-locality`\n- `postal-address-region`\n- `sms-otp`\n- `tel-country-code`\n- `tel-national`\n- `tel-device`\n- `username-new`"
+        "description": "Specifies autocomplete hints for the system, so it can provide autofill. On Android, the system will always attempt to offer autofill by using heuristics to identify the type of content. To disable autocomplete, set autoComplete to off.\n\nThe following values work across platforms:\n\n- `additional-name`\n- `address-line1`\n- `address-line2`\n- `cc-number`\n- `country`\n- `current-password`\n- `email`\n- `family-name`\n- `given-name`\n- `honorific-prefix`\n- `honorific-suffix`\n- `name`\n- `new-password`\n- `off`\n- `one-time-code`\n- `postal-code`\n- `street-address`\n- `tel`\n- `username`\n\nThe following values work on iOS only:\n\n- `nickname`\n- `organization`\n- `organization-title`\n- `url`\n\nThe following values work on Android only:\n\n- `birthdate-day`\n- `birthdate-full`\n- `birthdate-month`\n- `birthdate-year`\n- `cc-csc`\n- `cc-exp`\n- `cc-exp-day`\n- `cc-exp-month`\n- `cc-exp-year`\n- `gender`\n- `name-family`\n- `name-given`\n- `name-middle`\n- `name-middle-initial`\n- `name-prefix`\n- `name-suffix`\n- `password`\n- `password-new`\n- `postal-address`\n- `postal-address-country`\n- `postal-address-extended`\n- `postal-address-extended-postal-code`\n- `postal-address-locality`\n- `postal-address-region`\n- `sms-otp`\n- `tel-country-code`\n- `tel-national`\n- `tel-device`\n- `username-new`"
       },
       {
         "name": "autoFocus",
         "type": "boolean | undefined",
         "required": false,
-        "description": "If true, focuses the input on componentDidMount.\nThe default value is false."
+        "description": "If true, focuses the input on componentDidMount. The default value is false."
       },
       {
         "name": "error",
@@ -896,7 +1032,7 @@
         "name": "keyboardType",
         "type": "KeyboardTypeOptions | undefined",
         "required": false,
-        "description": "enum(\"default\", 'numeric', 'email-address', \"ascii-capable\", 'numbers-and-punctuation', 'url', 'number-pad', 'phone-pad', 'name-phone-pad',\n'decimal-pad', 'twitter', 'web-search', 'visible-password')\nDetermines which keyboard to open, e.g.numeric.\nThe following values work across platforms: - default - numeric - email-address - phone-pad\nThe following values work on iOS: - ascii-capable - numbers-and-punctuation - url - number-pad - name-phone-pad - decimal-pad - twitter - web-search\nThe following values work on Android: - visible-password"
+        "description": "enum(\"default\", 'numeric', 'email-address', \"ascii-capable\", 'numbers-and-punctuation', 'url', 'number-pad', 'phone-pad', 'name-phone-pad', 'decimal-pad', 'twitter', 'web-search', 'visible-password') Determines which keyboard to open, e.g.numeric. The following values work across platforms: - default - numeric - email-address - phone-pad The following values work on iOS: - ascii-capable - numbers-and-punctuation - url - number-pad - name-phone-pad - decimal-pad - twitter - web-search The following values work on Android: - visible-password"
       },
       {
         "name": "labelHidden",
@@ -913,7 +1049,7 @@
         "name": "maxLength",
         "type": "number | undefined",
         "required": false,
-        "description": "Limits the maximum number of characters that can be entered.\nUse this instead of implementing the logic in JS to avoid flicker."
+        "description": "Limits the maximum number of characters that can be entered. Use this instead of implementing the logic in JS to avoid flicker."
       },
       {
         "name": "multiline",
@@ -952,13 +1088,13 @@
         "name": "returnKeyType",
         "type": "ReturnKeyTypeOptions | undefined",
         "required": false,
-        "description": "enum('default', 'go', 'google', 'join', 'next', 'route', 'search', 'send', 'yahoo', 'done', 'emergency-call')\nDetermines how the return key should look."
+        "description": "enum('default', 'go', 'google', 'join', 'next', 'route', 'search', 'send', 'yahoo', 'done', 'emergency-call') Determines how the return key should look."
       },
       {
         "name": "secureTextEntry",
         "type": "boolean | undefined",
         "required": false,
-        "description": "If true, the text input obscures the text entered so that sensitive text like passwords stay secure.\nThe default value is false."
+        "description": "If true, the text input obscures the text entered so that sensitive text like passwords stay secure. The default value is false."
       },
       {
         "name": "trailing",
@@ -972,7 +1108,7 @@
         "description": "The value's unit (\"kg\", \"min\"): inside the box after the value, or after the box, as the brand's unit gene says."
       }
     ],
-    "description": "Text field with a visible label (never placeholder-only, NN/g), focus ring in\nthe accent, error text under the field (one line, or a list when there are\nseveral). Styles: outlined, filled, underline; label above the field or\ninside it. `ref` reaches the input itself (focus it when a sheet opens).",
+    "description": "Text field with a visible label (never placeholder-only, NN/g), focus ring in the accent, error text under the field (one line, or a list when there are several). Styles: outlined, filled, underline; label above the field or inside it. `ref` reaches the input itself (focus it when a sheet opens).",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "BarContext": {
@@ -995,7 +1131,7 @@
   "barTone": {
     "kind": "function",
     "props": [],
-    "description": "How a button in a top bar may be drawn (rule platform-top-bar-action). No\nbar draws a filled accent circle: the main action is a plain glyph in the\naccent (HIG bar button, M3 standard icon button). iOS and Android bars hold\nplain glyphs only; the web may keep a quiet filled circle.",
+    "description": "How a button in a top bar may be drawn (rule platform-top-bar-action). No bar draws a filled accent circle: the main action is a plain glyph in the accent (HIG bar button, M3 standard icon button). iOS and Android bars hold plain glyphs only; the web may keep a quiet filled circle.",
     "source": "src/archetypes/ui/kit.tsx"
   },
   "Icon": {
@@ -1094,7 +1230,7 @@
         "required": false
       }
     ],
-    "description": "The leading visual of a row or tile. Genes: shape (squircle / circle / square)\nand fill (soft tint, solid accent, outline). `tone` overrides the fill for\nspecial cases (an alt tile on a tinted card).",
+    "description": "The leading visual of a row or tile. Genes: shape (squircle / circle / square) and fill (soft tint, solid accent, outline). `tone` overrides the fill for special cases (an alt tile on a tinted card).",
     "source": "src/archetypes/ui/kit.tsx"
   },
   "Pressy": {
@@ -1187,7 +1323,7 @@
         "required": true
       }
     ],
-    "description": "Where the member is in a short flow (a pager). Every part is a gene, so each\nbrand draws it differently and the rules keep the mix sound:\n- style: round dots, square-ended dashes, one segmented bar, or words;\n- marker: the current step stretched, grown, ringed, underlined (sub) or only coloured\n  (with words it sits at their left);\n- trail: steps done keep the accent, or only the current one is lit;\n- caption: a \"2/4\" count beside the marks.",
+    "description": "Where the member is in a short flow (a pager). Every part is a gene, so each brand draws it differently and the rules keep the mix sound:\n- style: round dots, square-ended dashes, one segmented bar, or words;\n- marker: the current step stretched, grown, ringed, underlined (sub) or only coloured (with words it sits at their left);\n- trail: steps done keep the accent, or only the current one is lit;\n- caption: a \"2/4\" count beside the marks.",
     "source": "src/archetypes/ui/blocks.tsx"
   },
   "SideNav": {
@@ -1214,8 +1350,69 @@
         "required": true
       }
     ],
-    "description": "A side menu of grouped links, the kind docs sites and dashboards have. Genes:\nindicator (how the current page stands out: a filled or tinted pill, a bar on\nits left edge, a dot before it, a short bar under it, or bold text alone),\nheader (group titles in small capitals, as titles, or quiet) and rail (a\nhairline between the menu and the page, or none). Rules keep it in the same\nselection language as the tabs and its titles like the section labels.",
+    "description": "A side menu of grouped links, the kind docs sites and dashboards have. Genes: indicator (how the current page stands out: a filled or tinted pill, a bar on its left edge, a dot before it, a short bar under it, or bold text alone), header (group titles in small capitals, as titles, or quiet) and rail (a hairline between the menu and the page, or none). Rules keep it in the same selection language as the tabs and its titles like the section labels.",
     "source": "src/archetypes/ui/sidenav.tsx"
+  },
+  "PageIndex": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "children",
+        "type": "ReactNode",
+        "required": true
+      },
+      {
+        "name": "groups",
+        "type": "readonly SideNavGroup[]",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true,
+        "description": "What the index is (\"Documentation\"): names the menu and its landmark."
+      },
+      {
+        "name": "onChange",
+        "type": "(id: string) => void",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "next",
+        "type": "PageLink",
+        "required": false
+      },
+      {
+        "name": "onSection",
+        "type": "(id: string) => void",
+        "required": false
+      },
+      {
+        "name": "prev",
+        "type": "PageLink",
+        "required": false
+      },
+      {
+        "name": "sections",
+        "type": "readonly PageSection[]",
+        "required": false,
+        "default": "[]",
+        "description": "The open page's sections, for \"On this page\"."
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "required": false,
+        "description": "The open page's title, shown in the narrow menu bar. Defaults to the open item's label."
+      }
+    ],
+    "description": "An index page: the pages of a documentation, a handbook or a settings area, one of them open, with the sections of the open page and a way on to the next one (shadcn's docs, Apple's and Android's developer sites). Wide: the index runs down the side and, with room, \"On this page\" down the other side. Narrow, by gene: a menu button over the page that opens the index in a sheet (drawer), the open page's group as a row of chips with the whole index one tap away (chips), or the index after the page (stacked). Genes also pick how \"On this page\" shows (a column on the side, folded at the top, or not at all) and how the pager looks (cards or links). The index itself is SideNav, so it keeps the side menu's look.",
+    "source": "src/archetypes/ui/page-index.tsx"
   },
   "ScrollArea": {
     "kind": "component",
@@ -1230,7 +1427,7 @@
         "name": "accessibilityElementsHidden",
         "type": "boolean | undefined",
         "required": false,
-        "description": "A Boolean value indicating whether the accessibility elements contained within this accessibility element\nare hidden to the screen reader."
+        "description": "A Boolean value indicating whether the accessibility elements contained within this accessibility element are hidden to the screen reader."
       },
       {
         "name": "accessibilityHint",
@@ -1248,37 +1445,37 @@
         "name": "accessibilityLabel",
         "type": "string | undefined",
         "required": false,
-        "description": "Overrides the text that's read by the screen reader when the user interacts with the element. By default, the\nlabel is constructed by traversing all the children and accumulating all the Text nodes separated by space."
+        "description": "Overrides the text that's read by the screen reader when the user interacts with the element. By default, the label is constructed by traversing all the children and accumulating all the Text nodes separated by space."
       },
       {
         "name": "accessibilityLabelledBy",
         "type": "string | string[] | undefined",
         "required": false,
-        "description": "Identifies the element that labels the element it is applied to. When the assistive technology focuses on the component with this props,\nthe text is read aloud. The value should should match the nativeID of the related element."
+        "description": "Identifies the element that labels the element it is applied to. When the assistive technology focuses on the component with this props, the text is read aloud. The value should should match the nativeID of the related element."
       },
       {
         "name": "accessibilityLanguage",
         "type": "string | undefined",
         "required": false,
-        "description": "By using the accessibilityLanguage property, the screen reader will understand which language to use while reading the element's label, value and hint. The provided string value must follow the BCP 47 specification (https://www.rfc-editor.org/info/bcp47).\nhttps://reactnative.dev/docs/accessibility#accessibilitylanguage-ios"
+        "description": "By using the accessibilityLanguage property, the screen reader will understand which language to use while reading the element's label, value and hint. The provided string value must follow the BCP 47 specification (https://www.rfc-editor.org/info/bcp47). https://reactnative.dev/docs/accessibility#accessibilitylanguage-ios"
       },
       {
         "name": "accessibilityLargeContentTitle",
         "type": "string | undefined",
         "required": false,
-        "description": "When `accessibilityShowsLargeContentViewer` is set, this string will be used as title for the large content viewer.\nhttps://reactnative.dev/docs/accessibility#accessibilitylargecontenttitle"
+        "description": "When `accessibilityShowsLargeContentViewer` is set, this string will be used as title for the large content viewer. https://reactnative.dev/docs/accessibility#accessibilitylargecontenttitle"
       },
       {
         "name": "accessibilityLiveRegion",
         "type": "'none' | 'polite' | 'assertive' | undefined",
         "required": false,
-        "description": "Indicates to accessibility services whether the user should be notified\nwhen this view changes. Works for Android API >= 19 only."
+        "description": "Indicates to accessibility services whether the user should be notified when this view changes. Works for Android API >= 19 only."
       },
       {
         "name": "accessibilityRespondsToUserInteraction",
         "type": "boolean | undefined",
         "required": false,
-        "description": "Blocks the user from interacting with the component through keyboard while still allowing\nscreen reader to interact with it if this View is still accessible."
+        "description": "Blocks the user from interacting with the component through keyboard while still allowing screen reader to interact with it if this View is still accessible."
       },
       {
         "name": "accessibilityRole",
@@ -1290,7 +1487,7 @@
         "name": "accessibilityShowsLargeContentViewer",
         "type": "boolean | undefined",
         "required": false,
-        "description": "A Boolean value that indicates whether or not to show the item in the large content viewer.\nAvailable on iOS 13.0+\nhttps://reactnative.dev/docs/accessibility#accessibilityshowslargecontentviewer"
+        "description": "A Boolean value that indicates whether or not to show the item in the large content viewer. Available on iOS 13.0+ https://reactnative.dev/docs/accessibility#accessibilityshowslargecontentviewer"
       },
       {
         "name": "accessibilityState",
@@ -1302,7 +1499,7 @@
         "name": "accessibilityValue",
         "type": "AccessibilityValue | undefined",
         "required": false,
-        "description": "Represents the current value of a component. It can be a textual description of a component's value, or for range-based components, such as sliders and progress bars,\nit contains range information (minimum, current, and maximum)."
+        "description": "Represents the current value of a component. It can be a textual description of a component's value, or for range-based components, such as sliders and progress bars, it contains range information (minimum, current, and maximum)."
       },
       {
         "name": "accessibilityViewIsModal",
@@ -1314,19 +1511,19 @@
         "name": "accessible",
         "type": "boolean | undefined",
         "required": false,
-        "description": "When true, indicates that the view is an accessibility element.\nBy default, all the touchable elements are accessible."
+        "description": "When true, indicates that the view is an accessibility element. By default, all the touchable elements are accessible."
       },
       {
         "name": "alwaysBounceHorizontal",
         "type": "boolean | undefined",
         "required": false,
-        "description": "When true the scroll view bounces horizontally when it reaches the end\neven if the content is smaller than the scroll view itself. The default\nvalue is true when `horizontal={true}` and false otherwise."
+        "description": "When true the scroll view bounces horizontally when it reaches the end even if the content is smaller than the scroll view itself. The default value is true when `horizontal={true}` and false otherwise."
       },
       {
         "name": "alwaysBounceVertical",
         "type": "boolean | undefined",
         "required": false,
-        "description": "When true the scroll view bounces vertically when it reaches the end\neven if the content is smaller than the scroll view itself. The default\nvalue is false when `horizontal={true}` and true otherwise."
+        "description": "When true the scroll view bounces vertically when it reaches the end even if the content is smaller than the scroll view itself. The default value is false when `horizontal={true}` and true otherwise."
       },
       {
         "name": "aria-busy",
@@ -1353,25 +1550,25 @@
         "name": "aria-hidden",
         "type": "boolean | undefined",
         "required": false,
-        "description": "A value indicating whether the accessibility elements contained within\nthis accessibility element are hidden."
+        "description": "A value indicating whether the accessibility elements contained within this accessibility element are hidden."
       },
       {
         "name": "aria-label",
         "type": "string | undefined",
         "required": false,
-        "description": "Alias for accessibilityLabel  https://reactnative.dev/docs/view#accessibilitylabel\nhttps://github.com/facebook/react-native/issues/34424"
+        "description": "Alias for accessibilityLabel  https://reactnative.dev/docs/view#accessibilitylabel https://github.com/facebook/react-native/issues/34424"
       },
       {
         "name": "aria-labelledby",
         "type": "string | undefined",
         "required": false,
-        "description": "Identifies the element that labels the element it is applied to. When the assistive technology focuses on the component with this props,\nthe text is read aloud. The value should should match the nativeID of the related element."
+        "description": "Identifies the element that labels the element it is applied to. When the assistive technology focuses on the component with this props, the text is read aloud. The value should should match the nativeID of the related element."
       },
       {
         "name": "aria-live",
         "type": "('polite' | 'assertive' | 'off') | undefined",
         "required": false,
-        "description": "Indicates to accessibility services whether the user should be notified\nwhen this view changes. Works for Android API >= 19 only."
+        "description": "Indicates to accessibility services whether the user should be notified when this view changes. Works for Android API >= 19 only."
       },
       {
         "name": "aria-modal",
@@ -1407,43 +1604,43 @@
         "name": "automaticallyAdjustContentInsets",
         "type": "boolean | undefined",
         "required": false,
-        "description": "Controls whether iOS should automatically adjust the content inset for scroll views that are placed behind a navigation bar or tab bar/ toolbar.\nThe default value is true."
+        "description": "Controls whether iOS should automatically adjust the content inset for scroll views that are placed behind a navigation bar or tab bar/ toolbar. The default value is true."
       },
       {
         "name": "automaticallyAdjustKeyboardInsets",
         "type": "boolean | undefined",
         "required": false,
-        "description": "Controls whether the ScrollView should automatically adjust its contentInset and\nscrollViewInsets when the Keyboard changes its size. The default value is false."
+        "description": "Controls whether the ScrollView should automatically adjust its contentInset and scrollViewInsets when the Keyboard changes its size. The default value is false."
       },
       {
         "name": "automaticallyAdjustsScrollIndicatorInsets",
         "type": "boolean | undefined",
         "required": false,
-        "description": "Controls whether iOS should automatically adjust the scroll indicator\ninsets. The default value is true. Available on iOS 13 and later."
+        "description": "Controls whether iOS should automatically adjust the scroll indicator insets. The default value is true. Available on iOS 13 and later."
       },
       {
         "name": "bounces",
         "type": "boolean | undefined",
         "required": false,
-        "description": "When true the scroll view bounces when it reaches the end of the\ncontent if the content is larger than the scroll view along the axis of\nthe scroll direction. When false it disables all bouncing even if\nthe `alwaysBounce*` props are true. The default value is true."
+        "description": "When true the scroll view bounces when it reaches the end of the content if the content is larger than the scroll view along the axis of the scroll direction. When false it disables all bouncing even if the `alwaysBounce*` props are true. The default value is true."
       },
       {
         "name": "bouncesZoom",
         "type": "boolean | undefined",
         "required": false,
-        "description": "When true gestures can drive zoom past min/max and the zoom will animate\nto the min/max value at gesture end otherwise the zoom will not exceed\nthe limits."
+        "description": "When true gestures can drive zoom past min/max and the zoom will animate to the min/max value at gesture end otherwise the zoom will not exceed the limits."
       },
       {
         "name": "canCancelContentTouches",
         "type": "boolean | undefined",
         "required": false,
-        "description": "When false once tracking starts won't try to drag if the touch moves.\nThe default value is true."
+        "description": "When false once tracking starts won't try to drag if the touch moves. The default value is true."
       },
       {
         "name": "centerContent",
         "type": "boolean | undefined",
         "required": false,
-        "description": "When true the scroll view automatically centers the content when the\ncontent is smaller than the scroll view bounds; when the content is\nlarger than the scroll view this property has no effect. The default\nvalue is false."
+        "description": "When true the scroll view automatically centers the content when the content is smaller than the scroll view bounds; when the content is larger than the scroll view this property has no effect. The default value is false."
       },
       {
         "name": "children",
@@ -1454,73 +1651,73 @@
         "name": "collapsable",
         "type": "boolean | undefined",
         "required": false,
-        "description": "Views that are only used to layout their children or otherwise don't draw anything\nmay be automatically removed from the native hierarchy as an optimization.\nSet this property to false to disable this optimization and ensure that this View exists in the native view hierarchy."
+        "description": "Views that are only used to layout their children or otherwise don't draw anything may be automatically removed from the native hierarchy as an optimization. Set this property to false to disable this optimization and ensure that this View exists in the native view hierarchy."
       },
       {
         "name": "collapsableChildren",
         "type": "boolean | undefined",
         "required": false,
-        "description": "Setting to false prevents direct children of the view from being removed\nfrom the native view hierarchy, similar to the effect of setting\n`collapsable={false}` on each child."
+        "description": "Setting to false prevents direct children of the view from being removed from the native view hierarchy, similar to the effect of setting `collapsable={false}` on each child."
       },
       {
         "name": "contentContainerStyle",
         "type": "StyleProp<ViewStyle> | undefined",
         "required": false,
-        "description": "These styles will be applied to the scroll view content container which\nwraps all of the child views. Example:\n\n  return (\n    <ScrollView contentContainerStyle={styles.contentContainer}>\n    </ScrollView>\n  );\n  ...\n  const styles = StyleSheet.create({\n    contentContainer: {\n      paddingVertical: 20\n    }\n  });"
+        "description": "These styles will be applied to the scroll view content container which wraps all of the child views. Example:\n\n  return ( <ScrollView contentContainerStyle={styles.contentContainer}> </ScrollView> ); ... const styles = StyleSheet.create({ contentContainer: { paddingVertical: 20 } });"
       },
       {
         "name": "contentInset",
         "type": "Insets | undefined",
         "required": false,
-        "description": "The amount by which the scroll view content is inset from the edges of the scroll view.\nDefaults to {0, 0, 0, 0}."
+        "description": "The amount by which the scroll view content is inset from the edges of the scroll view. Defaults to {0, 0, 0, 0}."
       },
       {
         "name": "contentInsetAdjustmentBehavior",
         "type": "| 'automatic' | 'scrollableAxes' | 'never' | 'always' | undefined",
         "required": false,
-        "description": "This property specifies how the safe area insets are used to modify the content area of the scroll view.\nThe default value of this property is \"never\"."
+        "description": "This property specifies how the safe area insets are used to modify the content area of the scroll view. The default value of this property is \"never\"."
       },
       {
         "name": "contentOffset",
         "type": "PointProp | undefined",
         "required": false,
-        "description": "Used to manually set the starting scroll offset.\nThe default value is {x: 0, y: 0}"
+        "description": "Used to manually set the starting scroll offset. The default value is {x: 0, y: 0}"
       },
       {
         "name": "decelerationRate",
         "type": "'fast' | 'normal' | number | undefined",
         "required": false,
-        "description": "A floating-point number that determines how quickly the scroll view\ndecelerates after the user lifts their finger. You may also use string\nshortcuts `\"normal\"` and `\"fast\"` which match the underlying iOS settings\nfor `UIScrollViewDecelerationRateNormal` and\n`UIScrollViewDecelerationRateFast` respectively.\n\n - `'normal'`: 0.998 on iOS, 0.985 on Android (the default)\n - `'fast'`: 0.99 on iOS, 0.9 on Android"
+        "description": "A floating-point number that determines how quickly the scroll view decelerates after the user lifts their finger. You may also use string shortcuts `\"normal\"` and `\"fast\"` which match the underlying iOS settings for `UIScrollViewDecelerationRateNormal` and `UIScrollViewDecelerationRateFast` respectively.\n\n - `'normal'`: 0.998 on iOS, 0.985 on Android (the default)\n - `'fast'`: 0.99 on iOS, 0.9 on Android"
       },
       {
         "name": "directionalLockEnabled",
         "type": "boolean | undefined",
         "required": false,
-        "description": "When true the ScrollView will try to lock to only vertical or horizontal\nscrolling while dragging.  The default value is false."
+        "description": "When true the ScrollView will try to lock to only vertical or horizontal scrolling while dragging.  The default value is false."
       },
       {
         "name": "disableIntervalMomentum",
         "type": "boolean | undefined",
         "required": false,
-        "description": "When true, the scroll view stops on the next index (in relation to scroll position at release)\nregardless of how fast the gesture is. This can be used for horizontal pagination when the page\nis less than the width of the ScrollView. The default value is false."
+        "description": "When true, the scroll view stops on the next index (in relation to scroll position at release) regardless of how fast the gesture is. This can be used for horizontal pagination when the page is less than the width of the ScrollView. The default value is false."
       },
       {
         "name": "disableScrollViewPanResponder",
         "type": "boolean | undefined",
         "required": false,
-        "description": "When true, the default JS pan responder on the ScrollView is disabled, and full control over\ntouches inside the ScrollView is left to its child components. This is particularly useful\nif `snapToInterval` is enabled, since it does not follow typical touch patterns. Do not use\nthis on regular ScrollView use cases without `snapToInterval` as it may cause unexpected\ntouches to occur while scrolling. The default value is false."
+        "description": "When true, the default JS pan responder on the ScrollView is disabled, and full control over touches inside the ScrollView is left to its child components. This is particularly useful if `snapToInterval` is enabled, since it does not follow typical touch patterns. Do not use this on regular ScrollView use cases without `snapToInterval` as it may cause unexpected touches to occur while scrolling. The default value is false."
       },
       {
         "name": "endFillColor",
         "type": "ColorValue | undefined",
         "required": false,
-        "description": "Sometimes a scrollview takes up more space than its content fills.\nWhen this is the case, this prop will fill the rest of the\nscrollview with a color to avoid setting a background and creating\nunnecessary overdraw. This is an advanced optimization that is not\nneeded in the general case."
+        "description": "Sometimes a scrollview takes up more space than its content fills. When this is the case, this prop will fill the rest of the scrollview with a color to avoid setting a background and creating unnecessary overdraw. This is an advanced optimization that is not needed in the general case."
       },
       {
         "name": "fadingEdgeLength",
         "type": "number | {start: number; end: number} | undefined",
         "required": false,
-        "description": "Controls the fading effect at the edges of the scroll content.\n\nA value greater than 0 will apply the fading effect, indicating more content is available\nto scroll.\n\nYou can specify a single number to apply the same fading length to both edges.\nAlternatively, use an object with `start` and `end` properties to set different\nfading lengths for the start and end of the scroll content.\n\nThe default value is 0."
+        "description": "Controls the fading effect at the edges of the scroll content.\n\nA value greater than 0 will apply the fading effect, indicating more content is available to scroll.\n\nYou can specify a single number to apply the same fading length to both edges. Alternatively, use an object with `start` and `end` properties to set different fading lengths for the start and end of the scroll content.\n\nThe default value is 0."
       },
       {
         "name": "focusable",
@@ -1538,13 +1735,13 @@
         "name": "hitSlop",
         "type": "null | Insets | number | undefined",
         "required": false,
-        "description": "This defines how far a touch event can start away from the view.\nTypical interface guidelines recommend touch targets that are at least\n30 - 40 points/density-independent pixels. If a Touchable view has\na height of 20 the touchable height can be extended to 40 with\nhitSlop={{top: 10, bottom: 10, left: 0, right: 0}}\nNOTE The touch area never extends past the parent view bounds and\nthe Z-index of sibling views always takes precedence if a touch\nhits two overlapping views."
+        "description": "This defines how far a touch event can start away from the view. Typical interface guidelines recommend touch targets that are at least 30 - 40 points/density-independent pixels. If a Touchable view has a height of 20 the touchable height can be extended to 40 with hitSlop={{top: 10, bottom: 10, left: 0, right: 0}} NOTE The touch area never extends past the parent view bounds and the Z-index of sibling views always takes precedence if a touch hits two overlapping views."
       },
       {
         "name": "horizontal",
         "type": "boolean | null | undefined",
         "required": false,
-        "description": "When true the scroll view's children are arranged horizontally in a row\ninstead of vertically in a column. The default value is false."
+        "description": "When true the scroll view's children are arranged horizontally in a row instead of vertically in a column. The default value is false."
       },
       {
         "name": "id",
@@ -1562,31 +1759,31 @@
         "name": "indicatorStyle",
         "type": "'default' | 'black' | 'white' | undefined",
         "required": false,
-        "description": "The style of the scroll indicators.\n- default (the default), same as black.\n- black, scroll indicator is black. This style is good against\n  a white content background.\n- white, scroll indicator is white. This style is good against\n  a black content background."
+        "description": "The style of the scroll indicators.\n- default (the default), same as black.\n- black, scroll indicator is black. This style is good against a white content background.\n- white, scroll indicator is white. This style is good against a black content background."
       },
       {
         "name": "innerViewRef",
         "type": "React.RefObject<View> | undefined",
         "required": false,
-        "description": "A ref to the inner View element of the ScrollView. This should be used\ninstead of calling `getInnerViewRef`."
+        "description": "A ref to the inner View element of the ScrollView. This should be used instead of calling `getInnerViewRef`."
       },
       {
         "name": "invertStickyHeaders",
         "type": "boolean | undefined",
         "required": false,
-        "description": "If sticky headers should stick at the bottom instead of the top of the\nScrollView. This is usually used with inverted ScrollViews."
+        "description": "If sticky headers should stick at the bottom instead of the top of the ScrollView. This is usually used with inverted ScrollViews."
       },
       {
         "name": "isTVSelectable",
         "type": "boolean | undefined",
         "required": false,
-        "description": "*(Apple TV only)* When set to true, this view will be focusable\nand navigable using the Apple TV remote."
+        "description": "*(Apple TV only)* When set to true, this view will be focusable and navigable using the Apple TV remote."
       },
       {
         "name": "keyboardDismissMode",
         "type": "'none' | 'interactive' | 'on-drag' | undefined",
         "required": false,
-        "description": "Determines whether the keyboard gets dismissed in response to a drag.\n  - 'none' (the default) drags do not dismiss the keyboard.\n  - 'onDrag' the keyboard is dismissed when a drag begins.\n  - 'interactive' the keyboard is dismissed interactively with the drag\n    and moves in synchrony with the touch; dragging upwards cancels the\n    dismissal."
+        "description": "Determines whether the keyboard gets dismissed in response to a drag.\n  - 'none' (the default) drags do not dismiss the keyboard.\n  - 'onDrag' the keyboard is dismissed when a drag begins.\n  - 'interactive' the keyboard is dismissed interactively with the drag and moves in synchrony with the touch; dragging upwards cancels the dismissal."
       },
       {
         "name": "keyboardShouldPersistTaps",
@@ -1598,7 +1795,7 @@
         "name": "maintainVisibleContentPosition",
         "type": "| null | { autoscrollToTopThreshold?: number | null | undefined; minIndexForVisible: nu…",
         "required": false,
-        "description": "When set, the scroll view will adjust the scroll position so that the first child\nthat is currently visible and at or beyond minIndexForVisible will not change position.\nThis is useful for lists that are loading content in both directions, e.g. a chat thread,\nwhere new messages coming in might otherwise cause the scroll position to jump. A value\nof 0 is common, but other values such as 1 can be used to skip loading spinners or other\ncontent that should not maintain position.\n\nThe optional autoscrollToTopThreshold can be used to make the content automatically scroll\nto the top after making the adjustment if the user was within the threshold of the top\nbefore the adjustment was made. This is also useful for chat-like applications where you\nwant to see new messages scroll into place, but not if the user has scrolled up a ways and\nit would be disruptive to scroll a bunch.\n\nCaveat 1: Reordering elements in the scrollview with this enabled will probably cause\njumpiness and jank. It can be fixed, but there are currently no plans to do so. For now,\ndon't re-order the content of any ScrollViews or Lists that use this feature.\n\nCaveat 2: This uses contentOffset and frame.origin in native code to compute visibility.\nOcclusion, transforms, and other complexity won't be taken into account as to whether\ncontent is \"visible\" or not."
+        "description": "When set, the scroll view will adjust the scroll position so that the first child that is currently visible and at or beyond minIndexForVisible will not change position. This is useful for lists that are loading content in both directions, e.g. a chat thread, where new messages coming in might otherwise cause the scroll position to jump. A value of 0 is common, but other values such as 1 can be used to skip loading spinners or other content that should not maintain position.\n\nThe optional autoscrollToTopThreshold can be used to make the content automatically scroll to the top after making the adjustment if the user was within the threshold of the top before the adjustment was made. This is also useful for chat-like applications where you want to see new messages scroll into place, but not if the user has scrolled up a ways and it would be disruptive to scroll a bunch.\n\nCaveat 1: Reordering elements in the scrollview with this enabled will probably cause jumpiness and jank. It can be fixed, but there are currently no plans to do so. For now, don't re-order the content of any ScrollViews or Lists that use this feature.\n\nCaveat 2: This uses contentOffset and frame.origin in native code to compute visibility. Occlusion, transforms, and other complexity won't be taken into account as to whether content is \"visible\" or not."
       },
       {
         "name": "maximumZoomScale",
@@ -1622,7 +1819,7 @@
         "name": "needsOffscreenAlphaCompositing",
         "type": "boolean | undefined",
         "required": false,
-        "description": "Whether this view needs to rendered offscreen and composited with an alpha in order to preserve 100% correct colors and blending behavior.\nThe default (false) falls back to drawing the component and its children\nwith an alpha applied to the paint used to draw each element instead of rendering the full component offscreen and compositing it back with an alpha value.\nThis default may be noticeable and undesired in the case where the View you are setting an opacity on\nhas multiple overlapping elements (e.g. multiple overlapping Views, or text and a background).\n\nRendering offscreen to preserve correct alpha behavior is extremely expensive\nand hard to debug for non-native developers, which is why it is not turned on by default.\nIf you do need to enable this property for an animation,\nconsider combining it with renderToHardwareTextureAndroid if the view contents are static (i.e. it doesn't need to be redrawn each frame).\nIf that property is enabled, this View will be rendered off-screen once,\nsaved in a hardware texture, and then composited onto the screen with an alpha each frame without having to switch rendering targets on the GPU."
+        "description": "Whether this view needs to rendered offscreen and composited with an alpha in order to preserve 100% correct colors and blending behavior. The default (false) falls back to drawing the component and its children with an alpha applied to the paint used to draw each element instead of rendering the full component offscreen and compositing it back with an alpha value. This default may be noticeable and undesired in the case where the View you are setting an opacity on has multiple overlapping elements (e.g. multiple overlapping Views, or text and a background).\n\nRendering offscreen to preserve correct alpha behavior is extremely expensive and hard to debug for non-native developers, which is why it is not turned on by default. If you do need to enable this property for an animation, consider combining it with renderToHardwareTextureAndroid if the view contents are static (i.e. it doesn't need to be redrawn each frame). If that property is enabled, this View will be rendered off-screen once, saved in a hardware texture, and then composited onto the screen with an alpha each frame without having to switch rendering targets on the GPU."
       },
       {
         "name": "nestedScrollEnabled",
@@ -1658,7 +1855,7 @@
         "name": "onContentSizeChange",
         "type": "| ((contentWidth: number, contentHeight: number) => void) | undefined",
         "required": false,
-        "description": "Called when scrollable content view of the ScrollView changes.\nHandler function is passed the content width and content height as parameters: (contentWidth, contentHeight)\nIt's implemented using onLayout handler attached to the content container which this ScrollView renders."
+        "description": "Called when scrollable content view of the ScrollView changes. Handler function is passed the content width and content height as parameters: (contentWidth, contentHeight) It's implemented using onLayout handler attached to the content container which this ScrollView renders."
       },
       {
         "name": "onFocus",
@@ -1700,7 +1897,7 @@
         "name": "onMoveShouldSetResponderCapture",
         "type": "| ((event: GestureResponderEvent) => boolean) | undefined",
         "required": false,
-        "description": "onStartShouldSetResponder and onMoveShouldSetResponder are called with a bubbling pattern,\nwhere the deepest node is called first.\nThat means that the deepest component will become responder when multiple Views return true for *ShouldSetResponder handlers.\nThis is desirable in most cases, because it makes sure all controls and buttons are usable.\n\nHowever, sometimes a parent will want to make sure that it becomes responder.\nThis can be handled by using the capture phase.\nBefore the responder system bubbles up from the deepest component,\nit will do a capture phase, firing on*ShouldSetResponderCapture.\nSo if a parent View wants to prevent the child from becoming responder on a touch start,\nit should have a onStartShouldSetResponderCapture handler which returns true."
+        "description": "onStartShouldSetResponder and onMoveShouldSetResponder are called with a bubbling pattern, where the deepest node is called first. That means that the deepest component will become responder when multiple Views return true for *ShouldSetResponder handlers. This is desirable in most cases, because it makes sure all controls and buttons are usable.\n\nHowever, sometimes a parent will want to make sure that it becomes responder. This can be handled by using the capture phase. Before the responder system bubbles up from the deepest component, it will do a capture phase, firing on*ShouldSetResponderCapture. So if a parent View wants to prevent the child from becoming responder on a touch start, it should have a onStartShouldSetResponderCapture handler which returns true."
       },
       {
         "name": "onPointerCancel",
@@ -1772,7 +1969,7 @@
         "name": "onResponderGrant",
         "type": "((event: GestureResponderEvent) => void) | undefined",
         "required": false,
-        "description": "The View is now responding for touch events.\nThis is the time to highlight and show the user what is happening"
+        "description": "The View is now responding for touch events. This is the time to highlight and show the user what is happening"
       },
       {
         "name": "onResponderMove",
@@ -1801,13 +1998,13 @@
         "name": "onResponderTerminate",
         "type": "((event: GestureResponderEvent) => void) | undefined",
         "required": false,
-        "description": "The responder has been taken from the View.\nMight be taken by other views after a call to onResponderTerminationRequest,\nor might be taken by the OS without asking (happens with control center/ notification center on iOS)"
+        "description": "The responder has been taken from the View. Might be taken by other views after a call to onResponderTerminationRequest, or might be taken by the OS without asking (happens with control center/ notification center on iOS)"
       },
       {
         "name": "onResponderTerminationRequest",
         "type": "| ((event: GestureResponderEvent) => boolean) | undefined",
         "required": false,
-        "description": "Something else wants to become responder.\nShould this view release the responder? Returning true allows release"
+        "description": "Something else wants to become responder. Should this view release the responder? Returning true allows release"
       },
       {
         "name": "onScroll",
@@ -1849,7 +2046,7 @@
         "name": "onStartShouldSetResponderCapture",
         "type": "| ((event: GestureResponderEvent) => boolean) | undefined",
         "required": false,
-        "description": "onStartShouldSetResponder and onMoveShouldSetResponder are called with a bubbling pattern,\nwhere the deepest node is called first.\nThat means that the deepest component will become responder when multiple Views return true for *ShouldSetResponder handlers.\nThis is desirable in most cases, because it makes sure all controls and buttons are usable.\n\nHowever, sometimes a parent will want to make sure that it becomes responder.\nThis can be handled by using the capture phase.\nBefore the responder system bubbles up from the deepest component,\nit will do a capture phase, firing on*ShouldSetResponderCapture.\nSo if a parent View wants to prevent the child from becoming responder on a touch start,\nit should have a onStartShouldSetResponderCapture handler which returns true."
+        "description": "onStartShouldSetResponder and onMoveShouldSetResponder are called with a bubbling pattern, where the deepest node is called first. That means that the deepest component will become responder when multiple Views return true for *ShouldSetResponder handlers. This is desirable in most cases, because it makes sure all controls and buttons are usable.\n\nHowever, sometimes a parent will want to make sure that it becomes responder. This can be handled by using the capture phase. Before the responder system bubbles up from the deepest component, it will do a capture phase, firing on*ShouldSetResponderCapture. So if a parent View wants to prevent the child from becoming responder on a touch start, it should have a onStartShouldSetResponderCapture handler which returns true."
       },
       {
         "name": "onTouchCancel",
@@ -1886,7 +2083,7 @@
         "name": "pagingEnabled",
         "type": "boolean | undefined",
         "required": false,
-        "description": "When true the scroll view stops on multiples of the scroll view's size\nwhen scrolling. This can be used for horizontal pagination. The default\nvalue is false."
+        "description": "When true the scroll view stops on multiples of the scroll view's size when scrolling. This can be used for horizontal pagination. The default value is false."
       },
       {
         "name": "persistentScrollbar",
@@ -1898,31 +2095,31 @@
         "name": "pinchGestureEnabled",
         "type": "boolean | undefined",
         "required": false,
-        "description": "When true, ScrollView allows use of pinch gestures to zoom in and out.\nThe default value is true."
+        "description": "When true, ScrollView allows use of pinch gestures to zoom in and out. The default value is true."
       },
       {
         "name": "pointerEvents",
         "type": "'box-none' | 'none' | 'box-only' | 'auto' | undefined",
         "required": false,
-        "description": "In the absence of auto property, none is much like CSS's none value. box-none is as if you had applied the CSS class:\n\n.box-none {\n  pointer-events: none;\n}\n.box-none * {\n  pointer-events: all;\n}\n\nbox-only is the equivalent of\n\n.box-only {\n  pointer-events: all;\n}\n.box-only * {\n  pointer-events: none;\n}\n\nBut since pointerEvents does not affect layout/appearance, and we are already deviating from the spec by adding additional modes,\nwe opt to not include pointerEvents on style. On some platforms, we would need to implement it as a className anyways. Using style or not is an implementation detail of the platform."
+        "description": "In the absence of auto property, none is much like CSS's none value. box-none is as if you had applied the CSS class:\n\n.box-none { pointer-events: none; } .box-none * { pointer-events: all; }\n\nbox-only is the equivalent of\n\n.box-only { pointer-events: all; } .box-only * { pointer-events: none; }\n\nBut since pointerEvents does not affect layout/appearance, and we are already deviating from the spec by adding additional modes, we opt to not include pointerEvents on style. On some platforms, we would need to implement it as a className anyways. Using style or not is an implementation detail of the platform."
       },
       {
         "name": "refreshControl",
         "type": "React.ReactElement<RefreshControlProps> | undefined",
         "required": false,
-        "description": "A RefreshControl component, used to provide pull-to-refresh\nfunctionality for the ScrollView."
+        "description": "A RefreshControl component, used to provide pull-to-refresh functionality for the ScrollView."
       },
       {
         "name": "removeClippedSubviews",
         "type": "boolean | undefined",
         "required": false,
-        "description": "Experimental: When true offscreen child views (whose `overflow` value is\n`hidden`) are removed from their native backing superview when offscreen.\nThis can improve scrolling performance on long lists. The default value is\nfalse."
+        "description": "Experimental: When true offscreen child views (whose `overflow` value is `hidden`) are removed from their native backing superview when offscreen. This can improve scrolling performance on long lists. The default value is false."
       },
       {
         "name": "renderToHardwareTextureAndroid",
         "type": "boolean | undefined",
         "required": false,
-        "description": "Whether this view should render itself (and all of its children) into a single hardware texture on the GPU.\n\nOn Android, this is useful for animations and interactions that only modify opacity, rotation, translation, and/or scale:\nin those cases, the view doesn't have to be redrawn and display lists don't need to be re-executed. The texture can just be\nre-used and re-composited with different parameters. The downside is that this can use up limited video memory, so this prop should be set back to false at the end of the interaction/animation."
+        "description": "Whether this view should render itself (and all of its children) into a single hardware texture on the GPU.\n\nOn Android, this is useful for animations and interactions that only modify opacity, rotation, translation, and/or scale: in those cases, the view doesn't have to be redrawn and display lists don't need to be re-executed. The texture can just be re-used and re-composited with different parameters. The downside is that this can use up limited video memory, so this prop should be set back to false at the end of the interaction/animation."
       },
       {
         "name": "role",
@@ -1946,43 +2143,43 @@
         "name": "scrollEventThrottle",
         "type": "number | undefined",
         "required": false,
-        "description": "Limits how often scroll events will be fired while scrolling, specified as\na time interval in ms. This may be useful when expensive work is performed\nin response to scrolling. Values <= `16` will disable throttling,\nregardless of the refresh rate of the device."
+        "description": "Limits how often scroll events will be fired while scrolling, specified as a time interval in ms. This may be useful when expensive work is performed in response to scrolling. Values <= `16` will disable throttling, regardless of the refresh rate of the device."
       },
       {
         "name": "scrollIndicatorInsets",
         "type": "Insets | undefined",
         "required": false,
-        "description": "The amount by which the scroll view indicators are inset from the edges of the scroll view.\nThis should normally be set to the same value as the contentInset.\nDefaults to {0, 0, 0, 0}."
+        "description": "The amount by which the scroll view indicators are inset from the edges of the scroll view. This should normally be set to the same value as the contentInset. Defaults to {0, 0, 0, 0}."
       },
       {
         "name": "scrollPerfTag",
         "type": "string | undefined",
         "required": false,
-        "description": "Tag used to log scroll performance on this scroll view. Will force\nmomentum events to be turned on (see sendMomentumEvents). This doesn't do\nanything out of the box and you need to implement a custom native\nFpsListener for it to be useful."
+        "description": "Tag used to log scroll performance on this scroll view. Will force momentum events to be turned on (see sendMomentumEvents). This doesn't do anything out of the box and you need to implement a custom native FpsListener for it to be useful."
       },
       {
         "name": "scrollsToTop",
         "type": "boolean | undefined",
         "required": false,
-        "description": "When true the scroll view scrolls to top when the status bar is tapped.\nThe default value is true."
+        "description": "When true the scroll view scrolls to top when the status bar is tapped. The default value is true."
       },
       {
         "name": "scrollToOverflowEnabled",
         "type": "boolean | undefined",
         "required": false,
-        "description": "When true, the scroll view can be programmatically scrolled beyond its\ncontent size. The default value is false."
+        "description": "When true, the scroll view can be programmatically scrolled beyond its content size. The default value is false."
       },
       {
         "name": "scrollViewRef",
         "type": "React.RefObject<ScrollView> | undefined",
         "required": false,
-        "description": "A ref to the Native ScrollView component. This ref can be used to call\nall of ScrollView's public methods, in addition to native methods like\nmeasure, measureLayout, etc."
+        "description": "A ref to the Native ScrollView component. This ref can be used to call all of ScrollView's public methods, in addition to native methods like measure, measureLayout, etc."
       },
       {
         "name": "shouldRasterizeIOS",
         "type": "boolean | undefined",
         "required": false,
-        "description": "Whether this view should be rendered as a bitmap before compositing.\n\nOn iOS, this is useful for animations and interactions that do not modify this component's dimensions nor its children;\nfor example, when translating the position of a static view, rasterization allows the renderer to reuse a cached bitmap of a static view\nand quickly composite it during each frame.\n\nRasterization incurs an off-screen drawing pass and the bitmap consumes memory.\nTest and measure when using this property."
+        "description": "Whether this view should be rendered as a bitmap before compositing.\n\nOn iOS, this is useful for animations and interactions that do not modify this component's dimensions nor its children; for example, when translating the position of a static view, rasterization allows the renderer to reuse a cached bitmap of a static view and quickly composite it during each frame.\n\nRasterization incurs an off-screen drawing pass and the bitmap consumes memory. Test and measure when using this property."
       },
       {
         "name": "showsHorizontalScrollIndicator",
@@ -2006,31 +2203,31 @@
         "name": "snapToEnd",
         "type": "boolean | undefined",
         "required": false,
-        "description": "Use in conjunction with `snapToOffsets`. By default, the end of the list counts as a snap\noffset. Set `snapToEnd` to false to disable this behavior and allow the list to scroll freely\nbetween its end and the last `snapToOffsets` offset. The default value is true."
+        "description": "Use in conjunction with `snapToOffsets`. By default, the end of the list counts as a snap offset. Set `snapToEnd` to false to disable this behavior and allow the list to scroll freely between its end and the last `snapToOffsets` offset. The default value is true."
       },
       {
         "name": "snapToInterval",
         "type": "number | undefined",
         "required": false,
-        "description": "When set, causes the scroll view to stop at multiples of the value of `snapToInterval`.\nThis can be used for paginating through children that have lengths smaller than the scroll view.\nUsed in combination with `snapToAlignment` and `decelerationRate=\"fast\"`. Overrides less\nconfigurable `pagingEnabled` prop."
+        "description": "When set, causes the scroll view to stop at multiples of the value of `snapToInterval`. This can be used for paginating through children that have lengths smaller than the scroll view. Used in combination with `snapToAlignment` and `decelerationRate=\"fast\"`. Overrides less configurable `pagingEnabled` prop."
       },
       {
         "name": "snapToOffsets",
         "type": "number[] | undefined",
         "required": false,
-        "description": "When set, causes the scroll view to stop at the defined offsets. This can be used for\npaginating through variously sized children that have lengths smaller than the scroll view.\nTypically used in combination with `decelerationRate=\"fast\"`. Overrides less configurable\n`pagingEnabled` and `snapToInterval` props."
+        "description": "When set, causes the scroll view to stop at the defined offsets. This can be used for paginating through variously sized children that have lengths smaller than the scroll view. Typically used in combination with `decelerationRate=\"fast\"`. Overrides less configurable `pagingEnabled` and `snapToInterval` props."
       },
       {
         "name": "snapToStart",
         "type": "boolean | undefined",
         "required": false,
-        "description": "Use in conjunction with `snapToOffsets`. By default, the beginning of the list counts as a\nsnap offset. Set `snapToStart` to false to disable this behavior and allow the list to scroll\nfreely between its start and the first `snapToOffsets` offset. The default value is true."
+        "description": "Use in conjunction with `snapToOffsets`. By default, the beginning of the list counts as a snap offset. Set `snapToStart` to false to disable this behavior and allow the list to scroll freely between its start and the first `snapToOffsets` offset. The default value is true."
       },
       {
         "name": "StickyHeaderComponent",
         "type": "React.ComponentType<any> | undefined",
         "required": false,
-        "description": "A React Component that will be used to render sticky headers, should be used together with\nstickyHeaderIndices. You may need to set this component if your sticky header uses custom\ntransforms, for example, when you want your list to have an animated and hidable header.\nIf component have not been provided, the default ScrollViewStickyHeader component will be used."
+        "description": "A React Component that will be used to render sticky headers, should be used together with stickyHeaderIndices. You may need to set this component if your sticky header uses custom transforms, for example, when you want your list to have an animated and hidable header. If component have not been provided, the default ScrollViewStickyHeader component will be used."
       },
       {
         "name": "stickyHeaderHiddenOnScroll",
@@ -2042,7 +2239,7 @@
         "name": "stickyHeaderIndices",
         "type": "number[] | undefined",
         "required": false,
-        "description": "An array of child indices determining which children get docked to the\ntop of the screen when scrolling. For example passing\n`stickyHeaderIndices={[0]}` will cause the first child to be fixed to the\ntop of the scroll view. This property is not supported in conjunction\nwith `horizontal={true}`."
+        "description": "An array of child indices determining which children get docked to the top of the screen when scrolling. For example passing `stickyHeaderIndices={[0]}` will cause the first child to be fixed to the top of the scroll view. This property is not supported in conjunction with `horizontal={true}`."
       },
       {
         "name": "style",
@@ -2054,7 +2251,7 @@
         "name": "tabIndex",
         "type": "0 | -1 | undefined",
         "required": false,
-        "description": "Indicates whether this `View` should be focusable with a non-touch input device, eg. receive focus with a hardware keyboard.\nSee https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/tabindex\nfor more details.\n\nSupports the following values:\n-  0 (View is focusable)\n- -1 (View is not focusable)"
+        "description": "Indicates whether this `View` should be focusable with a non-touch input device, eg. receive focus with a hardware keyboard. See https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/tabindex for more details.\n\nSupports the following values:\n-  0 (View is focusable)\n- -1 (View is not focusable)"
       },
       {
         "name": "testID",
@@ -2093,7 +2290,7 @@
         "description": "The current scale of the scroll view content. The default value is 1.0."
       }
     ],
-    "description": "A scroll view that wears the brand's scrollbar wherever it sits (a preview\ninside a page in another brand, a panel). AppgenomeProvider already styles\nevery scrollbar of its own screen; use this for an area in another theme.",
+    "description": "A scroll view that wears the brand's scrollbar wherever it sits (a preview inside a page in another brand, a panel). AppgenomeProvider already styles every scrollbar of its own screen; use this for an area in another theme.",
     "source": "src/archetypes/ui/scrollbar.tsx"
   },
   "scrollbarCss": {
@@ -2117,7 +2314,7 @@
         "required": true
       }
     ],
-    "description": "Accordion: rows that expand in place. Chevron or plus/minus (rule\ndisclosure-vs-navigation keeps it apart from navigating rows); one open at a\ntime or many.",
+    "description": "Accordion: rows that expand in place. Chevron or plus/minus (rule disclosure-vs-navigation keeps it apart from navigating rows); one open at a time or many.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Banner": {
@@ -2231,7 +2428,6 @@
         "required": true
       }
     ],
-    "description": "Segmented control: 2–5 mutually exclusive options shown at once. Genes:\nstyle (sliding = iOS raised thumb on a tinted track, outlined = M3 segmented\nbuttons, underline = text over an indicator, solid = an accent-filled\nsegment) and mark (a check or a dot before the selected label, or none).",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Snackbar": {
@@ -2272,7 +2468,7 @@
         "description": "What it reports; shown as a glyph when the brand's status gene asks for one."
       }
     ],
-    "description": "Snackbar (toast): a brief message about an action just taken, with at most\none action (usually Undo). Leaves on its own. Its genes place it at the\nbottom (M3), at the top (iOS-style banner) or in a bottom corner (desktop\ntoast), with or without a status glyph. A close button takes it away at\nonce; on iOS and Android it can also be swiped away (sideways, or back\ntowards its edge). Pinned, it keeps `offset` clear of\nits edge (a bar or a fab). In Page's `snackbar` slot it takes its place in\nthe stack instead: above Page's footer, under its fab.",
+    "description": "Snackbar (toast): a brief message about an action just taken, with at most one action (usually Undo). Leaves on its own. Its genes place it at the bottom (M3), at the top (iOS-style banner) or in a bottom corner (desktop toast), with or without a status glyph. A close button takes it away at once; on iOS and Android it can also be swiped away (sideways, or back towards its edge). Pinned, it keeps `offset` clear of its edge (a bar or a fab). In Page's `snackbar` slot it takes its place in the stack instead: above Page's footer, under its fab.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Tabs": {
@@ -2299,13 +2495,13 @@
         "required": true
       }
     ],
-    "description": "In-page tabs. Genes: indicator (full underline, a short bar under the label,\na dot at its left, an accent, tinted or outlined pill, or on iOS a segmented\ncontrol), width (tabs fill the row or hug their labels) and track (a\nhairline baseline, or none).",
+    "description": "In-page tabs. Genes: indicator (full underline, a short bar under the label, a dot at its left, an accent, tinted or outlined pill, or on iOS a segmented control), width (tabs fill the row or hug their labels) and track (a hairline baseline, or none).",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "useSnackbar": {
     "kind": "hook",
     "props": [],
-    "description": "Snackbar state for a screen: show(message, undo?, tone?) and the props to\nspread. A second message replaces the one showing, or waits its turn when the\nbrand's `many` gene queues them.",
+    "description": "Snackbar state for a screen: show(message, undo?, tone?) and the props to spread. A second message replaces the one showing, or waits its turn when the brand's `many` gene queues them.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "DateTile": {
@@ -2334,7 +2530,7 @@
         "required": false
       }
     ],
-    "description": "A group of list rows. The brand's `group` gene draws it edge to edge between\ntwo hairlines (M3 lists), or as a rounded card inset from the page edges\n(iOS inset grouped). An optional title sits above it, like a section label.",
+    "description": "A group of list rows. The brand's `group` gene draws it edge to edge between two hairlines (M3 lists), or as a rounded card inset from the page edges (iOS inset grouped). An optional title sits above it, like a section label.",
     "source": "src/archetypes/ui/kit.tsx"
   },
   "ListRow": {
@@ -2371,7 +2567,7 @@
         "name": "leadingControl",
         "type": "ReactNode",
         "required": false,
-        "description": "A control at the start of the row (a checkbox): it sits beside the row's own\nbutton, not inside it, so each tap lands on one control (rule nested-pressable)."
+        "description": "A control at the start of the row (a checkbox): it sits beside the row's own button, not inside it, so each tap lands on one control (rule nested-pressable)."
       },
       {
         "name": "onPress",
@@ -2432,7 +2628,7 @@
         "required": false
       }
     ],
-    "description": "Section title with an optional way onward. Genes: the label style (text.label:\ncaps label or title) and the action (link text + chevron, or a lone chevron).",
+    "description": "Section title with an optional way onward. Genes: the label style (text.label: caps label or title) and the action (link text + chevron, or a lone chevron).",
     "source": "src/archetypes/ui/kit.tsx"
   },
   "todayLine": {
@@ -2461,6 +2657,12 @@
         "description": "Which direction is good news (body weight: down)."
       },
       {
+        "name": "caption",
+        "type": "string",
+        "required": false,
+        "description": "One more fact under the number (\"of 2,000 budget\", \"3 accounts\")."
+      },
+      {
         "name": "delta",
         "type": "number",
         "required": false,
@@ -2479,12 +2681,18 @@
         "description": "Recent values, oldest first, for the spark trend."
       },
       {
+        "name": "tone",
+        "type": "'success' | 'warning' | 'danger'",
+        "required": false,
+        "description": "A status for the number itself (spent more than earned: danger). The status colours read 4.5:1 on the tile."
+      },
+      {
         "name": "unit",
         "type": "string",
         "required": false
       }
     ],
-    "description": "One number with its label and, by gene, its trend: an arrow with the change,\na sparkline, or nothing. Genes: layout (stacked or inline) and trend.",
+    "description": "One number with its label and, by gene, its trend: an arrow with the change, a sparkline, or nothing. Genes: layout (stacked or inline) and trend.",
     "source": "src/archetypes/ui/blocks.tsx"
   },
   "Timeline": {
@@ -2518,7 +2726,7 @@
         "required": false
       }
     ],
-    "description": "Seven days with today marked. Genes: today (filled with the accent, or a\nring) and marks (a dot on active days, or the count).",
+    "description": "Seven days with today marked. Genes: today (filled with the accent, or a ring) and marks (a dot on active days, or the count).",
     "source": "src/archetypes/ui/blocks.tsx"
   },
   "Dialog": {
@@ -2566,7 +2774,7 @@
         "required": false
       }
     ],
-    "description": "Dialog: a decision that blocks the task. Cancel is always the quiet option;\na destructive confirm is labelled with the verb and drawn in the danger colour.\nActions sit inline or stacked (full width, confirm first).",
+    "description": "Dialog: a decision that blocks the task. Cancel is always the quiet option; a destructive confirm is labelled with the verb and drawn in the danger colour. Actions sit inline or stacked (full width, confirm first).",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "Sheet": {
@@ -2593,7 +2801,7 @@
         "required": true
       }
     ],
-    "description": "Bottom sheet: a grabber, or a title with a close button (rule dismissible-sheet).\nTapping outside closes it, and so does Escape on the web. Its content scrolls,\nand it never grows past `ui.layout.sheet` of the frame's height. Inside the\nprovider's frame it stays in the app column; a Select inside lists its options\nin place rather than opening a second sheet.",
+    "description": "Bottom sheet: a grabber, or a title with a close button (rule dismissible-sheet). Tapping outside closes it, and so does Escape on the web. Its content scrolls, and it never grows past `ui.layout.sheet` of the frame's height. Inside the provider's frame it stays in the app column; a Select inside lists its options in place rather than opening a second sheet.",
     "source": "src/archetypes/ui/controls.tsx"
   },
   "PhotoHero": {
@@ -2630,7 +2838,7 @@
         "required": false
       }
     ],
-    "description": "Full-bleed photo card with text on a scrim and one action. Genes: align\n(bottom-left or centred), scrim (gradient or band), aspect (wide or tall).\nUses the button and chip genes for its action and eyebrow.",
+    "description": "Full-bleed photo card with text on a scrim and one action. Genes: align (bottom-left or centred), scrim (gradient or band), aspect (wide or tall). Uses the button and chip genes for its action and eyebrow.",
     "source": "src/archetypes/ui/kit.tsx"
   },
   "Shelf": {
@@ -2668,7 +2876,7 @@
         "required": false
       }
     ],
-    "description": "Horizontal shelf with snap and a visible peek of the next card (the cue that\nit scrolls). Genes: peek (cards run to the screen edge, or stop inside the\ngutter) and card (wide landscape cards or tall portrait ones, two per view).",
+    "description": "Horizontal shelf with snap and a visible peek of the next card (the cue that it scrolls). Genes: peek (cards run to the screen edge, or stop inside the gutter) and card (wide landscape cards or tall portrait ones, two per view).",
     "source": "src/archetypes/ui/blocks.tsx"
   },
   "ZoomView": {
@@ -2716,7 +2924,7 @@
         "description": "Internal: drawn full screen, the frame this tall and the content fitted whole."
       }
     ],
-    "description": "ZoomView: content larger than the screen (a graph, a map, a plan, a wide\ntable drawn as a picture), shown whole and zoomed the way phones do it.\n\n- It opens fitted to its width, so nothing is cut off and the page around it\n  still scrolls with one finger.\n- Two fingers pinch to zoom around the point between them (trackpad pinch\n  and Ctrl + wheel on the web); a double tap zooms in there, or back to fit.\n- Once zoomed in, one finger pans; the content never leaves the frame.\n- Zoom in and zoom out buttons do the same with one pointer, for people\n  who cannot pinch (WCAG 2.5.1, pointer gestures).\n- The middle button opens it full screen, fitted whole to the screen, with\n  the same gestures and buttons; it (or Close, or Escape / Back) closes it.\n\nTaps reach the content (buttons inside keep working). Transform only (the\nnative driver eases the button steps); with reduced motion they jump.",
+    "description": "ZoomView: content larger than the screen (a graph, a map, a plan, a wide table drawn as a picture), shown whole and zoomed the way phones do it.\n\n- It opens fitted to its width, so nothing is cut off and the page around it still scrolls with one finger.\n- Two fingers pinch to zoom around the point between them (trackpad pinch and Ctrl + wheel on the web); a double tap zooms in there, or back to fit.\n- Once zoomed in, one finger pans; the content never leaves the frame.\n- Zoom in and zoom out buttons do the same with one pointer, for people who cannot pinch (WCAG 2.5.1, pointer gestures).\n- The middle button opens it full screen, fitted whole to the screen, with the same gestures and buttons; it (or Close, or Escape / Back) closes it.\n\nTaps reach the content (buttons inside keep working). Transform only (the native driver eases the button steps); with reduced motion they jump.",
     "source": "src/archetypes/ui/zoom.tsx"
   },
   "BackButton": {
@@ -2733,7 +2941,7 @@
         "required": false
       }
     ],
-    "description": "A way back, in the accent. Gene top-bar.back: the chevron with the word\n(iOS), or the arrow alone (Android), the word kept as its accessible name.\nRouter-free: `onPress` does the going back.",
+    "description": "A way back, in the accent. Gene top-bar.back: the chevron with the word (iOS), or the arrow alone (Android), the word kept as its accessible name. Router-free: `onPress` does the going back.",
     "source": "src/archetypes/nav/shared.tsx"
   },
   "Brandmark": {
@@ -2745,7 +2953,7 @@
         "required": false
       }
     ],
-    "description": "Logo and name in the top bar. A real logo always shows. Without\none, gene top-bar.brand picks a monogram: the name's initial on the accent,\nat the logo's size. `name` overrides the brand's name.",
+    "description": "Logo and name in the top bar. A real logo always shows. Without one, gene top-bar.brand picks a monogram: the name's initial on the accent, at the logo's size. `name` overrides the brand's name.",
     "source": "src/archetypes/nav/shared.tsx"
   },
   "TabBar": {
@@ -2783,7 +2991,7 @@
         "required": false
       }
     ],
-    "description": "Top app bar: leading (brand or back), an optional screen title, trailing\nactions. No border: content scrolls under a quiet bar. Gene top-bar.title\nplaces the title: in the bar after the leading part, centred in the bar\n(M3 centre-aligned), or large under the bar (iOS large title).",
+    "description": "Top app bar: leading (brand or back), an optional screen title, trailing actions. No border: content scrolls under a quiet bar. Gene top-bar.title places the title: in the bar after the leading part, centred in the bar (M3 centre-aligned), or large under the bar (iOS large title).",
     "source": "src/archetypes/nav/shared.tsx"
   },
   "useLabelOf": {
@@ -2887,7 +3095,7 @@
         "description": "Defaults to the library's \"Cancel\" (provider `strings`)."
       }
     ],
-    "description": "Action sheet: what you can do with one thing (gluestack Actionsheet, Paper\nMenu, RNE BottomSheet). Actions as rows or as a grid of icon tiles; Cancel\nas its own button under them, or as the last row.",
+    "description": "Action sheet: what you can do with one thing (gluestack Actionsheet, Paper Menu, RNE BottomSheet). Actions as rows or as a grid of icon tiles; Cancel as its own button under them, or as the last row.",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "AvatarGroup": {
@@ -2911,7 +3119,7 @@
         "default": "'sm'"
       }
     ],
-    "description": "Avatar group: who is in (a class, a squad). Avatars overlap with a ring in\nthe surface colour, or sit apart; past `max`, a count tile or nothing.",
+    "description": "Avatar group: who is in (a class, a squad). Avatars overlap with a ring in the surface colour, or sit apart; past `max`, a count tile or nothing.",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "Calendar": {
@@ -2939,7 +3147,7 @@
         "required": false
       }
     ],
-    "description": "Calendar: a month to pick a day from (shadcn Calendar, gluestack Calendar).\nWeeks start on Monday; today is in the accent; the chosen day is filled or\nringed; `marks` put a dot under days that have something on.",
+    "description": "Calendar: a month to pick a day from (shadcn Calendar, gluestack Calendar). Weeks start on Monday; today is in the accent; the chosen day is filled or ringed; `marks` put a dot under days that have something on.",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "ChipGroup": {
@@ -2980,7 +3188,7 @@
         "description": "One choice only: the chips read as radio buttons and a tap replaces the choice."
       }
     ],
-    "description": "Chip group: several filters on at once (HeroUI TagGroup, Mantine Chip.Group).\nWraps onto lines or scrolls sideways; a selected chip fills with the tint,\nor keeps its look and gains a check.",
+    "description": "Chip group: several filters on at once (HeroUI TagGroup, Mantine Chip.Group). Wraps onto lines or scrolls sideways; a selected chip fills with the tint, or keeps its look and gains a check.",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "Fab": {
@@ -3002,7 +3210,7 @@
         "required": true
       }
     ],
-    "description": "Floating action button: the screen's one primary action, floating above the\ncontent (M3 FAB, Paper FAB, gluestack Fab). `label: extended` shows the label\nnext to the icon; `icon` keeps it as the accessible name only. `place: inline`\n(iOS, which has no floating buttons) sets it in the page as the main button,\nicon and label, without the lift.",
+    "description": "Floating action button: the screen's one primary action, floating above the content (M3 FAB, Paper FAB, gluestack Fab). `label: extended` shows the label next to the icon; `icon` keeps it as the accessible name only. `place: inline` (iOS, which has no floating buttons) sets it in the page as the main button, icon and label, without the lift.",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "formatPrice": {
@@ -3077,7 +3285,7 @@
         "required": false
       }
     ],
-    "description": "Number stepper: a count changed one step at a time (reps, weight, guests).\n`layout: inline` groups minus, value and plus in one track; `split` puts the\nvalue between two separate buttons. Buttons are tonal or outlined.",
+    "description": "Number stepper: a count changed one step at a time (reps, weight, guests). `layout: inline` groups minus, value and plus in one track; `split` puts the value between two separate buttons. Buttons are tonal or outlined.",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "NumberTicker": {
@@ -3101,7 +3309,7 @@
         "default": "'number'"
       }
     ],
-    "description": "Number ticker: a number that changes in front of the user (a new total, a\nstreak). `change: count` rolls through the values with the fill motion;\n`fade` cross-fades to the new value. Still brands just show it.",
+    "description": "Number ticker: a number that changes in front of the user (a new total, a streak). `change: count` rolls through the values with the fill motion; `fade` cross-fades to the new value. Still brands just show it.",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "OtpInput": {
@@ -3134,7 +3342,7 @@
         "default": "6"
       }
     ],
-    "description": "One-time code input: `length` cells filled from one hidden field, so paste\nand SMS autofill work. Cells are boxes or underlines; `group: split` adds a\ngap in the middle (123 456), easier to read back.",
+    "description": "One-time code input: `length` cells filled from one hidden field, so paste and SMS autofill work. Cells are boxes or underlines; `group: split` adds a gap in the middle (123 456), easier to read back.",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "Price": {
@@ -3186,7 +3394,7 @@
         "description": "`lg` for a product page's main price."
       }
     ],
-    "description": "A price, formatted for the locale and currency (Intl). On a deal (`compareAt`\nabove `amount`) the current price takes the accent and the old one follows,\nstruck through and muted; `saving` adds \"Save 20%\". Screen readers hear\n\"$40, was $50\". Figures are tabular so prices line up in lists.",
+    "description": "A price, formatted for the locale and currency (Intl). On a deal (`compareAt` above `amount`) the current price takes the accent and the old one follows, struck through and muted; `saving` adds \"Save 20%\". Screen readers hear \"$40, was $50\". Figures are tabular so prices line up in lists.",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "Rating": {
@@ -3214,7 +3422,7 @@
         "required": false
       }
     ],
-    "description": "Rating: 1 to `max` stars or hearts, fractions included (4.6 fills the fifth\nglyph to 60%). Read-only without `onChange`. \"On\" glyphs are filled with the\naccent; empty glyphs are outlined, or filled in a muted tone (`empty: muted`).\nScreen readers get one adjustable control.",
+    "description": "Rating: 1 to `max` stars or hearts, fractions included (4.6 fills the fifth glyph to 60%). Read-only without `onChange`. \"On\" glyphs are filled with the accent; empty glyphs are outlined, or filled in a muted tone (`empty: muted`). Screen readers get one adjustable control.",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "Select": {
@@ -3247,7 +3455,7 @@
         "description": "Shown before anything is chosen. Defaults to the library's \"Choose\"."
       }
     ],
-    "description": "Select: pick one of several options. On a phone the list opens in a bottom\nsheet (gluestack Actionsheet, HeroUI Native Select). Already inside a sheet,\nit never stacks a second one: the options open in place under the trigger.\nThe trigger looks like a text field, or a compact chip for filters (`trigger: chip`).",
+    "description": "Select: pick one of several options. On a phone the list opens in a bottom sheet (gluestack Actionsheet, HeroUI Native Select). Already inside a sheet, it never stacks a second one: the options open in place under the trigger. The trigger looks like a text field, or a compact chip for filters (`trigger: chip`).",
     "source": "src/archetypes/ui/extended.tsx"
   },
   "LineChart": {
@@ -3282,7 +3490,7 @@
         "default": "VIEW_WIDTH"
       }
     ],
-    "description": "Line chart. Its genes choose a smooth curve or straight segments, a soft\narea under the line or none, guide lines or none, and dots on every point,\nthe latest only, or none. Give it an `accessibilityLabel` (what the line\nsays: \"Done per day, up from 2 to 5\") and it is one image to screen readers;\nwithout one it is decoration. Every chart has its own gradient, so two on one\nweb page never share one.",
+    "description": "Line chart. Its genes choose a smooth curve or straight segments, a soft area under the line or none, guide lines or none, and dots on every point, the latest only, or none. Give it an `accessibilityLabel` (what the line says: \"Done per day, up from 2 to 5\") and it is one image to screen readers; without one it is decoration. Every chart has its own gradient, so two on one web page never share one.",
     "source": "src/archetypes/ui/charts.tsx"
   },
   "Ring": {
@@ -3338,6 +3546,125 @@
     "description": "A small line without dots (a trend in a stat tile). Decoration unless it has an `accessibilityLabel`.",
     "source": "src/archetypes/ui/charts.tsx"
   },
+  "Breakdown": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "items",
+        "type": "readonly BreakdownItem[]",
+        "required": true
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "format",
+        "type": "(n: number) => string",
+        "required": false,
+        "default": "fmt"
+      }
+    ],
+    "description": "A whole split into parts: one bar of the shares, then a legend row per part with its colour, its amount and its share. The colours come from the brand (seriesColors: the brand first, then evenly spread hues, each 3:1 on the surface), so an app never types a colour per category. Largest part first.",
+    "source": "src/archetypes/ui/data.tsx"
+  },
+  "FilterBar": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true,
+        "description": "What is being filtered, the sheet's title (\"Category\")."
+      },
+      {
+        "name": "onChange",
+        "type": "(v: T) => void",
+        "required": true
+      },
+      {
+        "name": "options",
+        "type": "readonly { value: T; label: string }[]",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "T",
+        "required": true
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "required": false,
+        "default": "4",
+        "description": "How many chips show before the rest go behind More."
+      }
+    ],
+    "description": "One line of filter chips, never more: the first `max` options (the chosen one always among them), and a \"More (n)\" chip that opens the rest in a sheet. Thirteen categories do not take half a phone screen; the line scrolls if even these do not fit.",
+    "source": "src/archetypes/ui/data.tsx"
+  },
+  "Meter": {
+    "kind": "component",
+    "props": [
+      {
+        "name": "label",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "max",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "value",
+        "type": "number",
+        "required": true
+      },
+      {
+        "name": "caption",
+        "type": "string",
+        "required": false,
+        "description": "One more fact under the label (\"Groceries · this month\")."
+      },
+      {
+        "name": "format",
+        "type": "(n: number) => string",
+        "required": false,
+        "default": "fmt",
+        "description": "How an amount is written (\"€9.50\", \"3.2 GB\"). Defaults to the plain number."
+      },
+      {
+        "name": "leading",
+        "type": "ReactNode",
+        "required": false,
+        "description": "A leading visual (an IconTile)."
+      },
+      {
+        "name": "more",
+        "type": "'worse' | 'better'",
+        "required": false,
+        "default": "'worse'",
+        "description": "Whether going up is bad news (a budget, a quota) or the aim (a goal)."
+      },
+      {
+        "name": "near",
+        "type": "number",
+        "required": false,
+        "default": "NEAR",
+        "description": "The share of the limit from which a budget reads \"nearly\" (0 to 1)."
+      }
+    ],
+    "description": "A quantity against a limit: the label, \"value of max\", a bar, what is left or how far past it, and the share. When more is worse (a budget, a quota) it is warning from `near` and danger past the limit; when more is better (a goal) it is success once met. The bar stops at full; the words say how far over.",
+    "source": "src/archetypes/ui/data.tsx"
+  },
+  "seriesColors": {
+    "kind": "function",
+    "props": [],
+    "description": "Categorical colours for a breakdown, a legend or a chart's series, derived from the brand: the first is the brand itself, the rest walk round the hue circle at the brand's tone. Each reads at 3:1 on `bg`. Apps never type a hex for a category.",
+    "source": "src/engine/color.ts"
+  },
   "Breadcrumb": {
     "kind": "component",
     "props": [
@@ -3369,7 +3696,7 @@
         "required": true
       }
     ],
-    "description": "Buttons that belong together (workout player controls, a toolbar). Spaced\napart, or connected in one outline with square inner corners (M3 button\ngroups; rule connected-group-fits-shape keeps pills out of it).",
+    "description": "Buttons that belong together (workout player controls, a toolbar). Spaced apart, or connected in one outline with square inner corners (M3 button groups; rule connected-group-fits-shape keeps pills out of it).",
     "source": "src/archetypes/ui/extras.tsx"
   },
   "Carousel": {
@@ -3396,7 +3723,7 @@
         "required": true
       }
     ],
-    "description": "Pages that snap one at a time (class gallery, coach photos, a hero). Genes:\nlayout (pages that show part of the next one, or one full width) and pager\n(the step indicator under it, or none).",
+    "description": "Pages that snap one at a time (class gallery, coach photos, a hero). Genes: layout (pages that show part of the next one, or one full width) and pager (the step indicator under it, or none).",
     "source": "src/archetypes/ui/extras.tsx"
   },
   "ChatThread": {
@@ -3413,7 +3740,7 @@
         "required": true
       }
     ],
-    "description": "A conversation (coach messages, the gym's assistant). Genes: bubble\n(rounded, with a tail on the speaker's side, or squared), mine (accent filled\nor tinted), theirs (a surface bubble or plain text) and sender (an avatar or\na name at each turn, or nothing).",
+    "description": "A conversation (coach messages, the gym's assistant). Genes: bubble (rounded, with a tail on the speaker's side, or squared), mine (accent filled or tinted), theirs (a surface bubble or plain text) and sender (an avatar or a name at each turn, or nothing).",
     "source": "src/archetypes/ui/extras.tsx"
   },
   "Combobox": {
@@ -3445,7 +3772,7 @@
         "required": false
       }
     ],
-    "description": "Combobox: pick one or several from a long list by typing (an exercise from a\nthousand, a member in the dashboard). Genes: results (listed under the field,\nor in a sheet) and multi (picked values as chips, or a count).",
+    "description": "Combobox: pick one or several from a long list by typing (an exercise from a thousand, a member in the dashboard). Genes: results (listed under the field, or in a sheet) and multi (picked values as chips, or a count).",
     "source": "src/archetypes/ui/extras.tsx"
   },
   "CommandPalette": {
@@ -3472,7 +3799,7 @@
         "required": true
       }
     ],
-    "description": "Command palette (⌘K): find any page or action by typing. Genes: place (near\nthe top of the window, or in its middle) and groups (results under titles\ndrawn like the side menu's, or one list). Enter runs the first match.",
+    "description": "Command palette (⌘K): find any page or action by typing. Genes: place (near the top of the window, or in its middle) and groups (results under titles drawn like the side menu's, or one list). Enter runs the first match.",
     "source": "src/archetypes/ui/extras.tsx"
   },
   "DataTable": {
@@ -3502,9 +3829,14 @@
         "name": "maxHeight",
         "type": "number",
         "required": false
+      },
+      {
+        "name": "wrap",
+        "type": "boolean",
+        "required": false
       }
     ],
-    "description": "Data table (members, payments, attendance). Genes: rows (divided by lines,\nstriped, or plain space) and header (sticky inside `maxHeight`, or plain).\nNumbers line up at the end in tabular figures. On a phone, prefer list rows.",
+    "description": "Data table (members, payments, attendance). Genes: rows (divided by lines, striped, or plain space), header (sticky inside `maxHeight`, or plain) and narrow: when the columns do not fit the space it was given (a phone), each row becomes a small card of label and value pairs (stack), or the table keeps its columns and scrolls sideways (scroll). Numbers line up at the end in tabular figures. `wrap` lets long cells take more lines instead of being cut.",
     "source": "src/archetypes/ui/extras.tsx"
   },
   "FabMenu": {
@@ -3576,7 +3908,7 @@
         "default": "'more'"
       }
     ],
-    "description": "Menu: what you can do with one thing, behind a \"…\" button. Genes: surface (a\npopover under the trigger, or a bottom sheet), icons (before the label, after\nit as on iOS, or none) and destructive (red and in a group of its own after a\ndivider, or red and last). The popover closes when an item runs or the\ntrigger is pressed again.",
+    "description": "Menu: what you can do with one thing, behind a \"…\" button. Genes: surface (a popover under the trigger, or a bottom sheet), icons (before the label, after it as on iOS, or none) and destructive (red and in a group of its own after a divider, or red and last). The popover closes when an item runs or the trigger is pressed again.",
     "source": "src/archetypes/ui/extras.tsx"
   },
   "NavRail": {
@@ -3608,7 +3940,7 @@
         "required": false
       }
     ],
-    "description": "Navigation rail: the tab bar turned on its side for tablets and narrow\nwindows (M3). Labels under every icon or the current one only (they follow\nthe tab bar: rule rail-labels-like-tab-bar), an optional floating action at\nthe top, and the tab bar's indicator around the current icon.",
+    "description": "Navigation rail: the tab bar turned on its side for tablets and narrow windows (M3). Labels under every icon or the current one only (they follow the tab bar: rule rail-labels-like-tab-bar), an optional floating action at the top, and the tab bar's indicator around the current icon.",
     "source": "src/archetypes/ui/extras.tsx"
   },
   "Pagination": {
@@ -3635,7 +3967,7 @@
         "required": true
       }
     ],
-    "description": "Pages of a long list (admin tables, docs search). Genes: style (page numbers,\nor \"Page 2 of 9\" with previous and next). The current number is marked the\nway the tabs mark theirs: a pill, a line under it, or a dot.",
+    "description": "Pages of a long list (admin tables, docs search). Genes: style (page numbers, or \"Page 2 of 9\" with previous and next). The current number is marked the way the tabs mark theirs: a pill, a line under it, or a dot.",
     "source": "src/archetypes/ui/extras.tsx"
   },
   "RefreshScroll": {
@@ -3674,7 +4006,7 @@
         "required": true
       }
     ],
-    "description": "A row with actions behind it, revealed by swiping it to the left (iOS swipe\nactions, M3 swipe to reveal). Genes: reveal (glyph and word, glyph, or word)\nand fill (solid or tinted). Swiping is hidden, so the same actions are\noffered to screen readers as the row's actions; give them a visible twin in a\nMenu too.",
+    "description": "A row with actions behind it, revealed by swiping it to the left (iOS swipe actions, M3 swipe to reveal). Genes: reveal (glyph and word, glyph, or word) and fill (solid or tinted). Swiping is hidden, so the same actions are offered to screen readers as the row's actions; give them a visible twin in a Menu too.",
     "source": "src/archetypes/ui/extras.tsx"
   },
   "TimePicker": {
@@ -3701,7 +4033,7 @@
         "required": false
       }
     ],
-    "description": "Time picker. Genes: style (wheels as on iOS and M3 scroll fields, a typed\nfield, or chips of the times on offer when `slots` are given) and present\n(in the page, or in a sheet opened from a field). Without `slots`, a slots\nbrand shows wheels.",
+    "description": "Time picker. Genes: style (wheels as on iOS and M3 scroll fields, a typed field, or chips of the times on offer when `slots` are given) and present (in the page, or in a sheet opened from a field). Without `slots`, a slots brand shows wheels.",
     "source": "src/archetypes/ui/extras.tsx"
   },
   "Tooltip": {
@@ -3718,7 +4050,7 @@
         "required": true
       }
     ],
-    "description": "Tooltip: a short hint on hover or keyboard focus (web), or on a long press\n(touch). Never the only place information lives. Its tone matches the\nbrand's floating messages (rule tooltip-tone-agrees).",
+    "description": "Tooltip: a short hint on hover or keyboard focus (web), or on a long press (touch). Never the only place information lives. Its tone matches the brand's floating messages (rule tooltip-tone-agrees).",
     "source": "src/archetypes/ui/extras.tsx"
   },
   "Enter": {
@@ -3782,7 +4114,7 @@
         "required": false
       }
     ],
-    "description": "The counterpart of Enter: while `show` is true the child is there as drawn;\nwhen it turns false the child leaves in the brand's style (its arrival\nplayed backwards, timed by the `exit` role, or `overlayOut` for floating\nthings), then unmounts and `onExited` runs. Turning `show` back on before it\nhas gone brings it back. Still brands just remove it.",
+    "description": "The counterpart of Enter: while `show` is true the child is there as drawn; when it turns false the child leaves in the brand's style (its arrival played backwards, timed by the `exit` role, or `overlayOut` for floating things), then unmounts and `onExited` runs. Turning `show` back on before it has gone brings it back. Still brands just remove it.",
     "source": "src/archetypes/ui/motion.tsx"
   },
   "Selectable": {
@@ -3865,7 +4197,7 @@
   "controlFor": {
     "kind": "function",
     "props": [],
-    "description": "The control for one field: the genome's preference when the question allows\nit, otherwise the first control that the question allows. Every question\nallows at least one control, so this always answers.",
+    "description": "The control for one field: the genome's preference when the question allows it, otherwise the first control that the question allows. Every question allows at least one control, so this always answers.",
     "source": "src/engine/behaviour.ts"
   },
   "iconStrokeOf": {
@@ -3877,7 +4209,7 @@
   "motionFrames": {
     "kind": "function",
     "props": [],
-    "description": "The frames of one style. Arrivals (enter, expand, overlay, select) run from\nhidden at 0 to rest at 1; press runs from rest at 0 to pressed at 1. Only\ntransform and opacity, so every style runs on the UI thread.",
+    "description": "The frames of one style. Arrivals (enter, expand, overlay, select) run from hidden at 0 to rest at 1; press runs from rest at 0 to pressed at 1. Only transform and opacity, so every style runs on the UI thread.",
     "source": "src/engine/behaviour.ts"
   },
   "ambientise": {
@@ -3897,5 +4229,47 @@
     "props": [],
     "description": "WMO weather code (as Open-Meteo reports it) to a kind of weather.",
     "source": "src/engine/ambient.ts"
+  },
+  "mergeTuning": {
+    "kind": "function",
+    "props": [],
+    "description": "Library defaults first, then the app's own changes (they win), then trends (the app's over the library's).",
+    "source": "src/engine/tuning.ts"
+  },
+  "parseTuning": {
+    "kind": "function",
+    "props": [],
+    "description": "Reads a tuning file; throws with the first problem.",
+    "source": "src/engine/tuning.ts"
+  },
+  "applyTuneChanges": {
+    "kind": "function",
+    "props": [],
+    "description": "Applies changes in order to a tuning, for one brand. Each is schema-checked and must keep every rule on every platform its scope covers; one that does not is rejected with the reason, and the rest still apply. An AI's change is stored `reviewed: false`.",
+    "source": "src/library/tune.ts"
+  },
+  "buildTrends": {
+    "kind": "function",
+    "props": [],
+    "description": "Shares per gene from the references: all platforms together, and each platform on its own.",
+    "source": "src/library/tune.ts"
+  },
+  "describeForAi": {
+    "kind": "function",
+    "props": [],
+    "description": "The whole brand as plain JSON for a model: per component its genes (with what each option breaks), tunable tokens and trend gaps.",
+    "source": "src/library/tune.ts"
+  },
+  "inspectComponent": {
+    "kind": "function",
+    "props": [],
+    "description": "Everything the inspector shows for one component of one brand on one platform.",
+    "source": "src/library/tune.ts"
+  },
+  "shuffleComponent": {
+    "kind": "function",
+    "props": [],
+    "description": "Shuffle one component: another combination of its genes that keeps every rule (neighbours may be redrawn), as setGene changes. Null when the component has no other valid look on this brand.",
+    "source": "src/library/tune.ts"
   }
 }

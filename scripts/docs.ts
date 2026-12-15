@@ -31,7 +31,20 @@ const defaultsOf = (decl: ts.Node | undefined): Record<string, string> => {
 };
 
 // Line endings differ by checkout (CRLF on Windows): normalise so the output is identical everywhere.
-const docOf = (sym: ts.Symbol, checker: ts.TypeChecker) => ts.displayPartsToString(sym.getDocumentationComment(checker)).replace(/\r\n?/g, '\n').trim() || undefined;
+/**
+ * Doc comments wrap at the source's column limit; the docs and the skill show them as
+ * flowing text. A single line break becomes a space; a blank line (a new paragraph) and a
+ * line that starts a list item ("- ", "* ", "1. ") stay.
+ */
+export const reflow = (text: string): string =>
+  text
+    .replace(/\r\n?/g, '\n')
+    .split(/\n{2,}/)
+    .map((para) => para.replace(/\n(?!\s*(?:[-*]\s|\d+\.\s))\s*/g, ' '))
+    .join('\n\n')
+    .trim();
+
+const docOf = (sym: ts.Symbol, checker: ts.TypeChecker) => reflow(ts.displayPartsToString(sym.getDocumentationComment(checker))) || undefined;
 
 export const buildApi = (): ApiDoc => {
   const config = ts.readConfigFile(join(ROOT, 'tsconfig.json'), ts.sys.readFile);

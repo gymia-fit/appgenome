@@ -2,20 +2,20 @@ import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { useProfileModel, useShopModel } from '../../domain/fitness/models';
 import type { NotifyTopic } from '../../domain/fitness/types';
-import { useApp } from '../../runtime/app-context';
+import { useApp, useActions } from '../../runtime/app-context';
 import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
 import { Button, Card, Divider, Page, Row, Tap, Txt } from '../ui/primitives';
 import { Icon, IconTile, ListRow, namedIcon, SectionHeader, Skeleton, ScreenTitle } from '../ui/kit';
-import { Accordion, Avatar, Badge, Banner, Dialog, Spinner } from '../ui/controls';
+import { Accordion, Avatar, Badge, Banner, Dialog } from '../ui/controls';
 import { Field } from '../ui/field';
 
 /* ---------- shop.grid ---------- */
 
 export const ShopGrid = () => {
   const m = useShopModel();
+  const act = useActions('shop');
   const theme = useTheme();
-  const [paying, setPaying] = useState(false);
   return (
     <Page>
       <ScreenTitle title="Shop" right={m.count > 0 ? <Badge value={m.count} /> : undefined} />
@@ -28,8 +28,8 @@ export const ShopGrid = () => {
           return (
             <Card key={p.id} style={{ width: '48%', flexGrow: 1 }}>
               {/* No product photos in the catalogue: the kind's icon on the brand tint, not a grey box with a word. */}
-              <View accessibilityLabel={p.tag} style={{ height: theme.system.size.row2, borderRadius: theme.shape.surface, backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name={namedIcon(`product-${p.tag}`)} size="xl" color={theme.colors.accentText} />
+              <View accessibilityLabel={p.tag} style={{ height: theme.system.size.row2, borderRadius: theme.shape.surface, backgroundColor: theme.colors.brandContainer, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name={namedIcon(`product-${p.tag}`)} size="xl" color={theme.colors.brandText} />
               </View>
               <Txt numberOfLines={2}>{p.name}</Txt>
               <Row style={{ justifyContent: 'space-between' }}>
@@ -42,7 +42,7 @@ export const ShopGrid = () => {
                   ) : null}
                   {qty > 0 ? <Txt>{qty}</Txt> : null}
                   <Tap label={`Add ${p.name}`} onPress={() => m.add(p.id)}>
-                    <Txt variant="title" color={theme.colors.accentText}>+</Txt>
+                    <Txt variant="title" color={theme.colors.brandText}>+</Txt>
                   </Tap>
                 </Row>
               </Row>
@@ -50,20 +50,8 @@ export const ShopGrid = () => {
           );
         })}
       </View>
-      {paying ? (
-        <Row gap="inline" style={{ justifyContent: 'center', minHeight: theme.system.size.button }}>
-          <Spinner label="Placing order" />
-          <Txt muted>Placing your order…</Txt>
-        </Row>
-      ) : m.count > 0 ? (
-        <Button
-          label={`Checkout · ${m.count} items · €${m.total}`}
-          onPress={() => {
-            setPaying(true);
-            void m.checkout().finally(() => setPaying(false));
-          }}
-        />
-      ) : null}
+      {/* The button shows the order going through (busy, then done): the engine's action feedback. */}
+      {m.count > 0 ? <Button label={`Checkout · ${m.count} items · €${m.total}`} {...act('checkout')} onPress={m.checkout} /> : null}
     </Page>
   );
 };
@@ -79,6 +67,7 @@ const NOTIFY: readonly { value: NotifyTopic; label: string }[] = [
 
 export const ProfileSettings = () => {
   const m = useProfileModel();
+  const act = useActions('profile');
   const theme = useTheme();
   const nav = useNavActions();
   const { spec, logo } = useApp();
@@ -170,7 +159,7 @@ export const ProfileSettings = () => {
         <ListRow leading={<IconTile icon="program" />} title="Goal and preferences" subtitle="Weekly goal, styles, reminders" onPress={() => nav.go('welcome')} />
         <ListRow leading={<IconTile icon="info" />} title="Privacy & terms" onPress={() => nav.go('legal')} last />
       </Card>
-      <Button label="Delete account" kind="ghost" onPress={() => setConfirming(true)} />
+      <Button label="Delete account" kind="ghost" {...act('delete-account')} onPress={() => setConfirming(true)} />
       {/* Irreversible: a dialog names the consequence, Cancel is the quiet default, the confirm says the verb. */}
       <Dialog
         visible={confirming}

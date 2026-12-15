@@ -410,6 +410,38 @@ export const Example = () => (
 );`,
     a11y: 'Read as one sentence: label, value, unit and change.',
   },
+  meter: {
+    exports: ['Meter'],
+    summary: 'A quantity against a limit: the amount, a bar, what is left or how far over, and the share. A budget or a quota warns when nearly full and turns danger past it; a goal turns success when met.',
+    usage: `import { Meter } from 'appgenome';
+
+export const Example = () => <Meter label="Guest passes" value={5} max={4} caption="Resets on the 1st" />;`,
+    a11y: 'Read as one sentence: label, amount of the limit, what is left or over, and the share.',
+  },
+  breakdown: {
+    exports: ['Breakdown', 'seriesColors'],
+    summary: 'A whole split into parts: one bar of the shares and a legend with each part’s colour, amount and share. The colours come from the brand, so no colour is typed per category.',
+    usage: `import { Breakdown } from 'appgenome';
+
+export const Example = () => (
+  <Breakdown label="Time by class type" format={(n) => \`\${n} h\`} items={[{ label: 'Strength', value: 12 }, { label: 'Yoga', value: 6 }]} />
+);`,
+    a11y: 'The bar is hidden from screen readers; each legend row is read as label, amount and share.',
+  },
+  'filter-bar': {
+    exports: ['FilterBar'],
+    summary: 'Filter chips that stay on one line: the first few, the chosen one always among them, and a More chip that opens the rest in a sheet.',
+    usage: `import { useState } from 'react';
+import { FilterBar } from 'appgenome';
+
+const options = ['All', 'Strength', 'Cardio', 'Yoga', 'Mobility', 'HIIT'].map((l) => ({ value: l, label: l }));
+
+export const Example = () => {
+  const [v, setV] = useState('All');
+  return <FilterBar label="Class type" options={options} value={v} onChange={setV} />;
+};`,
+    a11y: 'Each chip is a button with its selected state; the sheet is a radio group named after the filter.',
+  },
   'week-strip': {
     exports: ['WeekStrip'],
     summary: 'Seven days with activity dots; tap a day to select it.',
@@ -686,6 +718,34 @@ export const Example = () => {
   );
 };`,
     a11y: 'A navigation landmark named by `label`; each entry is a link and the current one is announced as selected. Every entry is a full touch target.',
+  },
+  'page-index': {
+    exports: ['PageIndex'],
+    summary: 'Docs, handbooks and settings areas: the pages down the side, "On this page" beside or above the page, and a pager. On a phone the index moves into a sheet behind a menu button, a row of chips, or after the page, as the brand decides.',
+    usage: `import { useState } from 'react';
+import { PageIndex, Txt } from 'appgenome';
+
+export const Example = () => {
+  const [page, setPage] = useState('install');
+  return (
+    <PageIndex
+      label="Docs"
+      value={page}
+      onChange={setPage}
+      groups={[
+        { title: 'Start here', items: [{ id: 'intro', label: 'Introduction' }, { id: 'install', label: 'Installation' }] },
+        { title: 'Components', items: [{ id: 'button', label: 'Button' }] },
+      ]}
+      sections={[{ id: 'steps', label: 'Steps' }, { id: 'packages', label: 'Packages' }]}
+      onSection={(id) => undefined /* scroll to the section with this id */}
+      prev={{ id: 'intro', label: 'Introduction' }}
+      next={{ id: 'button', label: 'Button' }}
+    >
+      <Txt variant="title">Installation</Txt>
+    </PageIndex>
+  );
+};`,
+    a11y: 'The index is a navigation landmark named by `label`; on a phone the menu button says what it opens and the sheet has a title. "On this page" folds as an expandable control. Pager links say which way they go ("Next: Button").',
   },
   'menu': {
     exports: ['Menu'],
@@ -1013,7 +1073,7 @@ const brand = createBrand({
 
 const Accent = () => {
   const theme = useTheme(); // every token: colors, type, space, radius, motion…
-  return <Txt color={theme.colors.accentText}>Tokens are yours to read</Txt>;
+  return <Txt color={theme.colors.brandText}>Tokens are yours to read</Txt>;
 };
 
 export const App = () => (

@@ -54,15 +54,15 @@ describe('ambient design', () => {
     const spec = { ...base, tokens: { ...base.tokens, motion: 'snappy' as const } };
     const clear = ambientise(spec, { daylight: 'day', weather: 'clear' });
     const rain = ambientise(spec, { daylight: 'day', weather: 'rain' });
-    expect(hexToOklch(rain.tokens.colors.accent).c).toBeLessThan(hexToOklch(clear.tokens.colors.accent).c);
+    expect(hexToOklch(rain.tokens.colors.brand).c).toBeLessThan(hexToOklch(clear.tokens.colors.brand).c);
     expect(rain.tokens.motion).toBe('gentle');
     expect(clear.tokens.motion).toBe('snappy');
   });
 
   it('never drags a far-away hue round the circle', () => {
     const orange = fleet['iron-forge']!;
-    const h0 = hexToOklch(ambientise(orange, { daylight: 'day', weather: 'clear' }).tokens.colors.accent).h;
-    const h1 = hexToOklch(ambientise(orange, { daylight: 'day', weather: 'rain' }).tokens.colors.accent).h;
+    const h0 = hexToOklch(ambientise(orange, { daylight: 'day', weather: 'clear' }).tokens.colors.brand).h;
+    const h1 = hexToOklch(ambientise(orange, { daylight: 'day', weather: 'rain' }).tokens.colors.brand).h;
     expect(Math.abs(h1 - h0)).toBeLessThan(5);
   });
 

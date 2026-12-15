@@ -4,8 +4,8 @@ import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 import { ensureContrast, hexToOklch, shift, type ColorTokens } from '../engine/color';
 import type { Genome } from '../engine/components';
 import { platformOf, type DesignPlatform } from '../engine/platform';
-import { genomeFor } from '../engine/platform-spec';
-import { CAPS_TRACKING, systemFor, type DesignSystem, type Shadow, type UiTokens } from '../engine/design-rules';
+import { genomeFor, systemForSpec } from '../engine/platform-spec';
+import { CAPS_TRACKING, type DesignSystem, type Shadow, type UiTokens } from '../engine/design-rules';
 import { findFont, typeFitFor, type Catalog, type FontPairingDef } from '../engine/catalog';
 import type { AppSpec } from '../engine/spec';
 import { familyFor, resolveText } from './fonts';
@@ -92,7 +92,7 @@ const FALLBACK_FONT: FontPairingDef = {
 };
 
 export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
-  const system = systemFor(spec.tokens, typeFitFor(catalog, spec.tokens.font), spec.platform);
+  const system = systemForSpec(spec, typeFitFor(catalog, spec.tokens.font));
   const colors = system.colors;
   const font = findFont(catalog, spec.tokens.font) ?? FALLBACK_FONT;
   const display = familyFor(font.display.family);
@@ -100,12 +100,12 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
   const transform: TextStyle['textTransform'] = font.display.uppercase ? 'uppercase' : 'none';
   const factor = SPACE[spec.tokens.density];
   const t = system.type;
-  // All caps are always letterspaced, +5–12% of the size (practicaltypography.com/letterspacing.html);
+  // All caps are always letterspaced, +5â€“12% of the size (practicaltypography.com/letterspacing.html);
   // lowercase display text keeps the size-based tightening. The font's own value is added on top.
   const displayTracking = (base: number, size: number) =>
     (font.display.uppercase ? CAPS_TRACKING * size : base) + font.display.letterSpacing;
   // Chart series: same lightness and chroma as the accent, hue rotated, so no series dominates.
-  const base = hexToOklch(colors.accent);
+  const base = hexToOklch(colors.brand);
   // At most four weights on a screen (rule font-weights): regular, strong, bold and the
   // brand's display weight. The heaviest emphasis is the display weight itself.
   const heavy = Number(font.display.weight) > Number(system.ui.weight.bold) ? font.display.weight : system.ui.weight.bold;
@@ -121,7 +121,7 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
     if (fill === 'outlined') return { backgroundColor: colors.surface, borderWidth: system.border.width || 1, borderColor: system.border.subtle };
     if (fill === 'raised') return { backgroundColor: colors.surface, ...lift(level) };
     if (fill === 'flat') return { backgroundColor: 'transparent' };
-    return { backgroundColor: level > 1 ? colors.surfaceAlt : colors.surface };
+    return { backgroundColor: level > 1 ? colors.surfaceSunken : colors.surface };
   };
   return {
     ui,
@@ -154,25 +154,25 @@ export const themeFrom = (spec: AppSpec, catalog: Catalog): Theme => {
     gap: (n) => (n <= 0 ? 0 : n < 1 ? 2 : Math.max(4, Math.round((4 * n * factor) / 4) * 4)),
     motion: spec.tokens.motion,
     system,
-    // Brand tints, not a rainbow: the accent, then two neighbours (±25° hue) one lighter, one deeper,
+    // Brand tints, not a rainbow: the accent, then two neighbours (Â±25Â° hue) one lighter, one deeper,
     // each still readable on the surface (3:1 for graphics).
     series: [
-      colors.accent,
-      ensureContrast(shift(colors.accent, { h: base.h + 25, l: Math.min(0.92, base.l + (spec.brand.scheme === 'dark' ? 0.12 : -0.14)), c: base.c * 0.85 }), colors.surface, 3),
-      ensureContrast(shift(colors.accent, { h: base.h - 25, l: Math.max(0.3, base.l + (spec.brand.scheme === 'dark' ? -0.14 : 0.1)), c: base.c * 0.7 }), colors.surface, 3),
+      colors.brand,
+      ensureContrast(shift(colors.brand, { h: base.h + 25, l: Math.min(0.92, base.l + (spec.brand.scheme === 'dark' ? 0.12 : -0.14)), c: base.c * 0.85 }), colors.surface, 3),
+      ensureContrast(shift(colors.brand, { h: base.h - 25, l: Math.max(0.3, base.l + (spec.brand.scheme === 'dark' ? -0.14 : 0.1)), c: base.c * 0.7 }), colors.surface, 3),
     ] as [string, string, string],
     // Family + weight resolved once here (native needs one family per weight), never while rendering.
     type: resolveRoles({
-      display: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.display.size, lineHeight: t.display.lineHeight, letterSpacing: displayTracking(t.display.letterSpacing, t.display.size), textTransform: transform, color: colors.text },
-      title: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.title.size, lineHeight: t.title.lineHeight, letterSpacing: displayTracking(t.title.letterSpacing, t.title.size), textTransform: transform, color: colors.text },
-      body: { fontFamily: body, fontSize: t.body.size, lineHeight: t.body.lineHeight, color: colors.text },
-      label: { fontFamily: body, fontSize: t.label.size, lineHeight: t.label.lineHeight, fontWeight: '600', letterSpacing: t.label.letterSpacing, textTransform: 'uppercase', color: colors.textMuted },
-      number: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.number.size, lineHeight: t.number.lineHeight, letterSpacing: t.number.letterSpacing, color: colors.text, fontVariant: ['tabular-nums'] },
+      display: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.display.size, lineHeight: t.display.lineHeight, letterSpacing: displayTracking(t.display.letterSpacing, t.display.size), textTransform: transform, color: colors.onSurface },
+      title: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.title.size, lineHeight: t.title.lineHeight, letterSpacing: displayTracking(t.title.letterSpacing, t.title.size), textTransform: transform, color: colors.onSurface },
+      body: { fontFamily: body, fontSize: t.body.size, lineHeight: t.body.lineHeight, color: colors.onSurface },
+      label: { fontFamily: body, fontSize: t.label.size, lineHeight: t.label.lineHeight, fontWeight: '600', letterSpacing: t.label.letterSpacing, textTransform: 'uppercase', color: colors.onSurfaceMuted },
+      number: { fontFamily: display, fontWeight: font.display.weight, fontSize: t.number.size, lineHeight: t.number.lineHeight, letterSpacing: t.number.letterSpacing, color: colors.onSurface, fontVariant: ['tabular-nums'] },
       // Headline is body size, set apart by weight (as in iOS): a 1 px step reads as a mistake.
-      headline: { fontFamily: body, fontWeight: '600', fontSize: t.body.size, lineHeight: t.body.lineHeight, color: colors.text },
-      caption: { fontFamily: body, fontSize: t.caption.size, lineHeight: t.caption.lineHeight, color: colors.textMuted },
-      micro: { fontFamily: body, fontWeight: ui.weight.strong, fontSize: ui.type.micro.size, lineHeight: ui.type.micro.lineHeight, color: colors.textMuted },
-      stat: { fontFamily: display, fontWeight: font.display.weight, fontSize: ui.type.stat.size, lineHeight: ui.type.stat.lineHeight, color: colors.text, fontVariant: ['tabular-nums'] },
+      headline: { fontFamily: body, fontWeight: '600', fontSize: t.body.size, lineHeight: t.body.lineHeight, color: colors.onSurface },
+      caption: { fontFamily: body, fontSize: t.caption.size, lineHeight: t.caption.lineHeight, color: colors.onSurfaceMuted },
+      micro: { fontFamily: body, fontWeight: ui.weight.strong, fontSize: ui.type.micro.size, lineHeight: ui.type.micro.lineHeight, color: colors.onSurfaceMuted },
+      stat: { fontFamily: display, fontWeight: font.display.weight, fontSize: ui.type.stat.size, lineHeight: ui.type.stat.lineHeight, color: colors.onSurface, fontVariant: ['tabular-nums'] },
     }),
   };
 };

@@ -64,6 +64,34 @@ Kinds of business a domain's catalog has patterns for.
 
 Source: `src/engine/domain.ts`
 
+## catalogFromModel (function)
+
+A catalog whose structure the engine designed from the model. The domain brings what it draws (screen layouts, navigation models, fonts, tones); a page with no layout of its own gets a plain one, so every generated page can be drawn and checked from day one.
+
+Source: `src/engine/model.ts`
+
+## sitemapOf (function)
+
+The engine's sitemap for a model. Home is always there. A browsed object is a top-level section; one item opens under its collection (or under the item it belongs to); create and run tasks are flows under where they start; manage tasks are pages under the account. Priorities come from the tasks, the primary action is the most important daily flow, and every core task gets a journey with a tap budget (engine/plan.ts checks it on each app).
+
+Source: `src/engine/model.ts`
+
+## taskPriority (function)
+
+daily + critical = 10, rare + occasional = 3: the same 0..10 scale as a hand-written page's priority.
+
+Source: `src/engine/model.ts`
+
+## checkMarketing (function)
+
+Source: `src/engine/marketing.ts`
+
+## marketingSpec (function)
+
+The marketing page for an app: the same brand, its own story.
+
+Source: `src/engine/marketing.ts`
+
 ## vec (function)
 
 Builds a vector from a partial one; missing dimensions stay neutral.
@@ -112,6 +140,18 @@ The library's words, with the provider's overrides applied. Works outside a prov
 
 Source: `src/runtime/strings.ts`
 
+## useAction (hook)
+
+The Button props for one of a screen's actions, from the spec: the engine ranked it (generate.ts rankActions), so the screen never picks emphasis itself. Spread it on the button that runs the action:    <Button label="Place order" {...useAction('order', 'place-order')} onPress={place} />  A screen that declares actions but not this one shows it as low emphasis; a screen that declares none (an older spec) leaves the button's own choice.
+
+Source: `src/runtime/app-context.tsx`
+
+## useActions (hook)
+
+All of a screen's actions at once: one hook call at the top of the screen, then a lookup per button, so a button shown only in one state stays legal:    const act = useActions('session'); ... {done ? <Button label="Finish" {...act('finish-workout')} onPress={finish} /> : null}
+
+Source: `src/runtime/app-context.tsx`
+
 ## platformOf (function)
 
 A platform from anything `Platform.OS` can be: macOS and Windows builds follow the web's desktop conventions.
@@ -149,6 +189,30 @@ Source: `src/runtime/rules-context.ts`
 ## useTheme (hook)
 
 Source: `src/runtime/theme.tsx`
+
+## upgradeSpec (function)
+
+Brings a stored spec up to the current version. A current spec (or anything that is not a spec) comes back unchanged; validate it afterwards as usual. Version 1 -> 2 renames the colour roles and adds the new ones.
+
+Source: `src/engine/migrate.ts`
+
+## buttonTreatment (function)
+
+The colours of one button, from the brand's colour roles. Every text colour is one the palette already holds to its contrast target on that background (engine/color.ts CONTRAST_RULES), so no treatment can fail contrast.
+
+Source: `src/archetypes/ui/emphasis.ts`
+
+## mediumStyleFor (function)
+
+How a medium action is drawn: a soft fill on iOS (tinted) and Android (tonal), an outline on the web.
+
+Source: `src/archetypes/ui/emphasis.ts`
+
+## resolveEmphasis (function)
+
+Explicit emphasis and tone win; otherwise the kind decides; nothing at all is a high brand action.
+
+Source: `src/archetypes/ui/emphasis.ts`
 
 ## barTone (function)
 
@@ -208,6 +272,12 @@ A price as text, the way Price draws it: whole amounts without ".00" unless `exa
 
 Source: `src/archetypes/ui/extended.tsx`
 
+## seriesColors (function)
+
+Categorical colours for a breakdown, a legend or a chart's series, derived from the brand: the first is the brand itself, the rest walk round the hue circle at the brand's tone. Each reads at 3:1 on `bg`. Apps never type a hex for a category.
+
+Source: `src/engine/color.ts`
+
 ## useFieldControl (hook)
 
 Which control a field gets with the current brand, and why (for docs and studios).
@@ -250,6 +320,48 @@ WMO weather code (as Open-Meteo reports it) to a kind of weather.
 
 Source: `src/engine/ambient.ts`
 
+## mergeTuning (function)
+
+Library defaults first, then the app's own changes (they win), then trends (the app's over the library's).
+
+Source: `src/engine/tuning.ts`
+
+## parseTuning (function)
+
+Reads a tuning file; throws with the first problem.
+
+Source: `src/engine/tuning.ts`
+
+## applyTuneChanges (function)
+
+Applies changes in order to a tuning, for one brand. Each is schema-checked and must keep every rule on every platform its scope covers; one that does not is rejected with the reason, and the rest still apply. An AI's change is stored `reviewed: false`.
+
+Source: `src/library/tune.ts`
+
+## buildTrends (function)
+
+Shares per gene from the references: all platforms together, and each platform on its own.
+
+Source: `src/library/tune.ts`
+
+## describeForAi (function)
+
+The whole brand as plain JSON for a model: per component its genes (with what each option breaks), tunable tokens and trend gaps.
+
+Source: `src/library/tune.ts`
+
+## inspectComponent (function)
+
+Everything the inspector shows for one component of one brand on one platform.
+
+Source: `src/library/tune.ts`
+
+## shuffleComponent (function)
+
+Shuffle one component: another combination of its genes that keeps every rule (neighbours may be redrawn), as setGene changes. Null when the component has no other valid look on this brand.
+
+Source: `src/library/tune.ts`
+
 ## createBrand options
 
 ```ts
@@ -278,6 +390,8 @@ export type BrandOptions = {
   /** Spacing scale, 0.9 to 1.12. */
   proportion?: number;
   /** A second brand colour: the tonal family (chips, selection, tonal buttons) takes its hue. */
+  accent?: `#${string}`;
+  /** @deprecated The old name of `accent`, still read. */
   secondary?: `#${string}`;
   /** BCP 47 language tag: right-to-left languages mirror every row; prices and dates are written for it. */
   locale?: string;

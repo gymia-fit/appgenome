@@ -273,6 +273,10 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'otp-input', code: 'OT', label: 'Code input', level: 'molecule', uses: ['text-field'], genes: { cell: ['box', 'underline'], group: ['none', 'split'] } },
   { id: 'select', code: 'SE', label: 'Select', level: 'molecule', uses: ['text-field', 'sheet', 'list-row'], genes: { trigger: ['field', 'chip'], mark: ['check', 'radio'] } },
   { id: 'chip-group', code: 'CG', label: 'Chip group', level: 'molecule', uses: ['chip'], genes: { layout: ['wrap', 'scroll'], selected: ['fill', 'check'] } },
+  // Data patterns: their state (over, nearly, met) and colours come from the theme, so they have no genes of their own.
+  { id: 'meter', code: 'MT', label: 'Meter', level: 'molecule', uses: ['progress', 'text'], genes: {} },
+  { id: 'breakdown', code: 'BD', label: 'Breakdown', level: 'molecule', uses: ['progress', 'text'], genes: {} },
+  { id: 'filter-bar', code: 'FB', label: 'Filter bar', level: 'molecule', uses: ['chip', 'sheet'], genes: {} },
   { id: 'avatar-group', code: 'AG', label: 'Avatar group', level: 'molecule', uses: ['avatar'], genes: { overlap: ['stack', 'spaced'], overflow: ['count', 'none'] } },
   // Organisms: whole regions of a screen.
   { id: 'calendar', code: 'CL', label: 'Calendar', level: 'organism', uses: ['date-tile', 'surface', 'button'], genes: { selected: ['fill', 'ring'], weekdays: ['letter', 'short'] } },
@@ -293,6 +297,8 @@ export const COMPONENTS: readonly ComponentDef[] = [
       labels: ['always', 'active'],
       /** The active icon stays a line drawing, or is filled in (SF Symbols style). */
       icon: ['outline', 'fill-active'],
+      /** Docked to the screen's bottom edge, or floating: an inset, rounded, raised bar over the page (iOS 26). */
+      place: ['docked', 'floating'],
     },
   },
   {
@@ -369,6 +375,12 @@ export const COMPONENTS: readonly ComponentDef[] = [
       rows: ['lines', 'striped', 'plain'],
       /** The column titles stay on screen while rows scroll, or scroll away. */
       header: ['sticky', 'plain'],
+      /**
+       * When the columns do not fit (a phone): each row becomes a small card of
+       * label and value pairs (stack, shadcn and most mobile admin UIs), or the
+       * table keeps its columns and scrolls sideways (scroll, dense data).
+       */
+      narrow: ['stack', 'scroll'],
     },
   },
   {
@@ -414,6 +426,25 @@ export const COMPONENTS: readonly ComponentDef[] = [
   { id: 'shelf', code: 'SV', label: 'Shelf', level: 'organism', uses: ['card', 'section-header'], genes: { peek: ['edge', 'inset'], card: ['wide', 'tall'] } },
   { id: 'sheet', code: 'BS', label: 'Bottom sheet', level: 'organism', uses: ['surface', 'button', 'text'], genes: { handle: ['bar', 'none'], header: ['title', 'title-close'] } },
   { id: 'dialog', code: 'DG', label: 'Dialog', level: 'organism', uses: ['surface', 'button', 'text'], genes: { actions: ['inline', 'stacked'], align: ['start', 'center'] } },
+  {
+    id: 'page-index',
+    code: 'PX',
+    label: 'Index page',
+    level: 'organism',
+    uses: ['side-nav', 'sheet', 'chip', 'card', 'text'],
+    genes: {
+      /**
+       * On a phone: a menu button over the page opens the index in a sheet
+       * (drawer, shadcn), the open page's group as chips with the index one tap
+       * away (chips), or the index after the page (stacked).
+       */
+      narrow: ['drawer', 'chips', 'stacked'],
+      /** "On this page": a column beside the page when there is room, folded at the top of the page, or none. */
+      toc: ['aside', 'top', 'none'],
+      /** On to the next page: two cards (previous, next), or plain links. */
+      pager: ['cards', 'links'],
+    },
+  },
 ];
 
 /** Components plus the behaviour genes (field controls, motion styles): everything a genome holds. */
@@ -1099,6 +1130,8 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
     indicator: (i) => (i.motion === 'snappy' ? 'pill' : i.motion === 'gentle' ? 'underline' : i.shape === 'sharp' ? 'topline' : 'dot'),
     labels: byDensity('active', 'always', 'always'),
     icon: (i) => (i.motion === 'gentle' && i.shape !== 'sharp' ? 'fill-active' : 'outline'),
+    // A raised, rounded brand floats its bar; a flat or square one keeps it docked.
+    place: (i) => (i.elevation === 'shadow' && i.shape !== 'sharp' ? 'floating' : 'docked'),
   },
   'photo-hero': { align: byShape('bottom', 'bottom', 'center'), scrim: byShape('gradient', 'gradient', 'band'), aspect: byDensity('wide', 'wide', 'tall') },
   tooltip: { tone: byElevation('surface', 'inverse', 'surface') },
@@ -1114,8 +1147,9 @@ export const BRAND_FIT: Readonly<Record<string, Readonly<Record<string, (i: Desi
   menu: { surface: byDensity('popover', 'popover', 'sheet'), icons: byDensity('none', 'leading', 'leading'), destructive: byElevation('red', 'grouped', 'grouped') },
   chat: { bubble: byShape('square', 'tail', 'rounded'), mine: byMotion('solid', 'tonal', 'tonal'), theirs: byDensity('plain', 'surface', 'surface'), sender: byDensity('name', 'avatar', 'avatar') },
   carousel: { layout: byShape('full', 'peek', 'peek'), pager: byDensity('steps', 'none', 'steps') },
-  table: { rows: byDensity('striped', 'lines', 'plain'), header: byDensity('sticky', 'sticky', 'plain') },
+  table: { rows: byDensity('striped', 'lines', 'plain'), header: byDensity('sticky', 'sticky', 'plain'), narrow: byDensity('scroll', 'stack', 'stack') },
   command: { place: byDensity('top', 'top', 'center'), groups: byDensity('headers', 'headers', 'none') },
+  'page-index': { narrow: byDensity('chips', 'drawer', 'drawer'), toc: byDensity('aside', 'aside', 'top'), pager: byElevation('links', 'cards', 'cards') },
   'nav-rail': { labels: byDensity('active', 'always', 'always'), action: byMotion('fab', 'none', 'none') },
   ...BEHAVIOUR_FIT,
 };

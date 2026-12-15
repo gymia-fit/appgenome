@@ -199,7 +199,9 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     // Held to one line: no wrapping, or an ellipsis with no multi-line clamp (a two-line clamp wraps first).
     const oneLine = cs.whiteSpace === 'nowrap' || (cs.textOverflow === 'ellipsis' && (!cs.webkitLineClamp || cs.webkitLineClamp === 'none' || cs.webkitLineClamp === '1'));
     const wide = Math.max(el.scrollWidth, oneLine && el.childElementCount === 0 ? needs(el, cs) : 0);
-    if (wide > el.clientWidth + 1 && (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden' || cs.whiteSpace === 'nowrap')) {
+    // An inline run ("81.4 <span>kg</span>") has no width of its own (clientWidth 0): the block that
+    // holds it decides whether it is cut, and that block is checked with its children counted.
+    if (cs.display !== 'inline' && wide > el.clientWidth + 1 && (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden' || cs.whiteSpace === 'nowrap')) {
       add('truncated', el, `${q(label(el))} is cut off`, label(el));
     } else if (cs.webkitLineClamp && cs.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + Math.max(2, (parseFloat(cs.lineHeight) || 0) / 2)) {
       // A hidden line adds a whole line height. A tall face (DM Serif, Anton) only pokes its
@@ -346,7 +348,8 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
         if (d < step || d > length - step) continue;
         const q0 = path.getPointAtLength(d).matrixTransform(ctm.local);
         const p = { x: ctm.left + q0.x * ctm.k, y: ctm.top + q0.y * ctm.k };
-        if (p.x < box.left || p.y < box.top || p.x >= box.right || p.y >= box.bottom || p.x >= vw || p.y >= vh) continue;
+        // A pixel inside the clip: on its edge, elementFromPoint rounds onto whatever is next to the scroller.
+        if (p.x < box.left + 1 || p.y < box.top + 1 || p.x >= box.right - 1 || p.y >= box.bottom - 1 || p.x >= vw || p.y >= vh) continue;
         const top = document.elementFromPoint(p.x, p.y);
         if (!top || svg.contains(top) || top.contains(svg) || outside(top) || floating(top)) continue;
         // Something drawn over the line: hidden if it, or a box it sits in above the drawing, is opaque.
@@ -456,6 +459,10 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     };
     for (const el of Array.from(root.querySelectorAll('div'))) {
       if (outside(el) || !scrolls(el) || !visible(el)) continue;
+      // A side column that stays in view (sticky or fixed: a docs index) is not inside the
+      // content's scroll: the page never moves under it, so the two do not fight.
+      const pos = getComputedStyle(el).position;
+      if (pos === 'sticky' || pos === 'fixed') continue;
       for (let n = el.parentElement; n; n = n.parentElement) {
         if (n.matches('[data-design-scope],[aria-modal="true"],[role=dialog]')) break;
         if (scrolls(n)) {
@@ -561,29 +568,44 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     if (ratio < min) add('contrast', el, `${q(label(el))} has ${ratio.toFixed(2)}:1 contrast, under ${min}:1`, `${label(el)} ${ratio.toFixed(2)}:1`);
   }
 
-  // One main action per screen: the page, or the topmost overlay, or a nested screen (data-design-scope).
-  const scopes = new Map<Element | null, Element[]>();
-  for (const el of Array.from(root.querySelectorAll('[data-kind="primary"]'))) {
-    if (outside(el) || !visible(el)) continue;
-    const r = shown(el);
-    // On screen: inside the viewport, not under a sheet or a scrim.
-    if (!r || r.right <= 0 || r.bottom <= 0 || r.left >= vw || r.top >= vh || !onTop(el)) continue;
-    const scope = el.closest('[aria-modal="true"],[role=dialog],[role=alertdialog],[data-design-scope]');
-    scopes.set(scope, [...(scopes.get(scope) ?? []), el]);
-  }
-  const maxPrimary = P('one-primary', 'max', 1);
-  for (const [scope, buttons] of scopes) {
-    const kept = buttons.filter((b) => !silenced(b, 'one-primary'));
-    if (kept.length <= maxPrimary) continue;
-    const names = kept.map((b) => label(b));
-    const where = scope ? (scope.getAttribute('aria-label') ? `in ${q(scope.getAttribute('aria-label')!)}` : 'in this panel') : 'on this screen';
-    add('one-primary', kept[maxPrimary]!, `${kept.length} main buttons ${where}: ${names.map(q).join(', ')}`, names.join(' / '));
+  // Emphasis budget per screen (the page, the topmost overlay, or a nested screen, data-design-scope):
+  // at most one high action (one-primary) and two medium ones (medium-budget). Distinct actions count,
+  // not buttons: the same data-action shown twice (a call to action repeated per section) is one.
+  // A button marked only with the older data-kind counts by its kind: primary = high, secondary = medium.
+  const budgets = [
+    { rule: 'one-primary', select: '[data-emphasis="high"],[data-kind="primary"]:not([data-emphasis])', max: P('one-primary', 'max', 1), noun: 'main buttons' },
+    { rule: 'medium-budget', select: '[data-emphasis="medium"],[data-kind="secondary"]:not([data-emphasis])', max: P('medium-budget', 'max', 2), noun: 'medium-emphasis buttons' },
+  ] as const;
+  for (const budget of budgets) {
+    if (!on(budget.rule)) continue;
+    const scopes = new Map<Element | null, Map<string, Element>>();
+    for (const el of Array.from(root.querySelectorAll(budget.select))) {
+      if (outside(el) || !visible(el) || silenced(el, budget.rule)) continue;
+      const r = shown(el);
+      // On screen: inside the viewport, not under a sheet or a scrim.
+      if (!r || r.right <= 0 || r.bottom <= 0 || r.left >= vw || r.top >= vh || !onTop(el)) continue;
+      const scope = el.closest('[aria-modal="true"],[role=dialog],[role=alertdialog],[data-design-scope]');
+      const actions = scopes.get(scope) ?? new Map<string, Element>();
+      scopes.set(scope, actions);
+      const id = el.getAttribute('data-action') || label(el);
+      if (!actions.has(id)) actions.set(id, el);
+    }
+    for (const [scope, actions] of scopes) {
+      const kept = [...actions.values()];
+      if (kept.length <= budget.max) continue;
+      const names = kept.map((b) => label(b));
+      const where = scope ? (scope.getAttribute('aria-label') ? `in ${q(scope.getAttribute('aria-label')!)}` : 'in this panel') : 'on this screen';
+      const message = `${kept.length} ${budget.noun} ${where}: ${names.map(q).join(', ')}`;
+      // Written out per rule: the rulebook test reads the rules this audit reports from add('…') calls.
+      if (budget.rule === 'one-primary') add('one-primary', kept[budget.max]!, message, names.join(' / '));
+      else add('medium-budget', kept[budget.max]!, message, names.join(' / '));
+    }
   }
 
   // Two main buttons in one row: a group needs one clear choice (Carbon, Atlassian, GOV.UK).
   if (on('adjacent-primary')) {
     const near = P('adjacent-primary', 'gap', 96);
-    const mains = Array.from(root.querySelectorAll('[data-kind="primary"]')).filter((el) => !outside(el) && visible(el) && !silenced(el, 'adjacent-primary'));
+    const mains = Array.from(root.querySelectorAll('[data-emphasis="high"][data-tone="brand"],[data-kind="primary"]:not([data-emphasis])')).filter((el) => !outside(el) && visible(el) && !silenced(el, 'adjacent-primary'));
     const rects = mains.map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.width * r.height > 0);
     for (let i = 0; i < rects.length; i++)
       for (let j = i + 1; j < rects.length; j++) {
@@ -858,7 +880,9 @@ export function auditDom(root: ParentNode = document, options: AuditOptions = {}
     for (const lab of Array.from(root.querySelectorAll('[data-ag-text="label"]'))) {
       if (outside(lab) || !visible(lab) || silenced(lab, 'label-proximity') || lab.closest('[data-ag-zoom]') || lab.closest(CONTROL) || lab.closest('[role=button],a[href]') || !uncovered(lab)) continue;
       const r = lab.getBoundingClientRect();
-      const mine = list.filter((c) => together(c.el, lab) && across(c.r, r) > 0);
+      // A bar that stays on screen (sticky, fixed) is not the label's neighbour: content scrolls under it.
+      const pinned = floating(lab);
+      const mine = list.filter((c) => together(c.el, lab) && across(c.r, r) > 0 && floating(c.el) === pinned);
       const below = mine.filter((c) => c.r.top >= r.bottom - 1).sort((x, y) => x.r.top - y.r.top)[0];
       const above = mine.filter((c) => c.r.bottom <= r.top + 1).sort((x, y) => y.r.bottom - x.r.bottom)[0];
       if (!below || !above) continue;

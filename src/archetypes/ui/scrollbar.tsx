@@ -28,9 +28,9 @@ export const scrollbarLook = (theme: Theme): ScrollbarLook => {
   return {
     width: thin ? 'thin' : 'auto',
     size,
-    thumb: accent ? theme.colors.accent : theme.colors.textMuted,
-    thumbHover: accent ? theme.colors.accentText : theme.colors.text,
-    track: g.track === 'tinted' ? theme.colors.surfaceAlt : 'transparent',
+    thumb: accent ? theme.colors.brand : theme.colors.onSurfaceMuted,
+    thumbHover: accent ? theme.colors.brandText : theme.colors.onSurface,
+    track: g.track === 'tinted' ? theme.colors.surfaceSunken : 'transparent',
     radius: g.shape === 'square' ? 0 : size,
     inset: theme.system.border.width,
   };

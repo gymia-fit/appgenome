@@ -65,7 +65,7 @@ const CheckinPass = ({ m }: { m: HomeModel }) => {
           <Txt variant="headline">{open ? 'Show this at the desk' : 'Entry pass'}</Txt>
           <Txt variant="caption">{open ? `${m.pass.name} · works offline` : 'Tap to check in · works offline'}</Txt>
         </View>
-        <Icon name="next" size="md" color={theme.colors.textMuted} />
+        <Icon name="next" size="md" color={theme.colors.onSurfaceMuted} />
       </Row>
       {open ? (
         <View style={{ alignItems: 'center', gap: theme.ui.space.inline }}>
@@ -127,8 +127,8 @@ export const SharedHomeBlock = ({ id, m }: { id: string; m: HomeModel }) => {
       return m.announcement ? (
         <Card tone="soft">
           <Row gap="inline">
-            <Icon name="news" size="sm" color={theme.colors.accentText} />
-            <Txt variant="caption" color={theme.colors.accentText} style={{ fontWeight: theme.ui.weight.bold }}>From the gym · {m.announcement.from}</Txt>
+            <Icon name="news" size="sm" color={theme.colors.brandText} />
+            <Txt variant="caption" color={theme.colors.brandText} style={{ fontWeight: theme.ui.weight.bold }}>From the gym · {m.announcement.from}</Txt>
           </Row>
           <Txt variant="title">{m.announcement.title}</Txt>
           <Txt muted>{m.announcement.body}</Txt>
@@ -148,8 +148,8 @@ export const SharedHomeBlock = ({ id, m }: { id: string; m: HomeModel }) => {
                 <Txt variant="caption">{c.participants} in · {c.daysLeft} days left</Txt>
               </View>
             </Row>
-            <View style={{ height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
-              <View style={{ width: `${Math.round(share * 100)}%`, height: '100%', backgroundColor: theme.colors.accent }} />
+            <View style={{ height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: theme.colors.surfaceSunken, overflow: 'hidden' }}>
+              <View style={{ width: `${Math.round(share * 100)}%`, height: '100%', backgroundColor: theme.colors.brand }} />
             </View>
             <Txt muted>{c.done} of {c.target} sessions{c.done >= c.target ? ' · done' : ''}</Txt>
           </Card>

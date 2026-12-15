@@ -23,21 +23,21 @@ const spec = (extra: Partial<BrandJson> = {}) => brandFromJson(BrandJsonSchema.p
 describe('brand.json facts beyond the look', () => {
   it('a brand without them is drawn exactly as before (the second colour is the accent)', () => {
     const s = spec();
-    expect(s.tokens.colors.secondary).toBe(s.tokens.colors.accent);
+    expect(s.tokens.colors.accent).toBe(s.tokens.colors.brand);
     expect(s.tokens.contrast).toBeUndefined();
     expect(s.tokens.minText).toBeUndefined();
     expect(s.tokens.direction).toBeUndefined();
-    const { secondary: _s, ...rest } = s.tokens.colors;
-    const { secondary: _p, ...plain } = derivePalette(BASE.primary as Hex, 'light', BASE.vector.warmth, { elevation: s.tokens.elevation });
+    const { accent: _s, onAccent: _so, accentContainer: _sc, onAccentContainer: _soc, ...rest } = s.tokens.colors;
+    const { accent: _p, onAccent: _po, accentContainer: _pc, onAccentContainer: _poc, ...plain } = derivePalette(BASE.primary as Hex, 'light', BASE.vector.warmth, { elevation: s.tokens.elevation });
     expect(rest).toEqual(plain);
   });
 
   it('every field parses, and round-trips through brandJsonOf', () => {
-    const full = { ...BASE, platforms: ['ios', 'android'], secondary: '#2563eb', font: 'editorial', locale: 'ar-EG', accessibility: { contrast: 'AAA', minText: 14 }, voice: 'calm' };
+    const full = { ...BASE, platforms: ['ios', 'android'], accent: '#2563eb', font: 'editorial', locale: 'ar-EG', accessibility: { contrast: 'AAA', minText: 14 }, voice: 'calm' };
     const parsed = parseBrandJson(JSON.stringify(full));
     expect(parsed.ok).toBe(true);
     const s = brandFromJson(BrandJsonSchema.parse(full));
-    expect(BrandJsonSchema.parse(brandJsonOf(s))).toMatchObject({ platforms: ['ios', 'android'], secondary: '#2563eb', font: 'editorial', locale: 'ar-EG', accessibility: { contrast: 'AAA', minText: 14 }, voice: 'calm' });
+    expect(BrandJsonSchema.parse(brandJsonOf(s))).toMatchObject({ platforms: ['ios', 'android'], accent: '#2563eb', font: 'editorial', locale: 'ar-EG', accessibility: { contrast: 'AAA', minText: 14 }, voice: 'calm' });
   });
 
   it('refuses what the catalog does not know', () => {
@@ -46,18 +46,19 @@ describe('brand.json facts beyond the look', () => {
     }
   });
 
-  it('secondary: the tonal family takes its hue; graphics get it at 3:1', () => {
-    const s = spec({ secondary: '#2563eb' });
+  it('accent: the accent roles take its hue; graphics get it at 3:1; buttons keep the brand hue', () => {
+    const s = spec({ accent: '#2563eb' });
     const hue = (h: string) => hexToOklch(h as Hex).h;
-    expect(Math.abs(hue(s.tokens.colors.accentSoft) - hue('#2563eb'))).toBeLessThan(15);
-    expect(contrastRatio(s.tokens.colors.secondary, s.tokens.colors.bg)).toBeGreaterThanOrEqual(3);
-    expect(s.tokens.colors.accent).toBe(spec().tokens.colors.accent);
+    expect(Math.abs(hue(s.tokens.colors.accentContainer) - hue('#2563eb'))).toBeLessThan(15);
+    expect(Math.abs(hue(s.tokens.colors.brandContainer) - hue(s.tokens.colors.brand))).toBeLessThan(15);
+    expect(contrastRatio(s.tokens.colors.accent, s.tokens.colors.bg)).toBeGreaterThanOrEqual(3);
+    expect(s.tokens.colors.brand).toBe(spec().tokens.colors.brand);
   });
 
   it('accessibility AAA: every text colour reaches 7:1 on page and card; minText lifts the small sizes', () => {
     const s = spec({ accessibility: { contrast: 'AAA', minText: 14 } });
     const c = s.tokens.colors;
-    for (const fg of [c.text, c.textMuted, c.accentText]) for (const bg of [c.bg, c.surface]) expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(6.99);
+    for (const fg of [c.onSurface, c.onSurfaceMuted, c.brandText]) for (const bg of [c.bg, c.surface]) expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(6.99);
     const sys = systemOf(s);
     expect(Math.min(...Object.values(sys.type).map((t) => t.size))).toBeGreaterThanOrEqual(14);
     expect(sys.type.body.size).toBeGreaterThanOrEqual(16);
@@ -89,7 +90,7 @@ describe('brand.json facts beyond the look', () => {
   it('in the network, each new input moves tokens and reaches components', () => {
     const s = spec();
     const map = buildTokenMap(s);
-    for (const knob of ['secondary', 'contrast', 'minText', 'direction'] as const) {
+    for (const knob of ['accent', 'contrast', 'minText', 'direction'] as const) {
       const reached = [...downstream(map, [`in:${knob}`])].filter((id) => id.startsWith('c:'));
       expect(reached.length, knob).toBeGreaterThan(5);
     }
@@ -108,7 +109,7 @@ describe('brand.json facts beyond the look', () => {
       for (const platform of PLATFORMS)
         for (const scheme of ['light', 'dark'] as const) {
           const intent = { ...intentFrom(v), platform, contrast: 'AAA' as const, minText };
-          for (const f of checkDesignRules(designSystem(intent, derivePalette(primary, scheme, v.warmth, { elevation: intent.elevation, secondary, contrast: 'AAA' })), scheme))
+          for (const f of checkDesignRules(designSystem(intent, derivePalette(primary, scheme, v.warmth, { elevation: intent.elevation, accent: secondary, contrast: 'AAA' })), scheme))
             if (f.level === 'error') failures.push(`${platform} ${primary}/${secondary} ${scheme} min ${minText}: ${f.message}`);
         }
     }

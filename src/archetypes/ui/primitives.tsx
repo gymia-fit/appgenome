@@ -1,6 +1,8 @@
 import { pressedStyle, Selectable, Staggered, useTween } from './motion';
 import { createContext, memo, useContext, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { Check, CircleAlert } from 'lucide-react-native';
 import {
+  ActivityIndicator,
   Animated,
   FlatList,
   Pressable,
@@ -13,13 +15,15 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { contrastRatio } from '../../engine/color';
-import { useTheme } from '../../runtime/theme';
+import { buttonTreatment, kindOf, resolveEmphasis, type ActionTone, type ButtonKind, type Emphasis } from './emphasis';
+import { useTheme, type Theme } from '../../runtime/theme';
 import { weightFix } from '../../runtime/fonts';
 import type { UiTokens } from '../../engine/design-rules';
 import { useMeasuredWidth } from './measure';
 import { InkContext, useInk } from './ink';
 import { usePressFeedback } from './press';
+import { useActionRun } from './action-run';
+import { iconStrokeOf } from '../../engine/behaviour';
 import { DesignScope, useDesignKind } from '../../runtime/design-registry';
 import { useRules } from '../../runtime/rules-context';
 import { paramOf } from '../../rules/config';
@@ -47,6 +51,18 @@ const NO_CAPS: TextStyle = { textTransform: 'none', letterSpacing: 0 };
 const plainText = (children: ReactNode): string =>
   typeof children === 'string' || typeof children === 'number' ? String(children) : Array.isArray(children) ? children.map(plainText).join('') : '';
 
+/** The roles that run as sentences, and so keep to a readable line. */
+const RUNNING: ReadonlySet<TxtVariant> = new Set<TxtVariant>(['body', 'caption', 'micro']);
+
+const measureStyle = (theme: Theme, variant: TxtVariant, style: StyleProp<TextStyle>): TextStyle => {
+  const size = theme.type[variant].fontSize ?? theme.type.body.fontSize ?? 0;
+  const body = theme.type.body.fontSize ?? size;
+  const maxWidth = body > 0 ? (theme.ui.layout.readable * size) / body : undefined;
+  // Centred text stays centred once its box is narrower than its parent.
+  const centred = StyleSheet.flatten(style)?.textAlign === 'center';
+  return { maxWidth, ...(centred ? { alignSelf: 'center' } : null) };
+};
+
 export const Txt = memo(({
   variant = 'body',
   muted,
@@ -68,12 +84,15 @@ export const Txt = memo(({
   // On a filled surface (an accent card) the surface's ink replaces the page's text colours.
   const quiet = muted || variant === 'label' || variant === 'caption' || variant === 'micro';
   const inked = ink ? colorStyle(quiet ? ink.muted : ink.text) : null;
-  // A component that passes a page colour (text, textMuted, accentText) gets the surface's ink instead:
+  // A component that passes a page colour (onSurface, onSurfaceMuted, brandText) gets the surface's ink instead:
   // those colours were checked against the page, not against this fill.
-  const page: readonly string[] = [theme.colors.text, theme.colors.textMuted, theme.colors.accentText];
-  const own = color && ink && page.includes(color) ? (color === theme.colors.textMuted ? ink.muted : ink.text) : color;
+  const page: readonly string[] = [theme.colors.onSurface, theme.colors.onSurfaceMuted, theme.colors.brandText];
+  const own = color && ink && page.includes(color) ? (color === theme.colors.onSurfaceMuted ? ink.muted : ink.text) : color;
   // Capitals are for short labels (rule caps-length): longer text keeps its own case.
   const longCaps = theme.type[variant].textTransform === 'uppercase' && plainText(children).length > capsMax;
+  // Running text never runs wider than a readable line (rule line-length): the readable measure,
+  // scaled to this role's size, so a caption's line holds as many characters as a body line.
+  const measure = numberOfLines === 1 || !RUNNING.has(variant) ? null : measureStyle(theme, variant, style);
   return (
     <Text
       // Labels are marked for the design check (label-proximity): a label sits nearer its own control.
@@ -81,7 +100,7 @@ export const Txt = memo(({
       numberOfLines={numberOfLines}
       // Dynamic Type: follow the system text size; big display text caps earlier so lines still fit.
       maxFontSizeMultiplier={variant === 'display' || variant === 'number' ? theme.ui.textScale.display : theme.ui.textScale.body}
-      style={[theme.type[variant], longCaps ? NO_CAPS : null, muted && !ink ? colorStyle(theme.colors.textMuted) : null, inked, own ? colorStyle(own) : null, style, weightFix(theme.type[variant], style)]}
+      style={[theme.type[variant], measure, longCaps ? NO_CAPS : null, muted && !ink ? colorStyle(theme.colors.onSurfaceMuted) : null, inked, own ? colorStyle(own) : null, style, weightFix(theme.type[variant], style)]}
     >
       {children}
     </Text>
@@ -184,8 +203,8 @@ export const Page = ({
         onRefresh ? (
           <RefreshControl
             refreshing={refreshing}
-            tintColor={theme.colors.accent}
-            colors={[theme.colors.accent]}
+            tintColor={theme.colors.brand}
+            colors={[theme.colors.brand]}
             onRefresh={() => {
               setRefreshing(true);
               void onRefresh().finally(() => setRefreshing(false));
@@ -228,7 +247,7 @@ export const Page = ({
 };
 
 /** The ink of an accent fill: onAccent for text and quiet text alike (no quieter tone is checked against the accent). */
-const accentInk = (theme: ReturnType<typeof useTheme>) => ({ text: theme.colors.onAccent, muted: theme.colors.onAccent });
+const accentInk = (theme: ReturnType<typeof useTheme>) => ({ text: theme.colors.onBrand, muted: theme.colors.onBrand });
 
 export const Card = ({
   children,
@@ -238,8 +257,15 @@ export const Card = ({
   accessibilityLabel,
   list,
   media,
+  status,
 }: {
   children: ReactNode;
+  /**
+   * A state the whole card is in (over its limit: danger; nearly: warning; met: success).
+   * Drawn as an outline in the status colour on the card's own surface, so the content's
+   * colours and their contrast stay as they are.
+   */
+  status?: 'success' | 'warning' | 'danger';
   /**
    * A picture across the top, edge to edge: no padding around it, clipped to the
    * card's corners (the top ones only; the content below keeps its inset).
@@ -259,9 +285,9 @@ export const Card = ({
   const theme = useTheme();
   const bg = {
     surface: theme.colors.surface,
-    alt: theme.colors.surfaceAlt,
-    accent: theme.colors.accent,
-    soft: theme.colors.accentSoft,
+    alt: theme.colors.surfaceSunken,
+    accent: theme.colors.brand,
+    soft: theme.colors.brandContainer,
   }[tone];
   const sys = theme.system;
   // The genome picks the surface: outlined, tonal, raised or flat. Tinted cards are always filled.
@@ -271,6 +297,7 @@ export const Card = ({
     paddingHorizontal: sys.inset,
     paddingVertical: list ? theme.ui.space.tight : sys.inset,
     gap: list ? 0 : theme.ui.space.stack,
+    ...(status ? { borderWidth: theme.ui.track.line / 2, borderColor: theme.colors[status] } : null),
   };
   // With media the card's own padding moves inside, under the picture, and the card clips the picture's corners.
   const framed: ViewStyle = media ? { ...base, paddingHorizontal: 0, paddingTop: 0, overflow: 'hidden' } : base;
@@ -345,48 +372,69 @@ export const Grid = <T,>({
   );
 };
 
-/** react-native-web turns dataSet into data-* attributes; native ignores it. One object per kind, so props keep their identity. */
-const KIND_DATA = {
-  primary: { dataSet: { kind: 'primary' } },
-  secondary: { dataSet: { kind: 'secondary' } },
-  ghost: { dataSet: { kind: 'ghost' } },
-  danger: { dataSet: { kind: 'danger' } },
-} as const;
-
+/**
+ * A button says what the action is (`action`), how much it matters on its
+ * screen (`emphasis`) and what kind of action it is (`tone`); the engine draws
+ * it the way the platform does (archetypes/ui/emphasis.ts). `kind` is the older
+ * shorthand: primary = high brand, secondary = medium neutral, ghost = low
+ * brand, danger = high danger.
+ */
 export const Button = ({
   label,
   onPress,
-  kind = 'primary',
+  kind,
+  emphasis: givenEmphasis,
+  tone: givenTone,
+  action,
   disabled,
   style,
 }: {
   label: string;
-  onPress: () => void;
-  /** danger: a destructive confirm, filled with the danger colour and labelled with the verb. */
-  kind?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  /**
+   * What the action does. Return a promise and the engine designs the rest
+   * (theme.ui.feedback): no double runs, a spinner only when it is slow, a check
+   * and a haptic when it is done, a failure glyph (and a shake on iOS) when it
+   * rejects. Show the reason for a failure yourself.
+   */
+  onPress: () => unknown;
+  /** Shorthand for an emphasis and a tone. danger: a destructive confirm, filled with the danger colour and labelled with the verb. */
+  kind?: ButtonKind;
+  /** How much the action matters here: at most one high and two medium actions per screen, sheet or dialog. */
+  emphasis?: Emphasis;
+  /** brand (the app's own action), neutral (quiet) or danger (destructive). */
+  tone?: ActionTone;
+  /** A stable id for the action. The same action shown twice (a call to action repeated per section) counts once. Absent = the label. */
+  action?: string;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }) => {
   const theme = useTheme();
-  // Development on native: count the screen's main buttons (the web reads data-kind from the DOM instead).
-  useDesignKind(kind, label);
-  const bg = kind === 'primary' ? theme.colors.accent : kind === 'danger' ? theme.colors.danger : kind === 'secondary' ? theme.colors.surfaceAlt : 'transparent';
-  const onDanger = contrastRatio(theme.colors.surface, theme.colors.danger) >= contrastRatio(theme.colors.text, theme.colors.danger) ? theme.colors.surface : theme.colors.text;
-  const fg = kind === 'primary' ? theme.colors.onAccent : kind === 'danger' ? onDanger : kind === 'secondary' ? theme.colors.text : theme.colors.accentText;
+  const { emphasis, tone } = resolveEmphasis({ kind, emphasis: givenEmphasis, tone: givenTone });
+  const id = action ?? label;
+  // Development on native: count the screen's high and medium actions (the web reads data-emphasis from the DOM instead).
+  useDesignKind(emphasis, label, id);
+  const look = buttonTreatment(theme.colors, theme.system.border.strong, theme.platform, emphasis, tone);
+  // The web marks emphasis, tone and action (data-*) so the design check can count the screen's actions; native ignores dataSet.
   const feedback = usePressFeedback();
+  const { phase, run, shake } = useActionRun(onPress);
+  const data = useMemo(() => ({ dataSet: { kind: kindOf(emphasis, tone), emphasis, tone, action: id, phase } }), [emphasis, tone, id, phase]);
+  const glyph = { size: theme.ui.icon.md, color: look.foreground, strokeWidth: iconStrokeOf(theme.system.iconStroke, theme.genes.icon?.weight) };
+  // While it runs or reports, the label stays (invisible) so the button keeps its size.
+  const shown = phase === 'busy' ? <ActivityIndicator color={look.foreground} /> : phase === 'done' ? <Check {...glyph} /> : phase === 'failed' ? <CircleAlert {...glyph} /> : null;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled, busy: phase === 'running' || phase === 'busy' }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={run}
       {...feedback.props}
-      // The web marks the kind (data-kind) so the design check can count the screen's main buttons.
-      {...KIND_DATA[kind]}
+      {...data}
       style={({ pressed }) => [
         feedback.style,
         {
-          backgroundColor: bg,
+          backgroundColor: look.background,
+          ...(look.border ? { borderWidth: Math.max(theme.system.border.width, 1), borderColor: look.border } : null),
           // The genome's button shape: rounded, pill or square (resolved in the theme).
           borderRadius: theme.shape.button,
           paddingHorizontal: theme.ui.space.gutter,
@@ -400,7 +448,10 @@ export const Button = ({
         style,
       ]}
     >
-      <Txt color={fg} style={{ fontWeight: theme.ui.weight.bold }}>{label}</Txt>
+      <Animated.View style={{ alignItems: 'center', justifyContent: 'center', transform: [{ translateX: shake }] }}>
+        <Txt color={look.foreground} style={{ fontWeight: theme.ui.weight.bold, opacity: shown ? 0 : 1 }}>{label}</Txt>
+        {shown ? <View style={StyleSheet.absoluteFill} pointerEvents="none"><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{shown}</View></View> : null}
+      </Animated.View>
     </Pressable>
   );
 };
@@ -481,23 +532,24 @@ export const Chip = ({ label, active, onPress }: { label: string; active?: boole
         style={{
           paddingHorizontal: theme.ui.space.stack,
           borderRadius: theme.shape.chip,
-          backgroundColor: active ? theme.colors.accent : theme.genes.chip?.fill === 'outline' ? 'transparent' : theme.colors.surfaceAlt,
+          backgroundColor: active ? theme.colors.brand : theme.genes.chip?.fill === 'outline' ? 'transparent' : theme.colors.surfaceSunken,
           borderWidth: !active && theme.genes.chip?.fill === 'outline' ? theme.system.border.width || StyleSheet.hairlineWidth : 0,
           borderColor: theme.system.border.strong,
           minHeight: theme.system.size.chip,
           justifyContent: 'center',
         }}
       >
-        <Txt variant="label" color={active ? theme.colors.onAccent : theme.colors.text} style={{ textTransform: 'none', letterSpacing: 0 }}>{label}</Txt>
+        <Txt variant="label" color={active ? theme.colors.onBrand : theme.colors.onSurface} style={{ textTransform: 'none', letterSpacing: 0 }}>{label}</Txt>
         </View>
       </Selectable>
     </Tap>
   );
 };
 
-export const Row = ({ children, gap = 'stack', style }: { children: ReactNode; gap?: Space; style?: StyleProp<ViewStyle> }) => {
+/** Children side by side; `wrap` moves the ones that no longer fit onto the next line instead of past the edge. */
+export const Row = ({ children, gap = 'stack', wrap, style }: { children: ReactNode; gap?: Space; wrap?: boolean; style?: StyleProp<ViewStyle> }) => {
   const theme = useTheme();
-  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space[gap] }, style]}>{children}</View>;
+  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space[gap] }, wrap ? { flexWrap: 'wrap' } : null, style]}>{children}</View>;
 };
 
 /** Simple bar chart from numbers, no chart library. */
@@ -514,7 +566,7 @@ export const Bars = ({ values, size = 'sm', labels }: { values: number[]; size?:
             style={{
               flex: 1,
               height: Math.max(theme.ui.track.thin, (v / max) * height),
-              backgroundColor: v > 0 ? theme.colors.accent : theme.colors.surfaceAlt,
+              backgroundColor: v > 0 ? theme.colors.brand : theme.colors.surfaceSunken,
               borderRadius: Math.min(theme.system.radius.sm, theme.ui.track.thin),
             }}
           />
@@ -538,7 +590,7 @@ export const Divider = memo(() => {
   const theme = useTheme();
   const style = theme.genes.divider?.style;
   if (style === 'space') return <View style={{ height: theme.ui.space.inline }} />;
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.border, marginLeft: style === 'inset' ? theme.ui.space.inset : 0 }} />;
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.outline, marginLeft: style === 'inset' ? theme.ui.space.inset : 0 }} />;
 });
 Divider.displayName = 'Divider';
 
@@ -557,14 +609,14 @@ export const ProgressLine = memo(({ value, color }: { value: number; color?: str
       aria-valuemax={100}
       aria-valuenow={Math.round(Math.min(1, Math.max(0, value)) * 100)}
       onLayout={(e) => setTrack(e.nativeEvent.layout.width)}
-      style={{ height: h, backgroundColor: theme.colors.surfaceAlt, borderRadius: radius, overflow: 'hidden' }}
+      style={{ height: h, backgroundColor: theme.colors.surfaceSunken, borderRadius: radius, overflow: 'hidden' }}
     >
       <Animated.View
         style={{
           width: '100%',
           height: '100%',
           borderRadius: radius,
-          backgroundColor: color ?? theme.colors.accent,
+          backgroundColor: color ?? theme.colors.brand,
           opacity: track > 0 ? 1 : 0,
           transform: [{ translateX: fill.interpolate({ inputRange: [0, 1], outputRange: [-track, 0] }) }],
         }}

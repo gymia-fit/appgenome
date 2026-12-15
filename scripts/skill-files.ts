@@ -7,8 +7,10 @@
 import { readFileSync } from 'node:fs';
 import api from '../src/docs/api.json';
 import { COMPONENT_DOCS } from '../src/docs/content';
+import { RECIPES } from '../src/docs/recipes';
 import { DESIGN_BRAND_PROMPT } from '../src/library/brand-json';
 import { RUNTIME_RULES } from '../src/rules/catalogue';
+import { MAX_STEPS, TUNABLE_PREFIXES, TUNE_GRID } from '../src/engine/tuning';
 
 type Prop = { name: string; type: string; required: boolean; default?: string; description?: string };
 type Entry = { kind: string; props?: Prop[]; signature?: string; description?: string; source?: string };
@@ -62,6 +64,87 @@ const components = (): string => {
   return `${out.join('\n').trimEnd()}\n`;
 };
 
+/** Props a cheat-sheet line leaves out: every component has them, or they are escape hatches. */
+const QUIET_PROPS = new Set(['style', 'accessibilityLabel', 'ref', 'testID', 'children']);
+/** Types longer than this are shown by name only in the cheat-sheet (the full one is in components.md). */
+const SHORT_TYPE = 44;
+/** Props listed per component; the rest (a scroller's or a text input's pass-through props) are counted. */
+const MAX_PROPS = 9;
+/** Type names an agent otherwise looks up in the source: their unions are written out once. */
+const NAMED_TYPES: readonly [string, string][] = [
+  ['TxtVariant', 'src/archetypes/ui/primitives.tsx'],
+  ['ButtonKind', 'src/archetypes/ui/emphasis.ts'],
+  ['ActionTone', 'src/archetypes/ui/emphasis.ts'],
+  ['Emphasis', 'src/archetypes/ui/emphasis.ts'],
+  ['BadgeTone', 'src/archetypes/ui/controls.tsx'],
+  ['IconButtonTone', 'src/archetypes/ui/kit.tsx'],
+  ['Space', 'src/archetypes/ui/primitives.tsx'],
+  ['AppNavTab', 'src/archetypes/nav/app-nav.tsx'],
+  ['MainAction', 'src/archetypes/nav/app-nav.tsx'],
+  // Field is one component with four shapes (by `ask`); its line above shows only the first.
+  ['FieldProps', 'src/archetypes/ui/field.tsx'],
+];
+/** `type X = …;` (one statement) as written in its source file, comments dropped and on one line. */
+const typeLine = (name: string, file: string): string | null => {
+  const m = readFileSync(file, 'utf8').match(new RegExp(`type ${name}(<[^>]*>)? =([\\s\\S]*?);\\r?\\n(?=\\s*\\n|export |const |/\\*\\*)`));
+  return m ? `${name}${m[1] ?? ''} =${m[2]!.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '').replace(/\s+/g, ' ')}` : null;
+};
+
+const shortType = (t: string) => {
+  const one = t.replace(/\s+/g, ' ').replace(/ \| undefined$/, '');
+  return one.length <= SHORT_TYPE ? one : '…';
+};
+const firstSentence = (s: string) => (s.match(/^.*?[.:](\s|$)/)?.[0] ?? s).trim().replace(/[.:]$/, '');
+
+/** One line per component: its props with short types inlined, and what it is for. */
+const cheatsheet = (): string => {
+  const out = [
+    '# appgenome cheat-sheet',
+    '',
+    'Read this and recipes.md; open components.md only at one heading when you need an example or a long type.',
+    "Import everything from 'appgenome'. `?` marks an optional prop; `…` a long type (see components.md).",
+    '',
+    '## Components',
+    '',
+  ];
+  for (const d of Object.values(COMPONENT_DOCS)) {
+    for (const [i, name] of d.exports.entries()) {
+      const e = API[name];
+      if (!e) continue;
+      // The page's summary once, on its first export; the others are its parts.
+      const what = i === 0 ? `: ${firstSentence(d.summary)}` : '';
+      if (e.kind !== 'component') {
+        out.push(`- \`${name}\` (${e.kind})${what}`);
+        continue;
+      }
+      const all = (e.props ?? []).filter((p) => !QUIET_PROPS.has(p.name) && !p.name.startsWith('accessibility'));
+      const props = all.slice(0, MAX_PROPS).map((p) => `${p.name}${p.required ? '' : '?'}: ${shortType(p.type)}`);
+      const more = all.length > MAX_PROPS ? `; +${all.length - MAX_PROPS} more` : '';
+      out.push(`- \`${name}\` { ${props.join('; ')}${more} }${what}`);
+    }
+  }
+  // Public components without a page of their own (Field, Page, List...): props only.
+  const paged = new Set(Object.values(COMPONENT_DOCS).flatMap((d) => d.exports));
+  for (const [name, e] of Object.entries(API)) {
+    if (e.kind !== 'component' || paged.has(name)) continue;
+    const all = (e.props ?? []).filter((p) => !QUIET_PROPS.has(p.name) && !p.name.startsWith('accessibility'));
+    const props = all.slice(0, MAX_PROPS).map((p) => `${p.name}${p.required ? '' : '?'}: ${shortType(p.type)}`);
+    out.push(`- \`${name}\` { ${props.join('; ')}${all.length > MAX_PROPS ? `; +${all.length - MAX_PROPS} more` : ''} }${e.description ? `: ${firstSentence(e.description)}` : ''}`);
+  }
+  out.push('', '## Named types', '', ...NAMED_TYPES.map(([n, f]) => typeLine(n, f)).filter(Boolean).map((l) => `- \`${l}\``));
+  out.push('', '## Functions and hooks', '');
+  const documented = new Set(Object.values(COMPONENT_DOCS).flatMap((d) => d.exports));
+  for (const [name, e] of Object.entries(API)) if (e.kind !== 'component' && !documented.has(name)) out.push(`- \`${name}\` (${e.kind}): ${firstSentence(e.description ?? '') || 'see functions.md'}`);
+  out.push('', '## Icon names', '', iconNames().join(', '), '');
+  return `${out.join('\n').trimEnd()}\n`;
+};
+
+const recipes = (): string => {
+  const out = ['# Screen recipes', '', 'Copy the closest one and fill in your data. Each compiles against the real API (tests).', ''];
+  for (const r of RECIPES) out.push(`## ${r.title}`, '', r.when, '', '```tsx', r.code.trim(), '```', '');
+  return `${out.join('\n').trimEnd()}\n`;
+};
+
 const functions = (): string => {
   const out = ['# appgenome functions and hooks', '', 'Generated from the code (`npm run skill`).', ''];
   for (const [name, e] of Object.entries(API)) {
@@ -100,6 +183,40 @@ const rules = (): string => {
   return `${out.join('\n').trimEnd()}\n`;
 };
 
+const tuning = (): string =>
+  [
+    '# Tuning',
+    '',
+    'Changes made by eye on top of what the engine drew: in dev mode (Alt+T in a development build on the web: hover a component, click it, Shuffle or pick options and sizes, Save) or by an AI with `npm run tune`. Both go through the same checks.',
+    '',
+    '## With npm run tune',
+    '',
+    '- `npm run tune -- describe --brand <brand.json> --component card,chip` lists, per component, each gene\'s options (with the rules an option breaks), the sizes it reads and what one grid step would break.',
+    '- Write the changes below as a JSON array and run `npm run tune -- apply --brand <brand.json> --tuning tuning.json --changes changes.json --write`. A change that breaks a rule on any platform it covers is rejected with the reason; pick another.',
+    '- Pass the file to the provider: `<AppgenomeProvider brand={brand} tuning={parseTuning(tuningJson)}>`. In a browser, `window.__APPGENOME_TUNE__` (dev build) has the same `describe`, `apply` and `save`.',
+    '',
+    '## Changes',
+    '',
+    '- `{ "op": "setGene", "scope": "all" | "ios" | "android" | "web", "component": "<id>", "gene": "<gene>", "option": "<option>", "note"?: "<why>" }` pins one gene of one component. Component ids and their genes are in reference/components.md and in `npm run tune -- describe`.',
+    `- \`{ "op": "tuneToken", "scope": ..., "path": "<token path>", "steps": <-${MAX_STEPS}..${MAX_STEPS}> }\` moves one derived size: one step is ${TUNE_GRID} pt on the grid (four for widths of 160 pt and more). \`steps\` is the total, not a delta: write 2 to sit two steps up, 0 to go back.`,
+    '',
+    'Sizes that may move (everything else, type sizes, colours, motion, opacity, belongs to the rules):',
+    '',
+    ...TUNABLE_PREFIXES.map((p) => `- \`${p}${p.endsWith('.') ? '*' : ''}\``),
+    '',
+    '## Rules',
+    '',
+    '- A change must keep every rule on every platform its scope covers; `all` means every platform the brand ships on. If an option only fits one platform, scope it to that platform.',
+    '- A gene may need a neighbour redrawn to fit (a link rule); the engine does that itself and never touches a pinned gene.',
+    '- The last change to a gene or size wins; platform scopes win over `all`; the app\'s tuning wins over the library defaults (`src/library/tuning.defaults.json`).',
+    '- A change by an AI is stored `reviewed: false` and drawn only in dev mode until a person approves it (in the dev mode panel, or `npm run tune -- review --tuning <file> --write`).',
+    '',
+    '## Trends',
+    '',
+    'A domain can carry trends: for each component gene, the share of reference apps using each option (`npm run tune -- trends <source.json> --out <trends.json>`). Pass them to AppgenomeProvider `trends`: the genome leans toward them while the brand\'s colours, font, intents and every rule hold, and pins still win. A reference written by an AI counts only once reviewed.',
+    '',
+  ].join('\n');
+
 const brand = (): string => ['# Brand JSON', '', 'The prompt the library ships for turning a logo into brand JSON (the look only, for any kind of app):', '', '```text', DESIGN_BRAND_PROMPT.trim(), '```', ''].join('\n');
 
 export const SKILL_MD = `---
@@ -132,7 +249,7 @@ design around them.
    \`\`\`
    With a brand JSON (from the logo, see reference/brand.md):
    \`designFromJson(DesignBrandSchema.parse(json))\`. Its \`font\` field pins the
-   font pairing; \`secondary\` the second colour.
+   font pairing; \`accent\` the second colour (\`secondary\`, its old name, is still read).
    An app with its own structure (intents, screens, navigation) defines a
    domain with \`defineDomain\` and builds with \`appFromJson(domain, json)\`.
 
@@ -165,6 +282,14 @@ design around them.
   in a \`ScrollArea\` or a \`View\` with a gap of your own.
 - **Forms:** use \`TextField\` / \`Field\` with their \`label\`; they keep each
   label next to its own control and apart from the one above.
+- **Data has its own components; show the state, not just the number.**
+  Something against a limit (a budget, a quota, a goal) is \`Meter\`: it says
+  what is left or how far over, the share, and turns warning or danger by
+  itself. A whole in parts is \`Breakdown\` (colours from the brand; never a hex
+  per category, use \`seriesColors\` for your own charts). More than four filters
+  is \`FilterBar\` (one line and a More sheet), never a wall of chips. A card in a
+  state takes \`Card status\`; a number in a state \`StatTile tone\`, with
+  \`caption\` for the fact that explains it ("of 1,600 planned").
 - **Icons by name** (reference/icons.md); money with \`Price\` / \`formatPrice\`
   (locale-aware); numbers that move with \`NumberTicker\`.
 - **Accessibility:** every pressable has a label; touch areas come from
@@ -183,12 +308,36 @@ design around them.
    check again. Repeat until it reports 0 errors and 0 crashes. Do not silence
    a rule, lower its level or edit src/appgenome to make it pass; change the
    app. Fix warnings too when the fix is clear.
+   **Never fix a finding by removing information.** A cut-off subtitle gets a
+   shorter wording or a second line, not a dropped fact; a badge that fails
+   contrast gets another tone, not deleted. If the finding is inside a library
+   component and the app cannot fix it without losing information, keep the
+   information and name the finding in your report as a library problem.
+   The check enforces this: its first run saves every word and figure each tab
+   shows (.appgenome/content.json); a later run that no longer shows one fails
+   with \`content-removed\`. Only the person can waive a removal
+   (.appgenome/content-waivers.json); do not edit either file yourself.
 5. In your final report, give the last check's result (errors, warnings).
+
+## Polish by eye: tuning (optional)
+
+When a screen passes the check but a part still looks off, change that part's
+look through tuning (\`npm run tune\`), never with a style of your own. Read
+reference/tuning.md first; say in your report what you changed and why.
 
 ## Reference (generated from the code)
 
-- scripts/check-app.ts: the design check for an app (see above).
+Read **reference/cheatsheet.md** (every component and function on one line)
+and **reference/recipes.md** (screen skeletons) first; they are enough to
+build most apps. Open the others only at the heading you need (grep it), never
+whole, and never read the library's source for its API: everything public is
+in these files.
 
+- scripts/check-app.ts: the design check for an app (see above).
+- reference/tuning.md: tuning changes, what may move, scopes and review.
+
+- reference/cheatsheet.md: every export on one line, short types inlined; icon names.
+- reference/recipes.md: summary, filtered list, things against a limit, entities, settings, form sheet, empty state, app shell.
 - reference/components.md: every component, what it is for, a compiled example, its props.
 - reference/functions.md: functions and hooks (createBrand, designFromJson, defineDomain, formatPrice...).
 - reference/theme.md: the theme's tokens.
@@ -199,10 +348,13 @@ design around them.
 
 export const skillFiles = (): Record<string, string> => ({
   'skills/appgenome/SKILL.md': SKILL_MD,
+  'skills/appgenome/reference/cheatsheet.md': cheatsheet(),
+  'skills/appgenome/reference/recipes.md': recipes(),
   'skills/appgenome/reference/components.md': components(),
   'skills/appgenome/reference/functions.md': functions(),
   'skills/appgenome/reference/theme.md': theme(),
   'skills/appgenome/reference/icons.md': icons(),
   'skills/appgenome/reference/rules.md': rules(),
   'skills/appgenome/reference/brand.md': brand(),
+  'skills/appgenome/reference/tuning.md': tuning(),
 });

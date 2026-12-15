@@ -3,9 +3,11 @@ import { View } from 'react-native';
 import { useApp } from '../runtime/app-context';
 import { Brandmark, TabBar, TopBar } from './nav/shared';
 import { SideNav } from './ui/sidenav';
+import { PageIndex } from './ui/page-index';
 import { ScrollArea } from './ui/scrollbar';
 import { Breadcrumb, ButtonGroup, Carousel, ChatThread, Combobox, CommandPalette, DataTable, FabMenu, IconToggle, Menu, NavRail, Pagination, RefreshScroll, SwipeRow, TimePicker, Tooltip } from './ui/extras';
 import { Shelf, StatTile, StepIndicator, Timeline, WeekStrip } from './ui/blocks';
+import { Breakdown, FilterBar, Meter } from './ui/data';
 import { Accordion, Avatar, Badge, Banner, Checkbox, Dialog, EmptyState, RadioGroup, SearchField, Segmented, Sheet, Slider, Snackbar, Spinner, Switch, Tabs, TextField } from './ui/controls';
 import { ActionSheet, AvatarGroup, Calendar, ChipGroup, Fab, Link, NumberStepper, NumberTicker, OtpInput, Rating, Select } from './ui/extended';
 import { DateTile, IconButton, IconTile, ListGroup, ListRow, PhotoHero, SectionHeader, Skeleton } from './ui/kit';
@@ -31,7 +33,7 @@ const RatingDemo = () => {
 const TickerDemo = () => {
   const [total, setTotal] = useState(1240);
   return (
-    <Row style={{ justifyContent: 'space-between' }}>
+    <Row wrap style={{ justifyContent: 'space-between' }}>
       <NumberTicker value={total} format={(v) => `${Math.round(v).toLocaleString('en')} kg`} />
       <Button label="Log a set" kind="secondary" onPress={() => setTotal((t) => t + 400)} />
     </Row>
@@ -41,7 +43,7 @@ const StepperDemo = () => {
   const [kg, setKg] = useState(60);
   const [reps, setReps] = useState(8);
   return (
-    <Row>
+    <Row wrap>
       <NumberStepper label="Weight" unit="kg" value={kg} step={2.5} onChange={setKg} />
       <NumberStepper label="Reps" value={reps} min={1} max={30} onChange={setReps} />
     </Row>
@@ -131,6 +133,12 @@ const TextFieldDemo = () => {
     </>
   );
 };
+const FilterBarDemo = () => {
+  const [v, setV] = useState('all');
+  const options = ['All', 'Strength', 'Cardio', 'Yoga', 'Mobility', 'HIIT', 'Pilates', 'Boxing', 'Swim'].map((l) => ({ value: l.toLowerCase(), label: l }));
+  return <FilterBar label="Class type" options={options} value={v} onChange={setV} />;
+};
+
 const SegmentedDemo = () => {
   const [seg, setSeg] = useState<'day' | 'week' | 'month'>('week');
   return <Segmented label="Range" value={seg} onChange={setSeg} options={RANGE} />;
@@ -286,6 +294,31 @@ const SideNavDemo = () => {
   );
 };
 
+const PageIndexDemo = () => {
+  const [page, setPage] = useState('install');
+  const groups = [
+    { title: 'Start here', items: [{ id: 'intro', label: 'Introduction' }, { id: 'install', label: 'Installation' }] },
+    { title: 'Components', items: [{ id: 'button', label: 'Button' }, { id: 'tabs', label: 'Tabs' }] },
+  ];
+  const order = groups.flatMap((g) => g.items);
+  const i = order.findIndex((it) => it.id === page);
+  return (
+    <PageIndex
+      label="Docs"
+      value={page}
+      onChange={setPage}
+      groups={groups}
+      sections={[{ id: 'steps', label: 'Steps' }, { id: 'packages', label: 'Packages it uses' }]}
+      onSection={noop}
+      {...(order[i - 1] ? { prev: order[i - 1] } : {})}
+      {...(order[i + 1] ? { next: order[i + 1] } : {})}
+    >
+      <Txt variant="title">{order[i]?.label}</Txt>
+      <Txt muted>Copy the code into your project and wrap the app in the provider.</Txt>
+    </PageIndex>
+  );
+};
+
 const TabBarDemo = () => {
   const [active, setActive] = useState('home');
   const items = (
@@ -424,20 +457,26 @@ const PREVIEWS: Readonly<Record<string, () => ReactNode>> = {
   segmented: () => <SegmentedDemo />,
   search: () => <SearchDemo />,
   tabs: () => <TabsDemo />,
-  banner: () => (
-    <>
-      <Banner title="Check-ins move to Fridays" body="Body check-ins now run Friday mornings." action="Got it" onAction={noop} />
-      <Banner tone="success" title="Order placed" body="Pick it up at the front desk." />
-    </>
-  ),
+  // One banner at a time (rule stacked-banners): a second one waits until the first is dismissed.
+  banner: () => <Banner title="Check-ins move to Fridays" body="Body check-ins now run Friday mornings." action="Got it" onAction={noop} />,
   snackbar: () => <SnackbarDemo />,
   accordion: () => <Accordion items={[{ title: 'What we store', body: 'Workouts, posts and settings, only to run the app.' }, { title: 'Who can see it', body: 'Your coach, and members if you share.' }]} />,
   'stat-tile': () => (
-    <Row gap="inline">
+    <Row gap="inline" wrap>
       <StatTile label="Sessions" value={42} delta={3} series={[2, 3, 2, 4, 3, 5]} />
       <StatTile label="Weight" value={81.4} unit="kg" delta={-0.6} better="down" series={[83, 82.6, 82.1, 81.4]} />
     </Row>
   ),
+  meter: () => (
+    <Card>
+      <Meter label="Classes this month" value={9} max={12} more="better" />
+      <Meter label="Guest passes" value={5} max={4} caption="Resets on the 1st" />
+    </Card>
+  ),
+  breakdown: () => (
+    <Breakdown label="Time by class type" format={(n) => `${n} h`} items={[{ label: 'Strength', value: 12 }, { label: 'Yoga', value: 6 }, { label: 'Cardio', value: 4 }, { label: 'Mobility', value: 2 }]} />
+  ),
+  'filter-bar': () => <FilterBarDemo />,
   'week-strip': () => <WeekStrip days={WEEK} />,
   timeline: () => (
     <Timeline
@@ -481,6 +520,7 @@ const PREVIEWS: Readonly<Record<string, () => ReactNode>> = {
   dialog: () => <DialogDemo />,
   'tab-bar': () => <TabBarDemo />,
   'side-nav': () => <SideNavDemo />,
+  'page-index': () => <PageIndexDemo />,
   menu: () => (
     <Row style={{ justifyContent: 'flex-end' }}>
       <Menu

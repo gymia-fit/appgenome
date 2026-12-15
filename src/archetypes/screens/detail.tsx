@@ -6,6 +6,7 @@ import { loadIn } from '../../domain/fitness/insights';
 
 import { useNav, useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
+import { useActions } from '../../runtime/app-context';
 import { Button, Card, Page, ProgressLine, Row, Txt, shortDate, timeOf } from '../ui/primitives';
 import { Icon, IconTile, ListRow, SectionHeader } from '../ui/kit';
 import { Avatar, Badge, Banner, Dialog, EmptyState, Snackbar, useSnackbar } from '../ui/controls';
@@ -33,6 +34,7 @@ const Missing = ({ what }: { what: string }) => {
 
 export const WorkoutPage = () => {
   const m = useWorkoutModel(useId());
+  const act = useActions('workout');
   const nav = useNavActions();
   const theme = useTheme();
   const units = useUnits();
@@ -68,7 +70,7 @@ export const WorkoutPage = () => {
           ))}
         </Card>
       </View>
-      <Button label={copy.start} onPress={() => { m.start(w.id); nav.go('session'); }} />
+      <Button label={copy.start} {...act('start-workout')} onPress={() => { m.start(w.id); nav.go('session'); }} />
     </Page>
   );
 };
@@ -112,7 +114,7 @@ export const ExercisePage = () => {
           <Card>
             {e.cues.map((c) => (
               <Row key={c} gap="inline" style={{ alignItems: 'flex-start' }}>
-                <Icon name="check" size="sm" color={theme.colors.accentText} />
+                <Icon name="check" size="sm" color={theme.colors.brandText} />
                 <Txt style={{ flex: 1 }}>{c}</Txt>
               </Row>
             ))}
@@ -191,6 +193,7 @@ export const ProgramPage = () => {
   const id = useId();
   const m = useProgramsModel();
   const train = useTrainModel();
+  const act = useActions('program');
   const nav = useNavActions();
   const theme = useTheme();
   // No id: the program the member follows, else the first.
@@ -233,9 +236,9 @@ export const ProgramPage = () => {
         </Card>
       </View>
       {current ? (
-        <Button label="Leave program" kind="ghost" onPress={() => void m.enroll(null)} />
+        <Button label="Leave program" kind="ghost" {...act('leave-program')} onPress={() => m.enroll(null)} />
       ) : (
-        <Button label="Follow this program" onPress={() => { haptic(theme); void m.enroll(p.id); }} />
+        <Button label="Follow this program" {...act('follow-program')} onPress={() => m.enroll(p.id)} />
       )}
     </Page>
   );
@@ -245,6 +248,7 @@ export const ProgramPage = () => {
 
 export const ClassPage = () => {
   const m = useClassModel(useId());
+  const act = useActions('class');
   const theme = useTheme();
   const snack = useSnackbar();
   const [confirm, setConfirm] = useState(false);
@@ -264,7 +268,7 @@ export const ClassPage = () => {
           <Txt variant="label">{shortDate(c.startsAt)} · {timeOf(c.startsAt)} · {c.durationMin} min</Txt>
           <Txt variant="display">{c.title}</Txt>
           <Row gap="inline">
-            <Icon name="place" size="sm" color={theme.colors.textMuted} />
+            <Icon name="place" size="sm" color={theme.colors.onSurfaceMuted} />
             <Txt variant="caption">{c.room}</Txt>
           </Row>
         </View>
@@ -295,9 +299,9 @@ export const ClassPage = () => {
         ) : null}
         <Txt variant="caption">Cancel up to {m.cancelHours} hours before at no cost. Later cancellations count as a visit.</Txt>
         {mine ? (
-          <Button label={c.bookedByMe ? 'Cancel booking' : 'Leave waitlist'} kind="ghost" onPress={() => (m.lateCancel ? setConfirm(true) : toggle())} />
+          <Button label={c.bookedByMe ? 'Cancel booking' : 'Leave waitlist'} kind="ghost" {...act('cancel-class')} onPress={() => (m.lateCancel ? setConfirm(true) : toggle())} />
         ) : (
-          <Button label={full ? 'Join waitlist' : 'Book'} onPress={toggle} />
+          <Button label={full ? 'Join waitlist' : 'Book'} {...act('book-class')} onPress={toggle} />
         )}
       </Page>
       <Dialog

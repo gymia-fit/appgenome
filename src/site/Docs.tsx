@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ComponentPreview } from '../archetypes/previews';
 import { COMPONENTS, GENE_GROUPS } from '../engine/components';
@@ -10,10 +10,13 @@ import api from '../docs/api.json';
 import deps from '../docs/deps.json';
 import { DESIGN_BRAND_PROMPT, SKELETON_DESIGN } from '../library/brand-json';
 import { Themed } from './Themed';
-import { SideNav } from '../archetypes/ui/sidenav';
+import { PageIndex, type PageSection } from '../archetypes/ui/page-index';
+import { DataTable, type TableColumn } from '../archetypes/ui/extras';
 import { RULEBOOK } from '../rules/registry';
 import { CATEGORY_LABEL, CATEGORY_ORDER } from '../rules/types';
 import { usePageSpec } from './chrome';
+import { SectionsContext } from './chrome';
+import { PageIn } from './motion';
 import { Block, Bullets, Code, Eyebrow, Link, openUrl, PageTitle, Panel, Pill, PlatformRail, Steps, T, usePageWidth, usePreviewPlatform, useSiteSheet, type SiteColors } from './chrome';
 import type { Theme } from '../runtime/theme';
 import { EXAMPLES, exampleSpec } from './examples';
@@ -41,53 +44,64 @@ const LEVEL_LABEL = { atom: 'Basic components', molecule: 'Combined components',
 const SOURCE = 'https://github.com/gymia-fit/appgenome/blob/main/';
 
 export const Docs = ({ page, go, seed }: { page: string; go: (to: string) => void; seed: number }) => {
-  const { theme, s } = useSiteSheet(sheet);
-  const sp = theme.ui.space;
-  const { width } = useWindowDimensions();
-  const em = theme.type.body.fontSize ?? 0;
-  const wide = width >= em * WIDE_EMS;
+  const { s, theme } = useSiteSheet(sheet);
   const order = [...GUIDES.map((g) => g.id as string), ...COMPONENTS.map((c) => c.id)];
   const i = Math.max(0, order.indexOf(page));
   const prev = order[i - 1];
   const next = order[i + 1];
   const title = (id: string) => GUIDES.find((g) => g.id === id)?.label ?? COMPONENTS.find((c) => c.id === id)?.label ?? id;
 
-  // The menu is a library component, so the site's brand decides how it looks (Remix changes it).
-  const nav = (
-    <View style={wide ? { width: em * SIDE_EMS } : undefined}>
-      <SideNav
-        label="Documentation"
-        value={page}
-        onChange={(id) => go(`docs/${id}`)}
-        groups={[
-          ...(['start', 'design', 'proof'] as const).map((group) => ({ title: GROUP_LABEL[group], items: GUIDES.filter((g) => g.group === group).map((g) => ({ id: g.id, label: g.label })) })),
-          ...(['atom', 'molecule', 'organism'] as const).map((level) => ({ title: LEVEL_LABEL[level], items: COMPONENTS.filter((c) => c.level === level).map((c) => ({ id: c.id, label: c.label })) })),
-        ]}
-      />
-    </View>
+  // The pages, their sections and the pager are the library's PageIndex, so the site's brand decides
+  // how they look and how they fold on a phone (a menu sheet, chips or the index after the page).
+  const [sections, setSections] = useState<{ page: string; list: PageSection[] }>({ page, list: [] });
+  const report = useCallback(
+    (section: PageSection) =>
+      setSections((cur) => {
+        const list = cur.page === page ? cur.list : [];
+        return list.some((x) => x.id === section.id) ? (cur.page === page ? cur : { page, list }) : { page, list: [...list, section] };
+      }),
+    [page],
   );
+  const groups = [
+    ...(['start', 'design', 'proof'] as const).map((group) => ({ title: GROUP_LABEL[group], items: GUIDES.filter((g) => g.group === group).map((g) => ({ id: g.id, label: g.label })) })),
+    ...(['atom', 'molecule', 'organism'] as const).map((level) => ({ title: LEVEL_LABEL[level], items: COMPONENTS.filter((c) => c.level === level).map((c) => ({ id: c.id, label: c.label })) })),
+  ];
 
   return (
-    <View style={[s.wrap, wide && { flexDirection: 'row' }]}>
-      {wide ? <View style={{ width: em * SIDE_EMS, flexGrow: 0, flexShrink: 0 }}>{nav}</View> : null}
-      <View style={{ flex: 1, gap: sp.section, minWidth: 0, maxWidth: em * MEASURE_EMS }}>
-        {page === 'introduction' ? <Introduction /> : null}
-        {page === 'installation' ? <Installation /> : null}
-        {page === 'generate' ? <Generate go={go} /> : null}
-        {page === 'provider' ? <Provider /> : null}
-        {page === 'variants' ? <VariantsGuide seed={seed} /> : null}
-        {page === 'theming' ? <Theming /> : null}
-        {page === 'rules' ? <Rules /> : null}
-        {page === 'ai-test' ? <AiTest /> : null}
-        {COMPONENT_DOCS[page] ? <ComponentPage id={page} seed={seed} /> : null}
-        <View style={s.pager}>
-          {prev ? <Link label={`← ${title(prev)}`} onPress={() => go(`docs/${prev}`)} /> : <View />}
-          {next ? <Link label={`Next: ${title(next)} →`} onPress={() => go(`docs/${next}`)} /> : <View />}
-        </View>
-        {!wide ? nav : null}
-      </View>
+    <View style={s.wrap}>
+      <SectionsContext.Provider value={report}>
+        <PageIndex
+          label="Documentation"
+          value={page}
+          onChange={(id) => go(`docs/${id}`)}
+          groups={groups}
+          sections={sections.page === page ? sections.list : []}
+          onSection={jumpTo}
+          {...(prev ? { prev: { id: prev, label: title(prev) } } : {})}
+          {...(next ? { next: { id: next, label: title(next) } } : {})}
+        >
+          {/* Only the page changes when the index does: it fades in, the columns beside it stay. */}
+          <PageIn key={page} gap={theme.ui.space.section}>
+          {page === 'introduction' ? <Introduction /> : null}
+          {page === 'installation' ? <Installation /> : null}
+          {page === 'generate' ? <Generate go={go} /> : null}
+          {page === 'provider' ? <Provider /> : null}
+          {page === 'variants' ? <VariantsGuide seed={seed} /> : null}
+          {page === 'theming' ? <Theming /> : null}
+          {page === 'rules' ? <Rules /> : null}
+          {page === 'ai-test' ? <AiTest /> : null}
+          {COMPONENT_DOCS[page] ? <ComponentPage id={page} seed={seed} /> : null}
+          </PageIn>
+        </PageIndex>
+      </SectionsContext.Provider>
     </View>
   );
+};
+
+/** Scrolls the page to a section (its anchor on the web; native has no docs site). */
+const jumpTo = (id: string) => {
+  if (typeof document === 'undefined') return;
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
 /* ------------------------------ Start here ------------------------------ */
@@ -344,7 +358,7 @@ const GeneTable = ({ id, seed }: { id: string; seed: number }) => {
             <View style={{ flex: 3, gap: sp.inline }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: sp.tight }}>
                 {options.map((o) => (
-                  <View key={o} style={[s.option, chosen[gene] === o && (theme.genes.chip?.fill === 'outline' ? { borderColor: C.accent } : { borderColor: 'transparent', backgroundColor: theme.colors.accentSoft }), never.has(o) && { borderStyle: 'dashed' }]}>
+                  <View key={o} style={[s.option, chosen[gene] === o && (theme.genes.chip?.fill === 'outline' ? { borderColor: C.accent } : { borderColor: 'transparent', backgroundColor: theme.colors.brandContainer }), never.has(o) && { borderStyle: 'dashed' }]}>
                     <T role="caption" mono color={chosen[gene] === o ? C.accent : C.muted} style={never.has(o) ? { textDecorationLine: 'line-through' } : undefined}>{chosen[gene] === o ? `✓ ${o}` : o}</T>
                   </View>
                 ))}
@@ -405,9 +419,16 @@ const PlatformsGuide = () => {
   );
 };
 
+/** A caption line's share of the body line's width, so both run about the same number of characters. */
+const CAPTION_MEASURE = 0.85;
+
 const PropsTable = ({ name }: { name: string }) => {
   const { C, theme, s } = useSiteSheet(sheet);
   const sp = theme.ui.space;
+  // The readable measure is set in body ems; a caption is smaller, so its line is narrower in px,
+  // and a little more again since small text sets more characters to the em (about 65, not 76).
+  const { measure } = usePageWidth();
+  const captionMeasure = measure * ((theme.type.caption.fontSize ?? 1) / (theme.type.body.fontSize ?? 1)) * CAPTION_MEASURE;
   const doc = API[name];
   if (!doc) return null;
   return (
@@ -416,23 +437,18 @@ const PropsTable = ({ name }: { name: string }) => {
         <T role="headline" bold mono>{name}</T>
         <Link role="micro" label="Source" onPress={() => openUrl(`${SOURCE}${doc.source}`)} />
       </View>
-      {doc.description ? <T role="caption" muted>{doc.description}</T> : null}
+      {doc.description ? <T role="caption" muted style={{ maxWidth: captionMeasure }}>{doc.description}</T> : null}
       {doc.props.length === 0 ? (
         <T role="caption" faint>{doc.kind === 'component' ? 'No props.' : 'See the usage above.'}</T>
       ) : (
-        <View style={s.table}>
-          <View style={[s.tr, { backgroundColor: C.panelAlt, borderTopWidth: 0 }]}>
-            {['Prop', 'Type', 'Default', 'Description'].map((h, i) => <T key={h} role="micro" faint bold style={COLS[i]}>{h}</T>)}
-          </View>
-          {doc.props.map((p) => (
-            <View key={p.name} style={s.tr}>
-              <T role="caption" mono style={COLS[0]}>{`${p.name}${p.required ? '' : '?'}`}</T>
-              <T role="micro" mono color={C.accent} style={COLS[1]}>{p.type}</T>
-              <T role="micro" mono faint style={COLS[2]}>{p.default ?? '–'}</T>
-              <T role="caption" muted style={COLS[3]}>{p.description ?? (p.required ? 'Required.' : '')}</T>
-            </View>
-          ))}
-        </View>
+        // The library's own table: on a phone each prop becomes a small card (its `narrow` gene).
+        <DataTable
+          label={`${name} props`}
+          wrap
+          rows={doc.props}
+          keyOf={(p) => p.name}
+          columns={PROP_COLUMNS}
+        />
       )}
     </View>
   );
@@ -443,10 +459,16 @@ const WIDE_EMS = 56;
 const PAGE_EMS = 74;
 const SIDE_EMS = 14;
 const MEASURE_EMS = 54;
-const PREVIEW_EMS = 24;
-const BRAND_EMS = 19;
+/** Previews are a phone's width: a calendar's seven touch-sized days (7 x 44) fit inside any brand's frame and card insets. */
+const PREVIEW_EMS = 26;
+const BRAND_EMS = PREVIEW_EMS;
 
-const COLS = [{ flex: 1.1 }, { flex: 1.8 }, { flex: 0.8 }, { flex: 2 }] as const;
+const PROP_COLUMNS: readonly TableColumn<PropDoc>[] = [
+  { key: 'name', label: 'Prop', mono: true, value: (p) => `${p.name}${p.required ? '' : '?'}` },
+  { key: 'type', label: 'Type', mono: true, weight: 1.6, value: (p) => p.type },
+  { key: 'default', label: 'Default', mono: true, value: (p) => p.default ?? '–' },
+  { key: 'description', label: 'Description', weight: 2.4, value: (p) => p.description ?? (p.required ? 'Required.' : '') },
+];
 
 /**
  * One component: what it is, what it looks like, its parts (variants), how to
@@ -459,6 +481,8 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
   const def = COMPONENTS.find((c) => c.id === id)!;
   const doc = COMPONENT_DOCS[id]!;
   const [tab, setTab] = useState<'preview' | 'code'>('preview');
+  const { width } = useWindowDimensions();
+  const roomy = width >= em * WIDE_EMS;
   const [replay, setReplay] = useState(0);
   // The preview shows the site's own design: the same seed and sky as the page around it.
   const brand = usePageSpec(seed);
@@ -474,10 +498,14 @@ const ComponentPage = ({ id, seed }: { id: string; seed: number }) => {
           {tab === 'preview' ? <Pill label="Replay motion" onPress={() => setReplay((r) => r + 1)} /> : null}
         </View>
         {tab === 'preview' ? (
-          <Panel style={{ flexDirection: 'row', alignItems: 'flex-start', gap: sp.stack }}>
-            <PlatformRail />
-            <View style={{ flex: 1, alignItems: 'center', paddingVertical: sp.section, minWidth: 0 }}>
-            <Themed spec={brand} width={em * PREVIEW_EMS}>
+          // On a phone the platform switch sits above the preview, so the component gets the whole width.
+          // and the preview bleeds to the screen's edges: a phone screen inside a phone page gets a real phone's width.
+          <Panel style={[{ flexDirection: roomy ? 'row' : 'column', alignItems: roomy ? 'flex-start' : 'stretch', gap: sp.stack }, roomy ? null : { marginHorizontal: -sp.gutter, paddingHorizontal: 0, borderRadius: 0, borderLeftWidth: 0, borderRightWidth: 0 }]}>
+            <View style={roomy ? null : { paddingHorizontal: sp.gutter }}>
+              <PlatformRail row={!roomy} />
+            </View>
+            <View style={{ flex: roomy ? 1 : undefined, alignItems: 'center', paddingVertical: roomy ? sp.section : 0, minWidth: 0 }}>
+            <Themed spec={brand} width={roomy ? em * PREVIEW_EMS : width}>
               <View key={replay} style={{ gap: sp.stack }}>
                 <ComponentPreview id={id} />
               </View>

@@ -111,7 +111,7 @@ export const FooterBar = ({ children }: { children: ReactNode }) => {
         paddingVertical: theme.ui.space.stack,
         backgroundColor: theme.colors.surface,
         borderTopWidth: StyleSheet.hairlineWidth,
-        borderColor: theme.colors.border,
+        borderColor: theme.colors.outline,
       }}
     >
       {children}
@@ -189,7 +189,7 @@ export const SumRow = ({ label, value, strong, tone }: { label: string; value: s
   return (
     <Row style={{ justifyContent: 'space-between' }}>
       <Txt variant={strong ? 'headline' : 'body'} muted={!strong}>{label}</Txt>
-      <Txt variant={strong ? 'title' : 'body'} color={tone === 'accent' ? theme.colors.accentText : undefined} style={{ fontVariant: ['tabular-nums'] }}>
+      <Txt variant={strong ? 'title' : 'body'} color={tone === 'accent' ? theme.colors.brandText : undefined} style={{ fontVariant: ['tabular-nums'] }}>
         {value}
       </Txt>
     </Row>

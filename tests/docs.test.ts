@@ -6,6 +6,7 @@ import { API_PATH, DEPS_PATH, renderApi, renderDeps } from '../scripts/docs';
 import { importGraph } from '../scripts/deps';
 import { COMPONENTS } from '../src/engine/components';
 import { COMPONENT_DOCS, SETUP } from '../src/docs/content';
+import { RECIPES } from '../src/docs/recipes';
 import { SKELETON_JSON } from '../src/domain/fitness/brand';
 import api from '../src/docs/api.json';
 
@@ -25,7 +26,7 @@ describe('docs', () => {
     const dir = join(ROOT, 'node_modules/.cache/docs-snippets');
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
-    const snippets: Record<string, string> = { ...Object.fromEntries(Object.entries(COMPONENT_DOCS).map(([id, d]) => [id, d.usage])), 'setup-provider': SETUP.provider, 'setup-theming': SETUP.theming, 'setup-from-json': SETUP.fromJson, 'setup-pin': SETUP.pin };
+    const snippets: Record<string, string> = { ...Object.fromEntries(Object.entries(COMPONENT_DOCS).map(([id, d]) => [id, d.usage])), 'setup-provider': SETUP.provider, 'setup-theming': SETUP.theming, 'setup-from-json': SETUP.fromJson, 'setup-pin': SETUP.pin, ...Object.fromEntries(RECIPES.map((r) => [`recipe-${r.id}`, r.code])) };
     writeFileSync(join(dir, 'brand.json'), JSON.stringify(SKELETON_JSON));
     const files = Object.entries(snippets).map(([id, code]) => {
       const f = join(dir, `${id}.tsx`);

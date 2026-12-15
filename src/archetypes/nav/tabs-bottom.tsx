@@ -67,13 +67,13 @@ export const TabsBottom = () => {
                     marginTop: theme.ui.fabLift,
                     marginHorizontal: theme.ui.space.tight,
                     borderRadius: theme.genes.button?.shape === 'square' ? theme.system.radius.md : theme.ui.fab / 2,
-                    backgroundColor: theme.colors.accent,
+                    backgroundColor: theme.colors.brand,
                     alignItems: 'center',
                     justifyContent: 'center',
                     ...theme.lift('glow'),
                   }}
                 >
-                  <Icon name="session" size="lg" color={theme.colors.onAccent} />
+                  <Icon name="session" size="lg" color={theme.colors.onBrand} />
                 </Pressy>
               ) : null
             }

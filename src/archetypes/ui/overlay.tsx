@@ -36,11 +36,11 @@ export const AppFrame = ({ children, scope }: { children: ReactNode; scope?: Rec
   const phone = theme.ui.layout.phone;
   const wide = width > phone;
   return (
-    <View {...scope} style={{ flex: 1, alignItems: 'center', backgroundColor: wide ? theme.colors.surfaceAlt : theme.colors.bg }}>
+    <View {...scope} style={{ flex: 1, alignItems: 'center', backgroundColor: wide ? theme.colors.surfaceSunken : theme.colors.bg }}>
       <View
         style={[
           { flex: 1, width: '100%', maxWidth: phone, backgroundColor: theme.colors.bg, overflow: 'hidden' },
-          wide ? { borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border, ...theme.lift(2) } : null,
+          wide ? { borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.outline, ...theme.lift(2) } : null,
         ]}
       >
         <OverlayHostContext.Provider value={host}>{children}</OverlayHostContext.Provider>

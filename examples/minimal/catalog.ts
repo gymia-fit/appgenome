@@ -23,9 +23,9 @@ export const coffee: Catalog = {
       vector: vec({ energy: 0.7, density: 0.8, playfulness: 0.6 }),
       minBlocks: 1,
       blocks: [
-        { id: 'specials', label: 'Specials', pinned: true, vector: vec({}) },
+        { id: 'specials', label: 'Specials', pinned: true, vector: vec({}), actions: [{ id: 'try-special', rank: 'high' }] },
         { id: 'photos', label: 'Photo grid', vector: vec({ density: 0.8 }) },
-        { id: 'reorder', label: 'Order again', vector: vec({ energy: 0.7 }) },
+        { id: 'reorder', label: 'Order again', vector: vec({ energy: 0.7 }), actions: [{ id: 'order-again', rank: 'high' }] },
       ],
     },
     {
@@ -39,9 +39,18 @@ export const coffee: Catalog = {
         { id: 'origin', label: 'Bean origin', vector: vec({ premium: 0.8 }) },
       ],
     },
-    { id: 'loyalty.card', intent: 'loyalty', label: 'Stamp card', vector: vec({}) },
+    { id: 'loyalty.card', intent: 'loyalty', label: 'Stamp card', vector: vec({}), actions: [{ id: 'show-card', rank: 'high' }] },
     { id: 'about.page', intent: 'about', label: 'About page', vector: vec({}) },
-    { id: 'order.sheet', intent: 'order', label: 'Order sheet', vector: vec({}) },
+    {
+      id: 'order.sheet',
+      intent: 'order',
+      label: 'Order sheet',
+      vector: vec({}),
+      actions: [
+        { id: 'place-order', rank: 'high' },
+        { id: 'cancel-order', rank: 'low', tone: 'neutral' },
+      ],
+    },
   ],
   fonts: [
     { id: 'round', label: 'Rounded', vector: vec({ playfulness: 0.9, warmth: 0.8 }), display: { family: 'rounded', weight: '800', uppercase: false, letterSpacing: 0 }, body: { family: 'sans' } },

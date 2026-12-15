@@ -92,6 +92,7 @@ export const routeComponents = ({ home, pages, components }: RoutingInput): Rout
           vector: vec(c.style ?? {}),
           variants,
           aliases: c.aliases,
+          actions: c.actions,
           pin: pin ?? undefined,
         }).filter(([, v]) => v !== undefined),
       ) as BlockDef & { pin?: number };

@@ -25,7 +25,7 @@ const Panel = ({ title, action, onPress, children, wide = true }: { title: strin
     <Card style={{ width: wide ? '100%' : '48.5%', gap: theme.ui.space.stack }} onPress={onPress} accessibilityLabel={title}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt variant="label">{title}</Txt>
-        {action ? <Txt variant="label" color={theme.colors.accentText}>{action} ›</Txt> : null}
+        {action ? <Txt variant="label" color={theme.colors.brandText}>{action} ›</Txt> : null}
       </Row>
       {children}
     </Card>
@@ -35,7 +35,7 @@ const Panel = ({ title, action, onPress, children, wide = true }: { title: strin
 const Vital = ({ label, value, unit, series, good }: { label: string; value: string; unit: string; series: number[]; good: boolean }) => {
   const theme = useTheme();
   return (
-    <View style={{ width: '48.5%', backgroundColor: theme.colors.surfaceAlt, borderRadius: theme.radius, padding: theme.ui.space.stack, gap: theme.ui.space.tight }}>
+    <View style={{ width: '48.5%', backgroundColor: theme.colors.surfaceSunken, borderRadius: theme.radius, padding: theme.ui.space.stack, gap: theme.ui.space.tight }}>
       <Txt variant="label">{label}</Txt>
       <Row gap="tight" style={{ alignItems: 'flex-end' }}>
         <Txt variant="stat">{value}</Txt>
@@ -91,7 +91,7 @@ export const HomeCommand = () => {
               <Row key={i} gap="stack" style={{ alignItems: 'flex-start' }}>
                 <Txt variant="label" numberOfLines={1} style={{ width: theme.ui.column.narrow, marginTop: theme.ui.space.hairline }}>{timeOf(item.at)}</Txt>
                 {/* Done = a check in the success colour plus "done" in words (never colour or strikethrough alone). */}
-                <View style={{ width: theme.ui.icon.md, height: theme.ui.icon.md, borderRadius: theme.ui.icon.md / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: item.done ? theme.colors.success : 'transparent', borderWidth: item.done ? 0 : theme.ui.track.line, borderColor: theme.colors.accent }}>
+                <View style={{ width: theme.ui.icon.md, height: theme.ui.icon.md, borderRadius: theme.ui.icon.md / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: item.done ? theme.colors.success : 'transparent', borderWidth: item.done ? 0 : theme.ui.track.line, borderColor: theme.colors.brand }}>
                   {item.done ? <Icon name="check" size="xs" color={theme.colors.bg} /> : null}
                 </View>
                 <View style={{ flex: 1 }}>
@@ -152,7 +152,7 @@ export const HomeCommand = () => {
       case 'rank-card':
         return (
           <Panel key={id} title="Rank · 30 days" wide={alone} onPress={() => nav.go('community')}>
-            <Txt variant="number" color={theme.colors.accentText}>#{myRank || '–'}</Txt>
+            <Txt variant="number" color={theme.colors.brandText}>#{myRank || '–'}</Txt>
             <Txt muted>{home.streak}-day streak</Txt>
           </Panel>
         );
@@ -173,10 +173,10 @@ export const HomeCommand = () => {
           <Txt variant="title">{home.member.name}</Txt>
         </View>
         {home.suggested ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`${copy.start}: ${home.suggested.title}`} onPress={() => { home.start(home.suggested!.id); nav.go('session'); }} style={({ pressed }) => ({ flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inline, backgroundColor: theme.colors.accent, borderRadius: theme.shape.button, paddingHorizontal: theme.ui.space.inset, minHeight: theme.system.size.touch, ...(pressed ? pressedStyle(theme) : null), ...theme.lift('glow') })}>
-            <Icon name="session" size="md" color={theme.colors.onAccent} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`${copy.start}: ${home.suggested.title}`} onPress={() => { home.start(home.suggested!.id); nav.go('session'); }} style={({ pressed }) => ({ flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.inline, backgroundColor: theme.colors.brand, borderRadius: theme.shape.button, paddingHorizontal: theme.ui.space.inset, minHeight: theme.system.size.touch, ...(pressed ? pressedStyle(theme) : null), ...theme.lift('glow') })}>
+            <Icon name="session" size="md" color={theme.colors.onBrand} />
             {/* A header action is a short verb; the workout's name is in the label and the timeline below. */}
-            <Txt variant="headline" numberOfLines={1} color={theme.colors.onAccent}>{copy.start}</Txt>
+            <Txt variant="headline" numberOfLines={1} color={theme.colors.onBrand}>{copy.start}</Txt>
           </Pressable>
         ) : null}
       </Row>

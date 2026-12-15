@@ -2,7 +2,7 @@ import { BRAND_FIT, completeGenome } from './components';
 import { CONTRAST_RULES, contrastRatio } from './color';
 import { measureProportions } from './anatomy';
 import { featureOn, findIntent, findNav, typeFitFor, type Catalog } from './catalog';
-import { systemFor } from './design-rules';
+import { systemForSpec } from './platform-spec';
 import { tapDistances } from './plan';
 import type { AppSpec } from './spec';
 import { hasErrors, validateSpec } from './validate';
@@ -73,7 +73,7 @@ export const qualityOf = (spec: AppSpec, catalog: Catalog): Quality => {
 
   const visibility = clamp(1 - (findNav(catalog, spec.navigation.archetype)?.hiddenCost ?? 0) / HIDDEN_FLOOR);
 
-  const beauty = measureProportions(systemFor(spec.tokens, typeFitFor(catalog, spec.tokens.font))).map((r) => r.beauty);
+  const beauty = measureProportions(systemForSpec(spec, typeFitFor(catalog, spec.tokens.font))).map((r) => r.beauty);
   const proportion = beauty.reduce((s, b) => s + b, 0) / Math.max(1, beauty.length);
 
   const parts = { clean, contrast, coherence, reach, visibility, proportion };

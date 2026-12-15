@@ -144,7 +144,13 @@ export const catalog: Catalog = {
             "community": 0.5,
             "premium": 0.5,
             "playfulness": 0.5
-          }
+          },
+          "actions": [
+            {
+              "id": "try-special",
+              "rank": "high"
+            }
+          ]
         },
         {
           "id": "photos",
@@ -172,7 +178,13 @@ export const catalog: Catalog = {
             "community": 0.5,
             "premium": 0.5,
             "playfulness": 0.5
-          }
+          },
+          "actions": [
+            {
+              "id": "order-again",
+              "rank": "high"
+            }
+          ]
         }
       ],
       "minBlocks": 1
@@ -237,7 +249,13 @@ export const catalog: Catalog = {
         "community": 0.5,
         "premium": 0.5,
         "playfulness": 0.5
-      }
+      },
+      "actions": [
+        {
+          "id": "show-card",
+          "rank": "high"
+        }
+      ]
     },
     {
       "id": "about.page",
@@ -267,7 +285,18 @@ export const catalog: Catalog = {
         "community": 0.5,
         "premium": 0.5,
         "playfulness": 0.5
-      }
+      },
+      "actions": [
+        {
+          "id": "place-order",
+          "rank": "high"
+        },
+        {
+          "id": "cancel-order",
+          "rank": "low",
+          "tone": "neutral"
+        }
+      ]
     }
   ],
   "fonts": [

@@ -70,11 +70,12 @@ export const AccountScreen = () => {
           {shop.addresses.map((a, i) => (
             <ListRow
               key={a.id}
-              leading={<Icon name="parcel" color={theme.colors.accentText} />}
+              leading={<Icon name="parcel" color={theme.colors.brandText} />}
               title={a.id === 'home' ? 'Home' : a.id === 'work' ? 'Work' : a.name}
               // A row subtitle is one line: street and city fit; the full address is on the order.
               subtitle={`${a.street}, ${a.city}`}
-              trailing={i === 0 ? <Badge value="Default" tone="neutral" /> : undefined}
+              // A word, not a count: a trailing value (like a settings row), not a badge (rule badge-count).
+              trailing={i === 0 ? <Txt variant="caption" muted>Default</Txt> : undefined}
               last={i === shop.addresses.length - 1}
             />
           ))}

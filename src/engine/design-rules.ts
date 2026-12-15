@@ -1,5 +1,8 @@
 import { PROPORTIONS } from './anatomy';
 import { MOTION_RULES, motionSystem, type MotionSystem } from './motion';
+import { actionFeedback, FEEDBACK_RULES, type ActionFeedback } from './feedback';
+import { TRANSITION_RULES } from './transitions';
+import { gestures, GESTURE_RULES, type Gestures } from './gesture';
 import { apcaContrast, contrastRatio, ensureContrast, hexToOklch, MIN_STATUS_DISTANCE, oklabDistance, oklchToHex, textContrastFor, TONE_STEP, type ColorTokens, type Hex } from './color';
 import type { StyleVector } from './vector';
 import type { DesignPlatform } from './platform';
@@ -150,7 +153,11 @@ export type UiTokens = {
    * (the longest comfortable line of body text), `maxContent` (the widest a page
    * gets on a big screen), and `sheet` (the share of the frame a sheet may fill).
    */
-  layout: { phone: number; readable: number; maxContent: number; sheet: number; direction: 'ltr' | 'rtl' };
+  /**
+   * `column`: the narrowest a table column may be and still read (DataTable stacks or scrolls below it).
+   * `sidebar`: a side column beside a page (PageIndex's index and "On this page").
+   */
+  layout: { phone: number; readable: number; maxContent: number; sheet: number; column: number; sidebar: number; direction: 'ltr' | 'rtl' };
   /** Letter spacing for a code shown to staff (pass ids). */
   codeTracking: number;
   dot: number;
@@ -190,6 +197,10 @@ export type UiTokens = {
   haptic: 'none' | 'light' | 'medium';
   /** Every animation, by role, derived from the sizes that move (engine/motion.ts). */
   motion: MotionSystem;
+  /** How an action looks and feels while it runs, when it is done and when it fails (engine/feedback.ts). */
+  feedback: ActionFeedback;
+  /** How touch is read on this platform: drag slop, swipe commit, long press, how a dismissed item leaves. */
+  gesture: Gestures;
 };
 
 /** Concentric corners: a child inside padding keeps the parent's curve (outer radius minus the gap). */
@@ -214,6 +225,13 @@ const SHEET_TRAVEL = 420;
 const PHONE_LEADINGS = 9;
 /** A comfortable line of body text: about 66 characters, at half an em each (Bringhurst's 45 to 75). */
 const READABLE_EMS = 33;
+/** A table column narrower than this many body-text widths wraps every word (DataTable `narrow` gene). */
+const TABLE_COLUMN_EMS = 7;
+/**
+ * A side column (a docs index, "On this page") holds labels of about 28 characters
+ * at half an em each: 14 body-text widths, 224 pt at 16 (shadcn's docs sidebar is 220 to 240 px).
+ */
+const SIDEBAR_EMS = 14;
 /** A sheet may fill this share of its frame's height; the rest stays visible above it, so it reads as a layer. */
 const SHEET_SHARE = 0.85;
 const onGrid = (v: number) => Math.max(0, Math.round(v / GRID) * GRID);
@@ -320,16 +338,16 @@ const uiTokens = (
     qr: core - 16,
     column: { narrow: 2 * leading - 8, wide: 2 * leading + 8 },
     // Two readable columns and a gutter between them: wider than that, lines and cards drift apart.
-    layout: { phone: onGrid(leading * PHONE_LEADINGS), readable: onGrid(pf.body * READABLE_EMS), maxContent: onGrid(2 * onGrid(pf.body * READABLE_EMS) + gutter), sheet: SHEET_SHARE, direction: intent.direction ?? 'ltr' },
+    layout: { phone: onGrid(leading * PHONE_LEADINGS), readable: onGrid(pf.body * READABLE_EMS), maxContent: onGrid(2 * onGrid(pf.body * READABLE_EMS) + gutter), sheet: SHEET_SHARE, column: onGrid(pf.body * TABLE_COLUMN_EMS), sidebar: onGrid(pf.body * SIDEBAR_EMS), direction: intent.direction ?? 'ltr' },
     codeTracking: 4,
     dot: 8,
     sheetHandle: { width: 36, height: 4 },
     orb: { core, ring: core + 2 * stack, halo: core + 2 * (stack + gutter) },
-    accentRing: withAlpha(colors.accent, 0.2),
+    accentRing: withAlpha(colors.brand, 0.2),
     heroAspect: { wide: 4 / 3, tall: 8 / 7 },
     chart: { sm: leading + 8, md: leading * 2 + 16 },
     elevation: [lift(0), lift(1), lift(2), lift(3)],
-    glow: { color: colors.accent, opacity: intent.elevation === 'border' ? 0 : 0.35, radius: 16, offsetY: 6, android: 6 },
+    glow: { color: colors.brand, opacity: intent.elevation === 'border' ? 0 : 0.35, radius: 16, offsetY: 6, android: 6 },
     media: { onMedia, onMediaMuted: withAlpha(onMedia, 0.85), chip: withAlpha(onMedia, 0.16), scrim: shadowColor, scrimStrength: 0.75, codeBg: CODE_BG, codeFg: CODE_FG },
     overlay: withAlpha(shadowColor, overlayAlpha),
     overlayAlpha,
@@ -349,6 +367,8 @@ const uiTokens = (
     transition: { push: motion.roles.push.duration, fade: motion.roles.fade.duration, distance: motion.roles.push.distance },
     motion,
     haptic: !pf.haptics || intent.motion === 'still' ? 'none' : intent.motion === 'gentle' ? 'light' : 'medium',
+    gesture: gestures(intent.platform, motion),
+    feedback: actionFeedback(intent.platform, motion, pf.haptics && intent.motion !== 'still'),
   };
 };
 
@@ -383,7 +403,7 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: Ty
   const chip = Math.max(32, onGrid(small * 2.25 + GRID / 2));
   const inset = space[intent.density === 'compact' ? 4 : 5]!;
 
-  const strong = ensureContrast(colors.border, colors.surface, 3);
+  const strong = ensureContrast(colors.outline, colors.surface, 3);
   // Headlines are sized from the face's measured width, so a wide face gets a smaller
   // display size instead of wrapping (a 24-character greeting fits 2 lines at 320 pt).
   const face = fit ? findFace(fit.face) : undefined;
@@ -404,7 +424,7 @@ export const designSystem = (intent: DesignIntent, colors: ColorTokens, fit?: Ty
     },
     border: {
       width: intent.elevation === 'border' ? 1 : 0,
-      subtle: colors.border,
+      subtle: colors.outline,
       strong,
     },
     type: {
@@ -489,7 +509,7 @@ export const RULES: readonly DesignRule[] = [
     source: 'https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html',
     check: (s) => {
       const min = textContrastFor(s.intent.contrast);
-      const pairs = (['text', 'textMuted', 'accentText'] as const).flatMap((fg) => (['bg', 'surface'] as const).map((bg) => ({ fg, bg, ratio: contrastRatio(s.colors[fg], s.colors[bg]) })));
+      const pairs = (['onSurface', 'onSurfaceMuted', 'brandText'] as const).flatMap((fg) => (['bg', 'surface'] as const).map((bg) => ({ fg, bg, ratio: contrastRatio(s.colors[fg], s.colors[bg]) })));
       const low = pairs.filter((p) => p.ratio < min - 0.01);
       return low.length === 0 ? null : low.map((p) => `${p.fg} on ${p.bg} ${p.ratio.toFixed(2)}:1`).join(', ');
     },
@@ -552,7 +572,7 @@ export const RULES: readonly DesignRule[] = [
     source: 'https://m3.material.io/styles/color/roles',
     check: (s, scheme) => {
       if (scheme !== 'dark') return null;
-      return s.colors.bg.toLowerCase() !== '#000000' && s.colors.text.toLowerCase() !== '#ffffff' ? null : 'pure black or pure white in a dark theme';
+      return s.colors.bg.toLowerCase() !== '#000000' && s.colors.onSurface.toLowerCase() !== '#ffffff' ? null : 'pure black or pure white in a dark theme';
     },
   },
   {
@@ -560,8 +580,8 @@ export const RULES: readonly DesignRule[] = [
     title: 'Danger and success are visibly different from the brand accent',
     source: 'https://github.com/material-foundation/material-color-utilities/blob/main/typescript/dynamiccolor/dynamic_scheme.ts',
     check: (s) => {
-      const d = oklabDistance(s.colors.accent, s.colors.danger);
-      const g = oklabDistance(s.colors.accent, s.colors.success);
+      const d = oklabDistance(s.colors.brand, s.colors.danger);
+      const g = oklabDistance(s.colors.brand, s.colors.success);
       return Math.min(d, g) >= MIN_STATUS_DISTANCE - 0.005 ? null : `a status colour is only ${Math.min(d, g).toFixed(3)} (OKLab) from the accent`;
     },
   },
@@ -571,8 +591,8 @@ export const RULES: readonly DesignRule[] = [
     source: 'https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell.html',
     level: 'warn',
     check: (s) => {
-      const body = Math.abs(apcaContrast(s.colors.text, s.colors.surface));
-      const muted = Math.abs(apcaContrast(s.colors.textMuted, s.colors.surface));
+      const body = Math.abs(apcaContrast(s.colors.onSurface, s.colors.surface));
+      const muted = Math.abs(apcaContrast(s.colors.onSurfaceMuted, s.colors.surface));
       return body >= 75 && muted >= 60 ? null : `text Lc ${body.toFixed(0)}, muted Lc ${muted.toFixed(0)}`;
     },
   },
@@ -744,6 +764,18 @@ export const checkDesignRules = (system: DesignSystem, scheme: 'dark' | 'light')
   }),
   ...MOTION_RULES.flatMap((r) => {
     const message = r.check(system.ui.motion);
+    return message ? [{ rule: r.id, message: `${r.title}: ${message}`, level: 'error' as const }] : [];
+  }),
+  ...GESTURE_RULES.flatMap((r) => {
+    const message = r.check(system.ui.gesture);
+    return message ? [{ rule: r.id, message: `${r.title}: ${message}`, level: 'error' as const }] : [];
+  }),
+  ...TRANSITION_RULES.flatMap((r) => {
+    const message = r.check(system.ui.motion);
+    return message ? [{ rule: r.id, message: `${r.title}: ${message}`, level: 'error' as const }] : [];
+  }),
+  ...FEEDBACK_RULES.flatMap((r) => {
+    const message = r.check(system.ui.feedback);
     return message ? [{ rule: r.id, message: `${r.title}: ${message}`, level: 'error' as const }] : [];
   }),
   // Per-component proportions (anatomy.ts): a nail too big for its finger is an error too.

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { STYLE_DIMS, type StyleVector } from './vector';
 import { PLATFORMS } from './platform';
+import { TuningSchema } from './tuning';
 
 /**
  * AppSpec: the complete, serialisable description of one generated app.
@@ -39,7 +40,9 @@ export const BrandInputSchema = z.object({
    * Optional brand facts beyond the look (brand.json): each one moves the chain
    * when set and changes nothing when absent, so older brands draw exactly as before.
    */
-  /** A second brand colour: the tonal family (chips, soft buttons, selection) takes its hue. */
+  /** A second brand colour (the `accent` roles: graphics, accent containers). Absent = the brand's own. */
+  accent: hex.optional(),
+  /** @deprecated The old name of `accent`, still read: a brand that gives it gets it as `accent` (brandAccent). */
   secondary: hex.optional(),
   /** BCP 47 language tag ("en", "ar-EG"): sets reading direction and number and date formats. */
   locale: z.string().regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/, 'a language tag like "en" or "ar-EG"').optional(),
@@ -53,23 +56,51 @@ export const BrandInputSchema = z.object({
   platforms: z.array(z.enum(PLATFORMS)).min(1).optional(),
 });
 export type BrandInput = z.infer<typeof BrandInputSchema>;
+
+/**
+ * A brand with its second colour under its current name: `secondary` (the old
+ * name) becomes `accent`, and an `accent` given beside it wins.
+ */
+export const brandAccent = <B extends { accent?: string; secondary?: string }>(brand: B): B => {
+  if (brand.secondary === undefined) return brand;
+  const { secondary, ...rest } = brand;
+  return { ...rest, accent: brand.accent ?? secondary } as B;
+};
 export type BrandInputDraft = z.input<typeof BrandInputSchema>;
 
+/** The colour roles (color.ts ColorTokens); specVersion 1 named them differently (migrate.ts). */
 export const ColorTokensSchema = z.object({
   bg: hex,
   surface: hex,
-  surfaceAlt: hex,
-  border: hex,
-  text: hex,
-  textMuted: hex,
+  surfaceRaised: hex,
+  surfaceSunken: hex,
+  onSurface: hex,
+  onSurfaceMuted: hex,
+  outline: hex,
+  outlineStrong: hex,
+  focus: hex,
+  scrim: hex,
+  brand: hex,
+  onBrand: hex,
+  brandContainer: hex,
+  onBrandContainer: hex,
+  brandText: hex,
   accent: hex,
   onAccent: hex,
-  accentSoft: hex,
-  accentText: hex,
+  accentContainer: hex,
+  onAccentContainer: hex,
   success: hex,
+  onSuccess: hex,
+  successContainer: hex,
+  onSuccessContainer: hex,
+  warning: hex,
+  onWarning: hex,
+  warningContainer: hex,
+  onWarningContainer: hex,
   danger: hex,
-  /** The second brand colour (the primary's own hue when the brand has none): 3:1 on the page, for graphics and the tonal family. */
-  secondary: hex,
+  onDanger: hex,
+  dangerContainer: hex,
+  onDangerContainer: hex,
 });
 
 export const LOCKS = ['colors', 'scheme', 'navigation', 'destinations', 'font', 'tone', 'design'] as const;
@@ -79,11 +110,45 @@ export const LockSchema = z.union([
   z.string().regex(/^(screen|blocks):[a-z][a-z0-9-]*$/),
 ]);
 
+/** How much an action matters on its screen (docs/architecture/engine-layers.md, L2). */
+export const EmphasisSchema = z.enum(['high', 'medium', 'low']);
+/** What kind of action it is: the app's own, a quiet one, or a destructive one. */
+export const ActionToneSchema = z.enum(['brand', 'neutral', 'danger']);
+export type Emphasis = z.infer<typeof EmphasisSchema>;
+export type ActionTone = z.infer<typeof ActionToneSchema>;
+
+/** Most actions of each emphasis one screen, sheet or dialog may hold (rules one-primary and medium-budget). */
+export const EMPHASIS_BUDGET: Readonly<Record<'high' | 'medium', number>> = { high: 1, medium: 2 };
+
+/**
+ * Whether one more action of this rank fits a state's budget. `counts` holds
+ * the actions already kept per state ('' = shown in every state); an action
+ * without a state must fit every state the screen has.
+ */
+export const fitsBudget = (counts: ReadonlyMap<string, number>, rank: 'high' | 'medium', state: string | undefined): boolean => {
+  const everywhere = counts.get('') ?? 0;
+  const states = state === undefined ? [...counts.keys()].filter((k) => k !== '') : [state];
+  const most = Math.max(0, ...states.map((s) => counts.get(s) ?? 0));
+  return everywhere + most < EMPHASIS_BUDGET[rank];
+};
+
+/** One action a screen offers: its id, its rank, and its tone. How it is drawn is the engine's choice. */
+export const ScreenActionSchema = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+  rank: EmphasisSchema,
+  tone: ActionToneSchema.default('brand'),
+  /** The screen state it shows in; each state has its own budget. Absent = every state. */
+  state: z.string().regex(/^[a-z0-9][a-z0-9-]*$/).optional(),
+});
+export type ScreenAction = z.infer<typeof ScreenActionSchema>;
+
 export const ScreenSpecSchema = z.object({
   archetype: z.string(),
   blocks: z.array(z.string()),
   /** Block id -> chosen variant, for blocks drawn other than by default. Absent = all default. */
   variants: z.record(z.string(), z.string()).optional(),
+  /** The screen's actions, ranked. Absent = not declared yet (the runtime design check still counts drawn buttons). */
+  actions: z.array(ScreenActionSchema).optional(),
 });
 
 const RuleLevelSchema = z.enum(['error', 'warn', 'info', 'off']);
@@ -93,7 +158,7 @@ export const BrandRuleSettingSchema = z.union([RuleLevelSchema, z.tuple([RuleLev
 const GenomeSchema = z.record(z.string(), z.record(z.string(), z.string()));
 
 export const AppSpecSchema = z.object({
-  specVersion: z.literal(1),
+  specVersion: z.literal(2),
   brand: BrandInputSchema.extend({ seed: z.number().int().nonnegative(), scheme: SchemeSchema }),
   tokens: z.object({
     colors: ColorTokensSchema,
@@ -130,6 +195,14 @@ export const AppSpecSchema = z.object({
   fingerprint: z.string(),
   /** The brand's design rules (rules/config.ts BrandRules): may only tighten the library's. Absent = none. */
   rules: z.record(z.string(), BrandRuleSettingSchema).optional(),
+  /**
+   * Changes made by eye on top of what the engine drew (engine/tuning.ts): gene pins,
+   * token steps and a domain's trends. AppgenomeProvider merges the library defaults
+   * and the app's tuning file in here. Absent = none.
+   */
+  tuning: TuningSchema.optional(),
+  /** Draw AI changes not reviewed yet (dev mode only). */
+  tuningPreview: z.boolean().optional(),
 });
 
 export type AppSpec = z.infer<typeof AppSpecSchema>;

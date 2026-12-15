@@ -8,6 +8,7 @@ import { Button, Divider, Row, Tap, Txt, useStackedFloat } from './primitives';
 import { announce, useScreenReader } from '../../runtime/a11y';
 import { useStrings } from '../../runtime/strings';
 import { Overlay, SheetContext } from './overlay';
+import { useMeasuredWidth } from './measure';
 import { useDesignReport } from '../../runtime/design-registry';
 import { useRules } from '../../runtime/rules-context';
 import { paramOf } from '../../rules/config';
@@ -58,7 +59,7 @@ export const Switch = ({ value, onChange, label, hint }: { value: boolean; onCha
             width: w,
             height: h,
             borderRadius: theme.shape.switchTrack,
-            backgroundColor: value ? theme.colors.accent : theme.colors.surfaceAlt,
+            backgroundColor: value ? theme.colors.brand : theme.colors.surfaceSunken,
             borderWidth: value ? 0 : theme.ui.track.line,
             borderColor: theme.system.border.strong,
             justifyContent: 'center',
@@ -72,13 +73,13 @@ export const Switch = ({ value, onChange, label, hint }: { value: boolean; onCha
               width: knob,
               height: knob,
               borderRadius: Math.max(0, theme.shape.switchTrack - pad),
-              backgroundColor: material ? (value ? theme.colors.onAccent : theme.system.border.strong) : theme.ui.media.onMedia,
+              backgroundColor: material ? (value ? theme.colors.onBrand : theme.system.border.strong) : theme.ui.media.onMedia,
               alignItems: 'center',
               justifyContent: 'center',
               ...(material ? {} : theme.lift(1)),
             }}
           >
-            {material ? <Icon name={value ? 'check' : 'close'} size="xs" color={value ? theme.colors.accentText : theme.colors.surface} /> : null}
+            {material ? <Icon name={value ? 'check' : 'close'} size="xs" color={value ? theme.colors.brandText : theme.colors.surface} /> : null}
           </Animated.View>
         </View>
       </Row>
@@ -113,15 +114,15 @@ export const Checkbox = ({
             height: box,
             borderRadius: theme.shape.checkbox,
             borderWidth: solid ? 0 : theme.ui.track.line,
-            borderColor: checked ? theme.colors.accent : theme.system.border.strong,
-            backgroundColor: solid ? theme.colors.accent : 'transparent',
+            borderColor: checked ? theme.colors.brand : theme.system.border.strong,
+            backgroundColor: solid ? theme.colors.brand : 'transparent',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          {solid ? <Icon name="check" size="xs" color={theme.colors.onAccent} strokeWidth={theme.ui.track.thin / 2 + 1} /> : null}
+          {solid ? <Icon name="check" size="xs" color={theme.colors.onBrand} strokeWidth={theme.ui.track.thin / 2 + 1} /> : null}
           {checked && !solid ? (
-            <View style={{ width: box / 2, height: box / 2, borderRadius: Math.max(0, theme.shape.checkbox - theme.ui.track.line), backgroundColor: theme.colors.accent }} />
+            <View style={{ width: box / 2, height: box / 2, borderRadius: Math.max(0, theme.shape.checkbox - theme.ui.track.line), backgroundColor: theme.colors.brand }} />
           ) : null}
         </View>
         </Selectable>
@@ -149,12 +150,12 @@ export const RadioGroup = <T extends string>({ value, options, onChange, label }
                   height: box,
                   borderRadius: box / 2,
                   borderWidth: on && ring ? box / 2 - theme.ui.track.thin : theme.ui.track.line,
-                  borderColor: on ? theme.colors.accent : theme.system.border.strong,
+                  borderColor: on ? theme.colors.brand : theme.system.border.strong,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                {on && !ring ? <View style={{ width: box / 2, height: box / 2, borderRadius: box / 4, backgroundColor: theme.colors.accent }} /> : null}
+                {on && !ring ? <View style={{ width: box / 2, height: box / 2, borderRadius: box / 4, backgroundColor: theme.colors.brand }} /> : null}
               </View>
               {o.swatch ? <Swatch color={o.swatch} /> : null}
               <Txt style={{ flex: 1 }}>{o.label}</Txt>
@@ -172,6 +173,9 @@ export const RadioGroup = <T extends string>({ value, options, onChange, label }
  * buttons, underline = text over an indicator, solid = an accent-filled
  * segment) and mark (a check or a dot before the selected label, or none).
  */
+/** The width of an average character of a label, in ems (a short word in Inter or a system face). */
+const LABEL_EM = 0.6;
+
 export const Segmented = <T extends string>({ value, options, onChange, label }: { value: T; options: readonly { value: T; label: string; swatch?: string }[]; onChange: (v: T) => void; label: string }) => {
   const theme = useTheme();
   const style = theme.genes.segmented?.style ?? 'sliding';
@@ -179,15 +183,25 @@ export const Segmented = <T extends string>({ value, options, onChange, label }:
   const outer = theme.shape.chip;
   const pad = style === 'sliding' || style === 'solid' ? theme.ui.space.hairline : 0;
   const tracked = style === 'sliding' || style === 'solid';
+  // Fit before cutting: when the longest label, the check and the padding do not fit a
+  // segment, the check goes first (the chosen segment is still filled), then the padding tightens.
+  const [width, onLayout] = useMeasuredWidth();
+  const segment = (width - 2 * pad) / Math.max(1, options.length);
+  const labelW = Math.max(0, ...options.map((o) => o.label.length)) * (theme.type.headline.fontSize ?? 0) * LABEL_EM;
+  const checkW = theme.ui.icon.sm + theme.ui.space.tight;
+  const fits = (inset: number, extra: number) => width === 0 || labelW + extra + 2 * inset <= segment;
+  const showCheck = mark === 'check' && fits(theme.ui.space.stack, checkW);
+  const inset = fits(theme.ui.space.stack, showCheck ? checkW : 0) ? theme.ui.space.stack : theme.ui.space.tight;
   return (
     <View
+      onLayout={onLayout}
       accessibilityRole="tablist"
       accessibilityLabel={label}
       style={{
         flexDirection: 'row',
         borderRadius: outer,
         padding: pad,
-        backgroundColor: tracked ? theme.colors.surfaceAlt : 'transparent',
+        backgroundColor: tracked ? theme.colors.surfaceSunken : 'transparent',
         borderWidth: style === 'outlined' ? theme.ui.track.line / 2 : 0,
         borderColor: theme.system.border.strong,
         overflow: 'hidden',
@@ -195,7 +209,7 @@ export const Segmented = <T extends string>({ value, options, onChange, label }:
     >
       {options.map((o, i) => {
         const on = o.value === value;
-        const ink = !on ? theme.colors.textMuted : style === 'solid' ? theme.colors.onAccent : style === 'sliding' ? theme.colors.text : theme.colors.accentText;
+        const ink = !on ? theme.colors.onSurfaceMuted : style === 'solid' ? theme.colors.onBrand : style === 'sliding' ? theme.colors.onSurface : theme.colors.brandText;
         return (
           <Tap key={o.value} role="tab" selected={on} label={o.label} onPress={() => onChange(o.value)} style={{ flex: 1 }} align="stretch">
             <Selectable on={on} style={{ flex: 1 }}>
@@ -206,18 +220,18 @@ export const Segmented = <T extends string>({ value, options, onChange, label }:
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: theme.ui.space.tight,
-                  paddingHorizontal: theme.ui.space.stack,
+                  paddingHorizontal: inset,
                   borderRadius: tracked ? Math.max(0, outer - pad) : 0,
-                  backgroundColor: on ? (style === 'sliding' ? theme.colors.surface : style === 'solid' ? theme.colors.accent : style === 'outlined' ? theme.colors.accentSoft : 'transparent') : 'transparent',
+                  backgroundColor: on ? (style === 'sliding' ? theme.colors.surface : style === 'solid' ? theme.colors.brand : style === 'outlined' ? theme.colors.brandContainer : 'transparent') : 'transparent',
                   borderLeftWidth: style === 'outlined' && i > 0 ? theme.ui.track.line / 2 : 0,
                   borderColor: theme.system.border.strong,
                   borderBottomWidth: style === 'underline' ? (on ? theme.ui.track.line : StyleSheet.hairlineWidth) : 0,
-                  borderBottomColor: on ? theme.colors.accent : theme.colors.border,
+                  borderBottomColor: on ? theme.colors.brand : theme.colors.outline,
                   ...(on && style === 'sliding' ? theme.lift(1) : {}),
                 }}
               >
-                {on && mark === 'check' ? <Icon name="check" size="sm" color={ink} /> : null}
-                {mark === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: on ? theme.colors.accent : 'transparent' }} /> : null}
+                {on && showCheck ? <Icon name="check" size="sm" color={ink} /> : null}
+                {mark === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: on ? theme.colors.brand : 'transparent' }} /> : null}
                 {o.swatch ? <Swatch color={o.swatch} /> : null}
                 <Txt variant="headline" numberOfLines={1} color={ink}>
                   {o.label}
@@ -288,8 +302,8 @@ export const Slider = ({
         onResponderMove={(e) => fromX(e.nativeEvent.locationX)}
         style={{ height: theme.ui.hit, justifyContent: 'center' }}
       >
-        <View pointerEvents="none" style={{ height: track, borderRadius: track / 2, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
-          <View style={{ width: `${Math.round(share * 100)}%`, height: '100%', backgroundColor: theme.colors.accent }} />
+        <View pointerEvents="none" style={{ height: track, borderRadius: track / 2, backgroundColor: theme.colors.surfaceSunken, overflow: 'hidden' }}>
+          <View style={{ width: `${Math.round(share * 100)}%`, height: '100%', backgroundColor: theme.colors.brand }} />
         </View>
         <View
           pointerEvents="none"
@@ -299,9 +313,9 @@ export const Slider = ({
             width: thumbW,
             height: thumbH,
             borderRadius: thumbW / 2,
-            backgroundColor: bar ? theme.colors.accent : theme.ui.media.onMedia,
+            backgroundColor: bar ? theme.colors.brand : theme.ui.media.onMedia,
             borderWidth: bar ? 0 : theme.ui.track.line,
-            borderColor: theme.colors.accent,
+            borderColor: theme.colors.brand,
             ...(bar ? {} : theme.lift(1)),
           }}
         />
@@ -366,12 +380,12 @@ export const TextField = ({
   const style = theme.genes['text-field']?.style ?? 'outlined';
   const inside = !labelHidden && theme.genes['text-field']?.label === 'inside';
   const r = radius ?? theme.shape.field;
-  const line = failed ? theme.colors.danger : focus ? theme.colors.accent : theme.system.border.strong;
+  const line = failed ? theme.colors.danger : focus ? theme.colors.brand : theme.system.border.strong;
   const box: ViewStyle =
     style === 'outlined'
       ? { borderWidth: focus || failed ? theme.ui.track.line : theme.ui.track.line / 2, borderColor: line, borderRadius: r, backgroundColor: theme.colors.surface }
       : style === 'filled'
-        ? { backgroundColor: theme.colors.surfaceAlt, borderTopLeftRadius: r, borderTopRightRadius: r, borderBottomWidth: focus || failed ? theme.ui.track.line : theme.ui.track.line / 2, borderBottomColor: line }
+        ? { backgroundColor: theme.colors.surfaceSunken, borderTopLeftRadius: r, borderTopRightRadius: r, borderBottomWidth: focus || failed ? theme.ui.track.line : theme.ui.track.line / 2, borderBottomColor: line }
         : { borderBottomWidth: focus || failed ? theme.ui.track.line : theme.ui.track.line / 2, borderBottomColor: line };
   const unitOutside = unit !== undefined && theme.genes['text-field']?.unit === 'outside';
   const unitText = unit === undefined ? null : <Txt muted>{unit}</Txt>;
@@ -391,14 +405,14 @@ export const TextField = ({
       >
         {leading}
         <View style={{ flex: 1 }}>
-          {inside && (focus || value.length > 0) ? <Txt variant="micro" color={focus ? theme.colors.accentText : theme.colors.textMuted}>{label}</Txt> : null}
+          {inside && (focus || value.length > 0) ? <Txt variant="micro" color={focus ? theme.colors.brandText : theme.colors.onSurfaceMuted}>{label}</Txt> : null}
           <TextInput
             {...input}
             ref={ref}
             value={value}
             onChangeText={onChangeText}
             placeholder={inside && !focus && value.length === 0 ? label : placeholder}
-            placeholderTextColor={theme.colors.textMuted}
+            placeholderTextColor={theme.colors.onSurfaceMuted}
             multiline={multiline}
             accessibilityLabel={unit === undefined ? label : `${label}, ${unit}`}
             accessibilityHint={failed ? errors.join(' ') : undefined}
@@ -410,7 +424,7 @@ export const TextField = ({
               input.onSubmitEditing?.(e);
               onSubmit?.();
             }}
-            style={[theme.type.body, { flex: 1, color: theme.colors.text, outlineStyle: 'none' } as object]}
+            style={[theme.type.body, { flex: 1, color: theme.colors.onSurface, outlineStyle: 'none' } as object]}
           />
         </View>
         {unitOutside ? null : unitText}
@@ -453,11 +467,11 @@ export const SearchField = ({ value, onChangeText, label }: { value: string; onC
   const clear =
     value.length === 0 ? null : theme.genes.search?.clear === 'text' ? (
       <Tap label={strings.clearSearch} onPress={() => onChangeText('')}>
-        <Txt variant="headline" color={theme.colors.accentText}>{strings.clear}</Txt>
+        <Txt variant="headline" color={theme.colors.brandText}>{strings.clear}</Txt>
       </Tap>
     ) : (
       <Tap label={strings.clearSearch} onPress={() => onChangeText('')}>
-        <Icon name="close" size="sm" color={theme.colors.textMuted} />
+        <Icon name="close" size="sm" color={theme.colors.onSurfaceMuted} />
       </Tap>
     );
   return (
@@ -469,7 +483,7 @@ export const SearchField = ({ value, onChangeText, label }: { value: string; onC
         placeholder={label}
         radius={theme.shape.search}
         labelHidden
-        leading={<Icon name="search" size="md" color={theme.colors.textMuted} />}
+        leading={<Icon name="search" size="md" color={theme.colors.onSurfaceMuted} />}
         trailing={clear}
       />
     </View>
@@ -478,13 +492,14 @@ export const SearchField = ({ value, onChangeText, label }: { value: string; onC
 
 /* ---------------------------- Communication ---------------------------- */
 
-export type BadgeTone = 'accent' | 'neutral' | 'success' | 'danger';
+export type BadgeTone = 'accent' | 'neutral' | 'success' | 'warning' | 'danger';
 
 /**
  * Badge: a count or a short status. Without content it is a dot. `fill: solid`
- * spends the accent budget. `success` and `danger` take the theme's status
- * colours (delivered, failed): solid when the gene is solid, else the colour
- * as text on the quiet surface, so it still reads on any brand.
+ * spends the accent budget. `success`, `warning` and `danger` take the theme's
+ * status colours (delivered, nearly over, failed): solid when the gene is solid,
+ * else the status container with its own text colour. Both pairs are generated
+ * to read at 4.5:1 on every brand, so a status badge never fails contrast.
  */
 export const Badge = memo(({ value: given, tone = 'accent' }: { value?: string | number; tone?: BadgeTone }) => {
   const theme = useTheme();
@@ -494,12 +509,13 @@ export const Badge = memo(({ value: given, tone = 'accent' }: { value?: string |
   useDesignReport('badge-count', { text: typeof given === 'string' ? given : '' });
   const solidGene = theme.genes.badge?.fill === 'solid';
   const solid = solidGene && tone === 'accent';
-  const status = tone === 'success' ? theme.colors.success : tone === 'danger' ? theme.colors.danger : null;
-  // Text on a solid status colour: whichever of surface and text reads better on it.
-  const onStatus = status && contrastRatio(theme.colors.surface, status) >= contrastRatio(theme.colors.text, status) ? theme.colors.surface : theme.colors.text;
-  const bg = status ? (solidGene ? status : theme.colors.surfaceAlt) : tone === 'neutral' ? theme.colors.surfaceAlt : solid ? theme.colors.accent : theme.colors.accentSoft;
-  const fg = status ? (solidGene ? onStatus : status) : tone === 'neutral' ? theme.colors.text : solid ? theme.colors.onAccent : theme.colors.accentText;
-  if (value === undefined) return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: theme.ui.track.thick, height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: status ?? theme.colors.accent }} />;
+  const c = theme.colors;
+  // Each status as [solid, text on solid, container, text on container]: pairs the engine guarantees.
+  const pair = tone === 'success' ? [c.success, c.onSuccess, c.successContainer, c.onSuccessContainer] : tone === 'warning' ? [c.warning, c.onWarning, c.warningContainer, c.onWarningContainer] : tone === 'danger' ? [c.danger, c.onDanger, c.dangerContainer, c.onDangerContainer] : null;
+  const status = pair ? pair[0] : null;
+  const bg = pair ? (solidGene ? pair[0] : pair[2]) : tone === 'neutral' ? c.surfaceSunken : solid ? c.brand : c.brandContainer;
+  const fg = pair ? (solidGene ? pair[1] : pair[3]) : tone === 'neutral' ? c.onSurface : solid ? c.onBrand : c.brandText;
+  if (value === undefined) return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: theme.ui.track.thick, height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: status ?? theme.colors.brand }} />;
   return (
     <View style={{ minWidth: theme.ui.icon.md, height: theme.ui.icon.md, paddingHorizontal: theme.ui.space.tight, borderRadius: theme.shape.badge, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Txt variant="micro" color={fg} style={{ fontVariant: ['tabular-nums'] }}>{value}</Txt>
@@ -514,13 +530,13 @@ export const Avatar = memo(({ name, size = 'md' }: { name: string; size?: 'sm' |
   const px = theme.ui.avatar[size];
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={name} style={{ width: px, height: px, borderRadius: theme.shape.avatar(px), backgroundColor: theme.colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={name} style={{ width: px, height: px, borderRadius: theme.shape.avatar(px), backgroundColor: theme.colors.brandContainer, alignItems: 'center', justifyContent: 'center' }}>
       {theme.genes.avatar?.fallback === 'icon' ? (
-        <Icon name="profile" size={size === 'lg' ? 'lg' : 'sm'} color={theme.colors.accentText} />
+        <Icon name="profile" size={size === 'lg' ? 'lg' : 'sm'} color={theme.colors.brandText} />
       ) : (
         <Txt
           variant={size === 'lg' ? 'title' : 'headline'}
-          color={theme.colors.accentText}
+          color={theme.colors.brandText}
           style={size === 'lg' ? { fontSize: theme.ui.type.initials.size, lineHeight: theme.ui.type.initials.lineHeight } : undefined}
         >
           {initials}
@@ -554,7 +570,7 @@ export const Spinner = ({ label: given }: { /** Read out while it turns. Default
               width: theme.ui.track.thick,
               height: theme.ui.track.thick,
               borderRadius: theme.ui.track.thick / 2,
-              backgroundColor: theme.colors.accent,
+              backgroundColor: theme.colors.brand,
               opacity: t.interpolate({ inputRange: [0, (i + 1) / 4, 1], outputRange: [0.3, 1, 0.3] }),
             }}
           />
@@ -573,8 +589,8 @@ export const Spinner = ({ label: given }: { /** Read out while it turns. Default
         height: size,
         borderRadius: size / 2,
         borderWidth: theme.ui.track.thin,
-        borderColor: theme.colors.surfaceAlt,
-        borderTopColor: theme.colors.accent,
+        borderColor: theme.colors.surfaceSunken,
+        borderTopColor: theme.colors.brand,
         transform: [{ rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }],
       }}
     />
@@ -601,11 +617,11 @@ export const Tabs = <T extends string>({ value, options, onChange, label }: { va
     <View
       accessibilityRole="tablist"
       accessibilityLabel={label}
-      style={{ flexDirection: 'row', gap: pill ? theme.ui.space.tight : 0, borderBottomWidth: g.track === 'line' ? StyleSheet.hairlineWidth : 0, borderBottomColor: theme.colors.border }}
+      style={{ flexDirection: 'row', gap: pill ? theme.ui.space.tight : 0, borderBottomWidth: g.track === 'line' ? StyleSheet.hairlineWidth : 0, borderBottomColor: theme.colors.outline }}
     >
       {options.map((o) => {
         const on = o.value === value;
-        const ink = on ? (indicator === 'pill' ? theme.colors.onAccent : theme.colors.accentText) : theme.colors.textMuted;
+        const ink = on ? (indicator === 'pill' ? theme.colors.onBrand : theme.colors.brandText) : theme.colors.onSurfaceMuted;
         return (
           <Tap key={o.value} role="tab" selected={on} label={o.label} onPress={() => onChange(o.value)} style={fill ? { flex: 1 } : undefined}>
             <Selectable on={on} style={fill ? { flex: 1 } : undefined}>
@@ -618,20 +634,20 @@ export const Tabs = <T extends string>({ value, options, onChange, label }: { va
                   paddingTop: theme.ui.space.inline,
                   paddingBottom: indicator === 'sub' ? theme.ui.space.inline - line - theme.ui.space.hairline : theme.ui.space.inline,
                   borderRadius: pill ? theme.shape.chip : 0,
-                  backgroundColor: on ? (indicator === 'pill' ? theme.colors.accent : indicator === 'tonal' ? theme.colors.accentSoft : 'transparent') : 'transparent',
+                  backgroundColor: on ? (indicator === 'pill' ? theme.colors.brand : indicator === 'tonal' ? theme.colors.brandContainer : 'transparent') : 'transparent',
                   borderWidth: indicator === 'outline' ? line / 2 : 0,
-                  borderColor: on ? theme.colors.accent : indicator === 'outline' ? theme.system.border.strong : 'transparent',
+                  borderColor: on ? theme.colors.brand : indicator === 'outline' ? theme.system.border.strong : 'transparent',
                   borderBottomWidth: indicator === 'underline' ? (on ? line : 0) : indicator === 'outline' ? line / 2 : 0,
-                  borderBottomColor: on ? theme.colors.accent : indicator === 'outline' ? theme.system.border.strong : 'transparent',
+                  borderBottomColor: on ? theme.colors.brand : indicator === 'outline' ? theme.system.border.strong : 'transparent',
                   alignSelf: fill ? 'stretch' : 'auto',
                 }}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.tight }}>
-                  {indicator === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: on ? theme.colors.accent : 'transparent' }} /> : null}
+                  {indicator === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: on ? theme.colors.brand : 'transparent' }} /> : null}
                   <Txt variant="headline" color={ink}>{o.label}</Txt>
                   {o.count !== undefined ? <Badge value={o.count} tone={on ? 'accent' : 'neutral'} /> : null}
                 </View>
-                {indicator === 'sub' ? <View style={{ width: theme.ui.icon.lg, height: line, borderRadius: line / 2, backgroundColor: on ? theme.colors.accent : 'transparent' }} /> : null}
+                {indicator === 'sub' ? <View style={{ width: theme.ui.icon.lg, height: line, borderRadius: line / 2, backgroundColor: on ? theme.colors.brand : 'transparent' }} /> : null}
               </View>
             </Selectable>
           </Tap>
@@ -645,10 +661,10 @@ export const Tabs = <T extends string>({ value, options, onChange, label }: { va
 export const Banner = ({ tone = 'info', title, body, action, onAction }: { tone?: 'info' | 'success' | 'danger'; title: string; body?: string; action?: string; onAction?: () => void }) => {
   const theme = useTheme();
   const style = theme.genes.banner?.style ?? 'tonal';
-  const color = tone === 'success' ? theme.colors.success : tone === 'danger' ? theme.colors.danger : theme.colors.accentText;
+  const color = tone === 'success' ? theme.colors.success : tone === 'danger' ? theme.colors.danger : theme.colors.brandText;
   const frame: ViewStyle =
     style === 'tonal'
-      ? { backgroundColor: theme.colors.accentSoft }
+      ? { backgroundColor: theme.colors.brandContainer }
       : style === 'bar'
         ? { ...theme.surface(1), borderLeftWidth: theme.ui.track.thin, borderLeftColor: color }
         : { borderWidth: theme.ui.track.line / 2, borderColor: color };
@@ -660,7 +676,7 @@ export const Banner = ({ tone = 'info', title, body, action, onAction }: { tone?
         {body ? <Txt variant="caption">{body}</Txt> : null}
         {action && onAction ? (
           <Tap role="button" label={action} onPress={onAction} align="flex-start" style={{ alignSelf: 'flex-start' }}>
-            <Txt variant="headline" color={theme.colors.accentText}>{action}</Txt>
+            <Txt variant="headline" color={theme.colors.brandText}>{action}</Txt>
           </Tap>
         ) : null}
       </View>
@@ -668,12 +684,6 @@ export const Banner = ({ tone = 'info', title, body, action, onAction }: { tone?
   );
 };
 
-/** Swipe to hide: movement before it counts as a drag, distance or speed that sends it away, how far it travels out. */
-const SWIPE_SLOP = 6;
-const SWIPE_AWAY = 72;
-const SWIPE_FLING = 0.6;
-const SWIPE_OUT = 420;
-const SWIPE_OUT_MS = 160;
 
 /** Marks a banner for the design check (rule stacked-banners); react-native-web writes it as data-ag-block. */
 const BANNER_DATA = { dataSet: { agBlock: 'banner' } } as const;
@@ -738,20 +748,24 @@ export const Snackbar = ({
   dismissRef.current = onDismiss;
   const placeRef = useRef(place);
   placeRef.current = place;
+  // Swipe to hide reads the platform's touch (engine/gesture.ts): slop, commit distance, flick speed, how it leaves.
+  const gRef = useRef(theme.ui.gesture);
+  gRef.current = theme.ui.gesture;
   const swipe = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > SWIPE_SLOP || Math.abs(g.dy) > SWIPE_SLOP,
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > gRef.current.slop || Math.abs(g.dy) > gRef.current.slop,
       onPanResponderMove: (_, g) => {
         // Only towards its own edge vertically: a bottom message goes down, a top one up.
         const toEdge = placeRef.current === 'top' ? Math.min(0, g.dy) : Math.max(0, g.dy);
         drag.setValue({ x: Math.abs(g.dx) > Math.abs(g.dy) ? g.dx : 0, y: Math.abs(g.dy) >= Math.abs(g.dx) ? toEdge : 0 });
       },
       onPanResponderRelease: (_, g) => {
-        const sideways = Math.abs(g.dx) > SWIPE_AWAY || Math.abs(g.vx) > SWIPE_FLING;
-        const down = placeRef.current === 'top' ? g.dy < -SWIPE_AWAY / 2 || g.vy < -SWIPE_FLING : g.dy > SWIPE_AWAY / 2 || g.vy > SWIPE_FLING;
+        const { commit, fling, leave } = gRef.current;
+        const sideways = Math.abs(g.dx) > commit || Math.abs(g.vx) > fling;
+        const down = placeRef.current === 'top' ? g.dy < -commit / 2 || g.vy < -fling : g.dy > commit / 2 || g.vy > fling;
         if (sideways || down) {
-          const to = sideways ? { x: Math.sign(g.dx || g.vx) * SWIPE_OUT, y: 0 } : { x: 0, y: (placeRef.current === 'top' ? -1 : 1) * SWIPE_OUT / 2 };
-          Animated.timing(drag, { toValue: to, duration: SWIPE_OUT_MS, useNativeDriver: NATIVE_DRIVER }).start(() => {
+          const to = sideways ? { x: Math.sign(g.dx || g.vx) * leave.distance, y: 0 } : { x: 0, y: ((placeRef.current === 'top' ? -1 : 1) * leave.distance) / 2 };
+          Animated.timing(drag, { toValue: to, duration: leave.duration, useNativeDriver: NATIVE_DRIVER }).start(() => {
             dismissRef.current();
             drag.setValue({ x: 0, y: 0 });
           });
@@ -763,8 +777,8 @@ export const Snackbar = ({
   const strings = useStrings();
   if (message === null && text === null) return null;
   const inverse = genes?.tone !== 'surface';
-  const bg = inverse ? theme.colors.text : theme.colors.surface;
-  const fg = inverse ? theme.colors.bg : theme.colors.text;
+  const bg = inverse ? theme.colors.onSurface : theme.colors.surface;
+  const fg = inverse ? theme.colors.bg : theme.colors.onSurface;
   const edge = theme.ui.space.gutter + offset;
   const pinned: ViewStyle =
     place === 'top'
@@ -787,7 +801,7 @@ export const Snackbar = ({
     >
       <Animated.View
         {...(touch ? swipe.panHandlers : null)}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.stack, paddingLeft: theme.ui.space.inset, paddingRight: theme.ui.space.tight, transform: [{ translateX: drag.x }, { translateY: drag.y }], opacity: drag.x.interpolate({ inputRange: [-SWIPE_OUT, 0, SWIPE_OUT], outputRange: [0, 1, 0] }), minHeight: theme.ui.hit + theme.ui.space.inline, borderRadius: theme.shape.surface, backgroundColor: bg, ...theme.lift(3), borderWidth: inverse ? 0 : theme.system.border.width, borderColor: theme.colors.border }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.ui.space.stack, paddingLeft: theme.ui.space.inset, paddingRight: theme.ui.space.tight, transform: [{ translateX: drag.x }, { translateY: drag.y }], opacity: drag.x.interpolate({ inputRange: [-theme.ui.gesture.leave.distance, 0, theme.ui.gesture.leave.distance], outputRange: [0, 1, 0] }), minHeight: theme.ui.hit + theme.ui.space.inline, borderRadius: theme.shape.surface, backgroundColor: bg, ...theme.lift(3), borderWidth: inverse ? 0 : theme.system.border.width, borderColor: theme.colors.outline }}>
         {glyph ? <Icon name={glyph} size="md" color={glyphColor} /> : null}
         <Txt color={fg} style={{ flex: 1 }}>{text}</Txt>
         {action && onAction ? (
@@ -795,7 +809,7 @@ export const Snackbar = ({
             <Button label={action} kind="secondary" onPress={() => { onAction(); onDismiss(); }} />
           ) : (
             <Tap label={action} onPress={() => { onAction(); onDismiss(); }}>
-              <Txt variant="headline" color={inverse ? theme.colors.accentSoft : theme.colors.accentText}>{action}</Txt>
+              <Txt variant="headline" color={inverse ? theme.colors.brandContainer : theme.colors.brandText}>{action}</Txt>
             </Tap>
           )
         ) : null}
@@ -852,7 +866,7 @@ export const Accordion = ({ items }: { items: readonly { title: string; body: st
               <Row style={{ justifyContent: 'space-between', paddingVertical: theme.ui.space.inline }}>
                 <Txt variant="headline" style={{ flex: 1 }}>{it.title}</Txt>
                 <View style={{ transform: [{ rotate: !plus && on ? '180deg' : '0deg' }] }}>
-                  <Icon name={plus ? (on ? 'minus' : 'plus') : 'expand'} size="md" color={theme.colors.textMuted} />
+                  <Icon name={plus ? (on ? 'minus' : 'plus') : 'expand'} size="md" color={theme.colors.onSurfaceMuted} />
                 </View>
               </Row>
             </Tap>
@@ -910,7 +924,7 @@ export const Sheet = ({ visible, title, onClose, children }: { visible: boolean;
       }}
     >
       <View style={{ paddingHorizontal: theme.ui.space.gutter, gap: theme.ui.space.inset }}>
-        {handle ? <View style={{ alignSelf: 'center', width: theme.ui.sheetHandle.width, height: theme.ui.sheetHandle.height, borderRadius: theme.ui.sheetHandle.height / 2, backgroundColor: theme.colors.border }} /> : null}
+        {handle ? <View style={{ alignSelf: 'center', width: theme.ui.sheetHandle.width, height: theme.ui.sheetHandle.height, borderRadius: theme.ui.sheetHandle.height / 2, backgroundColor: theme.colors.outline }} /> : null}
         <Row style={{ justifyContent: 'space-between' }}>
           <Txt variant="title">{title}</Txt>
           {close ? <IconButton icon="close" label={strings.close} tone="filled" onPress={onClose} /> : null}

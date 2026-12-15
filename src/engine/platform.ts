@@ -559,6 +559,14 @@ export const PLATFORM_RULES: readonly PlatformRule[] = [
     only: ['ios'],
   }),
   rule({
+    id: 'platform-tab-bar-place',
+    title: 'The Android navigation bar is docked to the bottom edge (M3); iOS 26 floats its tab bar, and the web leaves it to the brand',
+    source: `${HIG}tab-bars; ${M3}navigation-bar/specs`,
+    component: 'tab-bar',
+    gene: 'place',
+    native: { ios: ['floating', 'docked'], android: ['docked'] },
+  }),
+  rule({
     id: 'platform-side-nav',
     title: 'Side menus: a tinted pill on Android (M3 navigation drawer), a tinted row on iPad, a bar or tint on the web',
     source: `${M3}navigation-drawer/specs; ${HIG}sidebars`,
@@ -972,6 +980,10 @@ export const PLATFORM_OPEN: Readonly<Record<string, string>> = {
   'avatar-group.overlap': STYLE,
   'photo-hero.align': CONTENT,
   'photo-hero.scrim': 'A legibility choice the contrast rules make, not the platform',
+  // No platform has an index page of its own: docs sites differ (shadcn's drawer, Apple's chips, MDN's index after the page).
+  'page-index.narrow': 'iOS and Android have no index page pattern; docs sites differ (a drawer, chips, or the index after the page)',
+  'page-index.toc': 'An "On this page" list is a web docs convention, not a platform one',
+  'page-index.pager': STYLE,
   'side-nav.header': STYLE,
   'side-nav.rail': STYLE,
   'chat.mine': 'Messages and M3 both tint your own messages; how strongly is the brand’s accent budget',
@@ -979,6 +991,8 @@ export const PLATFORM_OPEN: Readonly<Record<string, string>> = {
   'chat.sender': CONTENT,
   'carousel.pager': 'Whether a pager shows follows the carousel layout (rule carousel-full-needs-pager), not the platform',
   'table.header': CONTENT,
+  // Neither platform has data tables; on a narrow screen, cards (stack) or a sideways scroll both read.
+  'table.narrow': 'iOS and Android have no data table; a narrow one becomes cards or scrolls sideways, as the brand decides',
   'command.groups': CONTENT,
   'nav-rail.labels': 'M3 rails show labels always or only for the chosen place; iOS has no rail',
   'top-bar.brand': 'Brand identity, not platform convention',

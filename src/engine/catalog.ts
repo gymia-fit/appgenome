@@ -49,6 +49,26 @@ export type VariantDef = {
   author?: 'developer' | 'ai';
 };
 
+/**
+ * An action a screen or a block offers, and how much it matters there
+ * (docs/architecture/engine-layers.md, L2). The engine keeps each screen to
+ * one high and two medium actions (generate.ts rankActions), demoting the
+ * rest in order; how an action is drawn is the platform's choice.
+ */
+export type ActionDef = {
+  /** Stable id; the button that runs it carries the same id (Button `action`). */
+  id: string;
+  rank: 'high' | 'medium' | 'low';
+  /** Absent = brand. */
+  tone?: 'brand' | 'neutral' | 'danger';
+  /**
+   * The screen state the action shows in (a session's 'set', 'rest', 'done').
+   * Actions of different states never share the screen, so each state gets its
+   * own budget; an action without a state shows in every state.
+   */
+  state?: string;
+};
+
 export type BlockDef = {
   id: string;
   label: string;
@@ -68,6 +88,8 @@ export type BlockDef = {
   variants?: readonly VariantDef[];
   /** How the block responds to the member's moment (engine/plastic.ts). */
   plastic?: Plasticity;
+  /** Actions the block offers wherever it is shown, ranked for its page. */
+  actions?: readonly ActionDef[];
   aliases?: readonly string[];
 };
 
@@ -83,6 +105,8 @@ export type ScreenArchetypeDef = {
   /** Intents every instance of this screen links to with one tap, whatever its blocks. */
   links?: readonly string[];
   aliases?: readonly string[];
+  /** The screen's own actions (its blocks add theirs), ranked; the screen's come first when the budget demotes. */
+  actions?: readonly ActionDef[];
 };
 
 export type FontPairingDef = {

@@ -57,6 +57,7 @@ Accessibility: A plain container: not announced. Give it onPress and an accessib
 | list | `boolean` |  |  | A grouped list of rows (ListRow). Keeps the card's side inset so rows never touch its edges, trims the vertical inset to the tight step (each row has its own vertical padding) and drops the gap (rows bring their own dividers). |
 | media | `ReactNode` |  |  | A picture across the top, edge to edge: no padding around it, clipped to the card's corners (the top ones only; the content below keeps its inset). |
 | onPress | `() => void` |  |  |  |
+| status | `'success' \| 'warning' \| 'danger'` |  |  | A state the whole card is in (over its limit: danger; nearly: warning; met: success). Drawn as an outline in the status colour on the card's own surface, so the content's colours and their contrast stay as they are. |
 | style | `StyleProp<ViewStyle>` |  |  |  |
 | tone | `'surface' \| 'alt' \| 'accent' \| 'soft'` |  | `'surface'` |  |
 
@@ -85,10 +86,13 @@ Accessibility: Role button, label from `label`, disabled state announced. Height
 | Prop | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
 | label | `string` | yes |  |  |
-| onPress | `() => void` | yes |  |  |
+| onPress | `() => unknown` | yes |  | What the action does. Return a promise and the engine designs the rest (theme.ui.feedback): no double runs, a spinner only when it is slow, a check and a haptic when it is done, a failure glyph (and a shake on iOS) when it rejects. Show the reason for a failure yourself. |
+| action | `string` |  |  | A stable id for the action. The same action shown twice (a call to action repeated per section) counts once. Absent = the label. |
 | disabled | `boolean` |  |  |  |
-| kind | `'primary' \| 'secondary' \| 'ghost' \| 'danger'` |  | `'primary'` | danger: a destructive confirm, filled with the danger colour and labelled with the verb. |
+| emphasis | `Emphasis` |  |  | How much the action matters here: at most one high and two medium actions per screen, sheet or dialog. |
+| kind | `ButtonKind` |  |  | Shorthand for an emphasis and a tone. danger: a destructive confirm, filled with the danger colour and labelled with the verb. |
 | style | `StyleProp<ViewStyle>` |  |  |  |
+| tone | `ActionTone` |  |  | brand (the app's own action), neutral (quiet) or danger (destructive). |
 
 ## IconTile, IconButton, Icon (icon-tile)
 
@@ -376,7 +380,7 @@ Accessibility: Labelled by `label`; the error is announced and kept next to the 
 | label | `string` | yes |  |  |
 | onChangeText | `(v: string) => void` | yes |  |  |
 | value | `string` | yes |  |  |
-| autoCapitalize | `'none' \| 'sentences' \| 'words' \| 'characters' \| undefined` |  |  | Can tell TextInput to automatically capitalize certain characters.      characters: all characters,      words: first letter of each word      sentences: first letter of each sentence (default)      none: don't auto capitalize anything  https://reactnative.dev/docs/textinput#autocapitalize |
+| autoCapitalize | `'none' \| 'sentences' \| 'words' \| 'characters' \| undefined` |  |  | Can tell TextInput to automatically capitalize certain characters. characters: all characters, words: first letter of each word sentences: first letter of each sentence (default) none: don't auto capitalize anything  https://reactnative.dev/docs/textinput#autocapitalize |
 | autoComplete | `\| 'additional-name' \| 'address-line1' \| 'address-line2' \| 'birthdate-day' \| 'birthdate-…` |  |  | Specifies autocomplete hints for the system, so it can provide autofill. On Android, the system will always attempt to offer autofill by using heuristics to identify the type of content. To disable autocomplete, set autoComplete to off.  The following values work across platforms:  - `additional-name` - `address-line1` - `address-line2` - `cc-number` - `country` - `current-password` - `email` - `family-name` - `given-name` - `honorific-prefix` - `honorific-suffix` - `name` - `new-password` - `off` - `one-time-code` - `postal-code` - `street-address` - `tel` - `username`  The following values work on iOS only:  - `nickname` - `organization` - `organization-title` - `url`  The following values work on Android only:  - `birthdate-day` - `birthdate-full` - `birthdate-month` - `birthdate-year` - `cc-csc` - `cc-exp` - `cc-exp-day` - `cc-exp-month` - `cc-exp-year` - `gender` - `name-family` - `name-given` - `name-middle` - `name-middle-initial` - `name-prefix` - `name-suffix` - `password` - `password-new` - `postal-address` - `postal-address-country` - `postal-address-extended` - `postal-address-extended-postal-code` - `postal-address-locality` - `postal-address-region` - `sms-otp` - `tel-country-code` - `tel-national` - `tel-device` - `username-new` |
 | autoFocus | `boolean \| undefined` |  |  | If true, focuses the input on componentDidMount. The default value is false. |
 | error | `string \| readonly string[]` |  |  | One message, or several (drawn as a list). Empty means no error. |
@@ -526,7 +530,7 @@ Accessibility: A normal scroll view: keyboard, wheel and screen readers scroll i
 | children | `React.ReactNode \| undefined` |  |  |  |
 | collapsable | `boolean \| undefined` |  |  | Views that are only used to layout their children or otherwise don't draw anything may be automatically removed from the native hierarchy as an optimization. Set this property to false to disable this optimization and ensure that this View exists in the native view hierarchy. |
 | collapsableChildren | `boolean \| undefined` |  |  | Setting to false prevents direct children of the view from being removed from the native view hierarchy, similar to the effect of setting `collapsable={false}` on each child. |
-| contentContainerStyle | `StyleProp<ViewStyle> \| undefined` |  |  | These styles will be applied to the scroll view content container which wraps all of the child views. Example:    return (     <ScrollView contentContainerStyle={styles.contentContainer}>     </ScrollView>   );   ...   const styles = StyleSheet.create({     contentContainer: {       paddingVertical: 20     }   }); |
+| contentContainerStyle | `StyleProp<ViewStyle> \| undefined` |  |  | These styles will be applied to the scroll view content container which wraps all of the child views. Example:    return ( <ScrollView contentContainerStyle={styles.contentContainer}> </ScrollView> ); ... const styles = StyleSheet.create({ contentContainer: { paddingVertical: 20 } }); |
 | contentInset | `Insets \| undefined` |  |  | The amount by which the scroll view content is inset from the edges of the scroll view. Defaults to {0, 0, 0, 0}. |
 | contentInsetAdjustmentBehavior | `\| 'automatic' \| 'scrollableAxes' \| 'never' \| 'always' \| undefined` |  |  | This property specifies how the safe area insets are used to modify the content area of the scroll view. The default value of this property is "never". |
 | contentOffset | `PointProp \| undefined` |  |  | Used to manually set the starting scroll offset. The default value is {x: 0, y: 0} |
@@ -542,11 +546,11 @@ Accessibility: A normal scroll view: keyboard, wheel and screen readers scroll i
 | horizontal | `boolean \| null \| undefined` |  |  | When true the scroll view's children are arranged horizontally in a row instead of vertically in a column. The default value is false. |
 | id | `string \| undefined` |  |  | Used to reference react managed views from native code. |
 | importantForAccessibility | `\| ('auto' \| 'yes' \| 'no' \| 'no-hide-descendants') \| undefined` |  |  | [Android] Controlling if a view fires accessibility events and if it is reported to accessibility services. |
-| indicatorStyle | `'default' \| 'black' \| 'white' \| undefined` |  |  | The style of the scroll indicators. - default (the default), same as black. - black, scroll indicator is black. This style is good against   a white content background. - white, scroll indicator is white. This style is good against   a black content background. |
+| indicatorStyle | `'default' \| 'black' \| 'white' \| undefined` |  |  | The style of the scroll indicators. - default (the default), same as black. - black, scroll indicator is black. This style is good against a white content background. - white, scroll indicator is white. This style is good against a black content background. |
 | innerViewRef | `React.RefObject<View> \| undefined` |  |  | A ref to the inner View element of the ScrollView. This should be used instead of calling `getInnerViewRef`. |
 | invertStickyHeaders | `boolean \| undefined` |  |  | If sticky headers should stick at the bottom instead of the top of the ScrollView. This is usually used with inverted ScrollViews. |
 | isTVSelectable | `boolean \| undefined` |  |  | *(Apple TV only)* When set to true, this view will be focusable and navigable using the Apple TV remote. |
-| keyboardDismissMode | `'none' \| 'interactive' \| 'on-drag' \| undefined` |  |  | Determines whether the keyboard gets dismissed in response to a drag.   - 'none' (the default) drags do not dismiss the keyboard.   - 'onDrag' the keyboard is dismissed when a drag begins.   - 'interactive' the keyboard is dismissed interactively with the drag     and moves in synchrony with the touch; dragging upwards cancels the     dismissal. |
+| keyboardDismissMode | `'none' \| 'interactive' \| 'on-drag' \| undefined` |  |  | Determines whether the keyboard gets dismissed in response to a drag.   - 'none' (the default) drags do not dismiss the keyboard.   - 'onDrag' the keyboard is dismissed when a drag begins.   - 'interactive' the keyboard is dismissed interactively with the drag and moves in synchrony with the touch; dragging upwards cancels the dismissal. |
 | keyboardShouldPersistTaps | `\| boolean \| 'always' \| 'never' \| 'handled' \| undefined` |  |  | Determines when the keyboard should stay visible after a tap. - 'never' (the default), tapping outside of the focused text input when the keyboard is up dismisses the keyboard. When this happens, children won't receive the tap. - 'always', the keyboard will not dismiss automatically, and the scroll view will not catch taps, but children of the scroll view can catch taps. - 'handled', the keyboard will not dismiss automatically when the tap was handled by a children, (or captured by an ancestor). - false, deprecated, use 'never' instead - true, deprecated, use 'always' instead |
 | maintainVisibleContentPosition | `\| null \| { autoscrollToTopThreshold?: number \| null \| undefined; minIndexForVisible: nu…` |  |  | When set, the scroll view will adjust the scroll position so that the first child that is currently visible and at or beyond minIndexForVisible will not change position. This is useful for lists that are loading content in both directions, e.g. a chat thread, where new messages coming in might otherwise cause the scroll position to jump. A value of 0 is common, but other values such as 1 can be used to skip loading spinners or other content that should not maintain position.  The optional autoscrollToTopThreshold can be used to make the content automatically scroll to the top after making the adjustment if the user was within the threshold of the top before the adjustment was made. This is also useful for chat-like applications where you want to see new messages scroll into place, but not if the user has scrolled up a ways and it would be disruptive to scroll a bunch.  Caveat 1: Reordering elements in the scrollview with this enabled will probably cause jumpiness and jank. It can be fixed, but there are currently no plans to do so. For now, don't re-order the content of any ScrollViews or Lists that use this feature.  Caveat 2: This uses contentOffset and frame.origin in native code to compute visibility. Occlusion, transforms, and other complexity won't be taken into account as to whether content is "visible" or not. |
 | maximumZoomScale | `number \| undefined` |  |  | The maximum allowed zoom scale. The default value is 1.0. |
@@ -602,7 +606,7 @@ Accessibility: A normal scroll view: keyboard, wheel and screen readers scroll i
 | pagingEnabled | `boolean \| undefined` |  |  | When true the scroll view stops on multiples of the scroll view's size when scrolling. This can be used for horizontal pagination. The default value is false. |
 | persistentScrollbar | `boolean \| undefined` |  |  | Causes the scrollbars not to turn transparent when they are not in use. The default value is false. |
 | pinchGestureEnabled | `boolean \| undefined` |  |  | When true, ScrollView allows use of pinch gestures to zoom in and out. The default value is true. |
-| pointerEvents | `'box-none' \| 'none' \| 'box-only' \| 'auto' \| undefined` |  |  | In the absence of auto property, none is much like CSS's none value. box-none is as if you had applied the CSS class:  .box-none {   pointer-events: none; } .box-none * {   pointer-events: all; }  box-only is the equivalent of  .box-only {   pointer-events: all; } .box-only * {   pointer-events: none; }  But since pointerEvents does not affect layout/appearance, and we are already deviating from the spec by adding additional modes, we opt to not include pointerEvents on style. On some platforms, we would need to implement it as a className anyways. Using style or not is an implementation detail of the platform. |
+| pointerEvents | `'box-none' \| 'none' \| 'box-only' \| 'auto' \| undefined` |  |  | In the absence of auto property, none is much like CSS's none value. box-none is as if you had applied the CSS class:  .box-none { pointer-events: none; } .box-none * { pointer-events: all; }  box-only is the equivalent of  .box-only { pointer-events: all; } .box-only * { pointer-events: none; }  But since pointerEvents does not affect layout/appearance, and we are already deviating from the spec by adding additional modes, we opt to not include pointerEvents on style. On some platforms, we would need to implement it as a className anyways. Using style or not is an implementation detail of the platform. |
 | refreshControl | `React.ReactElement<RefreshControlProps> \| undefined` |  |  | A RefreshControl component, used to provide pull-to-refresh functionality for the ScrollView. |
 | removeClippedSubviews | `boolean \| undefined` |  |  | Experimental: When true offscreen child views (whose `overflow` value is `hidden`) are removed from their native backing superview when offscreen. This can improve scrolling performance on long lists. The default value is false. |
 | renderToHardwareTextureAndroid | `boolean \| undefined` |  |  | Whether this view should render itself (and all of its children) into a single hardware texture on the GPU.  On Android, this is useful for animations and interactions that only modify opacity, rotation, translation, and/or scale: in those cases, the view doesn't have to be redrawn and display lists don't need to be re-executed. The texture can just be re-used and re-composited with different parameters. The downside is that this can use up limited video memory, so this prop should be set back to false at the end of the interaction/animation. |
@@ -681,6 +685,7 @@ Accessibility: With onPress the card is one button; give it an accessibilityLabe
 | list | `boolean` |  |  | A grouped list of rows (ListRow). Keeps the card's side inset so rows never touch its edges, trims the vertical inset to the tight step (each row has its own vertical padding) and drops the gap (rows bring their own dividers). |
 | media | `ReactNode` |  |  | A picture across the top, edge to edge: no padding around it, clipped to the card's corners (the top ones only; the content below keeps its inset). |
 | onPress | `() => void` |  |  |  |
+| status | `'success' \| 'warning' \| 'danger'` |  |  | A state the whole card is in (over its limit: danger; nearly: warning; met: success). Drawn as an outline in the status colour on the card's own surface, so the content's colours and their contrast stay as they are. |
 | style | `StyleProp<ViewStyle>` |  |  |  |
 | tone | `'surface' \| 'alt' \| 'accent' \| 'soft'` |  | `'surface'` |  |
 
@@ -1001,10 +1006,87 @@ Accessibility: Read as one sentence: label, value, unit and change.
 | label | `string` | yes |  |  |
 | value | `string \| number` | yes |  |  |
 | better | `'up' \| 'down'` |  | `'up'` | Which direction is good news (body weight: down). |
+| caption | `string` |  |  | One more fact under the number ("of 2,000 budget", "3 accounts"). |
 | delta | `number` |  |  | Change against the previous period, in the value's unit. |
 | flex | `boolean` |  | `true` |  |
 | series | `number[]` |  |  | Recent values, oldest first, for the spark trend. |
+| tone | `'success' \| 'warning' \| 'danger'` |  |  | A status for the number itself (spent more than earned: danger). The status colours read 4.5:1 on the tile. |
 | unit | `string` |  |  |  |
+
+## Meter (meter)
+
+A quantity against a limit: the amount, a bar, what is left or how far over, and the share. A budget or a quota warns when nearly full and turns danger past it; a goal turns success when met.
+
+```tsx
+import { Meter } from 'appgenome';
+
+export const Example = () => <Meter label="Guest passes" value={5} max={4} caption="Resets on the 1st" />;
+```
+
+Accessibility: Read as one sentence: label, amount of the limit, what is left or over, and the share.
+
+### Meter
+
+| Prop | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| label | `string` | yes |  |  |
+| max | `number` | yes |  |  |
+| value | `number` | yes |  |  |
+| caption | `string` |  |  | One more fact under the label ("Groceries · this month"). |
+| format | `(n: number) => string` |  | `fmt` | How an amount is written ("€9.50", "3.2 GB"). Defaults to the plain number. |
+| leading | `ReactNode` |  |  | A leading visual (an IconTile). |
+| more | `'worse' \| 'better'` |  | `'worse'` | Whether going up is bad news (a budget, a quota) or the aim (a goal). |
+| near | `number` |  | `NEAR` | The share of the limit from which a budget reads "nearly" (0 to 1). |
+
+## Breakdown, seriesColors (breakdown)
+
+A whole split into parts: one bar of the shares and a legend with each part’s colour, amount and share. The colours come from the brand, so no colour is typed per category.
+
+```tsx
+import { Breakdown } from 'appgenome';
+
+export const Example = () => (
+  <Breakdown label="Time by class type" format={(n) => `${n} h`} items={[{ label: 'Strength', value: 12 }, { label: 'Yoga', value: 6 }]} />
+);
+```
+
+Accessibility: The bar is hidden from screen readers; each legend row is read as label, amount and share.
+
+### Breakdown
+
+| Prop | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| items | `readonly BreakdownItem[]` | yes |  |  |
+| label | `string` | yes |  |  |
+| format | `(n: number) => string` |  | `fmt` |  |
+
+## FilterBar (filter-bar)
+
+Filter chips that stay on one line: the first few, the chosen one always among them, and a More chip that opens the rest in a sheet.
+
+```tsx
+import { useState } from 'react';
+import { FilterBar } from 'appgenome';
+
+const options = ['All', 'Strength', 'Cardio', 'Yoga', 'Mobility', 'HIIT'].map((l) => ({ value: l, label: l }));
+
+export const Example = () => {
+  const [v, setV] = useState('All');
+  return <FilterBar label="Class type" options={options} value={v} onChange={setV} />;
+};
+```
+
+Accessibility: Each chip is a button with its selected state; the sheet is a radio group named after the filter.
+
+### FilterBar
+
+| Prop | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| label | `string` | yes |  | What is being filtered, the sheet's title ("Category"). |
+| onChange | `(v: T) => void` | yes |  |  |
+| options | `readonly { value: T; label: string }[]` | yes |  |  |
+| value | `T` | yes |  |  |
+| max | `number` |  | `4` | How many chips show before the rest go behind More. |
 
 ## WeekStrip (week-strip)
 
@@ -1565,6 +1647,53 @@ Accessibility: A navigation landmark named by `label`; each entry is a link and 
 | showTabs | `boolean` |  | `true` | False in a full-screen flow (checkout, onboarding): no tabs, no side menu. |
 | title | `string` |  |  | The side menu's heading. Absent = the brand's name. |
 
+## PageIndex (page-index)
+
+Docs, handbooks and settings areas: the pages down the side, "On this page" beside or above the page, and a pager. On a phone the index moves into a sheet behind a menu button, a row of chips, or after the page, as the brand decides.
+
+```tsx
+import { useState } from 'react';
+import { PageIndex, Txt } from 'appgenome';
+
+export const Example = () => {
+  const [page, setPage] = useState('install');
+  return (
+    <PageIndex
+      label="Docs"
+      value={page}
+      onChange={setPage}
+      groups={[
+        { title: 'Start here', items: [{ id: 'intro', label: 'Introduction' }, { id: 'install', label: 'Installation' }] },
+        { title: 'Components', items: [{ id: 'button', label: 'Button' }] },
+      ]}
+      sections={[{ id: 'steps', label: 'Steps' }, { id: 'packages', label: 'Packages' }]}
+      onSection={(id) => undefined /* scroll to the section with this id */}
+      prev={{ id: 'intro', label: 'Introduction' }}
+      next={{ id: 'button', label: 'Button' }}
+    >
+      <Txt variant="title">Installation</Txt>
+    </PageIndex>
+  );
+};
+```
+
+Accessibility: The index is a navigation landmark named by `label`; on a phone the menu button says what it opens and the sheet has a title. "On this page" folds as an expandable control. Pager links say which way they go ("Next: Button").
+
+### PageIndex
+
+| Prop | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| children | `ReactNode` | yes |  |  |
+| groups | `readonly SideNavGroup[]` | yes |  |  |
+| label | `string` | yes |  | What the index is ("Documentation"): names the menu and its landmark. |
+| onChange | `(id: string) => void` | yes |  |  |
+| value | `string` | yes |  |  |
+| next | `PageLink` |  |  |  |
+| onSection | `(id: string) => void` |  |  |  |
+| prev | `PageLink` |  |  |  |
+| sections | `readonly PageSection[]` |  | `[]` | The open page's sections, for "On this page". |
+| title | `string` |  |  | The open page's title, shown in the narrow menu bar. Defaults to the open item's label. |
+
 ## Menu (menu)
 
 What you can do with one thing, behind a "…" button: a popover under it or a bottom sheet, icons before or after the labels, and destructive items set apart.
@@ -1791,6 +1920,7 @@ Accessibility: Table, row, column header and cell roles, so screen readers annou
 | label | `string` | yes |  |  |
 | rows | `readonly T[]` | yes |  |  |
 | maxHeight | `number` |  |  |  |
+| wrap | `boolean` |  |  |  |
 
 ## CommandPalette (command)
 
@@ -2084,6 +2214,14 @@ Accessibility: Brandmark reads the app name; trailing actions need labels.
 
 ## Other components
 
+### MarketingPage
+
+| Prop | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| facts | `MarketingFacts` | yes |  |  |
+| onAction | `(id: string) => unknown` | yes |  |  |
+| page | `MarketingSpec` | yes |  |  |
+
 ### AppgenomeProvider
 
 | Prop | Type | Required | Default | Notes |
@@ -2100,6 +2238,9 @@ Accessibility: Brandmark reads the app name; trailing actions need labels.
 | platform | `DesignPlatform` |  | `platformOf(Platform.OS)` | Which platform's design to draw: `ios`, `android` or `web`. Defaults to the one the app runs on (Platform.OS), so one brand looks native on each. |
 | rules | `RuleConfig` |  |  | The app's design rules (usually `appgenome.rules.ts`): the highest level, final. Raise or lower any rule, tune its params within bounds, lock it against scopes. Loosening an accessibility rule needs a `reason`. Read by the design check, the tree rules and the screen scripts. A nested provider uses its parent's rules. |
 | strings | `Partial<LibraryStrings>` |  |  | The library's own words (Undo, Cancel, Close…), in your language or voice. Anything left out keeps its default; nested providers inherit. |
+| trends | `Trends` |  |  | The domain's trends (engine/tuning.ts): the genome leans toward what its apps commonly do. |
+| tuning | `Tuning` |  |  | Changes made by eye in dev mode (usually `tuning.json` next to the brand, written by `npm run tune -- serve`): gene pins and token steps, on top of the library's own defaults. Defaults to the brand's `tuning`, if any. |
+| tuningKey | `string` |  |  | Which app the tuning belongs to, so nested providers of one app share it. Defaults to the brand's name. |
 
 ### RuleScope
 
@@ -2159,6 +2300,7 @@ Accessibility: Brandmark reads the app name; trailing actions need labels.
 | children | `ReactNode` | yes |  |  |
 | gap | `Space` |  | `'stack'` |  |
 | style | `StyleProp<ViewStyle>` |  |  |  |
+| wrap | `boolean` |  |  |  |
 
 ### Tap
 

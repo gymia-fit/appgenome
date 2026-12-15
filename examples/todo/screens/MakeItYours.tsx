@@ -140,8 +140,8 @@ const LogoStep = ({
             borderRadius: theme.shape.surface,
             borderWidth: theme.ui.track.line,
             borderStyle: 'dashed',
-            borderColor: over ? theme.colors.accent : theme.system.border.strong,
-            backgroundColor: over ? theme.colors.accentSoft : theme.colors.surface,
+            borderColor: over ? theme.colors.brand : theme.system.border.strong,
+            backgroundColor: over ? theme.colors.brandContainer : theme.colors.surface,
             alignItems: 'center',
             justifyContent: 'center',
             gap: theme.ui.space.stack,
@@ -156,7 +156,7 @@ const LogoStep = ({
               style={{ width: theme.ui.avatar.lg, height: theme.ui.avatar.lg, borderRadius: theme.shape.tile }}
             />
           ) : (
-            <Icon name={ADD_IMAGE} size="xl" color={theme.colors.accentText} />
+            <Icon name={ADD_IMAGE} size="xl" color={theme.colors.brandText} />
           )}
           <Txt variant="headline" style={{ textAlign: 'center' }}>{logo ? picked?.file ?? 'Your logo' : over ? 'Let go to add it' : 'Drop your logo here'}</Txt>
           <Button label={logo ? 'Choose another' : 'Choose a file'} kind={logo ? 'secondary' : 'primary'} onPress={() => chooseImage(take)} />
@@ -177,7 +177,7 @@ const LogoStep = ({
           <SectionHeader title="Colours from your logo" />
           <Row>
             <Swatch colour={palette.primary} label="Main" />
-            {palette.secondary ? <Swatch colour={palette.secondary} label="Second" /> : null}
+            {palette.accent ? <Swatch colour={palette.accent} label="Second" /> : null}
           </Row>
           <TextField label="App name" value={picked?.name ?? ''} onChangeText={rename} maxLength={NAME_MAX} autoCapitalize="words" />
           {/* One primary: these colours are already on; this keeps them. */}
@@ -219,12 +219,12 @@ const PromptStep = ({ onNext, onBack }: { onNext: () => void; onBack: () => void
                 width: theme.ui.icon.xl,
                 height: theme.ui.icon.xl,
                 borderRadius: theme.ui.icon.xl / 2,
-                backgroundColor: theme.colors.accentSoft,
+                backgroundColor: theme.colors.brandContainer,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Txt variant="headline" color={theme.colors.accentText}>{String(i + 1)}</Txt>
+              <Txt variant="headline" color={theme.colors.brandText}>{String(i + 1)}</Txt>
             </View>
             <Txt style={{ flex: 1 }}>{line}</Txt>
           </Row>
@@ -234,9 +234,9 @@ const PromptStep = ({ onNext, onBack }: { onNext: () => void; onBack: () => void
 
       <View style={{ gap: theme.ui.space.tight }}>
         <Txt variant="label">The prompt</Txt>
-        <View style={{ borderRadius: theme.shape.field, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
+        <View style={{ borderRadius: theme.shape.field, backgroundColor: theme.colors.surfaceSunken, overflow: 'hidden' }}>
           <ScrollView style={{ maxHeight: layoutOf(theme).promptHeight }} contentContainerStyle={{ padding: theme.ui.space.stack }}>
-            <Txt variant="caption" color={theme.colors.text}>{DESIGN_BRAND_PROMPT}</Txt>
+            <Txt variant="caption" color={theme.colors.onSurface}>{DESIGN_BRAND_PROMPT}</Txt>
           </ScrollView>
         </View>
         <Button
@@ -303,9 +303,9 @@ const SampleBody = ({ brand, mood, onPick }: { brand: DesignBrand; mood: string;
   const theme = useTheme();
   return (
     <Card tone="soft" onPress={onPick} accessibilityLabel={`Use the ${mood.toLowerCase()} sample`}>
-      <Txt variant="label" color={theme.colors.accentText}>{mood}</Txt>
+      <Txt variant="label" color={theme.colors.brandText}>{mood}</Txt>
       <Txt variant="title">{brand.name}</Txt>
-      {brand.tagline ? <Txt variant="caption" color={theme.colors.text}>{brand.tagline}</Txt> : null}
+      {brand.tagline ? <Txt variant="caption" color={theme.colors.onSurface}>{brand.tagline}</Txt> : null}
     </Card>
   );
 };

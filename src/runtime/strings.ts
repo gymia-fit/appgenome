@@ -27,6 +27,8 @@ export type LibraryStrings = {
   /** The saving next to a deal ("Save 20%"). */
   save: (percent: number) => string;
   done: string;
+  /** Read out when an action fails (the app shows why). */
+  failed: string;
   hour: string;
   minute: string;
   previousPage: string;
@@ -43,6 +45,18 @@ export type LibraryStrings = {
   zoomOut: (label: string) => string;
   fullScreen: (label: string) => string;
   exitFullScreen: (label: string) => string;
+  /** PageIndex: the list of this page's sections, the button that opens the menu, and the pager. */
+  onThisPage: string;
+  openMenu: (label: string) => string;
+  previous: string;
+  next: string;
+  allPages: string;
+  /** Meter: what is left under a limit, what went past it, and the amount against the limit. */
+  left: (amount: string) => string;
+  over: (amount: string) => string;
+  of: (value: string, max: string) => string;
+  /** FilterBar: the chip that opens the options that did not fit ("More (9)"). */
+  more: (count: number) => string;
 };
 
 export const LIBRARY_STRINGS: LibraryStrings = {
@@ -63,6 +77,7 @@ export const LIBRARY_STRINGS: LibraryStrings = {
   was: (price, compareAt) => `${price}, was ${compareAt}`,
   save: (percent) => `Save ${percent}%`,
   done: 'Done',
+  failed: 'Not done',
   hour: 'Hour',
   minute: 'Minute',
   previousPage: 'Previous page',
@@ -75,6 +90,15 @@ export const LIBRARY_STRINGS: LibraryStrings = {
   zoomOut: (label) => `Zoom out, ${label}`,
   fullScreen: (label) => `Full screen, ${label}`,
   exitFullScreen: (label) => `Exit full screen, ${label}`,
+  onThisPage: 'On this page',
+  openMenu: (label) => `Open ${label} menu`,
+  previous: 'Previous',
+  next: 'Next',
+  allPages: 'All pages',
+  left: (amount) => `${amount} left`,
+  over: (amount) => `${amount} over`,
+  of: (value, max) => `${value} of ${max}`,
+  more: (count) => `More (${count})`,
 };
 
 export const StringsContext = createContext<LibraryStrings>(LIBRARY_STRINGS);

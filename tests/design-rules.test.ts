@@ -54,7 +54,7 @@ describe('each rule catches its own violation', () => {
 
   it('starts clean', () => expect(checkDesignRules(good(), 'light')).toEqual([]));
   it('apca-body (warning)', () => {
-    const v = checkDesignRules({ ...good(), colors: { ...good().colors, textMuted: '#9a9a9a' } }, 'light').find((x) => x.rule === 'apca-body');
+    const v = checkDesignRules({ ...good(), colors: { ...good().colors, onSurfaceMuted: '#9a9a9a' } }, 'light').find((x) => x.rule === 'apca-body');
     expect(v?.level).toBe('warn');
   });
   it('grid-4pt', () => expect(fires({ ...good(), space: [0, 4, 6, 12] }, 'grid-4pt')).toBe(true));
@@ -72,7 +72,7 @@ describe('each rule catches its own violation', () => {
   });
   it('non-text-contrast', () => expect(fires({ ...good(), border: { ...good().border, strong: '#eeeeee' } }, 'non-text-contrast')).toBe(true));
   it('no-pure-black-white', () => expect(fires({ ...good(), colors: { ...good().colors, bg: '#000000' } }, 'no-pure-black-white', 'dark')).toBe(true));
-  it('semantic-distinct', () => expect(fires({ ...good(), colors: { ...good().colors, danger: good().colors.accent } }, 'semantic-distinct')).toBe(true));
+  it('semantic-distinct', () => expect(fires({ ...good(), colors: { ...good().colors, danger: good().colors.brand } }, 'semantic-distinct')).toBe(true));
   it('caps-tracking', () => expect(fires({ ...good(), type: { ...good().type, label: { ...good().type.label, letterSpacing: 0 } } }, 'caps-tracking')).toBe(true));
   it('motion-range', () => expect(fires({ ...good(), motion: { short: 50, medium: 80, long: 900 } }, 'motion-range')).toBe(true));
 });
@@ -88,7 +88,7 @@ describe('colour rules', () => {
     for (const brand of ['#e5322d', '#ff4d1a', '#d9480f'] as Hex[]) {
       for (const scheme of ['light', 'dark'] as const) {
         const p = derivePalette(brand, scheme);
-        expect(oklabDistance(p.accent, p.danger)).toBeGreaterThanOrEqual(0.095);
+        expect(oklabDistance(p.brand, p.danger)).toBeGreaterThanOrEqual(0.095);
         expect(contrastRatio(p.danger, p.bg)).toBeGreaterThanOrEqual(3);
       }
     }
@@ -111,7 +111,7 @@ describe('colour rules', () => {
 
   it('dark themes lift a dark brand colour instead of putting it on near-black', () => {
     const dark = derivePalette('#1d3a8a', 'dark');
-    expect(contrastRatio(dark.accent, dark.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(dark.brand, dark.bg)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('tone elevation keeps a visible gap between page and card', () => {

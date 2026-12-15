@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useBodyModel, useClassesModel, useCoachModel, useNutritionModel } from '../../domain/fitness/models';
 import { useNavActions } from '../../runtime/router';
 import { useTheme } from '../../runtime/theme';
+import { useActions } from '../../runtime/app-context';
 import { CapacityBar, LineChart, Ring } from '../ui/charts';
 import { Bars, Button, Card, Chip, Divider, Page, Row, Tap, Txt, shortDate, timeOf } from '../ui/primitives';
 import { Avatar, Badge, EmptyState, Snackbar, Tabs, TextField, useSnackbar } from '../ui/controls';
@@ -13,6 +14,7 @@ import { Skeleton, ScreenTitle } from '../ui/kit';
 
 export const ClassesTimetable = () => {
   const m = useClassesModel();
+  const act = useActions('classes');
   const theme = useTheme();
   const [day, setDay] = useState<string | null>(null);
   const selected = m.days.find((d) => d.day === day) ?? m.days[0];
@@ -55,7 +57,7 @@ export const ClassesTimetable = () => {
                   <Txt muted>{show === 'mine' ? `${shortDate(c.startsAt)} · ` : ''}{c.coach} · {c.room} · {'●'.repeat(c.intensity)}{'○'.repeat(3 - c.intensity)}</Txt>
                 </View>
               </Tap>
-              {c.bookedByMe ? <Txt variant="label" color={theme.colors.success}>Booked</Txt> : c.waitlistedByMe ? <Txt variant="label" color={theme.colors.accentText}>Waitlist</Txt> : null}
+              {c.bookedByMe ? <Txt variant="label" color={theme.colors.success}>Booked</Txt> : c.waitlistedByMe ? <Txt variant="label" color={theme.colors.brandText}>Waitlist</Txt> : null}
             </Row>
             <CapacityBar used={c.booked} total={c.capacity} />
             <Row style={{ justifyContent: 'space-between' }}>
@@ -64,6 +66,7 @@ export const ClassesTimetable = () => {
               <Button
                 label={label}
                 kind={c.bookedByMe || c.waitlistedByMe ? 'ghost' : 'secondary'}
+                {...act(c.bookedByMe || c.waitlistedByMe ? 'cancel-class' : 'book-class')}
                 onPress={() => {
                   haptic(theme);
                   void m.toggleBooking(c.id);
@@ -92,6 +95,7 @@ const PRESETS = [
 
 export const NutritionMacros = () => {
   const m = useNutritionModel();
+  const act = useActions('nutrition');
   const theme = useTheme();
   if (!m.day) return <Skeleton blocks={['card', 'card', 'card']} />;
   const t = m.day.targets;
@@ -111,7 +115,7 @@ export const NutritionMacros = () => {
                   {/* A figure with a unit is data, not a caps label: units keep their case and never wrap away. */}
                   <Txt variant="caption" numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>{m.totals[k]}/{t[k]} g</Txt>
                 </Row>
-                <View style={{ height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' }}>
+                <View style={{ height: theme.ui.track.thick, borderRadius: theme.ui.track.thick / 2, backgroundColor: theme.colors.surfaceSunken, overflow: 'hidden' }}>
                   <View style={{ width: `${Math.min(100, Math.round((m.totals[k] / t[k]) * 100))}%`, height: theme.ui.track.thick, backgroundColor: theme.series[i] }} />
                 </View>
               </View>
@@ -135,8 +139,8 @@ export const NutritionMacros = () => {
           ))}
         </Row>
         <Row style={{ justifyContent: 'flex-end' }}>
-          {filled > 0 ? <Button label="−" kind="ghost" onPress={() => void m.addWater(-250)} /> : null}
-          <Button label="+ 250 ml" kind="secondary" onPress={() => void m.addWater(250)} />
+          {filled > 0 ? <Button label="−" kind="ghost" {...act('remove-water')} onPress={() => void m.addWater(-250)} /> : null}
+          <Button label="+ 250 ml" kind="secondary" {...act('add-water')} onPress={() => void m.addWater(250)} />
         </Row>
       </Card>
       {/* Heading and chips are one group (proximity): chips already carry their touch padding. */}
@@ -177,6 +181,7 @@ const METRICS = [
 
 export const BodyMetrics = () => {
   const m = useBodyModel();
+  const act = useActions('body');
   const theme = useTheme();
   const [metric, setMetric] = useState<(typeof METRICS)[number]['key']>('weightKg');
   const [weight, setWeight] = useState<number | null>(null);
@@ -220,11 +225,11 @@ export const BodyMetrics = () => {
         <Card>
           <Txt variant="label">Weigh in</Txt>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Button label="−" kind="secondary" onPress={() => setWeight(Math.round((weight - 0.1) * 10) / 10)} />
+            <Button label="−" kind="secondary" {...act('adjust-weight')} onPress={() => setWeight(Math.round((weight - 0.1) * 10) / 10)} />
             <Txt variant="number">{weight.toFixed(1)}</Txt>
-            <Button label="+" kind="secondary" onPress={() => setWeight(Math.round((weight + 0.1) * 10) / 10)} />
+            <Button label="+" kind="secondary" {...act('adjust-weight')} onPress={() => setWeight(Math.round((weight + 0.1) * 10) / 10)} />
           </Row>
-          <Button label="Save weight" onPress={() => void m.logWeight(weight)} />
+          <Button label="Save weight" {...act('save-weight')} onPress={() => m.logWeight(weight)} />
         </Card>
       ) : null}
     </Page>
@@ -237,6 +242,7 @@ const QUICK = ['Session done ✅', 'Feeling sore', 'Can we move Thursday?'];
 
 export const CoachInbox = () => {
   const m = useCoachModel();
+  const act = useActions('coach');
   const theme = useTheme();
   const [text, setText] = useState('');
   const send = (body: string) => {
@@ -256,8 +262,8 @@ export const CoachInbox = () => {
         const mine = msg.from === 'me';
         return (
           <View key={msg.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', gap: theme.ui.space.hairline }}>
-            <View style={{ backgroundColor: mine ? theme.colors.accent : theme.colors.surface, borderRadius: theme.shape.surface, borderWidth: mine ? 0 : theme.borderWidth, borderColor: theme.colors.border, paddingVertical: theme.ui.space.stack, paddingHorizontal: theme.ui.space.inset }}>
-              <Txt color={mine ? theme.colors.onAccent : undefined}>{msg.body}</Txt>
+            <View style={{ backgroundColor: mine ? theme.colors.brand : theme.colors.surface, borderRadius: theme.shape.surface, borderWidth: mine ? 0 : theme.borderWidth, borderColor: theme.colors.outline, paddingVertical: theme.ui.space.stack, paddingHorizontal: theme.ui.space.inset }}>
+              <Txt color={mine ? theme.colors.onBrand : undefined}>{msg.body}</Txt>
             </View>
             <Txt variant="label" style={{ alignSelf: mine ? 'flex-end' : 'flex-start', fontSize: theme.type.micro.fontSize, lineHeight: theme.type.micro.lineHeight }}>{shortDate(msg.at)} {timeOf(msg.at)}</Txt>
           </View>
@@ -270,7 +276,7 @@ export const CoachInbox = () => {
         <View style={{ flex: 1 }}>
           <TextField label="Message your coach" value={text} onChangeText={setText} onSubmit={() => text.trim() && send(text)} placeholder="Ask about your plan…" />
         </View>
-        <Button label="Send" disabled={!text.trim()} onPress={() => send(text)} />
+        <Button label="Send" {...act('send-message')} disabled={!text.trim()} onPress={() => send(text)} />
       </Row>
     </Page>
   );

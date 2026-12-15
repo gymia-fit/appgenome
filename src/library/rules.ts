@@ -3,6 +3,9 @@ import { CONTRAST_RULES, contrastRatio } from '../engine/color';
 import { completeGenome, GENOME_RULES } from '../engine/components';
 import { RULES, type DesignSystem } from '../engine/design-rules';
 import { MOTION_RULES } from '../engine/motion';
+import { FEEDBACK_RULES } from '../engine/feedback';
+import { TRANSITION_RULES } from '../engine/transitions';
+import { GESTURE_RULES } from '../engine/gesture';
 import type { AppSpec } from '../engine/spec';
 import { flattenTokens, rulesLinking, systemOf } from './engine';
 import { tokenGroup, type TokenMap } from './graph';
@@ -45,6 +48,9 @@ const SYSTEM_CHECKS = (scheme: 'light' | 'dark'): Check[] => [
   })),
   ...RULES.filter((r) => (r.level ?? 'error') === 'error').map((r) => ({ id: r.id, kind: 'design' as const, title: r.title, source: r.source, run: (s: DesignSystem) => r.check(s, scheme) })),
   ...MOTION_RULES.map((r) => ({ id: r.id, kind: 'motion' as const, title: r.title, source: r.source, run: (s: DesignSystem) => r.check(s.ui.motion) })),
+  ...GESTURE_RULES.map((r) => ({ id: r.id, kind: 'motion' as const, title: r.title, source: r.source, run: (s: DesignSystem) => r.check(s.ui.gesture) })),
+  ...TRANSITION_RULES.map((r) => ({ id: r.id, kind: 'motion' as const, title: r.title, source: r.source, run: (s: DesignSystem) => r.check(s.ui.motion) })),
+  ...FEEDBACK_RULES.map((r) => ({ id: r.id, kind: 'motion' as const, title: r.title, source: r.source, run: (s: DesignSystem) => r.check(s.ui.feedback) })),
   ...PROPORTIONS.map((p) => ({
     id: p.id,
     kind: 'proportion' as const,

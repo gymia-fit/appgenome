@@ -54,7 +54,7 @@ const Gallery = ({ product, colourId }: { product: Product; colourId: string }) 
                 width: v === page ? theme.ui.dot * 3 : theme.ui.dot,
                 height: theme.ui.dot,
                 borderRadius: theme.ui.dot / 2,
-                backgroundColor: v === page ? theme.colors.accent : theme.colors.border,
+                backgroundColor: v === page ? theme.colors.brand : theme.colors.outline,
               }}
             />
           </Tap>
@@ -116,7 +116,7 @@ const ProductDetail = ({ product }: { product: Product }) => {
           <Txt variant="caption" style={{ fontVariant: ['tabular-nums'] }}>{`${product.rating.toFixed(1)} · ${product.reviewCount} reviews`}</Txt>
         </Row>
         <ShopPrice amount={product.price} compareAt={product.compareAt} large />
-        {off ? <Txt variant="caption" color={theme.colors.accentText}>{`You save ${money((product.compareAt ?? product.price) - product.price)}`}</Txt> : null}
+        {off ? <Txt variant="caption" color={theme.colors.brandText}>{`You save ${money((product.compareAt ?? product.price) - product.price)}`}</Txt> : null}
         <Txt muted>{product.blurb}</Txt>
       </View>
 

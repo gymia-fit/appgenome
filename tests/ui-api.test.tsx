@@ -19,7 +19,7 @@ const inBrand = (ui: ReactElement, logo?: { uri: string }) => (
 /** The accent colour the brand draws with, read through the theme like a component would. */
 let accent = '';
 const AccentProbe = () => {
-  accent = useTheme().colors.accent;
+  accent = useTheme().colors.brand;
   return null;
 };
 

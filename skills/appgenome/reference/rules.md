@@ -64,7 +64,7 @@ Fix: Put the stacked buttons and fields in a container with gap (theme.ui.space.
 
 ## nested-scroll (warn)
 
-A scrolling area inside another that scrolls the same way. Two vertical scrollers fight for the same swipe; the inner one traps the finger.
+A scrolling area inside another that scrolls the same way. Two vertical scrollers fight for the same swipe; the inner one traps the finger. A side column that stays in view (sticky, like a docs index) is not inside the scrolling content and is not counted.
 
 Fix: Let the inner list grow with its content (no ScrollView), or make it scroll the other way (a shelf).
 
@@ -132,7 +132,7 @@ Fix: Remove allowFontScaling={false}; give the box room (or maxFontSizeMultiplie
 
 Text below WCAG AA contrast. Low-contrast text is hard to read in sunlight and for people with low vision.
 
-Fix: Use a theme text colour on its own surface (text / textMuted on bg or surface, onAccent on accent).
+Fix: Use a theme text colour on its own surface (onSurface / onSurfaceMuted on bg or surface, onBrand on brand).
 
 ## crowded-bar (warn)
 
@@ -166,9 +166,15 @@ Fix: Hide it on screens drawn for iOS or Android (scrollbar-width: none; Appgeno
 
 ## one-primary (error)
 
-More than one main button. One main action per screen tells people what to do next; two make them stop and choose.
+More than one main action. One main action per screen tells people what to do next; two make them stop and choose. Distinct actions count, not buttons: the same action repeated (a call to action per section) is one.
 
-Fix: Keep one main action; make the others secondary or ghost.
+Fix: Keep one high-emphasis action; give the others emphasis 'medium' or 'low'.
+
+## medium-budget (warn)
+
+Too many medium-emphasis actions. Medium actions are the alternatives to the main one. Past two, they compete with it and with each other, and the screen stops having a clear order.
+
+Fix: Keep at most two medium-emphasis actions; give the rest emphasis 'low', or move them to a menu.
 
 ## adjacent-primary (error)
 

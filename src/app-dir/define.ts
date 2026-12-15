@@ -25,6 +25,14 @@ import type { StyleVector } from '../engine/vector';
 
 export type Style = Partial<StyleVector>;
 
+/**
+ * An action a page or block offers: an id, how much it matters (rank) and
+ * what kind it is (tone). The engine keeps a screen to one high and two
+ * medium actions and decides how each is drawn per platform. Give the button
+ * that runs it the same id: <Button action="<id>" ... />.
+ */
+export type ActionConfig = { id: string; rank: 'high' | 'medium' | 'low'; tone?: 'brand' | 'neutral' | 'danger'; state?: string };
+
 /** Tap budget for a page, checked at build and repaired by promotion when it can be. */
 export type Reach = {
   /** Most taps from home. */
@@ -55,6 +63,8 @@ export type PageConfig = {
   aliases?: readonly string[];
   /** Position among the pages (lower first). Defaults to priority order, then path. */
   order?: number;
+  /** The page's own actions, ranked (its blocks add theirs). At most one high and two medium per screen; extras are demoted. */
+  actions?: readonly ActionConfig[];
 };
 
 export type BlockConfig = {
@@ -73,6 +83,8 @@ export type BlockConfig = {
   context?: { boost?: Partial<Record<Moment, number>>; matureAfter?: number };
   style?: Style;
   aliases?: readonly string[];
+  /** Actions the block offers, ranked for its page. */
+  actions?: readonly ActionConfig[];
 };
 
 /**

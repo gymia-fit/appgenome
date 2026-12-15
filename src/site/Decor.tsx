@@ -66,7 +66,7 @@ export const Aurora = () => {
   const { theme } = useSite();
   const still = useReduceMotion();
   const [box, setBox] = useState({ w: 0, h: 0 });
-  const colors = useMemo(() => auroraOf(theme.colors.accent, theme.colors.secondary), [theme.colors.accent, theme.colors.secondary]);
+  const colors = useMemo(() => auroraOf(theme.colors.brand, theme.colors.accent), [theme.colors.brand, theme.colors.accent]);
   const dark = theme.scheme === 'dark';
   return (
     <View pointerEvents="none" aria-hidden style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' }, FADE_OUT]} onLayout={(e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
@@ -92,7 +92,7 @@ export const Particles = () => {
   const { theme } = useSite();
   const still = useReduceMotion();
   const host = useRef<View>(null);
-  const color = theme.colors.accent;
+  const color = theme.colors.brand;
   useEffect(() => {
     const el = host.current as unknown as HTMLElement | null;
     if (!web || !el) return;

@@ -28,7 +28,7 @@ design around them.
    ```
    With a brand JSON (from the logo, see reference/brand.md):
    `designFromJson(DesignBrandSchema.parse(json))`. Its `font` field pins the
-   font pairing; `secondary` the second colour.
+   font pairing; `accent` the second colour (`secondary`, its old name, is still read).
    An app with its own structure (intents, screens, navigation) defines a
    domain with `defineDomain` and builds with `appFromJson(domain, json)`.
 
@@ -61,6 +61,14 @@ design around them.
   in a `ScrollArea` or a `View` with a gap of your own.
 - **Forms:** use `TextField` / `Field` with their `label`; they keep each
   label next to its own control and apart from the one above.
+- **Data has its own components; show the state, not just the number.**
+  Something against a limit (a budget, a quota, a goal) is `Meter`: it says
+  what is left or how far over, the share, and turns warning or danger by
+  itself. A whole in parts is `Breakdown` (colours from the brand; never a hex
+  per category, use `seriesColors` for your own charts). More than four filters
+  is `FilterBar` (one line and a More sheet), never a wall of chips. A card in a
+  state takes `Card status`; a number in a state `StatTile tone`, with
+  `caption` for the fact that explains it ("of 1,600 planned").
 - **Icons by name** (reference/icons.md); money with `Price` / `formatPrice`
   (locale-aware); numbers that move with `NumberTicker`.
 - **Accessibility:** every pressable has a label; touch areas come from
@@ -79,12 +87,36 @@ design around them.
    check again. Repeat until it reports 0 errors and 0 crashes. Do not silence
    a rule, lower its level or edit src/appgenome to make it pass; change the
    app. Fix warnings too when the fix is clear.
+   **Never fix a finding by removing information.** A cut-off subtitle gets a
+   shorter wording or a second line, not a dropped fact; a badge that fails
+   contrast gets another tone, not deleted. If the finding is inside a library
+   component and the app cannot fix it without losing information, keep the
+   information and name the finding in your report as a library problem.
+   The check enforces this: its first run saves every word and figure each tab
+   shows (.appgenome/content.json); a later run that no longer shows one fails
+   with `content-removed`. Only the person can waive a removal
+   (.appgenome/content-waivers.json); do not edit either file yourself.
 5. In your final report, give the last check's result (errors, warnings).
+
+## Polish by eye: tuning (optional)
+
+When a screen passes the check but a part still looks off, change that part's
+look through tuning (`npm run tune`), never with a style of your own. Read
+reference/tuning.md first; say in your report what you changed and why.
 
 ## Reference (generated from the code)
 
-- scripts/check-app.ts: the design check for an app (see above).
+Read **reference/cheatsheet.md** (every component and function on one line)
+and **reference/recipes.md** (screen skeletons) first; they are enough to
+build most apps. Open the others only at the heading you need (grep it), never
+whole, and never read the library's source for its API: everything public is
+in these files.
 
+- scripts/check-app.ts: the design check for an app (see above).
+- reference/tuning.md: tuning changes, what may move, scopes and review.
+
+- reference/cheatsheet.md: every export on one line, short types inlined; icon names.
+- reference/recipes.md: summary, filtered list, things against a limit, entities, settings, form sheet, empty state, app shell.
 - reference/components.md: every component, what it is for, a compiled example, its props.
 - reference/functions.md: functions and hooks (createBrand, designFromJson, defineDomain, formatPrice...).
 - reference/theme.md: the theme's tokens.

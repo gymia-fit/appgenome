@@ -56,8 +56,8 @@ const PromoBox = () => {
     return (
       <Row style={{ justifyContent: 'space-between' }}>
         <Row gap="inline" style={{ flex: 1 }}>
-          <Icon name="tag" size="sm" color={theme.colors.accentText} />
-          <Txt variant="headline" color={theme.colors.accentText} style={{ flex: 1 }}>{`${promo}: ${PROMO.label}`}</Txt>
+          <Icon name="tag" size="sm" color={theme.colors.brandText} />
+          <Txt variant="headline" color={theme.colors.brandText} style={{ flex: 1 }}>{`${promo}: ${PROMO.label}`}</Txt>
         </Row>
         <Button label="Remove" kind="ghost" onPress={clearPromo} />
       </Row>
@@ -83,7 +83,7 @@ const PromoBox = () => {
       error={error}
       trailing={
         <Tap label="Apply promo code" onPress={apply}>
-          <Txt variant="headline" color={theme.colors.accentText}>Apply</Txt>
+          <Txt variant="headline" color={theme.colors.brandText}>Apply</Txt>
         </Tap>
       }
     />
@@ -124,7 +124,7 @@ export const BagScreen = () => {
 
       <Card style={{ gap: theme.ui.space.inline }}>
         <Row gap="inline">
-          <Icon name="truck" size="md" color={free ? theme.colors.success : theme.colors.accentText} />
+          <Icon name="truck" size="md" color={free ? theme.colors.success : theme.colors.brandText} />
           <Txt variant="headline" style={{ flex: 1 }}>
             {free ? 'Free delivery unlocked' : `${money(totals.toFree)} away from free delivery`}
           </Txt>

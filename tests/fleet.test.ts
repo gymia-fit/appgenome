@@ -35,14 +35,15 @@ describe('apps come from brand JSON', () => {
   it('the skeleton is neutral grey', () => {
     const colors = skeletonBrand().tokens.colors as Record<string, string>;
     for (const [k, v] of Object.entries(colors)) {
-      if (k === 'success' || k === 'danger') continue;
+      // Status colours keep their hue (a grey error would not read as one).
+      if (/^(on)?(success|warning|danger)/i.test(k)) continue;
       expect(hexToOklch(v as `#${string}`).c, k).toBeLessThan(0.03);
     }
   });
 
   it('the skeleton accent is a dark ink, so a primary button reads as enabled (AA on the background)', () => {
     const colors = skeletonBrand().tokens.colors as Record<string, `#${string}`>;
-    expect(contrastRatio(colors.accent!, colors.bg!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colors.brand!, colors.bg!)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('a different brand JSON gives a different app', () => {

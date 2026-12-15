@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Dimensions, Modal, PanResponder, Pressable, RefreshControl, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle } from 'react-native';
 import { useTheme, type Theme } from '../../runtime/theme';
 import { useStrings } from '../../runtime/strings';
+import { MONO_FAMILY } from '../../runtime/fonts';
 import { StepIndicator } from './blocks';
 import { Avatar, Sheet, TextField } from './controls';
 import { Fab } from './extended';
@@ -42,7 +43,7 @@ export const Menu = ({ label, icon = 'more', items }: { label: string; icon?: Ic
   const danger = items.filter((i) => i.destructive);
   const sheet = g.surface === 'sheet';
   const row = (it: MenuItem) => {
-    const color = it.destructive ? theme.colors.danger : theme.colors.text;
+    const color = it.destructive ? theme.colors.danger : theme.colors.onSurface;
     return (
       <Tap
         key={it.label}
@@ -88,7 +89,7 @@ export const Menu = ({ label, icon = 'more', items }: { label: string; icon?: Ic
           <Pressable accessibilityLabel={strings.close} onPress={() => setOpen(false)} style={StyleSheet.absoluteFill} />
           <View
             style={[
-              { position: 'absolute', top: at?.top ?? 0, right: at?.right ?? 0, minWidth: theme.ui.layout.phone / 2, paddingVertical: theme.ui.space.tight, borderRadius: theme.shape.surface, backgroundColor: theme.colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border },
+              { position: 'absolute', top: at?.top ?? 0, right: at?.right ?? 0, minWidth: theme.ui.layout.phone / 2, paddingVertical: theme.ui.space.tight, borderRadius: theme.shape.surface, backgroundColor: theme.colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.outline },
               theme.lift(2),
             ]}
           >
@@ -130,12 +131,12 @@ export const FabMenu = ({ icon, label, actions }: { icon: IconSource; label: str
                     justifyContent: 'center',
                     paddingHorizontal: pills ? theme.ui.space.inset : 0,
                     borderRadius: theme.shape.fab,
-                    backgroundColor: theme.colors.accentSoft,
+                    backgroundColor: theme.colors.brandContainer,
                     ...theme.lift(1),
                   }}
                 >
-                  <Icon name={a.icon} size="md" color={theme.colors.accentText} />
-                  {pills ? <Txt variant="headline" color={theme.colors.accentText}>{a.label}</Txt> : null}
+                  <Icon name={a.icon} size="md" color={theme.colors.brandText} />
+                  {pills ? <Txt variant="headline" color={theme.colors.brandText}>{a.label}</Txt> : null}
                 </View>
               </Row>
             </Tap>
@@ -187,7 +188,7 @@ const Wheel = ({ values, value, onChange, label }: { values: readonly string[]; 
       onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
       style={{ flex: 1, height: h * WHEEL_ROWS }}
     >
-      <View style={{ position: 'absolute', left: 0, right: 0, top: h, height: h, borderRadius: theme.shape.chip, backgroundColor: theme.colors.surfaceAlt }} />
+      <View style={{ position: 'absolute', left: 0, right: 0, top: h, height: h, borderRadius: theme.shape.chip, backgroundColor: theme.colors.surfaceSunken }} />
       <ScrollView
         ref={ref}
         showsVerticalScrollIndicator={false}
@@ -201,7 +202,7 @@ const Wheel = ({ values, value, onChange, label }: { values: readonly string[]; 
       >
         {values.map((v) => (
           <View key={v} style={{ height: h, alignItems: 'center', justifyContent: 'center' }}>
-            <Txt variant="title" color={v === value ? theme.colors.text : theme.colors.textMuted} style={{ fontVariant: ['tabular-nums'] }}>{v}</Txt>
+            <Txt variant="title" color={v === value ? theme.colors.onSurface : theme.colors.onSurfaceMuted} style={{ fontVariant: ['tabular-nums'] }}>{v}</Txt>
           </View>
         ))}
       </ScrollView>
@@ -263,9 +264,9 @@ export const TimePicker = ({ label, value, onChange, slots }: { label: string; v
     <View style={{ gap: theme.ui.space.tight }}>
       <Txt variant="label">{label}</Txt>
       <Tap label={`${label}, ${value ?? strings.choose}`} expanded={open} onPress={() => setOpen(true)} align="stretch">
-        <Row style={{ minHeight: theme.system.size.input, paddingHorizontal: theme.ui.space.stack, borderRadius: theme.shape.field, backgroundColor: theme.colors.surfaceAlt, justifyContent: 'space-between' }}>
+        <Row style={{ minHeight: theme.system.size.input, paddingHorizontal: theme.ui.space.stack, borderRadius: theme.shape.field, backgroundColor: theme.colors.surfaceSunken, justifyContent: 'space-between' }}>
           <Txt style={{ fontVariant: ['tabular-nums'] }}>{value ?? strings.choose}</Txt>
-          <Icon name="clock" size="md" color={theme.colors.textMuted} />
+          <Icon name="clock" size="md" color={theme.colors.onSurfaceMuted} />
         </Row>
       </Tap>
       <Sheet visible={open} title={label} onClose={() => setOpen(false)}>
@@ -281,7 +282,7 @@ export const TimePicker = ({ label, value, onChange, slots }: { label: string; v
 /** A scroll view that refreshes when pulled down (iOS, Android). The spinner takes the brand's tint gene. */
 export const RefreshScroll = ({ refreshing, onRefresh, children }: { refreshing: boolean; onRefresh: () => void; children: ReactNode }) => {
   const theme = useTheme();
-  const tint = theme.genes.refresh?.tint === 'muted' ? theme.colors.textMuted : theme.colors.accent;
+  const tint = theme.genes.refresh?.tint === 'muted' ? theme.colors.onSurfaceMuted : theme.colors.brand;
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.colors.bg }}
@@ -296,10 +297,10 @@ export const RefreshScroll = ({ refreshing, onRefresh, children }: { refreshing:
 export type SwipeAction = { label: string; icon: IconSource; destructive?: boolean; onPress: () => void };
 
 const actionColors = (theme: Theme, a: SwipeAction, solid: boolean) => {
-  const hue = a.destructive ? theme.colors.danger : theme.colors.accent;
+  const hue = a.destructive ? theme.colors.danger : theme.colors.brand;
   return solid
-    ? { bg: hue, fg: a.destructive ? theme.colors.surface : theme.colors.onAccent }
-    : { bg: a.destructive ? theme.colors.surfaceAlt : theme.colors.accentSoft, fg: a.destructive ? theme.colors.danger : theme.colors.accentText };
+    ? { bg: hue, fg: a.destructive ? theme.colors.surface : theme.colors.onBrand }
+    : { bg: a.destructive ? theme.colors.surfaceSunken : theme.colors.brandContainer, fg: a.destructive ? theme.colors.danger : theme.colors.brandText };
 };
 
 /**
@@ -325,12 +326,21 @@ export const SwipeRow = ({ actions, children }: { actions: readonly SwipeAction[
   };
   const toRef = useRef(to);
   toRef.current = to;
+  // The platform's touch (engine/gesture.ts): when a move becomes a drag, and a flick that opens or closes however short.
+  const slopRef = useRef(theme.ui.gesture.slop);
+  slopRef.current = theme.ui.gesture.slop;
+  const flingRef = useRef(theme.ui.gesture.fling);
+  flingRef.current = theme.ui.gesture.fling;
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, s) => Math.abs(s.dx) > Math.abs(s.dy) && Math.abs(s.dx) > theme.ui.space.tight,
+        onMoveShouldSetPanResponder: (_, s) => Math.abs(s.dx) > Math.abs(s.dy) && Math.abs(s.dx) > slopRef.current,
         onPanResponderMove: (_, s) => x.setValue(Math.min(0, Math.max(-total, at.current + s.dx))),
-        onPanResponderRelease: (_, s) => toRef.current(at.current + s.dx < -total / 2 ? -total : 0),
+        onPanResponderRelease: (_, s) => {
+          // A flick decides by its direction; a slow drag by whether it passed half the actions.
+          const open = s.vx < -flingRef.current ? true : s.vx > flingRef.current ? false : at.current + s.dx < -total / 2;
+          toRef.current(open ? -total : 0);
+        },
         onPanResponderTerminate: () => toRef.current(at.current),
       }),
     [total, theme.ui.space.tight, x],
@@ -390,8 +400,8 @@ export const ChatThread = ({ messages, label }: { messages: readonly ChatMessage
         const mine = msg.from === 'me';
         const turn = i === 0 || messages[i - 1]!.from !== msg.from;
         const plain = !mine && g.theirs === 'plain';
-        const bubble: ViewStyle = mine ? { backgroundColor: g.mine === 'solid' ? theme.colors.accent : theme.colors.accentSoft } : plain ? {} : { backgroundColor: theme.colors.surfaceAlt };
-        const ink = mine && g.mine === 'solid' ? theme.colors.onAccent : theme.colors.text;
+        const bubble: ViewStyle = mine ? { backgroundColor: g.mine === 'solid' ? theme.colors.brand : theme.colors.brandContainer } : plain ? {} : { backgroundColor: theme.colors.surfaceSunken };
+        const ink = mine && g.mine === 'solid' ? theme.colors.onBrand : theme.colors.onSurface;
         const showAvatar = !mine && g.sender === 'avatar';
         return (
           <View key={msg.id} style={{ alignItems: mine ? 'flex-end' : 'flex-start', marginTop: turn && i > 0 ? sp.stack : 0, gap: sp.hairline }}>
@@ -482,10 +492,10 @@ export const IconToggle = ({ icon, label, value, onChange }: { icon: IconSource;
             borderRadius: theme.ui.hit / 2,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: value ? (solid ? theme.colors.accent : theme.colors.accentSoft) : 'transparent',
+            backgroundColor: value ? (solid ? theme.colors.brand : theme.colors.brandContainer) : 'transparent',
           }}
         >
-          <Icon name={icon} size="md" color={value ? (solid ? theme.colors.onAccent : theme.colors.accentText) : theme.colors.textMuted} />
+          <Icon name={icon} size="md" color={value ? (solid ? theme.colors.onBrand : theme.colors.brandText) : theme.colors.onSurfaceMuted} />
         </View>
       </Selectable>
     </Tap>
@@ -510,6 +520,7 @@ export const Tooltip = ({ label, children }: { label: string; children: ReactNod
         onFocus={() => setShown(true)}
         onBlur={() => setShown(false)}
         onLongPress={() => setShown(true)}
+        delayLongPress={theme.ui.gesture.longPress}
         onPressOut={() => setShown(false)}
       >
         {children}
@@ -527,12 +538,12 @@ export const Tooltip = ({ label, children }: { label: string; children: ReactNod
               paddingHorizontal: theme.ui.space.inline,
               paddingVertical: theme.ui.space.hairline,
               borderRadius: theme.system.radius.sm,
-              backgroundColor: inverse ? theme.colors.text : theme.colors.surface,
+              backgroundColor: inverse ? theme.colors.onSurface : theme.colors.surface,
             },
-            inverse ? null : { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border, ...theme.lift(2) },
+            inverse ? null : { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.outline, ...theme.lift(2) },
           ]}
         >
-          <Txt variant="caption" color={inverse ? theme.colors.bg : theme.colors.text} numberOfLines={1}>{label}</Txt>
+          <Txt variant="caption" color={inverse ? theme.colors.bg : theme.colors.onSurface} numberOfLines={1}>{label}</Txt>
         </View>
       ) : null}
     </View>
@@ -549,12 +560,12 @@ export const Breadcrumb = ({ items, label }: { items: readonly { label: string; 
         const last = i === items.length - 1;
         return (
           <Row key={`${i}:${it.label}`} gap="tight">
-            {i === 0 ? null : sep === 'chevron' ? <Icon name="next" size="sm" color={theme.colors.textMuted} /> : <Txt muted aria-hidden>{sep === 'slash' ? '/' : '·'}</Txt>}
+            {i === 0 ? null : sep === 'chevron' ? <Icon name="next" size="sm" color={theme.colors.onSurfaceMuted} /> : <Txt muted aria-hidden>{sep === 'slash' ? '/' : '·'}</Txt>}
             {last || !it.onPress ? (
-              <Txt variant="caption" color={last ? theme.colors.text : theme.colors.textMuted} aria-current={last ? 'page' : undefined}>{it.label}</Txt>
+              <Txt variant="caption" color={last ? theme.colors.onSurface : theme.colors.onSurfaceMuted} aria-current={last ? 'page' : undefined}>{it.label}</Txt>
             ) : (
               <Tap role="link" label={it.label} onPress={it.onPress}>
-                <Txt variant="caption" color={theme.colors.accentText}>{it.label}</Txt>
+                <Txt variant="caption" color={theme.colors.brandText}>{it.label}</Txt>
               </Tap>
             )}
           </Row>
@@ -602,13 +613,13 @@ export const Pagination = ({ page, count, onChange, label }: { page: number; cou
                   alignItems: 'center',
                   paddingVertical: theme.ui.space.tight,
                   borderRadius: theme.shape.chip,
-                  backgroundColor: p === page && fill ? (tabs === 'pill' ? theme.colors.accent : theme.colors.accentSoft) : 'transparent',
+                  backgroundColor: p === page && fill ? (tabs === 'pill' ? theme.colors.brand : theme.colors.brandContainer) : 'transparent',
                   borderBottomWidth: p === page && line ? theme.ui.track.line : 0,
-                  borderBottomColor: theme.colors.accent,
+                  borderBottomColor: theme.colors.brand,
                 }}
               >
-                <Txt variant="headline" color={p === page ? (tabs === 'pill' ? theme.colors.onAccent : theme.colors.accentText) : theme.colors.textMuted} style={{ fontVariant: ['tabular-nums'] }}>{String(p)}</Txt>
-                {p === page && tabs === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: theme.colors.accent }} /> : null}
+                <Txt variant="headline" color={p === page ? (tabs === 'pill' ? theme.colors.onBrand : theme.colors.brandText) : theme.colors.onSurfaceMuted} style={{ fontVariant: ['tabular-nums'] }}>{String(p)}</Txt>
+                {p === page && tabs === 'dot' ? <View style={{ width: theme.ui.track.thin, height: theme.ui.track.thin, borderRadius: theme.ui.track.thin / 2, backgroundColor: theme.colors.brand }} /> : null}
               </View>
             </Tap>
           ),
@@ -691,7 +702,7 @@ export const Combobox = <T extends string>({
     onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
   };
   const chosen = options.filter((o) => value.includes(o.value));
-  const search = <Icon name="search" size="md" color={theme.colors.textMuted} />;
+  const search = <Icon name="search" size="md" color={theme.colors.onSurfaceMuted} />;
   const results = (
     <View role="list" aria-label={label}>
       {found.length === 0 ? <Txt muted>{strings.noMatches}</Txt> : null}
@@ -701,7 +712,7 @@ export const Combobox = <T extends string>({
           <Tap key={o.value} role={multiple ? 'checkbox' : 'radio'} checked={on} label={o.label} onPress={() => pick(o.value)} align="stretch">
             <Row style={{ minHeight: theme.system.size.row, justifyContent: 'space-between' }}>
               <Txt>{o.label}</Txt>
-              {on ? <Icon name="check" size="md" color={theme.colors.accentText} /> : null}
+              {on ? <Icon name="check" size="md" color={theme.colors.brandText} /> : null}
             </Row>
           </Tap>
         );
@@ -723,7 +734,7 @@ export const Combobox = <T extends string>({
       <View style={{ gap: theme.ui.space.tight }}>
         <Txt variant="label">{label}</Txt>
         <Tap label={label} expanded={open} onPress={() => setOpen(true)} align="stretch">
-          <Row style={{ minHeight: theme.system.size.input, paddingHorizontal: theme.ui.space.stack, borderRadius: theme.shape.field, backgroundColor: theme.colors.surfaceAlt }}>
+          <Row style={{ minHeight: theme.system.size.input, paddingHorizontal: theme.ui.space.stack, borderRadius: theme.shape.field, backgroundColor: theme.colors.surfaceSunken }}>
             {search}
             <Txt muted>{strings.choose}</Txt>
           </Row>
@@ -786,22 +797,22 @@ export const CommandPalette = ({ visible, onClose, commands, label }: { visible:
         top ? { marginTop: theme.ui.space.section, marginBottom: 'auto' } : null,
       ]}
     >
-      <TextField label={label} labelHidden value={query} onChangeText={setQuery} onSubmit={() => run(found[0])} leading={<Icon name="search" size="md" color={theme.colors.textMuted} />} />
+      <TextField label={label} labelHidden value={query} onChangeText={setQuery} onSubmit={() => run(found[0])} leading={<Icon name="search" size="md" color={theme.colors.onSurfaceMuted} />} />
       <ScrollView style={{ maxHeight: theme.ui.layout.phone }} keyboardShouldPersistTaps="handled">
         {found.length === 0 ? <Txt muted>{strings.noMatches}</Txt> : null}
         {groups.map((grp) => (
           <View key={grp.title || 'all'} style={{ gap: theme.ui.space.hairline, marginBottom: theme.ui.space.stack }}>
             {grp.title ? (
               header === 'caps' ? (
-                <Txt variant="micro" color={theme.colors.accentText} style={{ textTransform: 'uppercase', fontWeight: theme.ui.weight.bold }}>{grp.title}</Txt>
+                <Txt variant="micro" color={theme.colors.brandText} style={{ textTransform: 'uppercase', fontWeight: theme.ui.weight.bold }}>{grp.title}</Txt>
               ) : (
-                <Txt variant={header === 'title' ? 'headline' : 'caption'} color={header === 'title' ? theme.colors.text : theme.colors.textMuted}>{grp.title}</Txt>
+                <Txt variant={header === 'title' ? 'headline' : 'caption'} color={header === 'title' ? theme.colors.onSurface : theme.colors.onSurfaceMuted}>{grp.title}</Txt>
               )
             ) : null}
             {grp.items.map((c) => (
               <Tap key={c.id} label={c.label} onPress={() => run(c)} align="stretch">
                 <Row style={{ minHeight: theme.system.size.row }}>
-                  {c.icon ? <Icon name={c.icon} size="md" color={theme.colors.textMuted} /> : null}
+                  {c.icon ? <Icon name={c.icon} size="md" color={theme.colors.onSurfaceMuted} /> : null}
                   <Txt>{c.label}</Txt>
                 </Row>
               </Tap>
@@ -815,25 +826,68 @@ export const CommandPalette = ({ visible, onClose, commands, label }: { visible:
 
 /* ------------------------------ Data table ------------------------------ */
 
-export type TableColumn<T> = { key: string; label: string; numeric?: boolean; value: (row: T) => string };
+export type TableColumn<T> = {
+  key: string;
+  label: string;
+  numeric?: boolean;
+  value: (row: T) => string;
+  /** Share of the width against the other columns (default 1). */
+  weight?: number;
+  /** Shown in a monospaced face (code, ids). */
+  mono?: boolean;
+};
 
 /**
  * Data table (members, payments, attendance). Genes: rows (divided by lines,
- * striped, or plain space) and header (sticky inside `maxHeight`, or plain).
- * Numbers line up at the end in tabular figures. On a phone, prefer list rows.
+ * striped, or plain space), header (sticky inside `maxHeight`, or plain) and
+ * narrow: when the columns do not fit the space it was given (a phone), each
+ * row becomes a small card of label and value pairs (stack), or the table keeps
+ * its columns and scrolls sideways (scroll). Numbers line up at the end in
+ * tabular figures. `wrap` lets long cells take more lines instead of being cut.
  */
-export const DataTable = <T,>({ columns, rows, keyOf, label, maxHeight }: { columns: readonly TableColumn<T>[]; rows: readonly T[]; keyOf: (row: T) => string; label: string; maxHeight?: number }) => {
+export const DataTable = <T,>({ columns, rows, keyOf, label, maxHeight, wrap }: { columns: readonly TableColumn<T>[]; rows: readonly T[]; keyOf: (row: T) => string; label: string; maxHeight?: number; wrap?: boolean }) => {
   const theme = useTheme();
   const g = theme.genes.table ?? {};
   const sp = theme.ui.space;
-  const cell = (text: string, numeric: boolean | undefined, head: boolean, key: string) => (
-    <View key={key} role={head ? 'columnheader' : 'cell'} style={{ flex: 1, paddingHorizontal: sp.inline, paddingVertical: g.rows === 'plain' ? sp.stack : sp.inline }}>
-      <Txt variant={head ? 'label' : 'body'} numberOfLines={1} style={{ textAlign: numeric ? 'right' : 'left', fontVariant: numeric ? ['tabular-nums'] : undefined }}>{text}</Txt>
+  const [width, onLayout] = useMeasuredWidth();
+  const min = theme.ui.layout.column;
+  const needed = columns.reduce((sum, c) => sum + min * Math.max(1, c.weight ?? 1), 0);
+  const tight = width > 0 && width < needed;
+  const lines = wrap ? undefined : 1;
+  const frame = [{ borderRadius: theme.shape.surface, overflow: 'hidden' as const }, theme.surface(1)];
+
+  if (tight && g.narrow !== 'scroll') {
+    // Stacked: the first column titles each card, the rest are label and value pairs.
+    const [first, ...rest] = columns;
+    return (
+      <View role="list" aria-label={label} onLayout={onLayout} style={{ gap: sp.inline }}>
+        {rows.map((r) => (
+          <View key={keyOf(r)} role="listitem" style={[frame, { paddingHorizontal: sp.inset, paddingVertical: sp.inline, gap: sp.tight }]}>
+            {first ? <Txt variant="label" style={first.mono ? { fontFamily: MONO_FAMILY } : undefined}>{first.value(r)}</Txt> : null}
+            {rest.map((c) => {
+              const v = c.value(r);
+              if (!v) return null;
+              return (
+                <View key={c.key} style={{ flexDirection: 'row', gap: sp.inline, alignItems: 'baseline' }}>
+                  <Txt variant="caption" muted style={{ width: min, flexShrink: 0 }}>{c.label}</Txt>
+                  <Txt variant="body" style={[{ flex: 1, minWidth: 0, textAlign: c.numeric ? 'right' : 'left', fontVariant: c.numeric ? ['tabular-nums'] : undefined }, c.mono ? { fontFamily: MONO_FAMILY } : null]}>{v}</Txt>
+                </View>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+    );
+  }
+
+  const cell = (c: TableColumn<T>, text: string, head: boolean) => (
+    <View key={c.key} role={head ? 'columnheader' : 'cell'} style={{ flex: c.weight ?? 1, minWidth: tight ? min * (c.weight ?? 1) : 0, paddingHorizontal: sp.inline, paddingVertical: g.rows === 'plain' ? sp.stack : sp.inline }}>
+      <Txt variant={head ? 'label' : 'body'} numberOfLines={head ? 1 : lines} style={[{ textAlign: c.numeric ? 'right' : 'left', fontVariant: c.numeric ? ['tabular-nums'] : undefined }, !head && c.mono ? { fontFamily: MONO_FAMILY } : null]}>{text}</Txt>
     </View>
   );
   const head = (
     <View role="row" style={{ flexDirection: 'row', backgroundColor: theme.colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.system.border.strong }}>
-      {columns.map((c) => cell(c.label, c.numeric, true, c.key))}
+      {columns.map((c) => cell(c, c.label, true))}
     </View>
   );
   const body = rows.map((r, i) => (
@@ -842,28 +896,35 @@ export const DataTable = <T,>({ columns, rows, keyOf, label, maxHeight }: { colu
       role="row"
       style={{
         flexDirection: 'row',
-        backgroundColor: g.rows === 'striped' && i % 2 === 1 ? theme.colors.surfaceAlt : 'transparent',
+        backgroundColor: g.rows === 'striped' && i % 2 === 1 ? theme.colors.surfaceSunken : 'transparent',
         borderBottomWidth: g.rows === 'lines' ? StyleSheet.hairlineWidth : 0,
-        borderColor: theme.colors.border,
+        borderColor: theme.colors.outline,
       }}
     >
-      {columns.map((c) => cell(c.value(r), c.numeric, false, c.key))}
+      {columns.map((c) => cell(c, c.value(r), false))}
     </View>
   ));
-  const frame = [{ borderRadius: theme.shape.surface, overflow: 'hidden' as const }, theme.surface(1)];
-  if (g.header !== 'plain' && maxHeight !== undefined)
-    return (
-      <View role="table" aria-label={label} style={frame}>
-        <ScrollView style={{ maxHeight }} stickyHeaderIndices={[0]}>
-          {head}
-          {body}
-        </ScrollView>
-      </View>
-    );
-  return (
-    <View role="table" aria-label={label} style={frame}>
+  const table = g.header !== 'plain' && maxHeight !== undefined ? (
+    <ScrollView style={{ maxHeight }} stickyHeaderIndices={[0]}>
       {head}
       {body}
+    </ScrollView>
+  ) : (
+    <>
+      {head}
+      {body}
+    </>
+  );
+  return (
+    <View role="table" aria-label={label} onLayout={onLayout} style={frame}>
+      {tight ? (
+        // Scroll: the columns keep their readable width and the table moves sideways.
+        <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ minWidth: needed, flexDirection: 'column' }}>
+          {table}
+        </ScrollView>
+      ) : (
+        table
+      )}
     </View>
   );
 };
@@ -887,7 +948,7 @@ export const NavRail = ({ items, value, onChange, label, action }: { items: read
     <View
       role="navigation"
       aria-label={label}
-      style={{ alignItems: 'center', gap: theme.ui.space.stack, paddingVertical: theme.ui.space.gutter, paddingHorizontal: theme.ui.space.tight, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: theme.colors.border }}
+      style={{ alignItems: 'center', gap: theme.ui.space.stack, paddingVertical: theme.ui.space.gutter, paddingHorizontal: theme.ui.space.tight, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: theme.colors.outline }}
     >
       {g.action === 'fab' && action ? <View style={{ marginBottom: theme.ui.space.stack }}>{action}</View> : null}
       {items.map((it) => {
@@ -901,13 +962,13 @@ export const NavRail = ({ items, value, onChange, label, action }: { items: read
                     paddingHorizontal: theme.ui.space.stack,
                     paddingVertical: theme.ui.space.tight,
                     borderRadius: theme.shape.chip,
-                    backgroundColor: on && filled ? (bar === 'solid' ? theme.colors.accent : theme.colors.accentSoft) : 'transparent',
+                    backgroundColor: on && filled ? (bar === 'solid' ? theme.colors.brand : theme.colors.brandContainer) : 'transparent',
                   }}
                 >
-                  <Icon name={it.icon} size="md" color={on ? (bar === 'solid' ? theme.colors.onAccent : theme.colors.accentText) : theme.colors.textMuted} />
+                  <Icon name={it.icon} size="md" color={on ? (bar === 'solid' ? theme.colors.onBrand : theme.colors.brandText) : theme.colors.onSurfaceMuted} />
                 </View>
               </Selectable>
-              {g.labels !== 'active' || on ? <Txt variant="micro" color={on ? theme.colors.accentText : theme.colors.textMuted}>{it.label}</Txt> : null}
+              {g.labels !== 'active' || on ? <Txt variant="micro" color={on ? theme.colors.brandText : theme.colors.onSurfaceMuted}>{it.label}</Txt> : null}
             </View>
           </Tap>
         );

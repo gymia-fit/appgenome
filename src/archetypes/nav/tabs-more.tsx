@@ -53,7 +53,7 @@ export const TabsMore = () => {
       {moreOpen ? (
         <Pressable accessibilityLabel="Close more" onPress={() => setMoreOpen(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: theme.ui.overlay, justifyContent: 'flex-end', zIndex: theme.ui.z.overlay }}>
           <Pressable onPress={() => undefined} style={{ backgroundColor: theme.colors.surface, borderTopLeftRadius: theme.system.radius.xl, borderTopRightRadius: theme.system.radius.xl, padding: theme.ui.space.gutter, paddingTop: theme.ui.space.inline, paddingBottom: theme.ui.space.pageEnd, gap: theme.ui.space.inset }}>
-            <View style={{ alignSelf: 'center', width: theme.ui.sheetHandle.width, height: theme.ui.sheetHandle.height, borderRadius: theme.ui.sheetHandle.height / 2, backgroundColor: theme.colors.border }} />
+            <View style={{ alignSelf: 'center', width: theme.ui.sheetHandle.width, height: theme.ui.sheetHandle.height, borderRadius: theme.ui.sheetHandle.height / 2, backgroundColor: theme.colors.outline }} />
             <Txt variant="title">More</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: theme.ui.space.inset }}>
               {rest.map((intent) => (
@@ -65,7 +65,7 @@ export const TabsMore = () => {
                   style={{ alignItems: 'center', gap: theme.ui.space.inline }}
                 >
                   <IconTile icon={namedIcon(intent)} large tone={nav.route.intent === intent ? 'accent' : 'soft'} />
-                  <Txt variant="caption" color={theme.colors.text} style={{ fontWeight: theme.ui.weight.strong }}>{labelOf(intent)}</Txt>
+                  <Txt variant="caption" color={theme.colors.onSurface} style={{ fontWeight: theme.ui.weight.strong }}>{labelOf(intent)}</Txt>
                 </Pressy>
               ))}
             </View>

@@ -20,6 +20,16 @@ export const StyleSchema = z
 
 const Moments = z.enum(['morning', 'evening', 'lapsed', 'classDay', 'newcomer']);
 
+const ActionSchema = z
+  .object({
+    id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+    rank: z.enum(['high', 'medium', 'low']).describe('how much it matters on the page: one high and two medium per screen, extras are demoted'),
+    tone: z.enum(['brand', 'neutral', 'danger']).optional().describe('absent = brand; danger for destructive actions'),
+    state: z.string().regex(/^[a-z0-9][a-z0-9-]*$/).optional().describe('the screen state it shows in; each state has its own budget, absent = every state'),
+  })
+  .strict();
+const Actions = z.array(ActionSchema).optional().describe('actions offered here, ranked; the button that runs one carries its id (Button action)');
+
 export const PageSchema = z
   .object({
     id: id.optional(),
@@ -33,6 +43,7 @@ export const PageSchema = z
     style: StyleSchema.optional(),
     aliases: z.array(z.string()).optional(),
     order: z.number().optional(),
+    actions: Actions,
   })
   .strict();
 
@@ -47,6 +58,7 @@ export const BlockSchema = z
     context: z.object({ boost: z.partialRecord(Moments, z.number()).optional(), matureAfter: z.number().int().min(0).optional() }).strict().optional(),
     style: StyleSchema.optional(),
     aliases: z.array(z.string()).optional(),
+    actions: Actions,
   })
   .strict();
 
