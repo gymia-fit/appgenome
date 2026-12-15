@@ -128,7 +128,7 @@ runs: each finding already says how to fix it.
 - reference/recipes.md: summary, filtered list, things against a limit, entities, settings, form sheet, empty state, app shell.
 - reference/components.md: every component, what it is for, a compiled example, its props.
 - reference/functions.md: functions and hooks (createBrand, designFromJson, defineDomain, formatPrice...).
-- reference/theme.md: the theme's tokens.
-- reference/icons.md: icon names.
-- reference/rules.md: the design rules the check enforces; grep a rule only when its finding's fix is not enough.
+- reference/theme.md, icons.md: the theme's tokens, icon names.
+- reference/usage.md: each component's rules; read before using one.
+- reference/rules.md: the check's rules, if a fix is not enough.
 - reference/brand.md: the brand JSON prompt.

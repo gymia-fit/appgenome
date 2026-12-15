@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import api from '../src/docs/api.json';
 import { COMPONENT_DOCS } from '../src/docs/content';
+import { COMPONENT_GUIDANCE } from '../src/docs/guidance';
 import { RECIPES } from '../src/docs/recipes';
 import { DESIGN_BRAND_PROMPT } from '../src/library/brand-json';
 import { RUNTIME_RULES } from '../src/rules/catalogue';
@@ -349,11 +350,32 @@ runs: each finding already says how to fix it.
 - reference/recipes.md: summary, filtered list, things against a limit, entities, settings, form sheet, empty state, app shell.
 - reference/components.md: every component, what it is for, a compiled example, its props.
 - reference/functions.md: functions and hooks (createBrand, designFromJson, defineDomain, formatPrice...).
-- reference/theme.md: the theme's tokens.
-- reference/icons.md: icon names.
-- reference/rules.md: the design rules the check enforces; grep a rule only when its finding's fix is not enough.
+- reference/theme.md, icons.md: the theme's tokens, icon names.
+- reference/usage.md: each component's rules; read before using one.
+- reference/rules.md: the check's rules, if a fix is not enough.
 - reference/brand.md: the brand JSON prompt.
 `;
+
+/** How each component should be used: when, when not, instead, and its rules (from src/docs/guidance.ts). */
+const usage = (): string => {
+  const out = [
+    '# How to use each component',
+    '',
+    'Open the heading of the component you are about to use. Each rule names its source; one marked',
+    '"(checked: <rule>)" is also enforced by the design check.',
+    '',
+  ];
+  for (const [id, d] of Object.entries(COMPONENT_DOCS)) {
+    const g = COMPONENT_GUIDANCE[id];
+    if (!g) continue;
+    out.push(`## ${d.exports.join(', ')}`, '', `Use: ${g.use}`, `Not for: ${g.avoid}`);
+    for (const i of g.instead) out.push(`Instead: \`${i.component}\` when ${i.when}`);
+    out.push('');
+    for (const r of g.rules) out.push(`- ${r.kind === 'do' ? 'Do' : "Don't"}: ${r.text}${r.checkedBy ? ` (checked: ${r.checkedBy})` : ''}`);
+    out.push('');
+  }
+  return `${out.join('\n').trimEnd()}\n`;
+};
 
 export const skillFiles = (): Record<string, string> => ({
   'skills/appgenome/SKILL.md': SKILL_MD,
@@ -364,6 +386,7 @@ export const skillFiles = (): Record<string, string> => ({
   'skills/appgenome/reference/theme.md': theme(),
   'skills/appgenome/reference/icons.md': icons(),
   'skills/appgenome/reference/rules.md': rules(),
+  'skills/appgenome/reference/usage.md': usage(),
   'skills/appgenome/reference/brand.md': brand(),
   'skills/appgenome/reference/tuning.md': tuning(),
 });
