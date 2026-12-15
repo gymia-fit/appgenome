@@ -78,6 +78,9 @@ export { AppNav, actionPlacement, useMainAction, type ActionPlacement, type AppN
 // Charts
 export { ActionSheet, AvatarGroup, Calendar, ChipGroup, Fab, formatPrice, Link, NumberStepper, NumberTicker, OtpInput, Price, Rating, Select, type SheetAction } from './archetypes/ui/extended';
 export { LineChart, Ring, Sparkline } from './archetypes/ui/charts';
+// Data patterns: a quantity against a limit, a whole in parts, a filter that stays on one line
+export { Breakdown, FilterBar, Meter, type BreakdownItem, type DataStatus } from './archetypes/ui/data';
+export { seriesColors } from './engine/color';
 // From the component-gaps survey (Flutter, Apple HIG, shadcn/ui)
 export {
   Breadcrumb,

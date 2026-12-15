@@ -11,9 +11,15 @@
  *
  * Needs `playwright` and `tsx` (dev dependencies) and Chrome or Chromium
  * (CHROME=/path/to/chrome, else Playwright's own browser).
+ *
+ * Content ledger: the first run writes how often each tab shows every word and
+ * figure to .appgenome/content.json. Later runs fail with `content-removed` when
+ * one is gone or shown half as often (a subtitle dropped from every row), so a
+ * finding is never "fixed" by deleting what the screen said. A removal the
+ * person wanted goes in .appgenome/content-waivers.json as { "word": "why" }.
  */
 import { createServer } from 'node:http';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, type Page } from 'playwright';
@@ -46,6 +52,22 @@ const CHROMES = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromi
 
 type Finding = { rule: string; severity: string; message: string; fix: string; selector?: string };
 
+const LEDGER = resolve('.appgenome/content.json');
+const WAIVERS = resolve('.appgenome/content-waivers.json');
+/** Shown at most per tab in a content-removed finding. */
+const LIST_MAX = 12;
+/** A word shown this share as often as before (or less), and at least DROP_MIN times fewer, counts as removed. */
+const DROP_SHARE = 0.5;
+const DROP_MIN = 2;
+/** Words that change on their own between runs (the clock, relative dates): never counted. */
+const VOLATILE = /^(\d{1,2}:\d{2}(:\d{2})?|now|today|yesterday|ago|am|pm|min|mins|sec|secs|hour|hours|day|days)$/i;
+
+/** The words (3+ letters) and figures a screen shows, lower case. */
+const tokensOf = (text: string): string[] =>
+  (text.toLowerCase().match(/[\p{L}][\p{L}'’-]{2,}|[-+]?[\p{Sc}]?\d[\d.,:]*[%\p{Sc}]?/gu) ?? []).filter((t) => !VOLATILE.test(t));
+
+const readJson = <T,>(file: string, fallback: T): T => (existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : fallback);
+
 const main = async () => {
   if (!existsSync(join(DIST, 'index.html'))) throw new Error(`${DIST}/index.html not found: run npx expo export --platform web --output-dir dist first`);
   const lib = libraryRoot();
@@ -69,6 +91,26 @@ const main = async () => {
   const browser = await chromium.launch(executablePath ? { executablePath } : {});
   const found = new Map<string, Finding & { where: string }>();
   const crashes: string[] = [];
+  /** How often each tab showed each word this run (phone size, outside sheets), for the content ledger. */
+  const shown = new Map<string, Map<string, number>>();
+  const record = async (page: Page, tab: string) => {
+    // Each text element once, however many scroll steps it stays on screen for.
+    const texts = await page.evaluate(() => {
+      const out: string[] = [];
+      for (const el of Array.from(document.querySelectorAll('body *'))) {
+        if (el.hasAttribute('data-ag-ledger') || el.closest('[role=dialog],[aria-modal="true"]')) continue;
+        const own = Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent ?? '').join(' ').trim();
+        const r = el.getBoundingClientRect();
+        if (!own || r.width === 0 || r.bottom < 0 || r.top > innerHeight) continue;
+        el.setAttribute('data-ag-ledger', '1');
+        out.push(own);
+      }
+      return out;
+    });
+    const counts = shown.get(tab) ?? new Map<string, number>();
+    for (const t of texts.flatMap(tokensOf)) counts.set(t, (counts.get(t) ?? 0) + 1);
+    shown.set(tab, counts);
+  };
 
   const audit = async (page: Page, where: string) => {
     const list = (await page.evaluate(
@@ -111,6 +153,7 @@ const main = async () => {
       }
       for (let s = 0; s < SCROLLS; s++) {
         await audit(page, `${size.name} / ${name}`);
+        if (size.name === 'phone') await record(page, name);
         if (!(await scroll(page))) break;
         await page.waitForTimeout(300);
       }
@@ -176,6 +219,37 @@ const main = async () => {
   }
   await browser.close();
   server.close();
+
+  // The content ledger: what a tab said before must still be said, unless the person waived it.
+  const ledger = readJson<Record<string, Record<string, number>>>(LEDGER, {});
+  const waived = readJson<Record<string, string>>(WAIVERS, {});
+  const first = Object.keys(ledger).length === 0;
+  for (const [tab, words] of Object.entries(ledger)) {
+    const now = shown.get(tab);
+    if (!now) continue; // a renamed tab is not a removal of its content
+    const gone = Object.entries(words)
+      .filter(([w, before]) => !(w in waived) && before - (now.get(w) ?? 0) >= Math.min(before, DROP_MIN) && (now.get(w) ?? 0) <= before * DROP_SHARE)
+      .map(([w, before]) => (now.has(w) ? `${w} (${before} → ${now.get(w)})` : w));
+    if (gone.length > 0)
+      found.set(`content-removed|${tab}`, {
+        rule: 'content-removed',
+        severity: 'error',
+        where: `phone / ${tab}`,
+        message: `${gone.length} things the screen said before are gone: ${gone.slice(0, LIST_MAX).join(', ')}${gone.length > LIST_MAX ? ', …' : ''}`,
+        fix: 'Put the information back and fix the finding another way (shorter wording, a second line, another tone, a library component that holds it). If the person asked for it to go, list each word in .appgenome/content-waivers.json with the reason.',
+      });
+  }
+  const next: Record<string, Record<string, number>> = { ...ledger };
+  // Now's counts, but never below what was there before without a waiver (so the finding stays until it is back).
+  for (const [tab, counts] of shown) {
+    const merged: Record<string, number> = {};
+    for (const [w, n] of Object.entries(ledger[tab] ?? {})) if (!(w in waived)) merged[w] = n;
+    for (const [w, n] of counts) merged[w] = Math.max(n, merged[w] ?? 0);
+    next[tab] = Object.fromEntries(Object.entries(merged).sort(([a], [b]) => a.localeCompare(b)));
+  }
+  mkdirSync(resolve('.appgenome'), { recursive: true });
+  writeFileSync(LEDGER, `${JSON.stringify(next, null, 2)}\n`);
+  if (first && !JSON_OUT) console.log(`content ledger saved: ${[...shown.values()].reduce((s, w) => s + w.size, 0)} different words and figures over ${shown.size} tabs (${LEDGER})`);
 
   const all = [...found.values()];
   const errors = all.filter((f) => f.severity === 'error');

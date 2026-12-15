@@ -7,6 +7,7 @@ import { PageIndex } from './ui/page-index';
 import { ScrollArea } from './ui/scrollbar';
 import { Breadcrumb, ButtonGroup, Carousel, ChatThread, Combobox, CommandPalette, DataTable, FabMenu, IconToggle, Menu, NavRail, Pagination, RefreshScroll, SwipeRow, TimePicker, Tooltip } from './ui/extras';
 import { Shelf, StatTile, StepIndicator, Timeline, WeekStrip } from './ui/blocks';
+import { Breakdown, FilterBar, Meter } from './ui/data';
 import { Accordion, Avatar, Badge, Banner, Checkbox, Dialog, EmptyState, RadioGroup, SearchField, Segmented, Sheet, Slider, Snackbar, Spinner, Switch, Tabs, TextField } from './ui/controls';
 import { ActionSheet, AvatarGroup, Calendar, ChipGroup, Fab, Link, NumberStepper, NumberTicker, OtpInput, Rating, Select } from './ui/extended';
 import { DateTile, IconButton, IconTile, ListGroup, ListRow, PhotoHero, SectionHeader, Skeleton } from './ui/kit';
@@ -132,6 +133,12 @@ const TextFieldDemo = () => {
     </>
   );
 };
+const FilterBarDemo = () => {
+  const [v, setV] = useState('all');
+  const options = ['All', 'Strength', 'Cardio', 'Yoga', 'Mobility', 'HIIT', 'Pilates', 'Boxing', 'Swim'].map((l) => ({ value: l.toLowerCase(), label: l }));
+  return <FilterBar label="Class type" options={options} value={v} onChange={setV} />;
+};
+
 const SegmentedDemo = () => {
   const [seg, setSeg] = useState<'day' | 'week' | 'month'>('week');
   return <Segmented label="Range" value={seg} onChange={setSeg} options={RANGE} />;
@@ -460,6 +467,16 @@ const PREVIEWS: Readonly<Record<string, () => ReactNode>> = {
       <StatTile label="Weight" value={81.4} unit="kg" delta={-0.6} better="down" series={[83, 82.6, 82.1, 81.4]} />
     </Row>
   ),
+  meter: () => (
+    <Card>
+      <Meter label="Classes this month" value={9} max={12} more="better" />
+      <Meter label="Guest passes" value={5} max={4} caption="Resets on the 1st" />
+    </Card>
+  ),
+  breakdown: () => (
+    <Breakdown label="Time by class type" format={(n) => `${n} h`} items={[{ label: 'Strength', value: 12 }, { label: 'Yoga', value: 6 }, { label: 'Cardio', value: 4 }, { label: 'Mobility', value: 2 }]} />
+  ),
+  'filter-bar': () => <FilterBarDemo />,
   'week-strip': () => <WeekStrip days={WEEK} />,
   timeline: () => (
     <Timeline

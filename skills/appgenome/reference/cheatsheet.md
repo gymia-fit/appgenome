@@ -1,0 +1,188 @@
+# appgenome cheat-sheet
+
+Read this and recipes.md; open components.md only at one heading when you need an example or a long type.
+Import everything from 'appgenome'. `?` marks an optional prop; `…` a long type (see components.md).
+
+## Components
+
+- `ZoomView` { height: number; label: string; width: number; maxHeight?: number; maxScale?: number; screen?: { height: number; onClose: () => void } }: A drawing larger than the screen (a graph, a map, a plan) shown whole and zoomed the way phones do it
+- `Card` { list?: boolean; media?: ReactNode; onPress?: () => void; status?: 'success' | 'warning' | 'danger'; tone?: 'surface' | 'alt' | 'accent' | 'soft' }: The base every grouped block sits on
+- `Button` { label: string; onPress: () => unknown; action?: string; disabled?: boolean; emphasis?: Emphasis; kind?: ButtonKind; tone?: ActionTone }: One primary action per screen; secondary and ghost for the rest; danger for destructive confirms
+- `IconTile` { icon: IconSource; large?: boolean; tone?: 'soft' | 'accent' | 'alt' }: An icon on a tinted tile (lists, shortcuts), an icon-only button, or a bare icon
+- `IconButton` { icon: IconSource; label: string; onPress: () => void; selected?: boolean; selectedIcon?: IconSource; tone?: IconButtonTone }
+- `Icon` { name: IconSource; color?: string; fill?: string; px?: number; size?: IconSize; strokeWidth?: number }
+- `Chip` { label: string; active?: boolean; onPress?: () => void }: Filters and quick choices
+- `Txt` { color?: string; muted?: boolean; numberOfLines?: number; variant?: TxtVariant }: All text
+- `Switch` { label: string; onChange: (v: boolean) => void; value: boolean; hint?: string }: An on/off setting with its label (and optional hint) in one row
+- `Checkbox` { checked: boolean; label: string; onChange: (v: boolean) => void; labelHidden?: boolean }: Independent yes/no choices in a list
+- `RadioGroup` { label: string; onChange: (v: T) => void; options: …; value: T }: One choice out of a few, all visible
+- `Slider` { label: string; max: number; min: number; onChange: (v: number) => void; value: number; format?: (v: number) => string; labelHidden?: boolean; step?: number }: A value on a range, with its current value shown
+- `ProgressLine` { value: number; color?: string }: Progress toward a goal
+- `Spinner` { label?: string }: Waiting on something short
+- `TextField` { label: string; onChangeText: (v: string) => void; value: string; autoCapitalize?: …; autoComplete?: …; autoFocus?: boolean; error?: string | readonly string[]; keyboardType?: KeyboardTypeOptions; labelHidden?: boolean; +11 more }: Text input with a visible label, placeholder and an error under the field
+- `Badge` { tone?: BadgeTone; value?: string | number }: A count or short status
+- `Avatar` { name: string; size?: 'sm' | 'md' | 'lg' }: A person, as initials on a tint
+- `Divider` {  }: A hairline between groups
+- `ScrollArea` { accessible?: boolean; alwaysBounceHorizontal?: boolean; alwaysBounceVertical?: boolean; aria-busy?: boolean; aria-checked?: boolean | 'mixed'; aria-disabled?: boolean; aria-expanded?: boolean; aria-hidden?: boolean; aria-label?: string; +123 more }: The scrollbar on the web, in the brand
+- `StepIndicator` { count: number; step: number }: Where you are in a short flow (onboarding, checkout)
+- `Card` { list?: boolean; media?: ReactNode; onPress?: () => void; status?: 'success' | 'warning' | 'danger'; tone?: 'surface' | 'alt' | 'accent' | 'soft' }: A tappable or static group with a tone (surface, alt, soft, accent)
+- `ListRow` { title: string; done?: boolean; last?: boolean; leading?: ReactNode; leadingControl?: ReactNode; onPress?: () => void; subtitle?: string; trailing?: ReactNode }: A row with leading visual, title, subtitle and trailing element
+- `ListGroup` { title?: string }
+- `DateTile` { iso: string }: A date as a compact tile for schedules
+- `SectionHeader` { title: string; action?: string; onAction?: () => void }: Names a section, with an optional “See all”
+- `Segmented` { label: string; onChange: (v: T) => void; options: …; value: T }: Switches a view between two to four modes
+- `SearchField` { label: string; onChangeText: (v: string) => void; value: string }: Search input with icon and clear
+- `Tabs` { label: string; onChange: (v: T) => void; options: …; value: T }: In-page tabs with optional counts; the indicator slides with the brand’s select motion
+- `Banner` { title: string; action?: string; body?: string; onAction?: () => void; tone?: 'info' | 'success' | 'danger' }: A message that stays on the page until handled
+- `Snackbar` { message: string | null; onDismiss: () => void; action?: string; offset?: number; onAction?: () => void; tone?: SnackbarTone }: Short feedback after an action (a snackbar or toast), with an optional undo
+- `useSnackbar` (hook)
+- `Skeleton` { blocks?: SkeletonBlock[] }: Placeholders shaped like the page while it loads
+- `LineChart` { values: number[]; height?: number; showDots?: boolean; viewWidth?: number }: Small charts drawn from tokens
+- `Sparkline` { values: number[] }
+- `Ring` { value: number; color?: string; label?: string; size?: number; stroke?: number; sub?: string }
+- `Accordion` { items: readonly { title: string; body: string }[] }: Questions and details that open in place
+- `StatTile` { label: string; value: string | number; better?: 'up' | 'down'; caption?: string; delta?: number; flex?: boolean; series?: number[]; tone?: 'success' | 'warning' | 'danger'; unit?: string }: A number with its label, change and optional trend line
+- `Meter` { label: string; max: number; value: number; caption?: string; format?: (n: number) => string; leading?: ReactNode; more?: 'worse' | 'better'; near?: number }: A quantity against a limit
+- `Breakdown` { items: readonly BreakdownItem[]; label: string; format?: (n: number) => string }: A whole split into parts
+- `seriesColors` (function)
+- `FilterBar` { label: string; onChange: (v: T) => void; options: readonly { value: T; label: string }[]; value: T; max?: number }: Filter chips that stay on one line
+- `WeekStrip` { days: …; onSelect?: (key: string) => void; selected?: string }: Seven days with activity dots; tap a day to select it
+- `Timeline` { items: … }: A day’s plan in time order; done items are marked
+- `EmptyState` { icon: IconSource; title: string; action?: string; body?: string; onAction?: () => void }: What to do when there is nothing to show yet
+- `PhotoHero` { photo: ImageSourcePropType; title: string; cta?: string; eyebrow?: string; meta?: string; onPress?: () => void }: A photo with title and one call to action; the scrim keeps text readable on any photo
+- `Shelf` { items: readonly T[]; keyOf: (item: T) => string; render: …; action?: string; onAction?: () => void; title?: string }: A horizontal row of cards, sized from the brand
+- `Sheet` { onClose: () => void; title: string; visible: boolean }: A bottom sheet for filters and short tasks
+- `Dialog` { confirm: string; onCancel: () => void; onConfirm: () => void; title: string; visible: boolean; body?: string; cancel?: string; destructive?: boolean }: Confirms a decision
+- `Fab` { icon: IconSource; label: string; onPress: () => void }: The screen's one primary action, floating above the content
+- `AppNav` { current: string | null; onPick: (id: string) => void; tabs: readonly AppNavTab[]; action?: MainAction | null; label?: string; showTabs?: boolean; title?: string }
+- `Link` { onPress: () => void }: An inline text link in the accent text colour
+- `Rating` { label: string; value: number; max?: number; onChange?: (v: number) => void }: One to five stars or hearts
+- `NumberTicker` { value: number; format?: (v: number) => string; variant?: 'number' | 'title' | 'display' }: A number that changes in front of the user
+- `NumberStepper` { label: string; onChange: (v: number) => void; value: number; labelHidden?: boolean; max?: number; min?: number; step?: number; unit?: string }: A count changed one step at a time
+- `OtpInput` { label: string; onChange: (v: string) => void; value: string; error?: string; length?: number }: A one-time code in separate cells, typed into one hidden field so paste and SMS autofill work
+- `Select` { label: string; onChange: (v: T) => void; options: …; value: T | null; placeholder?: string }: Pick one of several options
+- `ChipGroup` { label: string; onChange: (v: T[]) => void; options: …; value: readonly T[]; labelHidden?: boolean; single?: boolean }: Several filters on at once
+- `AvatarGroup` { names: readonly string[]; max?: number; size?: 'sm' | 'md' | 'lg' }: Who is in
+- `Calendar` { onChange: (iso: string) => void; value: string | null; marks?: readonly string[]; month?: string }: A month to pick a day from
+- `ActionSheet` { actions: readonly SheetAction[]; onClose: () => void; title: string; visible: boolean; cancel?: string }: What you can do with one thing, from the bottom of the screen
+- `SideNav` { groups: readonly SideNavGroup[]; label: string; onChange: (id: string) => void; value: string }: A side menu of grouped links (docs, dashboards)
+- `AppNav` { current: string | null; onPick: (id: string) => void; tabs: readonly AppNavTab[]; action?: MainAction | null; label?: string; showTabs?: boolean; title?: string }
+- `PageIndex` { groups: readonly SideNavGroup[]; label: string; onChange: (id: string) => void; value: string; next?: PageLink; onSection?: (id: string) => void; prev?: PageLink; sections?: readonly PageSection[]; title?: string }: Docs, handbooks and settings areas
+- `Menu` { items: readonly MenuItem[]; label: string; icon?: IconSource }: What you can do with one thing, behind a "…" button
+- `FabMenu` { actions: …; icon: IconSource; label: string }: One floating button that opens a few related actions above it (log a workout, a meal, a check-in)
+- `TimePicker` { label: string; onChange: (time: string) => void; value: string | null; slots?: readonly string[] }: Asks for a time
+- `RefreshScroll` { onRefresh: () => void; refreshing: boolean }: A scroll view that refreshes when pulled down, with the brand’s tint on the spinner
+- `SwipeRow` { actions: readonly SwipeAction[] }: A row with actions behind it, revealed by swiping left
+- `ChatThread` { label: string; messages: readonly ChatMessage[] }: A conversation with a coach or the gym’s assistant
+- `Carousel` { items: readonly T[]; keyOf: (item: T) => string; label: string; renderItem: (item: T, index: number) => ReactNode }: Pages that snap one at a time
+- `DataTable` { columns: readonly TableColumn<T>[]; keyOf: (row: T) => string; label: string; rows: readonly T[]; maxHeight?: number; wrap?: boolean }: A table for the dashboard
+- `CommandPalette` { commands: readonly Command[]; label: string; onClose: () => void; visible: boolean }: Find any page or action by typing (⌘K on the web)
+- `NavRail` { items: readonly NavRailItem[]; label: string; onChange: (id: string) => void; value: string; action?: ReactNode }: The tab bar on its side, for tablets and narrow windows
+- `Tooltip` { label: string }: A short hint on hover or keyboard focus, or on a long press on touch screens
+- `IconToggle` { icon: IconSource; label: string; onChange: (on: boolean) => void; value: boolean }: An on/off icon button (save, follow, mute)
+- `Breadcrumb` { items: …; label: string }: Where a page sits in the docs or dashboard, separated by chevrons, slashes or dots
+- `Pagination` { count: number; label: string; onChange: (page: number) => void; page: number }: Pages of a long list
+- `ButtonGroup` { buttons: …; label: string }: Buttons that belong together, spaced apart or connected in one outline
+- `Combobox` { label: string; onChange: (value: T[]) => void; options: readonly { value: T; label: string }[]; value: readonly T[]; multiple?: boolean }: Pick one or several from a long list by typing
+- `TabBar` { items: TabBarItem[]; center?: ReactNode }: Bottom navigation
+- `AppNav` { current: string | null; onPick: (id: string) => void; tabs: readonly AppNavTab[]; action?: MainAction | null; label?: string; showTabs?: boolean; title?: string }
+- `useMainAction` (hook)
+- `TopBar` { leading?: ReactNode; title?: string; trailing?: ReactNode }: The bar at the top of a screen
+- `Brandmark` { name?: string }
+- `MarketingPage` { facts: MarketingFacts; onAction: (id: string) => unknown; page: MarketingSpec }: A marketing page for the brand
+- `AppgenomeProvider` { ambient?: Ambient; brand?: AppSpec; catalog?: Catalog; designCheck?: DesignCheckOption; fallback?: ReactNode; frame?: Frame; logo?: ImageSourcePropType; photo?: ImageSourcePropType; platform?: DesignPlatform; +5 more }: Puts a brand's design under every appgenome component below it
+- `RuleScope` { reason?: string; rules?: Readonly<Record<string, 'off'>>; screen?: boolean }: Loosens design rules for one part of the screen, with a reason
+- `Bars` { values: number[]; labels?: string[]; size?: 'sm' | 'md' }: Simple bar chart from numbers, no chart library
+- `Grid` { items: readonly T[]; keyOf: (item: T) => string; render: (item: T, index: number) => ReactNode; columns?: number; gap?: Space; minItemWidth?: number }: Items in columns
+- `List` { data: readonly T[]; keyOf: (item: T) => string; renderItem: (item: T, index: number) => ReactElement; empty?: ReactElement; header?: ReactElement; onEndReached?: () => void; padded?: boolean }: A long or growing list (a feed, chat, history)
+- `Page` { fab?: ReactNode; footer?: ReactNode; onRefresh?: () => Promise<unknown>; padded?: boolean; snackbar?: ReactNode }: A screen's scrolling content
+- `Row` { gap?: Space; wrap?: boolean }: Children side by side; `wrap` moves the ones that no longer fit onto the next line instead of past the edge
+- `Tap` { align?: …; busy?: boolean; checked?: boolean; disabled?: boolean; expanded?: boolean; hint?: string; label?: string; onPress?: () => void; pressed?: boolean; +2 more }: The touch area of a small control
+- `BarContext` { value: T }: True inside a top bar (TopBar provides it)
+- `Pressy` { onPress?: () => void; outer?: StyleProp<ViewStyle> }: Pressable that springs down a little under the finger (scale, never opacity alone)
+- `Swatch` { color: string }: A colour from the data (a product colourway) as a small dot; a hairline ring keeps pale colours visible
+- `ScreenTitle` { title: string; overline?: string; right?: ReactNode }: Screen title block
+- `BackButton` { onPress: () => void; label?: string }: A way back, in the accent
+- `Price` { amount: number; compareAt?: number; currency?: string; exact?: boolean; locale?: string; saving?: boolean; size?: 'md' | 'lg' }: A price, formatted for the locale and currency (Intl)
+- `Enter` { index?: number; role?: MotionRole }: One item arriving in the brand's style (enter, or expand for content opening in place), after its place in the stagger
+- `Exit` { show: boolean; onExited?: () => void; role?: 'exit' | 'overlayOut' }: The counterpart of Enter
+- `Selectable` { on: boolean }: The moment something becomes the chosen one it moves in the brand's select style (settle, pop, lift or fade); at rest everything is as drawn
+- `Staggered` {  }: Every child arrives in turn (the stagger)
+- `Field` { ask: 'toggle'; label: string; onChange: (v: boolean) => void; value: boolean; hint?: string; labelHidden?: boolean }
+
+## Named types
+
+- `TxtVariant = 'display' | 'title' | 'body' | 'label' | 'number' | 'headline' | 'caption' | 'micro' | 'stat'`
+- `ButtonKind = 'primary' | 'secondary' | 'ghost' | 'danger'`
+- `BadgeTone = 'accent' | 'neutral' | 'success' | 'warning' | 'danger'`
+- `IconButtonTone = 'plain' | 'filled' | 'accent' | 'media' | 'tint'`
+- `Space = keyof UiTokens['space']`
+- `AppNavTab = Omit<TabBarItem, 'active' | 'onPress'>`
+- `MainAction = { icon: IconSource; label: string; onPress: () => void }`
+- `FieldProps<T extends string = string> = | (Common & { ask: 'toggle'; applies?: 'now' | 'on-save'; use?: 'setting' | 'filter'; value: boolean; onChange: (v: boolean) => void; }) | (Common & { ask: 'pick'; options: readonly Option<T>[]; value: T; onChange: (v: T) => void }) | (Common & { ask: 'multi'; options: readonly Option<T>[]; value: readonly T[]; onChange: (v: T[]) => void }) | (Common & { ask: 'amount'; use?: 'count' | 'measure'; min: number; max: number; step?: number; unit?: string; format?: (v: number) => string; value: number; onChange: (v: number) => void; })`
+
+## Functions and hooks
+
+- `createBrand` (function): A brand's whole design from a colour (and, ideally, a measured style vector)
+- `appBrandPrompt` (function): The prompt that turns a logo and a photo into an app brand JSON for one domain
+- `appBrandSchema` (function): The brand JSON schema for one domain
+- `appFromJson` (function): The whole app design from a brand JSON, for one domain
+- `parseAppBrandJson` (function): Reads JSON text (as pasted from a model, code fences allowed) and checks it against the domain's schema
+- `skeletonAppFor` (function): see functions.md
+- `skeletonDesign` (function): see functions.md
+- `skeletonJsonFor` (function): A domain's skeleton app
+- `defineDomain` (function): Checks a domain once, where it is defined, so a broken catalog fails fast and not in the middle of a render
+- `featuresOf` (function): Feature switches a domain's catalog knows (from intents, screens and profiles), sorted
+- `profilesOf` (function): Kinds of business a domain's catalog has patterns for
+- `catalogFromModel` (function): A catalog whose structure the engine designed from the model
+- `sitemapOf` (function): The engine's sitemap for a model
+- `taskPriority` (function): daily + critical = 10, rare + occasional = 3
+- `checkMarketing` (function): see functions.md
+- `marketingSpec` (function): The marketing page for an app
+- `vec` (function): Builds a vector from a partial one; missing dimensions stay neutral
+- `designFromJson` (function): A design for any kind of app from a design brand
+- `parseDesignBrandJson` (function): parseBrandJson for a design brand
+- `appNameFromFile` (function): A readable app name from a logo's file name
+- `brandFromLogoColours` (function): A design brand from a logo's colours
+- `paletteFromImageUrl` (function): Web only
+- `paletteFromPixels` (function): The main colours of an image, from its RGBA pixels (as `getImageData` gives them)
+- `useStrings` (hook): The library's words, with the provider's overrides applied
+- `useAction` (hook): The Button props for one of a screen's actions, from the spec
+- `useActions` (hook): All of a screen's actions at once
+- `platformOf` (function): A platform from anything `Platform.OS` can be
+- `auditDom` (function): Audits what is rendered under `root` against the layout rules and returns what breaks them
+- `defineRules` (function): Typed identity, so `appgenome.rules.ts` gets ids, params and the protected checks from the editor
+- `resolveRules` (function): Every rule after the brand and app layers
+- `scopeMayLoosen` (function): May a scope (RuleScope, data-design-ignore) loosen this rule? Not when the app locked it, and a protected rule only with a reason
+- `useRules` (hook): see functions.md
+- `useTheme` (hook): see functions.md
+- `upgradeSpec` (function): Brings a stored spec up to the current version
+- `buttonTreatment` (function): The colours of one button, from the brand's colour roles
+- `mediumStyleFor` (function): How a medium action is drawn
+- `resolveEmphasis` (function): Explicit emphasis and tone win; otherwise the kind decides; nothing at all is a high brand action
+- `barTone` (function): How a button in a top bar may be drawn (rule platform-top-bar-action)
+- `haptic` (function): A light tap of confirmation (set logged, class booked)
+- `scrollbarCss` (function): The CSS for one scope (null
+- `scrollbarLook` (function): What the brand's scrollbar looks like, from its genes and tokens
+- `todayLine` (function): see functions.md
+- `useLabelOf` (hook): An intent's label from the app's domain catalog (AppgenomeProvider `catalog`); the id itself when it has none
+- `actionPlacement` (function): Where this theme puts a main action (a wide web window puts it in its side menu)
+- `formatPrice` (function): A price as text, the way Price draws it
+- `useFieldControl` (hook): Which control a field gets with the current brand, and why (for docs and studios)
+- `controlFor` (function): The control for one field
+- `iconStrokeOf` (function): The stroke an icon draws with
+- `motionFrames` (function): The frames of one style
+- `ambientise` (function): The brand dressed for the ambient
+- `daylightAt` (function): The daylight at an hour of the day (0..24), given sunrise and sunset hours
+- `weatherFromCode` (function): WMO weather code (as Open-Meteo reports it) to a kind of weather
+- `mergeTuning` (function): Library defaults first, then the app's own changes (they win), then trends (the app's over the library's)
+- `parseTuning` (function): Reads a tuning file; throws with the first problem
+- `applyTuneChanges` (function): Applies changes in order to a tuning, for one brand
+- `buildTrends` (function): Shares per gene from the references
+- `describeForAi` (function): The whole brand as plain JSON for a model
+- `inspectComponent` (function): Everything the inspector shows for one component of one brand on one platform
+- `shuffleComponent` (function): Shuffle one component
+
+## Icon names
+
+home, train, progress, community, shop, profile, classes, nutrition, body, coach, chat, session, more, menu, close, back, next, check, clock, streak, pass, news, challenge, strength, conditioning, mobility, flow, search, expand, plus, star, heart, delete, share, edit, minus, fit, shrink, info, success, danger, trend-up, trend-down, award, record, bell, place, timer, program, product-pass, product-fuel, product-gear, product-merch, settings, filter, cart, bag, tag, truck, parcel, card, list, inbox, flag, image, copy, trash, calendar, work

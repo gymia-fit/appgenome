@@ -2,6 +2,12 @@
 
 Changes made by eye on top of what the engine drew: in dev mode (Alt+T in a development build on the web: hover a component, click it, Shuffle or pick options and sizes, Save) or by an AI with `npm run tune`. Both go through the same checks.
 
+## With npm run tune
+
+- `npm run tune -- describe --brand <brand.json> --component card,chip` lists, per component, each gene's options (with the rules an option breaks), the sizes it reads and what one grid step would break.
+- Write the changes below as a JSON array and run `npm run tune -- apply --brand <brand.json> --tuning tuning.json --changes changes.json --write`. A change that breaks a rule on any platform it covers is rejected with the reason; pick another.
+- Pass the file to the provider: `<AppgenomeProvider brand={brand} tuning={parseTuning(tuningJson)}>`. In a browser, `window.__APPGENOME_TUNE__` (dev build) has the same `describe`, `apply` and `save`.
+
 ## Changes
 
 - `{ "op": "setGene", "scope": "all" | "ios" | "android" | "web", "component": "<id>", "gene": "<gene>", "option": "<option>", "note"?: "<why>" }` pins one gene of one component. Component ids and their genes are in reference/components.md and in `npm run tune -- describe`.

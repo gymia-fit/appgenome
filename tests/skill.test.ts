@@ -10,6 +10,18 @@ describe('the appgenome skill for AI agents', () => {
     }
   });
 
+  it('the briefing an agent reads first stays small (SKILL.md, cheat-sheet, recipes)', () => {
+    // A cheaper model read ~110 KB of reference and source to learn the library; the briefing is the fix.
+    const files = skillFiles();
+    const bytes = ['SKILL.md', 'reference/cheatsheet.md', 'reference/recipes.md'].reduce((s, f) => s + Buffer.byteLength(files[`skills/appgenome/${f}`]!), 0);
+    expect(bytes).toBeLessThan(36_000);
+  });
+
+  it('the cheat-sheet names every public component', () => {
+    const sheet = skillFiles()['skills/appgenome/reference/cheatsheet.md']!;
+    for (const name of ['Button', 'Field', 'Page', 'Meter', 'Breakdown', 'FilterBar', 'AppNav', 'ListRow']) expect(sheet).toContain(`\`${name}\``);
+  });
+
   it('documents every public component', () => {
     const components = skillFiles()['skills/appgenome/reference/components.md']!;
     for (const name of ['Button', 'Field', 'Page', 'ZoomView', 'AppNav', 'Price']) expect(components).toContain(`### ${name}`);
