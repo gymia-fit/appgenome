@@ -27,6 +27,7 @@ export const SideNav = ({ groups, value, onChange, label }: { groups: readonly S
     <View
       role="navigation"
       aria-label={label}
+      testID="ag-side-nav"
       style={{
         gap: sp.gutter,
         paddingRight: sp.stack,

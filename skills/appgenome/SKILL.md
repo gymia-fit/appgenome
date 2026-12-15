@@ -34,9 +34,8 @@ design around them.
 
 ## Step 1: the palette
 
-Colours come from the logo only (`primary`, second colour `accent`).
-`npx tsx skills/appgenome/scripts/palette.ts --primary "#…"` prints the
-palettes, roles and contrast. Screens are 60-30-10: 60% neutral (`bg`,
+Colours come only from the logo (`primary`, `accent`).
+`npx tsx skills/appgenome/scripts/palette.ts --primary "#…"` prints them. Screens are 60-30-10: 60% neutral (`bg`,
 `surface`), 30% text, soft fills; 10% `brand` (main action). Other hues
 fail `off-palette`.
 
@@ -84,10 +83,9 @@ fail `off-palette`.
 1. `npx tsc --noEmit` passes.
 2. `npx expo export --platform web --output-dir dist` succeeds.
 3. `npx tsx skills/appgenome/scripts/check-app.ts` opens the build in Chrome at
-   phone and desktop size, visits every tab, scrolls each screen, presses the
-   buttons on it to open its sheets and dialogs (never delete, pay or sign-out
-   ones) and runs the library's design rules on everything drawn. Every finding says what is wrong,
-   where, and how to fix it (reference/rules.md has each rule).
+   phone and desktop size, visits every tab, scrolls each screen, opens its
+   sheets and dialogs and runs the library's design rules on everything drawn. Every finding says what is wrong,
+   where, and how to fix it. It finds Chrome or Edge itself (else set CHROME).
 4. **Fix every error yourself in the app's code**, rebuild (step 2) and run the
    check again. Repeat until it reports 0 errors and 0 crashes. Do not silence
    a rule, lower its level or edit src/appgenome to make it pass; change the
@@ -113,12 +111,12 @@ reference/tuning.md first; say in your report what you changed and why.
 
 Read **reference/cheatsheet.md** (every component and function on one line)
 and **reference/recipes.md** (screen skeletons) first; they are enough to
-build most apps. Open the others only at the heading you need (grep it), never
-whole, and never read the library's source for its API: everything public is
-in these files.
+build most apps. Read each once. Open the others only at the heading you need
+(grep it), never whole, and never read the library's source for its API:
+everything public is in these files. Do not read rules.md before the check
+runs: each finding already says how to fix it.
 
 - scripts/check-app.ts: the design check for an app (see above).
-- scripts/palette.ts: the brand's palettes and colour roles (step 1).
 - reference/tuning.md: tuning changes, what may move, scopes and review.
 
 - reference/cheatsheet.md: every export on one line, short types inlined; icon names.
@@ -127,5 +125,5 @@ in these files.
 - reference/functions.md: functions and hooks (createBrand, designFromJson, defineDomain, formatPrice...).
 - reference/theme.md: the theme's tokens.
 - reference/icons.md: icon names.
-- reference/rules.md: the design rules the check enforces.
+- reference/rules.md: the design rules the check enforces; grep a rule only when its finding's fix is not enough.
 - reference/brand.md: the brand JSON prompt.

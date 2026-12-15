@@ -48,7 +48,26 @@ const libraryRoot = (): string => {
   throw new Error('appgenome not found: run this from the app root (src/appgenome) or the library repo');
 };
 
-const CHROMES = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
+const CHROMES = [
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  ...(process.env.LOCALAPPDATA ? [`${process.env.LOCALAPPDATA}/Google/Chrome/Application/chrome.exe`] : []),
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+];
+/** The whole check stops after this many minutes. */
+const GIVE_UP_MIN = 10;
+/** The app's screens: the side menu's links on a wide window (AppNav), else the tabs. */
+const NAV_SIDE = '[data-testid=ag-side-nav] [role=link]';
+const navItems = async (page: Page) => {
+  const side = page.locator(NAV_SIDE);
+  return (await side.count()) > 0 ? side : page.getByRole('tab');
+};
 
 type Finding = { rule: string; severity: string; message: string; fix: string; selector?: string };
 
@@ -88,7 +107,16 @@ const main = async () => {
   const port = (server.address() as { port: number }).port;
 
   const executablePath = process.env.CHROME ?? CHROMES.find((p) => existsSync(p));
-  const browser = await chromium.launch(executablePath ? { executablePath } : {});
+  if (!executablePath && !existsSync(chromium.executablePath())) {
+    console.error('check-app: no browser found. Install Chrome or Edge, set CHROME=/path/to/chrome, or run `npx playwright install chromium`.');
+    process.exit(2);
+  }
+  const browser = await chromium.launch({ ...(executablePath ? { executablePath } : {}), timeout: 60_000 });
+  // A stuck page must not hang the agent that runs this: give up loudly instead.
+  setTimeout(() => {
+    console.error(`check-app: gave up after ${GIVE_UP_MIN} minutes (a page never settled). Fix crashes first, then run it again.`);
+    process.exit(3);
+  }, GIVE_UP_MIN * 60_000).unref();
   const found = new Map<string, Finding & { where: string }>();
   const crashes: string[] = [];
   /** How often each tab showed each word this run (phone size, outside sheets), for the content ledger. */
@@ -144,11 +172,12 @@ const main = async () => {
     await page.addInitScript(`window.__name = (f) => f; window.__audit = ${auditDom.toString()};`);
     await page.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1500);
-    const tabs = await page.getByRole('tab').all();
+    const nav = await navItems(page);
+    const tabs = await nav.all();
     const names = tabs.length > 0 ? await Promise.all(tabs.map(async (t) => (await t.getAttribute('aria-label')) ?? (await t.innerText()).trim())) : ['(only screen)'];
     for (const [i, name] of names.entries()) {
       if (tabs.length > 0) {
-        await page.getByRole('tab').nth(i).click();
+        await nav.nth(i).click();
         await page.waitForTimeout(700);
       }
       for (let s = 0; s < SCROLLS; s++) {
@@ -159,13 +188,13 @@ const main = async () => {
       }
       // Sheets and dialogs: press each button on the screen; whatever opens is checked too.
       const backToTab = async () => {
-        if (tabs.length > 0) await page.getByRole('tab').nth(i).click().catch(() => undefined);
+        if (tabs.length > 0) await nav.nth(i).click().catch(() => undefined);
         await page.waitForTimeout(400);
       };
       await backToTab();
       const buttons = await page.locator('[role=button],[data-kind]').evaluateAll((els, risky) =>
         els
-          .filter((el) => !el.closest('[role=tablist],[role=dialog],[aria-modal="true"]') && (el as HTMLElement).offsetParent !== null)
+          .filter((el) => !el.closest('[role=tablist],[role=dialog],[aria-modal="true"],[data-testid=ag-side-nav]') && (el as HTMLElement).offsetParent !== null)
           .map((el, k) => ({ k, label: (el.getAttribute('aria-label') || (el as HTMLElement).innerText || '').trim() }))
           .filter((b) => b.label && !new RegExp(risky, 'i').test(b.label)),
         RISKY.source,
