@@ -86,7 +86,7 @@ const NAMED_TYPES: readonly [string, string][] = [
 ];
 /** `type X = …;` (one statement) as written in its source file, comments dropped and on one line. */
 const typeLine = (name: string, file: string): string | null => {
-  const m = readFileSync(file, 'utf8').match(new RegExp(`type ${name}(<[^>]*>)? =([\\s\\S]*?);\\n(?=\\s*\\n|export |const |/\\*\\*)`));
+  const m = readFileSync(file, 'utf8').match(new RegExp(`type ${name}(<[^>]*>)? =([\\s\\S]*?);\\r?\\n(?=\\s*\\n|export |const |/\\*\\*)`));
   return m ? `${name}${m[1] ?? ''} =${m[2]!.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '').replace(/\s+/g, ' ')}` : null;
 };
 
@@ -188,6 +188,12 @@ const tuning = (): string =>
     '# Tuning',
     '',
     'Changes made by eye on top of what the engine drew: in dev mode (Alt+T in a development build on the web: hover a component, click it, Shuffle or pick options and sizes, Save) or by an AI with `npm run tune`. Both go through the same checks.',
+    '',
+    '## With npm run tune',
+    '',
+    '- `npm run tune -- describe --brand <brand.json> --component card,chip` lists, per component, each gene\'s options (with the rules an option breaks), the sizes it reads and what one grid step would break.',
+    '- Write the changes below as a JSON array and run `npm run tune -- apply --brand <brand.json> --tuning tuning.json --changes changes.json --write`. A change that breaks a rule on any platform it covers is rejected with the reason; pick another.',
+    '- Pass the file to the provider: `<AppgenomeProvider brand={brand} tuning={parseTuning(tuningJson)}>`. In a browser, `window.__APPGENOME_TUNE__` (dev build) has the same `describe`, `apply` and `save`.',
     '',
     '## Changes',
     '',
@@ -316,21 +322,8 @@ design around them.
 ## Polish by eye: tuning (optional)
 
 When a screen passes the check but a part still looks off, change that part's
-look through tuning, never with a style of your own (reference/tuning.md):
-
-- \`npm run tune -- describe --brand <brand.json> --component card,chip\` lists,
-  per component, each gene's options (with the rules an option breaks), the
-  sizes it reads and what one grid step would break.
-- Write the changes as JSON (\`{ "op": "setGene", "component": "card", "gene":
-  "header", "option": "inline", "note": "why" }\` or \`{ "op": "tuneToken",
-  "path": "ui.space.section", "steps": 1 }\`) and run \`npm run tune -- apply
-  --brand <brand.json> --tuning tuning.json --changes changes.json --write\`.
-  A change that breaks a rule on any platform it covers is rejected with the
-  reason; pick another. Yours stay \`reviewed: false\` until a person approves
-  them, so say in your report what you changed and why.
-- Pass the file to the provider: \`<AppgenomeProvider brand={brand} tuning={parseTuning(tuningJson)}>\`.
-  In a browser, \`window.__APPGENOME_TUNE__\` (dev build) has the same
-  \`describe\`, \`apply\` and \`save\`.
+look through tuning (\`npm run tune\`), never with a style of your own. Read
+reference/tuning.md first; say in your report what you changed and why.
 
 ## Reference (generated from the code)
 

@@ -101,21 +101,8 @@ design around them.
 ## Polish by eye: tuning (optional)
 
 When a screen passes the check but a part still looks off, change that part's
-look through tuning, never with a style of your own (reference/tuning.md):
-
-- `npm run tune -- describe --brand <brand.json> --component card,chip` lists,
-  per component, each gene's options (with the rules an option breaks), the
-  sizes it reads and what one grid step would break.
-- Write the changes as JSON (`{ "op": "setGene", "component": "card", "gene":
-  "header", "option": "inline", "note": "why" }` or `{ "op": "tuneToken",
-  "path": "ui.space.section", "steps": 1 }`) and run `npm run tune -- apply
-  --brand <brand.json> --tuning tuning.json --changes changes.json --write`.
-  A change that breaks a rule on any platform it covers is rejected with the
-  reason; pick another. Yours stay `reviewed: false` until a person approves
-  them, so say in your report what you changed and why.
-- Pass the file to the provider: `<AppgenomeProvider brand={brand} tuning={parseTuning(tuningJson)}>`.
-  In a browser, `window.__APPGENOME_TUNE__` (dev build) has the same
-  `describe`, `apply` and `save`.
+look through tuning (`npm run tune`), never with a style of your own. Read
+reference/tuning.md first; say in your report what you changed and why.
 
 ## Reference (generated from the code)
 

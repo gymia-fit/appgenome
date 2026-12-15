@@ -90,7 +90,7 @@ Import everything from 'appgenome'. `?` marks an optional prop; `…` a long typ
 - `TopBar` { leading?: ReactNode; title?: string; trailing?: ReactNode }: The bar at the top of a screen
 - `Brandmark` { name?: string }
 - `MarketingPage` { facts: MarketingFacts; onAction: (id: string) => unknown; page: MarketingSpec }: A marketing page for the brand
-- `AppgenomeProvider` { ambient?: Ambient; brand?: AppSpec; catalog?: Catalog; designCheck?: DesignCheckOption; fallback?: ReactNode; frame?: Frame; logo?: ImageSourcePropType; photo?: ImageSourcePropType; platform?: DesignPlatform; +2 more }: Puts a brand's design under every appgenome component below it
+- `AppgenomeProvider` { ambient?: Ambient; brand?: AppSpec; catalog?: Catalog; designCheck?: DesignCheckOption; fallback?: ReactNode; frame?: Frame; logo?: ImageSourcePropType; photo?: ImageSourcePropType; platform?: DesignPlatform; +5 more }: Puts a brand's design under every appgenome component below it
 - `RuleScope` { reason?: string; rules?: Readonly<Record<string, 'off'>>; screen?: boolean }: Loosens design rules for one part of the screen, with a reason
 - `Bars` { values: number[]; labels?: string[]; size?: 'sm' | 'md' }: Simple bar chart from numbers, no chart library
 - `Grid` { items: readonly T[]; keyOf: (item: T) => string; render: (item: T, index: number) => ReactNode; columns?: number; gap?: Space; minItemWidth?: number }: Items in columns
@@ -175,6 +175,13 @@ Import everything from 'appgenome'. `?` marks an optional prop; `…` a long typ
 - `ambientise` (function): The brand dressed for the ambient
 - `daylightAt` (function): The daylight at an hour of the day (0..24), given sunrise and sunset hours
 - `weatherFromCode` (function): WMO weather code (as Open-Meteo reports it) to a kind of weather
+- `mergeTuning` (function): Library defaults first, then the app's own changes (they win), then trends (the app's over the library's)
+- `parseTuning` (function): Reads a tuning file; throws with the first problem
+- `applyTuneChanges` (function): Applies changes in order to a tuning, for one brand
+- `buildTrends` (function): Shares per gene from the references
+- `describeForAi` (function): The whole brand as plain JSON for a model
+- `inspectComponent` (function): Everything the inspector shows for one component of one brand on one platform
+- `shuffleComponent` (function): Shuffle one component
 
 ## Icon names
 
