@@ -13,3 +13,4 @@ native/genome/target/
 .consumer-preview/
 shots/
 node_modules
+tools/codemap/target/

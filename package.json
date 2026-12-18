@@ -27,7 +27,8 @@
     "design-lint": "tsx scripts/design-lint.ts",
     "platform-matrix": "tsx scripts/platform-matrix.ts",
     "tune": "tsx scripts/tune.ts",
-    "palette": "tsx skills/appgenome/scripts/palette.ts"
+    "palette": "tsx skills/appgenome/scripts/palette.ts",
+    "codemap:build": "cargo build --release --manifest-path tools/codemap/Cargo.toml"
   },
   "dependencies": {
     "@expo-google-fonts/anton": "0.4.2",

@@ -1,0 +1,9 @@
+#!/bin/sh
+# codemap: token-cheap code map and edit tool for AI agents (see tools/codemap/README.md).
+# Builds the Rust binary on first use or when its source changes, then runs it.
+root="$(cd "$(dirname "$0")/.." && pwd)"
+bin="$root/tools/codemap/target/release/codemap"
+if [ ! -x "$bin" ] || [ "$root/tools/codemap/src/main.rs" -nt "$bin" ]; then
+  cargo build -q --release --manifest-path "$root/tools/codemap/Cargo.toml" >&2 || exit 1
+fi
+exec "$bin" "$@"
